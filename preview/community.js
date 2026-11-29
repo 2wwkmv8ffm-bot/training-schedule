@@ -404,6 +404,20 @@
     }).join("");
   }
 
+  // 💡 커뮤니티가 느리게 뜰 때만(0.5초 이상) 보여 주는 ZONE 꿀팁 — 빠르면 안 보여요
+  const COM_TIPS = [
+    "홈에서 '운동 시작'을 누르면 GPS로 거리 · 페이스 · 경로가 자동으로 기록돼요.",
+    "설정 → 심박 존에서 나이만 넣으면 내 심박 존 구간을 계산해 줘요.",
+    "친구 10명을 초대하면 99,000원 상당의 멤버십 쿠폰을 받아요.",
+    "글을 올릴 때 공개 범위를 친구만 · 전체 · 나만 중에서 고를 수 있어요.",
+    "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
+  ];
+  function comLoading(box) {
+    box.innerHTML = '<p class="hint" style="text-align:center">불러오는 중…</p><p class="com-tip hint" style="display:none;text-align:center;max-width:320px;margin:12px auto 0;line-height:1.6"></p>';
+    const tipEl = box.querySelector(".com-tip");
+    setTimeout(() => { if (tipEl && tipEl.isConnected) { tipEl.innerHTML = "💡 <b>ZONE 꿀팁</b> · 혹시 아셨나요? " + COM_TIPS[Math.floor(Math.random() * COM_TIPS.length)]; tipEl.style.display = ""; } }, 500);
+  }
+
   async function render() {
     const box = $("comBody");
     if (!box) return;
@@ -446,7 +460,7 @@
       $("rulesOk").onclick = () => { if (isReview) { reviewOk = true; render(); return; } const t = new Date().toISOString(); try { localStorage.setItem(RK, t); } catch (e) { /* 무시 */ } A.user.user_metadata = Object.assign({}, A.user.user_metadata, { comRules: t }); db.auth.updateUser({ data: { comRules: t } }).catch(() => {}); render(); };
       return;
     }
-    if (!feed.length) box.innerHTML = '<p class="hint">불러오는 중…</p>';
+    if (!feed.length) comLoading(box);
     await loadFriends();
     await loadNotifs();
     await loadFollows([]);

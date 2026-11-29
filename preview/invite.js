@@ -14,9 +14,9 @@
   const PRICE = "99,000원";
   const NEED = 10; // 추천 10명마다 1개월권
   const BENEFITS = [
-    ["🏊", "한 달에 한 번 모임", "코치에게 2시간 직접 배우는 시간"],
-    ["💬", "개인 카톡 자세 피드백", "영상을 보내면 자세를 봐 드려요"],
-    ["📞", "주 1회 코치 통화", "훈련 · 대회 고민을 매주 전화로 상담"],
+    ["🏊", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요."],
+    ["💬", "카카오톡 1:1 자세 피드백", "운동 영상을 보내면 코치가 자세를 하나하나 짚어서 교정 포인트를 알려드려요."],
+    ["📞", "주 1회 코치 전화 상담", "이번 주 훈련 · 컨디션 · 대회 준비 고민을 매주 전화로 함께 풀어요."],
   ];
 
   // 내 추천 코드 = Z + 계정 번호 앞 8자리 (서버 함수와 같은 규칙)
@@ -81,7 +81,7 @@
     const pend = st.coupons.filter((c) => c.status === "pending" && !(c.source === "referral" && !c.requested_at));
     const used = st.coupons.filter((c) => c.status === "used" && recent(c));
     const msLine = isMember() ? `<b style="color:#15803d">멤버 이용 중 · ${daysLeft()}일 남음</b> <span class="hint">(${esc(st.endsOn)}까지)</span>`
-      : st.req && st.req.status === "new" ? `<b style="color:#b45309">신청 완료 · 이메일로 안내드려요</b>` : `<span class="hint">지금은 무료 버전이에요</span>`;
+      : st.req && st.req.status === "new" ? `<b style="color:#b45309">신청 완료 · 이메일로 안내드려요</b>` : `<span class="hint">앱이 짜 주는 훈련에 <b style="color:var(--text)">사람 코치</b>가 더해져요 · 월 1회 모임 · 주 1회 통화 · 카톡 피드백</span>`;
     return `
       <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 1개월 무료</span></div>
         <div class="inv-value"><b class="inv-main">${PRICE} 코칭 멤버십 1개월 무료!</b><span class="inv-sub1">친구 ${NEED}명 초대하고 혜택 받기</span><span class="inv-sub2">코치 2시간 모임 · 카톡 피드백 · 주 1회 코치 통화 포함 <span style="white-space:nowrap">(${PRICE} 상당)</span></span></div>
@@ -91,7 +91,7 @@
         <div class="inv-btns"><button type="button" class="inv-kakao" id="invKakao">💬 카카오톡으로 초대</button><button type="button" class="pill" id="invCopy">문구 복사</button></div></div>
       <div class="card ms-card"><div class="spread"><h3 style="margin:0">💎 ZONE 코칭 멤버십</h3><span class="hint">월 ${PRICE}</span></div>
         <p style="margin:6px 0 10px">${msLine}</p>
-        <button type="button" class="pill" id="msOpen" style="width:100%">${isMember() ? "멤버십 혜택 · 이메일 남기기" : "멤버십 알아보기"}</button></div>
+        <button type="button" class="pill" id="msOpen" style="width:100%">${isMember() ? "멤버십 혜택 · 이메일 남기기" : "ZONE 코치 혜택 구경하기"}</button></div>
       ${usable.length || ready.length || pend.length || used.length ? `<div class="card cp-card"><div class="spread"><h3 style="margin:0">🎟️ 내 쿠폰</h3><span class="hint">1장 = 멤버십 30일 (${PRICE} 상당)</span></div>
         ${ready.map((c) => `<div class="set-row"><span><b>🎉 친구 10명 초대 달성!</b><br><span class="hint">[쿠폰 받기]를 누르면 운영자 확인 후 쿠폰함에 들어와요</span></span><button type="button" class="primary pill" data-reqcp="${c.id}">쿠폰 받기</button></div>`).join("")}
         ${usable.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}</span></span><button type="button" class="primary pill" data-usecp="${c.id}">사용하기</button></div>`).join("")}
@@ -179,6 +179,7 @@
     const waiting = st.req && st.req.status === "new";
     d.innerHTML = `<div class="wide-hd"><b>💎 ZONE 코칭 멤버십</b><span class="hint">월 ${PRICE}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">
+        ${isMember() ? "" : `<p style="margin:0 0 2px;line-height:1.6">ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>사람 코치</b>가 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요.</p>`}
         <div class="ms-ben">${BENEFITS.map(([i, t, s]) => `<div><span>${i}</span><div><b>${t}</b><p class="hint">${s}</p></div></div>`).join("")}</div>
         ${isMember() ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>` : ""}
         ${waiting ? `<div class="note">📨 ${isMember() ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`

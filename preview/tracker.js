@@ -502,6 +502,8 @@
     closeAll();
     if (TS.showTab) TS.showTab("activity");
     if (TS.openActivity) TS.openActivity(saved, true);
+    // ⭐ 운동 끝낸 좋은 순간에 가끔(반년에 1번) 앱 평가 살짝 부탁 — 이미 평가했으면 안 떠요
+    if (TS.maybeAskReview) setTimeout(() => TS.maybeAskReview(), 1500);
   }
 
   // ---------- 직접 기록 ----------
