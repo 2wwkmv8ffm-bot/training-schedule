@@ -1180,6 +1180,68 @@
     /* 당겨서 새로고침 방울: 내용 위로 생긴 빈자리 한가운데에 */
     .ptr { top: calc(var(--safe-top) + 4px); }
 
+    /* ═══════════ 디자인 2.4 — 전문가 세부 규칙 (디자인북마크 코드에 적힌 규칙 그대로) ═══════════ */
+
+    /* ① 한국어 글줄: 단어 중간에서 줄이 끊기지 않게 ('스케줄'이 '스/케줄'로 갈리지 않게), 마지막 줄에 한 글자만 남지 않게 */
+    body { word-break: keep-all; overflow-wrap: anywhere; }
+    p, .hint, .sub, .note { text-wrap: pretty; }
+    h1, h2, h3, .card h3, dialog h2 { text-wrap: balance; }
+    .hint { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+    .sub { line-height: 1.6; }
+
+    /* ② 굵기는 3단계만: 보통 400 · 중간 500/600 · 굵게 700 (800·900은 둔해 보여서 700으로) */
+    h1.big, h2, .sport-card .nm, .qopt .qt, .day-head, .item .t, .wide-day, .as-row, .lk-nm, .coach-tools button, .scope-pick > summary,
+    .com-bar .com-w, .kv-act .pill, .inv-code b, .hc-n, .stat b, .q-h b { font-weight: 700; }
+    button.primary, button.white, .act-go, .tabbar button.on, .chip.on, .pill.on, .seg button.on, .mini-seg button.on, .tk-tabs button.on { font-weight: 600; }
+    [style*="font-weight:900"], [style*="font-weight: 900"], [style*="font-weight:800"], [style*="font-weight: 800"] { font-weight: 700 !important; }
+    h1.big { font-size: 26px; letter-spacing: -.03em; }
+    h2 { letter-spacing: -.025em; }
+
+    /* ③ 카드 머리줄: 오른쪽에 버튼이 있든 없든 높이 32로 같게 → 카드마다 제목 줄이 같은 위치 */
+    .card > .spread:first-child { min-height: 32px; margin-bottom: 12px; align-items: center; }
+    .card > .spread:first-child .eyebrow { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+    .card > .spread:first-child > .hint { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    /* 머리줄 버튼(쓰기 · 대회 추가 …)은 모두 같은 모양: 높이 32 · 옅은 파랑 */
+    .card > .spread:first-child button, .card > .spread:first-child .pill { height: 32px; min-height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent-ink); border-radius: 999px; display: inline-flex; align-items: center; }
+    .card > .spread:first-child button:hover { background: #dbe7fd; }
+
+    /* ④ 큰 숫자 + 작은 단위를 한 줄 바닥선에 (Storage meter의 '74.2 GB of 128 GB') */
+    .num.hero { display: inline-block; font-size: 48px; line-height: 1; letter-spacing: -.045em; }
+    .num.hero + .hero-unit { display: inline-block; margin-left: 6px; font-size: 15px; font-weight: 600; color: var(--muted); vertical-align: baseline; }
+    .hero-pair { align-items: end; }
+    .hero-pair .num.hero + .hero-unit { display: block; margin: 4px 0 0; font-size: 13px; }
+
+    /* ⑤ 입력칸: 한 줄짜리는 모두 높이 48 (나란히 놓인 칸끼리 위아래가 딱 맞게), 이름표는 13 · 중간 굵기 */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select { min-height: 48px; padding: 12px 14px; font-size: 16px; }
+    .rec-row input { min-height: 42px; padding: 8px 2px; }
+    label { font-size: 13px; font-weight: 500; color: var(--muted); gap: 6px; }
+    ::placeholder { color: #a3b0c2; opacity: 1; }
+    /* 고르는 칸(select): 휴대폰마다 다른 기본 화살표 대신 같은 모양의 꺾쇠 */
+    select { -webkit-appearance: none; appearance: none; padding-right: 40px;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; }
+    select, select:focus, dialog select, dialog select:focus { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+      background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; }
+    /* 삭제 버튼이 안 보일 때(새 훈련 추가)는 자리도 비워서 취소 · 저장이 반반 */
+    dialog form .actions > [style*="visibility: hidden"], dialog form .actions .right > [style*="visibility: hidden"] { display: none !important; }
+    /* 문진표 첫 단계처럼 '이전'이 안 보이면 '다음'이 줄 전체를 차지 */
+    .ov-foot > [style*="visibility: hidden"] { display: none !important; }
+    ::selection { background: rgba(37, 99, 235, .18); }
+
+    /* ⑥ 버튼 줄은 높이를 맞춰요: 계획 위 두 버튼 48 · 주 이동 줄의 동그라미와 '오늘'은 모두 40 */
+    .plan-cta > button { min-height: 48px; border-radius: 14px; }
+    .weeknav { align-items: center; }
+    .weeknav > button { height: 40px; min-height: 40px; }
+    .weeknav > .icon { width: 40px; padding: 0; }
+    .weeknav > .pill { padding: 0 16px; }
+    .view-acts button, .sched-tools .pill { min-height: 44px; }
+    /* 아이콘 버튼은 모두 정사각 · 가운데 */
+    .icon { display: inline-grid; place-items: center; line-height: 1; }
+
+    /* ⑦ 진행 막대: 두께 통일(8), 끝이 둥근 채움 */
+    .progress, .inv-bar { height: 8px; border-radius: 99px; }
+
     /* 아래 고정 버튼 줄도 떠 있는 판으로 */
     .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
 
