@@ -1242,15 +1242,43 @@
     /* ⑦ 진행 막대: 두께 통일(8), 끝이 둥근 채움 */
     .progress, .inv-bar { height: 8px; border-radius: 99px; }
 
-    /* ═══ 디자인 2.5 — 선 아이콘 (이모지 대신) ═══ */
-    .ico-svg { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; stroke-width: 2; }
-    .ico-svg.gap { margin-right: .38em; }
-    .ico-svg.is-fill { fill: var(--heart, #ff4d6d); stroke: var(--heart, #ff4d6d); }
-    .eyebrow .ico-svg, .card h3 .ico-svg { color: var(--accent); }
-    .sport-card .ico .ico-svg { width: 40px; height: 40px; stroke-width: 1.6; color: var(--accent); }
-    .sport-card .ico { height: 44px; display: grid; place-items: center; }
-    button .ico-svg, .pill .ico-svg, .chip .ico-svg { vertical-align: -0.18em; }
-    .wd .wi .ico-svg { width: 15px; height: 15px; }
+    /* ═══════════ 디자인 2.6 — 동호인이 쉽고 편하게 (이모지 그대로, 크게, 친근하게) ═══════════ */
+    /* 글씨 한 단계 크게: 운동 끝나고 땀 흘린 손으로, 밖에서 햇빛 아래서도 잘 보이게 */
+    body { font-size: 16px; }
+    .hint { font-size: 13.5px; }
+    label { font-size: 14px; }
+    /* 카드 제목: 연한 회색 대신 진한 글씨 · 이모지는 조금 크게 → 한눈에 어떤 카드인지 */
+    .card > .spread:first-child .eyebrow, .card h3, .eyebrow { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -.02em; }
+    .card > .spread:first-child > .hint { font-size: 13px; }
+    /* 누르는 것은 모두 손가락 크기 이상 (44~52) */
+    button.primary { min-height: 52px; font-size: 16px; border-radius: 16px; }
+    .card > .spread:first-child button, .card > .spread:first-child .pill { height: 36px; min-height: 36px; font-size: 14px; padding: 0 16px; }
+    .pill { min-height: 40px; font-size: 14px; padding: 8px 16px; }
+    .chips .chip, .chip { min-height: 40px; font-size: 14.5px; }
+    .seg button { min-height: 44px; font-size: 15px; }
+    /* 하단 탭: 글씨 · 아이콘 키우기 */
+    .tabbar button { font-size: 12px; padding: 8px 4px 7px; gap: 4px; }
+    .tabbar svg { width: 26px; height: 26px; }
+    /* 오늘 몸 상태: 이모지 크게, 누르기 쉽게 */
+    .jn-quick button { padding: 10px 0 8px; gap: 4px; font-size: 30px; border-radius: 16px; }
+    .jn-quick small { font-size: 12px; font-weight: 600; color: var(--text); }
+    /* 이번 주 띠: 날짜 크게 */
+    .wd .wdt { width: 36px; height: 36px; font-size: 17px; }
+    .wd .wn { font-size: 12px; }
+    .stat span { font-size: 13px; }
+    /* 활동 위 버튼 3개: 같은 높이 44로 한 줄 */
+    .top-slim > div { width: 100%; display: grid !important; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px !important; }
+    .top-slim button, .top-slim .pill, .top-slim .act-go { height: 44px; min-height: 44px; padding: 0 8px; font-size: 14px; border-radius: 14px; white-space: nowrap; }
+    /* 종목 거르기 칩: 5칸 같은 폭 격자, 글자는 칸 안에 */
+    .act-filter { display: grid; grid-template-columns: .8fr 1fr 1fr .9fr .9fr; gap: 6px; }
+    .act-filter .chip { min-width: 0; padding: 0 2px; font-size: 13.5px; white-space: nowrap; justify-content: center; text-align: center; }
+    /* 홈 첫 화면: 파란 인사 카드 — 앱을 열 때마다 반가운 느낌 */
+    #homeBody > div:first-child { position: relative; overflow: hidden; margin: 2px 0 14px !important; padding: 20px 96px 22px 22px; border-radius: 28px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #60a5fa 100%); color: #fff; }
+    #homeBody > div:first-child .eyebrow { color: rgba(255, 255, 255, .82); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    #homeBody > div:first-child h1.big { color: #fff; font-size: 24px; white-space: normal; }
+    #homeBody > div:first-child::after { content: "🏃"; position: absolute; right: 18px; bottom: 10px; font-size: 56px; line-height: 1; transform: scaleX(-1); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .18)); }
+    #homeBody > div:first-child::before { content: ""; position: absolute; right: -40px; top: -50px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
 
     /* 아래 고정 버튼 줄도 떠 있는 판으로 */
     .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
@@ -1546,7 +1574,6 @@
     })();
   </script>
   <script src="nav.js?v=202611271400"></script>
-  <script src="icons.js?v=202611291800"></script>
   <script src="motion.js?v=202611291800"></script>
 </body>
 </html>
