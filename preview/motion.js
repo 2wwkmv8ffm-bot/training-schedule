@@ -300,6 +300,8 @@
     document.querySelectorAll(SEG_SEL).forEach(enhanceSeg);
     document.querySelectorAll(".stat b, .prof-st b").forEach(rollNumber);
     document.querySelectorAll(HOLD_SEL).forEach((b) => { if (!b.classList.contains("hold-btn")) b.classList.add("hold-btn"); });
+    // 창 안의 ✕ 닫기 버튼은 모두 같은 동그라미 모양으로
+    document.querySelectorAll("dialog button, .ov button").forEach((b) => { if (!b.classList.contains("x-btn") && b.textContent.trim() === "✕") b.classList.add("x-btn"); });
   }
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(scan); } };
   function start() {
