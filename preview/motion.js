@@ -149,7 +149,7 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-like], [data-sv='like']");
     if (b) {
-      const wasOn = b.classList.contains("on") || b.textContent.includes("❤️");
+      const wasOn = b.classList.contains("on") || b.textContent.includes("❤️") || !!b.querySelector(".ico-svg.is-fill");
       pop(b, 1.3);
       if (!wasOn) burst(b, BURST_LIKE);
     }
@@ -297,6 +297,7 @@
   let queued = false;
   function scan() {
     queued = false;
+    if (window.ZONE_ICONS) window.ZONE_ICONS.iconify(document.body); // 이모지 → 선 아이콘
     document.querySelectorAll(SEG_SEL).forEach(enhanceSeg);
     document.querySelectorAll(".stat b, .prof-st b").forEach(rollNumber);
     document.querySelectorAll(HOLD_SEL).forEach((b) => { if (!b.classList.contains("hold-btn")) b.classList.add("hold-btn"); });

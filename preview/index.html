@@ -1242,6 +1242,16 @@
     /* ⑦ 진행 막대: 두께 통일(8), 끝이 둥근 채움 */
     .progress, .inv-bar { height: 8px; border-radius: 99px; }
 
+    /* ═══ 디자인 2.5 — 선 아이콘 (이모지 대신) ═══ */
+    .ico-svg { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; stroke-width: 2; }
+    .ico-svg.gap { margin-right: .38em; }
+    .ico-svg.is-fill { fill: var(--heart, #ff4d6d); stroke: var(--heart, #ff4d6d); }
+    .eyebrow .ico-svg, .card h3 .ico-svg { color: var(--accent); }
+    .sport-card .ico .ico-svg { width: 40px; height: 40px; stroke-width: 1.6; color: var(--accent); }
+    .sport-card .ico { height: 44px; display: grid; place-items: center; }
+    button .ico-svg, .pill .ico-svg, .chip .ico-svg { vertical-align: -0.18em; }
+    .wd .wi .ico-svg { width: 15px; height: 15px; }
+
     /* 아래 고정 버튼 줄도 떠 있는 판으로 */
     .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
 
@@ -1536,6 +1546,7 @@
     })();
   </script>
   <script src="nav.js?v=202611271400"></script>
-  <script src="motion.js?v=202611291200"></script>
+  <script src="icons.js?v=202611291800"></script>
+  <script src="motion.js?v=202611291800"></script>
 </body>
 </html>
