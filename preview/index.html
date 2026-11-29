@@ -58,7 +58,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ZONE" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" />
   <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css" /><!-- 🔒 바깥 사이트가 아니라 ZONE 안에 둔 원본 파일 (바깥 사이트가 해킹돼도 안전) -->
   <style>
     :root {
@@ -1097,6 +1097,56 @@
     .cmsg.me { background: var(--accent); border-bottom-right-radius: 6px; }
     .cmsg.ai { background: var(--panel2); border-bottom-left-radius: 6px; }
     .coach-card { background: var(--panel); }
+
+    /* ═══════════ 디자인 2.2 — designbookmark.com/motion 화면을 직접 보고 맞춘 것 ═══════════
+       그 사이트의 밝은 테마: 흰 바탕 위에 옅은 회색(여기선 옅은 파랑빛) 카드, 카드 안 칸은 한 단계 진하게,
+       Inter 굵은 숫자(74.2 GB 같은), 떠 있는 둥근 하단 바, 박스 없는 달력 숫자 */
+    :root {
+      --bg: #ffffff;
+      --panel: #f3f6fb;      /* 카드 */
+      --panel2: #e7edf7;     /* 카드 안 칸 · 버튼 */
+      --hover: #dbe4f2;
+      --line: #e3e9f3;
+      --radius: 28px;        /* --r-card */
+      --font-num: Inter, "Noto Sans KR", system-ui, sans-serif;
+    }
+    body { font-family: Inter, "Noto Sans KR", system-ui, sans-serif; }
+    body::before, .top { background: var(--bg); }
+    dialog, dialog.act-sheet { background: #fff; }
+    dialog input, dialog select, dialog textarea { background: var(--panel); }
+    .seg-pill, .seg button.on, .mini-seg button.on, .tk-tabs button.on { background: #fff; }
+    .card { padding: 20px; }
+    .card h3, .eyebrow { font-weight: 600; color: var(--muted); font-size: 14px; letter-spacing: -.01em; }
+
+    /* 숫자: 좁은 이탤릭 대신 Inter 굵게, 큰 숫자 + 작은 단위 (Storage meter의 '74.2 GB') */
+    .num, .stat b, .hero, .big-num, .lap-now b, .live-dist { font-family: var(--font-num); font-weight: 700; letter-spacing: -.035em; font-style: normal; }
+    .stat { padding: 16px 8px 14px; border-radius: 22px; }
+    .stat b { font-size: clamp(24px, 7vw, 32px); }
+    .stat span { font-size: 12.5px; font-weight: 500; }
+    .range { font-family: var(--font-num); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
+
+    /* 하단 탭: 화면에 붙은 막대 대신, 떠 있는 둥근 바 (사이트 아래의 검색 알약 · Rubber Dock) */
+    .tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; border-radius: 30px;
+      background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(11, 27, 51, .10); max-width: 520px; margin: 0 auto; }
+    .tabbar button { padding: 7px 4px 6px; min-width: 0; flex: 1; font-size: 11px; }
+    .tb-pill { border-radius: 24px; }
+    .app { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+
+    /* 이번 주 띠 · 달력 (Date range): 날짜마다 박스 없이 숫자만, 오늘은 파란 동그라미 */
+    .wd { background: none; padding: 4px 0 6px; }
+    .wd.sel { background: var(--panel2); }
+    .wd .wdt { width: 34px; height: 34px; font-family: var(--font-num); font-weight: 600; font-size: 15px; }
+    .wd .wn { font-weight: 500; }
+    .mcal { background: var(--panel); padding: 10px; }
+    .mc .mn { font-family: var(--font-num); font-weight: 600; }
+    .mc.today .mn { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+
+    /* 고르는 칩: 사이트 위쪽 필터(All · Buttons · Inputs …)처럼 작고 납작하게 */
+    .chip, .pill { font-weight: 600; }
+    .chips .chip { padding: 7px 14px; font-size: 13.5px; }
+
+    /* 아래 고정 버튼 줄도 떠 있는 판으로 */
+    .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
