@@ -176,6 +176,15 @@
     dock();
     scan();
     new MutationObserver((list) => {
+      // 코치 말풍선 (Streaming Reply): 새 말풍선이 아래에서 떠오르며 흐릿함이 걷혀요
+      if (!reduce) for (const m of list) for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        const bubbles = n.matches && n.matches(".cmsg") ? [n] : n.querySelectorAll ? n.querySelectorAll(".cmsg") : [];
+        if (bubbles.length > 3) continue; // 대화 전체를 다시 그릴 때는 가만히
+        bubbles.forEach((el) => el.animate && el.animate(
+          [{ opacity: 0, transform: "translateY(10px) scale(.96)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+          { duration: 420, easing: "cubic-bezier(.23,1,.32,1)" }));
+      }
       for (const m of list) {
         const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
         if (t && t.closest && (t.closest(".seg-pill, .tb-pill, .mx-burst"))) continue;
