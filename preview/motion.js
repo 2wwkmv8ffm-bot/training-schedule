@@ -284,7 +284,10 @@
     if (hintEl.parentNode !== host) host.appendChild(hintEl);
     hintEl.textContent = "실수 방지를 위해 꾹 눌러 주세요 (1초)";
     const r = btn.getBoundingClientRect();
-    hintEl.style.left = Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120) + "px";
+    // 안내가 창(또는 화면) 밖으로 삐져나가지 않게, 가운데를 그 안쪽으로 맞춰요
+    const box = host === document.body ? { left: 0, right: innerWidth } : host.getBoundingClientRect();
+    const half = Math.min(hintEl.offsetWidth || 220, box.right - box.left - 16) / 2;
+    hintEl.style.left = Math.min(Math.max(r.left + r.width / 2, box.left + 8 + half), box.right - 8 - half) + "px";
     hintEl.style.top = Math.max(r.top - 44, 8) + "px";
     hintEl.classList.add("show");
     clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove("show"), 1800);

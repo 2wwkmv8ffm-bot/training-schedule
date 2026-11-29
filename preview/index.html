@@ -1162,6 +1162,24 @@
     .hold-hint { position: fixed; z-index: 9999; transform: translate(-50%, 6px); opacity: 0; pointer-events: none; background: var(--text); color: #fff; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; white-space: nowrap; transition: opacity .2s, transform .35s var(--ease-spring); }
     .hold-hint.show { opacity: 1; transform: translate(-50%, 0); }
 
+    /* ═══ 오와 열 바로잡기 (2.3) ═══ */
+    /* 창 아래 버튼: 삭제 · 취소 · 저장이 있으면 3칸, 취소 · 저장이면 2칸 — 모두 같은 폭 */
+    dialog form .actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+    dialog form .actions .right { display: contents; }
+    dialog form .actions > [hidden], dialog form .actions .right > [hidden] { display: none !important; }
+    dialog form .actions button { width: 100%; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+    /* 달력: 요일 글자와 날짜 숫자를 같은 세로줄(가운데)에 */
+    .mh { text-align: center; }
+    .mc { align-items: center; text-align: center; }
+    .mc .mn { align-self: center; min-width: 22px; text-align: center; }
+    .mc.today .mn { align-self: center; }
+    .mc i, .mc em { align-self: stretch; text-align: left; }
+    /* 강도 색 안내: 3칸 격자로 줄 맞춤 */
+    .zlegend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+    .zlegend span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* 당겨서 새로고침 방울: 내용 위로 생긴 빈자리 한가운데에 */
+    .ptr { top: calc(var(--safe-top) + 4px); }
+
     /* 아래 고정 버튼 줄도 떠 있는 판으로 */
     .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
 
