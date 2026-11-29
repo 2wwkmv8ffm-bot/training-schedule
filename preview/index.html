@@ -1145,6 +1145,23 @@
     .chip, .pill { font-weight: 600; }
     .chips .chip { padding: 7px 14px; font-size: 13.5px; }
 
+    /* ① 당겨서 새로고침: 위에서 내려오는 파란 방울, 기준선을 넘기면 진해지고, 놓으면 돌아요 */
+    html, body { overscroll-behavior-y: contain; } /* 브라우저가 페이지 전체를 새로 고치지 않게 */
+    .ptr { position: fixed; left: 50%; top: calc(var(--safe-top) + 64px); z-index: 35; width: 40px; height: 40px; border-radius: 50%;
+      display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); opacity: 0; pointer-events: none;
+      transform: translate(-50%, -20px) scale(.4); transition: background-color .2s, color .2s; }
+    .ptr svg { width: 20px; height: 20px; }
+    .ptr.armed, .ptr.spin { background: var(--accent); color: #fff; }
+    .ptr.spin svg { animation: zSpin .8s linear infinite; }
+    @keyframes zSpin { to { transform: rotate(360deg); } }
+
+    /* ② 길게 눌러 확인: 누르는 동안 빨간 채움이 왼쪽부터 차올라요 */
+    .hold-btn { position: relative; overflow: hidden; isolation: isolate; -webkit-touch-callout: none; }
+    .hold-fill { position: absolute; inset: 0; z-index: -1; background: rgba(225, 29, 72, .18); transform: scaleX(0); transform-origin: left center; pointer-events: none; border-radius: inherit; }
+    .hold-btn::after { content: "꾹"; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: rgba(225, 29, 72, .12); color: var(--danger); font-size: 11px; font-weight: 800; text-decoration: none; display: inline-block; vertical-align: 1px; }
+    .hold-hint { position: fixed; z-index: 9999; transform: translate(-50%, 6px); opacity: 0; pointer-events: none; background: var(--text); color: #fff; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 999px; white-space: nowrap; transition: opacity .2s, transform .35s var(--ease-spring); }
+    .hold-hint.show { opacity: 1; transform: translate(-50%, 0); }
+
     /* 아래 고정 버튼 줄도 떠 있는 판으로 */
     .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
 

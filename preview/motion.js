@@ -164,16 +164,145 @@
     if (cb.matches && cb.matches('.item input[type="checkbox"], input[type="checkbox"][data-done]') && cb.checked) { pop(cb, 1.35); burst(cb, BURST_DONE); }
   }, true);
 
+  // ---- ① 당겨서 새로고침 (Pull to Refresh) ----
+  // 맨 위에서 아래로 당기면 화면이 고무처럼 따라오고, 파란 방울이 커져요. 기준선을 넘기고 놓으면 방울이 돌며 새로 불러와요.
+  function pullToRefresh() {
+    const TS = window.TS || {};
+    const TH = 72, HOLD = 56;
+    const drop = document.createElement("div");
+    drop.className = "ptr"; drop.setAttribute("aria-hidden", "true");
+    drop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4a8 8 0 1 1-7.4 5"/><path d="M4 4v5h5"/></svg>';
+    document.body.appendChild(drop);
+    const P = S(0, 260, 18); tune(P, 260, 18);
+    let start = null, pulling = false, busy = false, armed = false;
+    const rubber = (d) => (d <= 160 ? d * 0.55 : 88 + 50 * (1 - 1 / ((d - 160) * 0.55 / 50 + 1)));
+    const tabEl = () => document.querySelector(".tab.show");
+    const blocked = () => document.querySelector("dialog[open], .ov.show") || window.scrollY > 0 || (TS && TS.isRecording && TS.isRecording());
+    const c = {
+      frame(dt) { step(P, dt); }, snap() { P.x = P.t; P.v = 0; },
+      render() {
+        const y = Math.max(0, P.x), t = tabEl();
+        if (t) t.style.transform = y > 0.5 ? `translateY(${y.toFixed(1)}px)` : "";
+        const k = Math.min(1, y / TH);
+        drop.style.opacity = k.toFixed(3);
+        drop.style.transform = `translate(-50%, ${(y * 0.5 - 20).toFixed(1)}px) scale(${(0.4 + 0.6 * k).toFixed(3)}) rotate(${busy ? 0 : (y * 3).toFixed(0)}deg)`;
+      },
+      done() { return still(P) && !pulling; },
+    };
+    async function refresh() {
+      busy = true; drop.classList.add("spin"); P.t = HOLD; kick(c);
+      const cur = TS.currentTab && TS.currentTab();
+      const t0 = performance.now();
+      try {
+        if (cur === "community" && TS.community) await TS.community.render();
+        else if (cur === "plan" && TS.reload) await TS.reload();
+        else if (TS.showTab) TS.showTab(cur);
+      } catch (e) { /* 실패해도 화면은 원래대로 */ }
+      const wait = Math.max(0, 700 - (performance.now() - t0));
+      setTimeout(() => { busy = false; drop.classList.remove("spin"); P.t = 0; kick(c); }, wait);
+    }
+    addEventListener("touchstart", (e) => {
+      if (busy || e.touches.length !== 1 || blocked() || !e.target.closest(".app")) { start = null; return; }
+      start = e.touches[0].clientY; pulling = false; armed = false;
+    }, { passive: true });
+    addEventListener("touchmove", (e) => {
+      if (start == null || busy) return;
+      const d = e.touches[0].clientY - start;
+      if (d <= 0 || window.scrollY > 0) { if (pulling) { P.t = 0; kick(c); } pulling = false; return; }
+      pulling = true;
+      if (e.cancelable) e.preventDefault(); // 브라우저 자체 새로고침 대신 우리 것만
+      tune(P, 900, 50); P.t = rubber(d); kick(c);
+      const over = P.t >= TH;
+      if (over !== armed) { armed = over; drop.classList.toggle("armed", over); if (over && navigator.vibrate) navigator.vibrate(8); }
+    }, { passive: false });
+    const end = () => {
+      if (start == null) return;
+      start = null;
+      if (!pulling) return;
+      pulling = false; drop.classList.remove("armed"); tune(P, 260, 18);
+      if (armed) refresh(); else { P.t = 0; kick(c); }
+    };
+    addEventListener("touchend", end); addEventListener("touchcancel", end);
+  }
+
+  // ---- ② 길게 눌러 확인 (Hold Button) ----
+  // 탈퇴 · 삭제 · 기록 버리기처럼 되돌릴 수 없는 버튼은 1.2초 꾹 눌러야 해요.
+  // 누르는 동안 빨간 채움이 왼쪽부터 차오르고, 일찍 떼면 채움이 튕겨 돌아가며 버튼이 "아니에요"처럼 흔들려요.
+  const HOLD_SEL = "#acDel, #dDel, #del, #tkDiscard, [data-delpost], [data-r='del']";
+  const HOLD_MS = 1200;
+  let holdOk = null;
+  function holdButtons() {
+    let cur = null;
+    const begin = (btn) => {
+      if (cur || btn.disabled) return;
+      btn.classList.add("hold-btn");
+      const fill = btn.querySelector(":scope > .hold-fill") || btn.insertBefore(Object.assign(document.createElement("i"), { className: "hold-fill" }), btn.firstChild);
+      const P = S(0, 260, 14); tune(P, 260, 14);
+      let t0 = performance.now(), raf = 0, done = false;
+      cur = { btn, P, stop };
+      const tick = () => {
+        const p = Math.min(1, (performance.now() - t0) / HOLD_MS);
+        P.x = p; fill.style.transform = `scaleX(${p.toFixed(4)})`;
+        if (p >= 1) { finish(); return; }
+        raf = requestAnimationFrame(tick);
+      };
+      function finish() {
+        done = true; cur = null;
+        if (navigator.vibrate) navigator.vibrate(18);
+        pop(btn, 1.06);
+        holdOk = btn; btn.click(); holdOk = null;
+        setTimeout(() => { fill.style.transition = "transform .3s ease"; fill.style.transform = "scaleX(0)"; setTimeout(() => (fill.style.transition = ""), 320); }, 250);
+      }
+      function stop() {
+        if (done) return;
+        cancelAnimationFrame(raf); cur = null;
+        // 채움이 스프링으로 돌아가고, 버튼이 고개를 젓듯 흔들려요
+        P.t = 0; P.v = 0;
+        const c = { frame(dt) { step(P, dt); }, snap() { P.x = 0; }, render() { fill.style.transform = `scaleX(${Math.max(0, P.x).toFixed(4)})`; }, done() { return still(P); } };
+        kick(c);
+        if (!reduce && btn.animate) btn.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }], { duration: 380, easing: "ease-out" });
+        hint(btn);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    const release = () => { if (cur) cur.stop(); };
+    document.addEventListener("pointerdown", (e) => { const b = e.target.closest(HOLD_SEL); if (b) begin(b); }, true);
+    addEventListener("pointerup", release, true); addEventListener("pointercancel", release, true);
+    document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { const b = e.target.closest && e.target.closest(HOLD_SEL); if (b) { e.preventDefault(); begin(b); } } }, true);
+    document.addEventListener("keyup", (e) => { if (e.key === "Enter" || e.key === " ") release(); }, true);
+    // 꾹 누르기를 마치지 않은 클릭은 막아요 (앱의 원래 삭제 동작은 꾹 누른 뒤에만)
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest(HOLD_SEL);
+      if (b && holdOk !== b) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    document.addEventListener("contextmenu", (e) => { if (e.target.closest(HOLD_SEL)) e.preventDefault(); }, true);
+  }
+  let hintEl = null, hintT = 0;
+  function hint(btn) {
+    if (!hintEl) { hintEl = document.createElement("div"); hintEl.className = "hold-hint"; hintEl.setAttribute("role", "status"); document.body.appendChild(hintEl); }
+    const host = btn.closest("dialog[open]") || document.body; // 창 안의 버튼이면 창 위에 보이게
+    if (hintEl.parentNode !== host) host.appendChild(hintEl);
+    hintEl.textContent = "실수 방지를 위해 꾹 눌러 주세요 (1초)";
+    const r = btn.getBoundingClientRect();
+    hintEl.style.left = Math.min(Math.max(r.left + r.width / 2, 120), innerWidth - 120) + "px";
+    hintEl.style.top = Math.max(r.top - 44, 8) + "px";
+    hintEl.classList.add("show");
+    clearTimeout(hintT); hintT = setTimeout(() => hintEl.classList.remove("show"), 1800);
+  }
+
   // ---- 화면이 바뀔 때마다 새로 생긴 버튼 묶음 · 숫자를 찾아요 ----
   let queued = false;
   function scan() {
     queued = false;
     document.querySelectorAll(SEG_SEL).forEach(enhanceSeg);
     document.querySelectorAll(".stat b, .prof-st b").forEach(rollNumber);
+    document.querySelectorAll(HOLD_SEL).forEach((b) => { if (!b.classList.contains("hold-btn")) b.classList.add("hold-btn"); });
   }
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(scan); } };
   function start() {
     dock();
+    pullToRefresh();
+    holdButtons();
     scan();
     new MutationObserver((list) => {
       // 코치 말풍선 (Streaming Reply): 새 말풍선이 아래에서 떠오르며 흐릿함이 걷혀요
