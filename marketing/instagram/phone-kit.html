@@ -1,0 +1,175 @@
+<title>ZONE 릴스 키트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for one creator, used on a phone between workouts
+   IDEA the ZONE app's own weekly schedule: each reel is a day card, posted in order
+   PICTURE the reels themselves, stacked as playable 9:16 thumbnails beside their day
+   COLOUR white ground, ZONE ink #0f172a, ZONE blue #1d6ff5 leads, done-green #16a34a
+   TYPE Noto Sans KR 900 display + Noto Sans KR text
+   LAYOUT sticky app bar with progress; day cards one column; caption under each card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--card:light-dark(#f3f6fb,#131c2e);--ink:light-dark(#0f172a,#e8eefb);--mute:light-dark(#5b6678,#97a3b8);--line:light-dark(#e2e8f2,#24304a);--blue:#1d6ff5;--blue2:light-dark(#e6efff,#16274a);--done:#16a34a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
+.logo{font-weight:900;font-size:26px;letter-spacing:.06em;line-height:1}
+.logo b{color:var(--blue)}
+.bar h1{font-size:15px;font-weight:600;margin:0;color:var(--mute);flex:1}
+.prog{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;white-space:nowrap}
+.dots{display:flex;gap:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--done)}
+.lead{padding-block:22px 6px}
+.lead h2{font-size:clamp(26px,6.4vw,36px);line-height:1.12;letter-spacing:-.02em;font-weight:900;margin:0 0 8px}
+.lead p{margin:0;color:var(--mute);font-size:15px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.flow span{background:var(--blue2);color:var(--blue);font-weight:800;font-size:13px;padding:6px 10px;border-radius:99px}
+.sec{font-size:14px;font-weight:800;color:var(--mute);margin:26px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;margin-bottom:14px}
+.card.done{border-color:color-mix(in srgb,var(--done) 55%,var(--line))}
+.top{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}
+video{width:132px;aspect-ratio:9/16;border-radius:14px;background:#000;display:block;object-fit:cover}
+.day{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#fff;background:var(--blue);border-radius:8px;padding:3px 8px}
+.card.done .day{background:var(--done)}
+.card.pin .day{background:var(--ink);color:var(--bg)}
+.hook{font-size:19px;line-height:1.3;font-weight:900;letter-spacing:-.02em;margin:8px 0 6px}
+.meta{font-size:13px;color:var(--mute);margin:0 0 10px}
+.btns{display:grid;gap:8px}
+button{font:inherit;font-weight:800;font-size:15px;min-height:46px;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:0 12px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button:active{transform:scale(.98)}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 50%,transparent);outline-offset:2px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);margin-top:2px;cursor:pointer;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--done);margin:0}
+.cap{margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.cap .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.cap .hd b{font-size:13px;color:var(--mute)}
+.cap .hd button{min-height:36px;font-size:13.5px;padding:0 12px;border-radius:10px}
+.cap pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 "Noto Sans KR",system-ui,sans-serif;max-height:9.6em;overflow:hidden;position:relative}
+.cap.open pre{max-height:none}
+.more{background:none;border:0;min-height:32px;padding:0;color:var(--blue);font-size:14px}
+.msg{font-size:13px;font-weight:700;color:var(--done);min-height:18px;margin-top:4px}
+.msg.err{color:#d92d20}
+.how{padding-block:6px 40px}
+.how ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.how li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.how li span{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font-weight:900;display:grid;place-items:center}
+.how li p{margin:5px 0 0;font-size:15px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:380px){.top{grid-template-columns:108px minmax(0,1fr)}video{width:108px}.hook{font-size:17px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+
+<header class="bar"><div class="wrap">
+  <div class="logo">Z<b>O</b>NE</div>
+  <h1>릴스 키트</h1>
+  <div class="prog"><div class="dots" id="dots"></div><span id="cnt">0/5</span></div>
+</div></header>
+
+<main class="wrap">
+  <section class="lead">
+    <h2>순서대로 하나씩,<br>2~3일 간격으로 올리세요</h2>
+    <p>영상 저장 → 인스타에서 노래 넣기 → 캡션 붙여넣기. 올렸으면 체크하세요.</p>
+    <div class="flow"><span>① 영상 저장</span><span>② 노래 추가</span><span>③ 캡션 복사</span><span>④ 올림 체크</span></div>
+  </section>
+
+  <div class="sec">업로드 순서</div>
+  <div id="list"></div>
+
+  <div class="sec">프로필 고정용</div>
+  <div id="pin"></div>
+
+  <section class="how">
+    <div class="sec">인스타에 올리는 법</div>
+    <ol>
+      <li><span>1</span><p><b>영상 저장</b>을 누르면 폰에 저장돼요. 아이폰 앱에서는 공유 창이 뜨면 "비디오 저장"을 누르세요.</p></li>
+      <li><span>2</span><p>인스타 <b>+ → 릴스</b>에서 저장한 영상을 고르고, 🎵 오디오에서 노래를 넣으세요.</p></li>
+      <li><span>3</span><p>글자는 이미 영상에 들어 있어요. 인스타 자막은 넣지 마세요. 커버는 첫 장면 그대로 두면 돼요.</p></li>
+      <li><span>4</span><p><b>캡션 복사</b>를 눌러 붙여넣고 공유. 2~3일 뒤 조회·저장·공유 수를 Claude에게 알려주세요.</p></li>
+    </ol>
+    <p class="note">해시태그는 인스타 제한에 맞춰 게시물마다 5개예요.</p>
+  </section>
+</main>
+
+<script>
+{
+const REELS=[
+ {id:"r1",day:"1번째",hook:"전 국가대표의 일주일 훈련량",meta:"10초 · 3분할 · 앱 광고 없음",file:"ZONE_1_일주일훈련량.mp4",
+  cap:"전 국가대표의 일주일 훈련량입니다.\n\n🏊 SWIM 12,000m (2h30)\n🚴 BIKE 250km (6h05)\n🏃 RUN 36km (2h40)\n\n일주일 총 11시간 15분.\n\n여러분은 일주일에 얼마나 하세요? 댓글로 알려주세요 👇\n\n#철인3종 #트라이애슬론 #국가대표 #훈련일지 #triathlon"},
+ {id:"r2",day:"2번째",hook:"달리기만 하는 사람, 결국 다칩니다",meta:"29초 · 보강운동 · 끝에 앱 화면",file:"ZONE_2_보강운동.mp4",
+  cap:"달리기만 하는 사람, 결국 다칩니다.\n\n엉덩이와 코어가 약하면 무릎이 대신 버텨요.\n그래서 보강운동은 선택이 아니라 필수예요.\n\n문제는 \"언제, 뭘, 얼마나\" 할지죠.\nZONE은 수영·자전거·달리기 사이에\n보강운동까지 스케줄에 자동으로 넣어드려요.\n\n전 국가대표가 만든 운동 스케줄 앱, 무료예요.\n프로필 링크 👆\n\n#러닝부상 #보강운동 #코어운동 #철인3종 #ZONE앱"},
+ {id:"r3",day:"3번째",hook:"1년째 1km 자유형만? 평생 그 속도입니다",meta:"29초 · 수영 · 끝에 앱 화면",file:"ZONE_3_수영.mp4",
+  cap:"1년째 1km 자유형만? 평생 그 속도입니다.\n\n수영장 가서 \"오늘 뭐 하지?\" 고민하다 결국 또 1km.\n그렇게 해선 안 늘어요. 계획이 없으니까요.\n\nZONE은 목표 대회와 내 수준에 맞춰\n오늘 할 수영 세트를 통째로 짜드려요.\n✔️ 워밍업 → 드릴 → 메인 → 쿨다운\n✔️ 세트별 거리·휴식·강도까지\n\n전 국가대표가 만든 운동 스케줄 앱, 무료예요.\n프로필 링크 👆\n\n#수영 #수영훈련 #철인3종 #운동계획 #ZONE앱"},
+ {id:"r4",day:"4번째",hook:"매일 뛰는데 안 빨라진다면, 계획이 틀린 겁니다",meta:"29초 · 달리기 · 끝에 앱 화면",file:"ZONE_4_달리기.mp4",
+  cap:"매일 뛰는데 안 빨라진다면, 계획이 틀린 겁니다.\n\n매일 같은 속도로 뛰면 몸은 적응만 해요.\n쉬운 날과 힘든 날을 나눠야 기록이 줄어요.\n\nZONE은 목표 대회만 넣으면\n쉬운 날 80 : 힘든 날 20 비율로\n8주 러닝 스케줄을 자동으로 짜드려요.\n\n전 국가대표가 만든 운동 스케줄 앱, 무료예요.\n프로필 링크 👆\n\n#러닝 #마라톤훈련 #러닝계획 #철인3종 #ZONE앱"},
+ {id:"r5",day:"5번째",hook:"100km 타고도 안 빨라지면, 그냥 오래 탄 겁니다",meta:"29초 · 자전거 · 끝에 앱 화면",file:"ZONE_5_자전거.mp4",
+  cap:"100km 타고도 안 빨라지면, 그냥 오래 탄 겁니다.\n\n답은 '얼마나'가 아니라 '어떻게'예요.\n지구력·템포·회복, 요일마다 강도가 달라야 해요.\n\nZONE은 실내 로라든 야외 라이딩이든\n내 환경에 맞춰 이번 주 라이딩을 정해드려요.\n\n전 국가대표가 만든 운동 스케줄 앱, 무료예요.\n프로필 링크 👆\n\n#로드자전거 #자전거훈련 #철인3종 #운동계획 #ZONE앱"}
+];
+const PIN={id:"r6",day:"📌 고정",hook:"전 국가대표가 만든 운동 스케줄 앱, 이제 무료로",meta:"13초 · 앱 소개 · 올린 뒤 프로필 상단에 고정",file:"ZONE_앱소개.mp4",
+  cap:"전 국가대표가 만든 운동 스케줄 앱, ZONE.\n\n목표 대회만 정하면\n수영·자전거·달리기 훈련 스케줄을 자동으로 짜 드려요.\n\n✔️ 이번 주 할 훈련이 한눈에\n✔️ 오늘 훈련은 세트별로 정리\n✔️ 심박 존·기록 예측까지\n\n무료로 시작하세요. 프로필 링크 👆\n\n#철인3종 #러닝 #훈련계획 #트라이애슬론 #ZONE앱"};
+
+let done={};
+try{done=JSON.parse(localStorage.getItem("zoneDone")||"{}")}catch(e){done={}}
+const saveDone=()=>{try{localStorage.setItem("zoneDone",JSON.stringify(done))}catch(e){}};
+
+function card(r,pin){
+  const el=document.createElement("article");
+  el.className="card"+(pin?" pin":"")+(done[r.id]?" done":"");
+  el.innerHTML=`<div class="top">
+    <video src="${r.id}.mp4" poster="${r.id}.jpg" controls playsinline preload="none"></video>
+    <div><span class="day"></span><div class="hook"></div><p class="meta"></p>
+      <div class="btns"><button class="pri sv">영상 저장</button><button class="cp">캡션 복사</button></div>
+      <label class="chk"><input type="checkbox"> 올렸어요</label>
+      <div class="msg" aria-live="polite"></div></div></div>
+    <div class="cap"><div class="hd"><b>캡션</b><button class="cp2">복사</button></div><pre></pre><button class="more">전체 보기</button></div>`;
+  el.querySelector(".day").textContent=done[r.id]&&!pin?"✓ 올림":r.day;
+  el.querySelector(".hook").textContent=r.hook;
+  el.querySelector(".meta").textContent=r.meta;
+  el.querySelector("pre").textContent=r.cap;
+  const msg=el.querySelector(".msg");
+  const say=(t,err)=>{msg.textContent=t;msg.classList.toggle("err",!!err)};
+  const cb=el.querySelector("input");cb.checked=!!done[r.id];
+  cb.addEventListener("change",()=>{done[r.id]=cb.checked;saveDone();el.classList.toggle("done",cb.checked);el.querySelector(".day").textContent=cb.checked&&!pin?"✓ 올림":r.day;progress()});
+  const more=el.querySelector(".more"),cap=el.querySelector(".cap");
+  more.addEventListener("click",()=>{cap.classList.toggle("open");more.textContent=cap.classList.contains("open")?"접기":"전체 보기"});
+  const copy=async()=>{
+    try{await navigator.clipboard.writeText(r.cap);say("캡션을 복사했어요. 인스타에 붙여넣으세요.")}
+    catch(e){cap.classList.add("open");more.textContent="접기";const s=getSelection(),rg=document.createRange();rg.selectNodeContents(el.querySelector("pre"));s.removeAllRanges();s.addRange(rg);say("캡션을 선택해 뒀어요. 길게 눌러 복사하세요.",true)}
+  };
+  el.querySelector(".cp").addEventListener("click",copy);
+  el.querySelector(".cp2").addEventListener("click",copy);
+  const sv=el.querySelector(".sv");
+  sv.addEventListener("click",async()=>{
+    sv.disabled=true;sv.textContent="준비 중…";
+    try{
+      const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
+      if(!dl){say("이 화면에서는 저장이 안 돼요. 영상을 재생해 길게 눌러 저장하세요.",true);return}
+      const res=await fetch(r.id+".mp4");if(!res.ok)throw {code:"fetch"};
+      const blob=await res.blob();
+      await dl.save({filename:r.file,data:blob});say("저장했어요. 사진 앱이나 다운로드에서 확인하세요.")
+    }catch(e){
+      const c=e&&e.code;
+      if(c==="declined")say("저장을 취소했어요.",true);
+      else if(c==="rate_limited")say("잠시 뒤 다시 눌러 주세요.",true);
+      else if(c==="host_unavailable")say("이 앱에서는 저장이 안 돼요. 브라우저에서 이 페이지를 열어 주세요.",true);
+      else say("저장하지 못했어요. 다시 눌러 주세요.",true)
+    }finally{sv.disabled=false;sv.textContent="영상 저장"}
+  });
+  return el;
+}
+function progress(){
+  const n=REELS.filter(r=>done[r.id]).length;
+  document.getElementById("cnt").textContent=n+"/"+REELS.length;
+  document.getElementById("dots").innerHTML=REELS.map(r=>`<i class="${done[r.id]?"on":""}"></i>`).join("");
+}
+const list=document.getElementById("list");
+REELS.forEach(r=>list.appendChild(card(r,false)));
+document.getElementById("pin").appendChild(card(PIN,true));
+progress();
+}
+</script>
