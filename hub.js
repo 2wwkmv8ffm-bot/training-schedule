@@ -742,6 +742,26 @@
 
   // ---------- 나 ----------
   const hasSavedLogin = () => { try { return Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)); } catch (e) { return false; } };
+
+  // ⭐ 앱 평가 — 스토어 리뷰 페이지로 보내요 (웹 방식, 맥/새 빌드 불필요)
+  function openStoreReview() {
+    const plat = (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform()) || "web";
+    const IOS = "https://apps.apple.com/app/id6835430527?action=write-review"; // 앱스토어 리뷰 쓰기
+    const AND = "https://play.google.com/store/apps/details?id=com.zonetraining.app"; // 플레이스토어
+    const url = plat === "android" ? AND : IOS;
+    try { const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; if (B) B.open({ url }); else window.open(url, "_blank", "noopener"); } catch (e) { try { window.open(url, "_blank"); } catch (e2) { /* 무시 */ } }
+    try { localStorage.setItem("zone.rate", JSON.stringify({ last: new Date().toISOString(), done: true })); } catch (e) { /* 무시 */ }
+  }
+  TS.rateApp = openStoreReview;
+  // 운동을 끝낸 뒤 가끔(최대 반년에 1번, 이미 평가했으면 다시 안 물음) 살짝 부탁해요
+  TS.maybeAskReview = async function () {
+    let s = {}; try { s = JSON.parse(localStorage.getItem("zone.rate") || "{}"); } catch (e) { /* 무시 */ }
+    if (s.done) return; // 이미 평가함 → 다시 안 물어요
+    if (s.last && Date.now() - new Date(s.last).getTime() < 180 * 864e5) return; // 반년 안에 이미 물어봄
+    try { localStorage.setItem("zone.rate", JSON.stringify({ last: new Date().toISOString(), done: false })); } catch (e) { /* 무시 */ }
+    if (TS.ask && await TS.ask("ZONE이 훈련에 도움이 됐다면, 별점 한 번 남겨 주실래요? 큰 힘이 돼요 🙏", "⭐ 평가하기", "다음에")) openStoreReview();
+  };
+
   async function renderMe() {
     // 자동 로그인 확인이 끝나기 전에는 '로그인하세요' 대신 잠깐 기다리는 화면 (확인이 끝나면 ts:auth 로 다시 그려요)
     if (!(TS.auth && TS.auth.user) && !(TS.auth && TS.auth.ready) && hasSavedLogin()) {
@@ -833,6 +853,7 @@
         ${p && TS.discsOf && TS.discsOf(p.sport).includes("run") ? `<div class="set-row"><span>🏃 달리기</span><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-merenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
         <div class="set-row"><span>📖 드릴 가이드 (수영·자전거·달리기)</span><button type="button" class="pill" data-drills="swim">보기</button></div>
         <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
+        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
         <div class="set-row"><span>💪 보강 가이드 (맨몸 · 서킷)</span><button type="button" class="pill" data-drills="str">보기</button></div>
         <div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div>
         <div class="set-row"><span>🔤 설명 수준 <span class="hint">(초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</span></span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
@@ -849,6 +870,7 @@
     if (TS.invite) TS.invite.bind(renderMe);
     bindAvatar();
     if (TS.feedback) TS.feedback.mount($("fbBox"));
+    if ($("meRate")) $("meRate").onclick = () => TS.rateApp();
     if ($("meJournal")) $("meJournal").onclick = () => TS.journal && TS.journal.openList();
     $("meEdit").onclick = () => TS.openWizard(1);
     $("mePlan").onclick = () => TS.openPlan();

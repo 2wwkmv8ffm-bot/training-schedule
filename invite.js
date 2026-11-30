@@ -14,9 +14,9 @@
   const PRICE = "99,000원";
   const NEED = 10; // 추천 10명마다 1개월권
   const BENEFITS = [
-    ["🏊", "한 달에 한 번 모임", "코치에게 2시간 직접 배우는 시간"],
-    ["💬", "개인 카톡 자세 피드백", "영상을 보내면 자세를 봐 드려요"],
-    ["📞", "주 1회 코치 통화", "훈련 · 대회 고민을 매주 전화로 상담"],
+    ["🏊", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요."],
+    ["💬", "카카오톡 1:1 자세 피드백", "운동 영상을 보내면 코치가 자세를 하나하나 짚어서 교정 포인트를 알려드려요."],
+    ["📞", "주 1회 코치 전화 상담", "이번 주 훈련 · 컨디션 · 대회 준비 고민을 매주 전화로 함께 풀어요."],
   ];
 
   // 내 추천 코드 = Z + 계정 번호 앞 8자리 (서버 함수와 같은 규칙)
@@ -31,8 +31,10 @@
   const daysLeft = () => (st.endsOn ? Math.round((new Date(st.endsOn + "T00:00:00Z") - new Date(today() + "T00:00:00Z")) / 864e5) : -1);
   const isMember = () => daysLeft() >= 0;
 
+  let launchTried = false; // 🎉 출시 기념 모임 참여권 지급은 세션당 한 번만 시도
   async function load() {
     const uid = me(); if (!uid) { st.loaded = false; return; }
+    if (!launchTried) { launchTried = true; try { await db.rpc("zone_claim_launch_coupon"); } catch (e) { /* 서버 설정(SQL) 전이면 무시 */ } }
     const [r1, r2, r3, r4] = await Promise.all([
       db.from("referrals").select("referee,coupon_id").eq("referrer", uid),
       db.from("coupons").select("*").eq("user_id", uid).order("created_at"),
@@ -69,19 +71,22 @@
 
   // ---------- "나" 탭 카드 ----------
   const monthKo = (p) => (p ? `${+p.slice(5, 7)}월 ` : "");
-  const cpName0 = (c) => (c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? `❤️ ${monthKo(c.period)}좋아요 1등` : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
+  const cpName0 = (c) => (c.source === "launch" ? "🎉 출시 기념 · 모임 1회권" : c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? `❤️ ${monthKo(c.period)}좋아요 1등` : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
   const cpName = (c) => `${cpName0(c)}${c.days >= 365 ? " · 1년권" : ""}`;
   function cardsHtml() {
     if (!me() || !st.loaded) return "";
     const code = codeOf(me());
     const pct = Math.min(100, Math.round((st.left / NEED) * 100));
     const recent = (c) => c.used_at && Date.now() - new Date(c.used_at) < 40 * 864e5;
-    const usable = st.coupons.filter((c) => c.status === "approved");
+    const usable = st.coupons.filter((c) => c.status === "approved" && c.source !== "launch");
     const ready = st.coupons.filter((c) => c.status === "pending" && c.source === "referral" && !c.requested_at);
     const pend = st.coupons.filter((c) => c.status === "pending" && !(c.source === "referral" && !c.requested_at));
-    const used = st.coupons.filter((c) => c.status === "used" && recent(c));
+    const used = st.coupons.filter((c) => c.status === "used" && c.source !== "launch" && recent(c));
+    // 🎉 출시 기념 모임 참여권(launch)은 멤버십 쿠폰과 따로 보여 줘요
+    const launchUsable = st.coupons.filter((c) => c.status === "approved" && c.source === "launch");
+    const launchUsed = st.coupons.filter((c) => c.status === "used" && c.source === "launch" && recent(c));
     const msLine = isMember() ? `<b style="color:#15803d">멤버 이용 중 · ${daysLeft()}일 남음</b> <span class="hint">(${esc(st.endsOn)}까지)</span>`
-      : st.req && st.req.status === "new" ? `<b style="color:#b45309">신청 완료 · 이메일로 안내드려요</b>` : `<span class="hint">지금은 무료 버전이에요</span>`;
+      : st.req && st.req.status === "new" ? `<b style="color:#b45309">신청 완료 · 이메일로 안내드려요</b>` : `<span class="hint">앱이 짜 주는 훈련에 <b style="color:var(--text)">사람 코치</b>가 더해져요 · 월 1회 모임 · 주 1회 통화 · 카톡 피드백</span>`;
     return `
       <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 1개월 무료</span></div>
         <div class="inv-value"><b class="inv-main">${PRICE} 코칭 멤버십 1개월 무료!</b><span class="inv-sub1">친구 ${NEED}명 초대하고 혜택 받기</span><span class="inv-sub2">코치 2시간 모임 · 카톡 피드백 · 주 1회 코치 통화 포함 <span style="white-space:nowrap">(${PRICE} 상당)</span></span></div>
@@ -91,7 +96,11 @@
         <div class="inv-btns"><button type="button" class="inv-kakao" id="invKakao">💬 카카오톡으로 초대</button><button type="button" class="pill" id="invCopy">문구 복사</button></div></div>
       <div class="card ms-card"><div class="spread"><h3 style="margin:0">💎 ZONE 코칭 멤버십</h3><span class="hint">월 ${PRICE}</span></div>
         <p style="margin:6px 0 10px">${msLine}</p>
-        <button type="button" class="pill" id="msOpen" style="width:100%">${isMember() ? "멤버십 혜택 · 이메일 남기기" : "멤버십 알아보기"}</button></div>
+        <button type="button" class="pill" id="msOpen" style="width:100%">${isMember() ? "멤버십 혜택 · 이메일 남기기" : "ZONE 코치 혜택 구경하기"}</button></div>
+      ${launchUsable.length || launchUsed.length ? `<div class="card cp-card" style="border:1.5px solid #f59e0b;background:#fffbeb">
+        <div class="spread"><h3 style="margin:0">🎉 출시 기념 선물</h3><span class="hint">가입 감사</span></div>
+        ${launchUsable.map((c) => `<div class="set-row"><span><b>🎉 모임 1회 참여권</b><br><span class="hint">월 1회 2시간 <b>모임에 한 번 참여</b>할 수 있어요. (주 1회 통화 · 카톡 피드백은 유료 멤버십 전용이에요.)</span></span><button type="button" class="primary pill" data-uselaunch="${c.id}">참여 신청</button></div>`).join("")}
+        ${launchUsed.map((c) => `<div class="set-row"><span><b>🎉 모임 1회 참여권</b><br><span class="hint">신청했어요 · 가까운 모임 일정을 이메일로 안내해 드려요</span></span><span class="hint">✔ 신청함</span></div>`).join("")}</div>` : ""}
       ${usable.length || ready.length || pend.length || used.length ? `<div class="card cp-card"><div class="spread"><h3 style="margin:0">🎟️ 내 쿠폰</h3><span class="hint">1장 = 멤버십 30일 (${PRICE} 상당)</span></div>
         ${ready.map((c) => `<div class="set-row"><span><b>🎉 친구 10명 초대 달성!</b><br><span class="hint">[쿠폰 받기]를 누르면 운영자 확인 후 쿠폰함에 들어와요</span></span><button type="button" class="primary pill" data-reqcp="${c.id}">쿠폰 받기</button></div>`).join("")}
         ${usable.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}</span></span><button type="button" class="primary pill" data-usecp="${c.id}">사용하기</button></div>`).join("")}
@@ -126,6 +135,16 @@
       if (error || !data) { alert("쿠폰을 사용하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       toast(`✅ 멤버십 시작 · ${data}까지`);
       if (TS.notifyOwner) TS.notifyOwner("[ZONE] 쿠폰 사용 · 멤버십 시작", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 끝나는날: data, 안내: "모임 · 피드백 일정을 이메일로 안내해 주세요" });
+      await load(); if (rerender) rerender();
+    }; });
+    // 🎉 출시 기념 모임 참여권 사용 — 멤버십이 아니라 '모임 1회 참여 신청'이에요
+    document.querySelectorAll("[data-uselaunch]").forEach((b) => { b.onclick = async () => {
+      if (!await TS.ask("모임 1회 참여권을 쓸까요? 운영자가 가까운 모임 일정을 이메일로 보내 드려요. (이 권리는 모임 참여 한 번만 돼요.)", "참여 신청", "취소")) return;
+      b.disabled = true;
+      const { data, error } = await db.rpc("zone_use_launch_coupon", { cid: +b.dataset.uselaunch });
+      if (error || !data) { b.disabled = false; alert("신청하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      if (TS.notifyOwner) TS.notifyOwner("[ZONE] 출시 기념 모임 참여권 사용", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 이메일: (TS.auth.user && TS.auth.user.email) || "", 안내: "이 회원에게 가까운 모임(월 1회 2시간) 일정을 이메일로 안내해 주세요" });
+      toast("🎉 모임 참여를 신청했어요! 일정은 이메일로 보내 드릴게요.");
       await load(); if (rerender) rerender();
     }; });
   }
@@ -179,6 +198,7 @@
     const waiting = st.req && st.req.status === "new";
     d.innerHTML = `<div class="wide-hd"><b>💎 ZONE 코칭 멤버십</b><span class="hint">월 ${PRICE}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">
+        ${isMember() ? "" : `<p style="margin:0 0 2px;line-height:1.6">ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>사람 코치</b>가 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요.</p>`}
         <div class="ms-ben">${BENEFITS.map(([i, t, s]) => `<div><span>${i}</span><div><b>${t}</b><p class="hint">${s}</p></div></div>`).join("")}</div>
         ${isMember() ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>` : ""}
         ${waiting ? `<div class="note">📨 ${isMember() ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`

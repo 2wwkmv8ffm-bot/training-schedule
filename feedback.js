@@ -92,24 +92,28 @@
     if (error || !data) return;
     const mine = me ? data.filter((r) => r.user_id === me) : [];
     const others = data.filter((r) => r.user_id !== me);
+    // 읽음/처리 후 다시 그릴 때, 열어 둔 칸이 닫히지 않게 펼침 상태를 기억해 둬요
+    const openSecs = new Set([...box.querySelectorAll("details[data-fbsec][open]")].map((d) => d.dataset.fbsec));
     const ST = { new: ["새 글", "#ef4444"], read: ["읽음", "#64748b"], done: ["반영 완료", "#16a34a"] };
     const item = (r, admin) => `<div class="fb-item"><div class="spread"><b>${esc(r.category)}</b><span class="hint">${new Date(r.created_at).toLocaleDateString("ko-KR")} <span class="zb" style="background:${(ST[r.status] || ST.new)[1]}">${(ST[r.status] || ST.new)[0]}</span></span></div>
       <div style="white-space:pre-wrap;margin-top:4px">${esc(r.body)}</div>
       ${admin ? `<div class="hint" style="margin-top:4px">${esc(r.nickname || "익명")} · ${esc(r.device || "")} · v${esc(r.app_version || "-")}</div>
         <div style="display:flex;gap:6px;margin-top:6px">${["read", "done"].map((s) => `<button type="button" class="pill" data-fbst="${r.id}:${s}">${ST[s][0]}</button>`).join("")}</div>` : ""}</div>`;
     const mineBox = box.querySelector("#fbMine"), adminBox = box.querySelector("#fbAdmin");
-    if (mineBox) mineBox.innerHTML = mine.length ? `<details class="mt"><summary>내가 보낸 건의 ${mine.length}개</summary>${mine.map((r) => item(r, false)).join("")}</details>` : "";
+    if (mineBox) mineBox.innerHTML = mine.length ? `<details class="mt" data-fbsec="mine"><summary>내가 보낸 건의 ${mine.length}개</summary>${mine.map((r) => item(r, false)).join("")}</details>` : "";
     // 다른 사람 글이 보이면 = 이 계정이 앱 주인(관리자)
-    if (adminBox) adminBox.innerHTML = others.length ? `<details class="mt"><summary>📬 받은 건의 ${others.length}개 <span class="zb" style="background:#ef4444">${others.filter((r) => r.status === "new").length} 새 글</span></summary>${others.map((r) => item(r, true)).join("")}</details>` : "";
+    if (adminBox) adminBox.innerHTML = others.length ? `<details class="mt" data-fbsec="recv"><summary>📬 받은 건의 ${others.length}개 <span class="zb" style="background:#ef4444">${others.filter((r) => r.status === "new").length} 새 글</span></summary>${others.map((r) => item(r, true)).join("")}</details>` : "";
     box.querySelectorAll("[data-fbst]").forEach((b) => { b.onclick = async () => { const [id, s] = b.dataset.fbst.split(":"); await TS.db.from("feedback").update({ status: s }).eq("id", id); loadLists(box, me); }; });
     // 🚩 받은 신고 (운영자만 보여요)
     const { data: reps } = await TS.db.from("post_reports").select("id,created_at,post_id,reason,status").order("created_at", { ascending: false }).limit(100);
     if (adminBox && reps && reps.length) {
-      adminBox.insertAdjacentHTML("beforeend", `<details class="mt"><summary>🚩 받은 신고 ${reps.length}개 <span class="zb" style="background:#ef4444">${reps.filter((r) => r.status === "new").length} 새 신고</span></summary>${reps.map((r) => `<div class="fb-item"><div class="spread"><b>${esc(r.reason)}</b><span class="hint">${new Date(r.created_at).toLocaleDateString("ko-KR")}</span></div>
+      adminBox.insertAdjacentHTML("beforeend", `<details class="mt" data-fbsec="reports"><summary>🚩 받은 신고 ${reps.length}개 <span class="zb" style="background:#ef4444">${reps.filter((r) => r.status === "new").length} 새 신고</span></summary>${reps.map((r) => `<div class="fb-item"><div class="spread"><b>${esc(r.reason)}</b><span class="hint">${new Date(r.created_at).toLocaleDateString("ko-KR")}</span></div>
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${r.post_id ? `<button type="button" class="pill" data-rpdel="${r.id}:${r.post_id}" style="color:#dc2626">글 지우기</button>` : ""}<button type="button" class="pill" data-rpok="${r.id}">${r.status === "done" ? "✓ 처리됨" : "문제없음 · 처리"}</button></div></div>`).join("")}</details>`);
       box.querySelectorAll("[data-rpok]").forEach((b) => { b.onclick = async () => { await TS.db.from("post_reports").update({ status: "done" }).eq("id", b.dataset.rpok); loadLists(box, me); }; });
       box.querySelectorAll("[data-rpdel]").forEach((b) => { b.onclick = async () => { const [rid, pid] = b.dataset.rpdel.split(":"); if (!await TS.ask("신고된 글을 지울까요?", "삭제")) return; await TS.db.from("posts").delete().eq("id", pid); await TS.db.from("post_reports").update({ status: "done" }).eq("id", rid); loadLists(box, me); }; });
     }
+    // 기억해 둔 펼침 상태 복원 — 읽음/처리해도 보던 칸이 그대로 열려 있어요
+    box.querySelectorAll("details[data-fbsec]").forEach((d) => { if (openSecs.has(d.dataset.fbsec)) d.open = true; });
   }
 
   TS.feedback = { mount };
