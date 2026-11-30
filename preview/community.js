@@ -61,8 +61,8 @@
   }
   // 사진인지 확인 (안드로이드 파일 앱은 형식이 비어 있을 때가 있어서 확장자도 봐요)
   function isImg(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i.test(f.name || ""); }
-  // 🎬 동영상 (1개, 30초·20MB까지 — 무료 저장 공간 1GB를 아끼려고)
-  const VID_MAX_MB = 20, VID_MAX_SEC = 30;
+  // 🎬 동영상 (1개, 30초·50MB까지) — 저장 공간은 스토리 24시간 자동 삭제로 아껴요
+  const VID_MAX_MB = 50, VID_MAX_SEC = 30;
   function isVid(f) { return /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm)$/i.test(f.name || ""); }
   const isVidPath = (ph) => /\.(mp4|mov|m4v|webm)$/i.test(String(ph || ""));
   const vidLen = (f) => new Promise((res) => { const v = document.createElement("video"); v.preload = "metadata"; v.onloadedmetadata = () => { res(v.duration || 0); URL.revokeObjectURL(v.src); }; v.onerror = () => res(0); v.src = URL.createObjectURL(f); });
@@ -418,6 +418,23 @@
     setTimeout(() => { if (tipEl && tipEl.isConnected) { tipEl.innerHTML = "💡 <b>ZONE 꿀팁</b> · 혹시 아셨나요? " + COM_TIPS[Math.floor(Math.random() * COM_TIPS.length)]; tipEl.style.display = ""; } }, 500);
   }
 
+  // 🧹 저장 공간 아끼기: 24시간이 지난 '내 스토리'의 사진·영상 파일을 저장소에서 지워요.
+  //    (스토리는 원래 24시간만 보이는 거라 안전해요. 각자 앱을 열 때 자기 것만 정리해요. 일반 게시물은 안 건드려요.)
+  let storyCleanDone = false;
+  async function cleanupMyStories() {
+    if (storyCleanDone) return; storyCleanDone = true;
+    const uid = me(); if (!uid) return;
+    const cutoff = new Date(Date.now() - 864e5).toISOString(); // 24시간 전
+    try {
+      const { data, error } = await db.from("posts").select("id,media,created_at").eq("user_id", uid).lt("created_at", cutoff).order("created_at").limit(300);
+      if (error || !data) return;
+      for (const p of data.filter(isStoryPost)) {
+        if (Array.isArray(p.media) && p.media.length) { try { await db.storage.from(BUCKET).remove(p.media); } catch (e) { /* 파일 이미 없음 */ } }
+        try { await db.from("posts").delete().eq("id", p.id); } catch (e) { /* 무시 */ }
+      }
+    } catch (e) { /* 서버 설정 전이면 무시 */ }
+  }
+
   async function render() {
     const box = $("comBody");
     if (!box) return;
@@ -461,6 +478,7 @@
       return;
     }
     if (!feed.length) comLoading(box);
+    cleanupMyStories(); // 🧹 내 24시간 지난 스토리 파일 정리 (화면은 안 기다려요)
     await loadFriends();
     await loadNotifs();
     await loadFollows([]);
