@@ -1126,7 +1126,7 @@
     .range { font-family: var(--font-num); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
 
     /* 하단 탭: 화면에 붙은 막대 대신, 떠 있는 둥근 바 (사이트 아래의 검색 알약 · Rubber Dock) */
-    .tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 6px; border-radius: 30px;
+    .tabbar { left: 12px; right: 12px; bottom: max(4px, calc(env(safe-area-inset-bottom) - 14px)); padding: 6px; border-radius: 30px;
       background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(11, 27, 51, .10); max-width: 520px; margin: 0 auto; }
     .tabbar button { padding: 7px 4px 6px; min-width: 0; flex: 1; font-size: 11px; }
     .tb-pill { border-radius: 24px; }
