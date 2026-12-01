@@ -2,7 +2,8 @@
 -- 수파베이스 → SQL Editor → 칸을 비우고 전부 붙여 넣고 Run
 --
 -- 1) 운영자가 '다음 모임 일정'(날짜 · 장소 · 할 운동)을 적어 두면, 이용권을 가진 회원이 그걸 보고 쓸지 정해요.
--- 2) 모임 이용권(가입 선물)은 2027-12-30(한국 시간)까지 가입한 사람에게 한 장씩 줘요.
+-- 2) 모임 이용권(가입 선물)은 운영자가 앱에서 정한 기간(예: 출시일부터 20일) 안에 가입한 사람에게 한 장씩 줘요.
+--    기간을 정하기 전에는 아무에게도 주지 않아요.
 -- 3) 멤버십 신청서에 어떤 멤버십(모임 · 코칭 · 프라이빗)을 골랐는지 남겨요.
 -- 먼저 schema_referral.sql · schema_coupon_launch.sql 이 실행돼 있어야 해요.
 
@@ -25,17 +26,35 @@ create policy "meetups admin write" on public.meetups for all to authenticated
 -- 이용권을 어느 모임에 썼는지
 alter table public.coupons add column if not exists meetup_id bigint references public.meetups(id) on delete set null;
 
--- 2) 가입 선물: 2027-12-30 23:59:59 (한국 시간)까지 가입한 사람만, 한 사람당 한 장
+-- 2) 가입 선물 기간 설정 (한 줄만) — 앱 → 나 → 운영자 카드에서 시작일 · 며칠 동안을 정해요
+create table if not exists public.zone_settings (
+  id int primary key default 1 check (id = 1),
+  ticket_from date,
+  ticket_days int check (ticket_days between 1 and 365),
+  updated_at timestamptz not null default now()
+);
+insert into public.zone_settings (id) values (1) on conflict (id) do nothing;
+alter table public.zone_settings enable row level security;
+drop policy if exists "settings read" on public.zone_settings;
+create policy "settings read" on public.zone_settings for select to authenticated using (true);
+drop policy if exists "settings admin write" on public.zone_settings;
+create policy "settings admin write" on public.zone_settings for update to authenticated
+  using (exists (select 1 from public.app_admins a where a.user_id = auth.uid()))
+  with check (exists (select 1 from public.app_admins a where a.user_id = auth.uid()));
+
+-- 가입 선물: 정한 기간(한국 날짜 시작일 0시 ~ 시작일+일수 0시) 안에 가입한 사람만, 한 사람당 한 장
 create or replace function public.zone_claim_launch_coupon() returns bigint
 language plpgsql security definer set search_path = public as $$
-declare cid bigint; joined timestamptz;
+declare cid bigint; joined timestamptz; f date; n int;
 begin
   if exists (select 1 from public.coupons where user_id = auth.uid() and source = 'launch') then
     return null;
   end if;
+  select ticket_from, ticket_days into f, n from public.zone_settings where id = 1;
+  if f is null or n is null then return null; end if; -- 아직 기간을 안 정했어요
   select created_at into joined from auth.users where id = auth.uid();
   if joined is null then return null; end if;
-  if joined >= (timestamp '2027-12-31 00:00:00' at time zone 'Asia/Seoul') then
+  if joined < (f::timestamp at time zone 'Asia/Seoul') or joined >= ((f + n)::timestamp at time zone 'Asia/Seoul') then
     return null;
   end if;
   insert into public.coupons(user_id, source, note, status, decided_at, days)

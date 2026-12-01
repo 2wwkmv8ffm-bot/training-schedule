@@ -11,7 +11,7 @@
 
   const KAKAO_KEY = "ee9e0b82806e798dec6b0f27abe7ae45"; // 카카오 JavaScript 키 (공개 키 · 등록한 주소에서만 작동)
   const KAKAO_SDK = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js";
-  const SALE_END = "2027-12-30"; // 🔥 출시 기념 할인 마지막 날 · 🎟️ 모임 이용권(가입 선물)도 이날 가입한 사람까지
+  const SALE_END = "2027-12-30"; // 🔥 출시 기념 할인 마지막 날 (🎟️ 가입 선물 기간은 운영자가 앱에서 따로 정해요)
   const NEED = 10; // 추천 10명마다 1개월권
   const BENEFITS = [
     ["🏊", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요."],
@@ -37,6 +37,11 @@
     ? `<span class="tier-was"><s>정가 ${t.was}</s> <b>${Math.round((1 - parseInt(t.price.replace(/\D/g, "")) / parseInt(t.was.replace(/\D/g, ""))) * 100)}%</b></span><span><b class="tier-num">${t.price}</b><small>/월</small></span>`
     : `<span><b class="tier-num">${t.was}</b><small>/월</small></span>`;
   const nowPrice = (t) => (onSale() ? t.price : t.was);
+  // 🎟️ 가입 선물 기간: 시작일부터 며칠 (마지막 날 = 시작일 + 일수 - 1)
+  const addDay = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const tkLast = () => (st.tk && st.tk.ticket_from && st.tk.ticket_days ? addDay(st.tk.ticket_from, st.tk.ticket_days - 1) : null);
+  const tkOpen = () => { const l = tkLast(); return !!l && today() >= st.tk.ticket_from && today() <= l; };
+  const md = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
   // 📅 모임 날짜: 12월 5일 (토) 오전 7:00
   const when = (t) => { try { return new Date(t).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" }); } catch (e) { return String(t).slice(0, 16); } };
 
@@ -47,7 +52,7 @@
   const inviteUrl = (code) => new URL(`invite.html?c=${encodeURIComponent(code)}`, location.href).href;
   const inviteText = (code) => `🏊🚴🏃 ZONE 같이 해요!\n아침마다 코치가 내 훈련을 짜 줘요. 부상 없이 쉽게 늘어요.\n가입할 때 추천인 코드에 ${code} 적어 주세요.\n${inviteUrl(code)}`;
 
-  const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {} };
+  const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {}, tk: null };
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }; // 한국 날짜
   const daysLeft = () => (st.endsOn ? Math.round((new Date(st.endsOn + "T00:00:00Z") - new Date(today() + "T00:00:00Z")) / 864e5) : -1);
   const isMember = () => daysLeft() >= 0;
@@ -68,6 +73,8 @@
     st.coupons = r2.data || [];
     st.endsOn = (r3.data && r3.data.ends_on) || null;
     st.req = (r4.data && r4.data[0]) || null;
+    // 🎟️ 가입 선물 기간 (시작일 · 며칠) — 서버 설정 전이면 null
+    { const { data: zs, error: ze } = await db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(); st.tk = ze ? null : zs || {}; }
     // 📅 다음 모임 일정 (서버 설정 schema_meetups.sql 전이면 null)
     { const { data: mu, error: me2 } = await db.from("meetups").select("*").gt("starts_at", new Date().toISOString()).order("starts_at").limit(3);
       st.meetups = me2 ? null : mu || [];
@@ -128,10 +135,9 @@
         <div class="tier-sub">${t.sub}</div>
         <div class="tier-items">${t.items.map(([i, n]) => `<div>${i} ${n}</div>`).join("")}</div>
         <button type="button" class="${k === "meet" ? "pill" : "primary"} tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
-    const sold = today() <= SALE_END;
     return `
       <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 1개월 무료</span></div>
-        <div class="inv-value"><b class="inv-main">🎁 친구 ${NEED}명 = 코칭 한 달 0원</b><span class="inv-sub1">${sold ? "친구도 가입하면 모임 이용권 0원" : `친구 ${NEED}명 초대하고 혜택 받기`}</span><span class="inv-sub2">코칭 멤버십 30일 · 모임 + 카톡 피드백 + 주 1회 코치 통화</span></div>
+        <div class="inv-value"><b class="inv-main">🎁 친구 ${NEED}명 = 코칭 한 달 0원</b><span class="inv-sub1">${tkOpen() ? `친구도 ${md(tkLast())}까지 가입하면 모임 이용권 0원` : `친구 ${NEED}명 초대하고 혜택 받기`}</span><span class="inv-sub2">코칭 멤버십 30일 · 모임 + 카톡 피드백 + 주 1회 코치 통화</span></div>
         <div class="inv-code"><span class="hint">내 추천 코드</span><b id="invCode">${esc(code)}</b></div>
         <div class="inv-bar" aria-label="추천 ${st.left}/${NEED}명"><i style="width:${pct}%"></i></div>
         <div class="spread hint" style="margin-top:4px"><span>무료까지 <b style="color:var(--text)">${st.left}/${NEED}명</b></span><span>지금까지 ${st.total}명 초대</span></div>
@@ -147,6 +153,7 @@
         ${pend.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">운영자 확인 중 · 승인되면 메일로 알려 드려요</span></span><span class="hint">승인 대기</span></div>`).join("")}
         ${used.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">${c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일"}</span></span><span class="hint">✔ 사용함</span></div>`).join("")}</div>` : ""}
       ${isAdmin() ? `<div class="card"><h3>🛡️ 운영자 · 멤버십</h3>
+        <div class="set-row"><span>🎟️ 가입 선물 기간 <span class="hint">${tkLast() ? `${md(st.tk.ticket_from)} ~ ${md(tkLast())} 가입자 (${st.tk.ticket_days}일)${tkOpen() ? " · 진행 중" : today() > tkLast() ? " · 끝남" : " · 시작 전"}` : "아직 안 정했어요 (아무도 못 받아요)"}</span></span><button type="button" class="pill" id="admTk">정하기</button></div>
         <div class="set-row"><span>📅 다음 모임 일정 적기 <span class="hint">(이용권 가진 회원이 보고 쓸지 정해요)</span></span><button type="button" class="pill" id="admMeet">적기</button></div>
         <div class="set-row"><span>새 멤버십 신청 <b style="color:#dc2626">${st.adminReq}건</b></span><button type="button" class="pill" id="admMsReq">보기</button></div>
         <div class="set-row"><span>쿠폰 승인 대기 <b style="color:#dc2626">${st.adminCp}건</b> <span class="hint">(추천 · 좋아요 1등)</span></span><button type="button" class="pill" id="admCp">보기</button></div>
@@ -158,6 +165,7 @@
     if ($("msOpen")) $("msOpen").onclick = () => openMembership(rerender, "coach");
     document.querySelectorAll("[data-tier]").forEach((b) => { b.onclick = () => openMembership(rerender, b.dataset.tier); });
     if ($("admMeet")) $("admMeet").onclick = () => openAdminMeetups(rerender);
+    if ($("admTk")) $("admTk").onclick = () => openAdminTicket(rerender);
     if ($("invKakao")) $("invKakao").onclick = () => shareKakao(codeOf(me()));
     if ($("invCopy")) $("invCopy").onclick = () => copyText(inviteText(codeOf(me())));
     if ($("admMsReq")) $("admMsReq").onclick = () => openAdminRequests(rerender);
@@ -281,6 +289,34 @@
       await db.from("membership_requests").update({ status: "done" }).eq("id", +b.dataset.done);
       await load(); openAdminRequests(rerender); if (rerender) rerender();
     }; });
+    if (!d.open) d.showModal();
+  }
+  // 🎟️ 운영자: 가입 선물(모임 이용권) 기간 — 예: 출시일부터 20일
+  function openAdminTicket(rerender) {
+    if (!isAdmin()) return;
+    const d = dlg("admTkDlg"), t = st.tk || {};
+    d.innerHTML = `<div class="wide-hd"><b>🎟️ 가입 선물 기간</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+      <div class="rep-body">${st.tk === null ? '<div class="note">서버 설정이 아직이에요. 수파베이스 SQL Editor에서 <b>schema_meetups.sql</b>을 한 번 실행해 주세요.</div>' : `
+        <form id="tkForm" class="ms-form">
+          <p class="hint" style="margin:0">이 기간 안에 <b>가입한 사람</b>에게 모임 이용권을 한 장씩 줘요. (예: 출시일부터 20일) 이미 받은 사람은 그대로예요.</p>
+          <label>시작일<input id="tkFrom" type="date" required value="${esc(t.ticket_from || today())}" /></label>
+          <label>며칠 동안<input id="tkDays" type="number" min="1" max="365" required inputmode="numeric" value="${esc(t.ticket_days || 20)}" /></label>
+          <p class="hint" id="tkPrev" style="margin:0"></p>
+          <div class="actions"><div class="right"><button type="button" id="tkOff">기간 끄기</button><button type="submit" class="primary">저장</button></div></div></form>`}</div>`;
+    d.querySelector(".wide-x").onclick = () => d.close();
+    const f = d.querySelector("#tkForm");
+    if (f) {
+      const prev = () => { const a = $("tkFrom").value, n = +$("tkDays").value; $("tkPrev").innerHTML = a && n >= 1 ? `👉 <b>${md(a)} ~ ${md(addDay(a, n - 1))}</b>에 가입한 사람이 받아요.` : ""; };
+      $("tkFrom").oninput = prev; $("tkDays").oninput = prev; prev();
+      const save = async (v) => {
+        const { error } = await db.from("zone_settings").update({ ...v, updated_at: new Date().toISOString() }).eq("id", 1);
+        if (error) { alert("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+        toast(v.ticket_from ? "🎟️ 가입 선물 기간을 저장했어요" : "가입 선물 기간을 껐어요");
+        d.close(); await load(); if (rerender) rerender();
+      };
+      f.onsubmit = (e) => { e.preventDefault(); const n = Math.round(+$("tkDays").value); if (!$("tkFrom").value || !(n >= 1 && n <= 365)) { alert("시작일과 며칠 동안(1~365)을 확인해 주세요."); return; } save({ ticket_from: $("tkFrom").value, ticket_days: n }); };
+      $("tkOff").onclick = async () => { if (await TS.ask("가입 선물 기간을 끌까요? 이제부터 가입하는 사람은 이용권을 받지 않아요.", "끄기", "취소")) save({ ticket_from: null, ticket_days: null }); };
+    }
     if (!d.open) d.showModal();
   }
   // 📅 운영자: 다음 모임 일정 적기 (날짜 · 장소 · 할 운동) + 누가 이용권을 썼는지
