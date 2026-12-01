@@ -50,7 +50,8 @@
   const cleanCode = (s) => String(s || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase().replace(/^Z?/, "Z");
   const codeOk = (s) => /^Z[0-9A-F]{8}$/.test(cleanCode(s));
   const inviteUrl = (code) => new URL(`invite.html?c=${encodeURIComponent(code)}`, location.href).href;
-  const inviteText = (code) => `🏊🚴🏃 ZONE 같이 해요!\n아침마다 코치가 내 훈련을 짜 줘요. 부상 없이 쉽게 늘어요.\n가입할 때 추천인 코드에 ${code} 적어 주세요.\n${inviteUrl(code)}`;
+  const giftLine = () => (typeof tkOpen === "function" && tkOpen() ? `${md(tkLast())}까지 가입하면 전 국가대표와 함께하는 모임 이용권 1장을 0원으로 받아요 🎟️` : "");
+  const inviteText = (code) => `🏊🚴🏃 ZONE 같이 해요!\n아침마다 코치가 내 훈련을 짜 줘요. 부상 없이 쉽게 늘어요.\n${giftLine() ? giftLine() + "\n" : ""}가입할 때 추천인 코드에 ${code} 적어 주세요.\n${inviteUrl(code)}`;
 
   const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {}, tk: null };
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }; // 한국 날짜
@@ -136,8 +137,8 @@
         <div class="tier-items">${t.items.map(([i, n]) => `<div>${i} ${n}</div>`).join("")}</div>
         <button type="button" class="${k === "meet" ? "pill" : "primary"} tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
     return `
-      <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 1개월 무료</span></div>
-        <div class="inv-value"><b class="inv-main">🎁 친구 ${NEED}명 = 코칭 한 달 0원</b><span class="inv-sub1">${tkOpen() ? `친구도 ${md(tkLast())}까지 가입하면 모임 이용권 0원` : `친구 ${NEED}명 초대하고 혜택 받기`}</span><span class="inv-sub2">코칭 멤버십 30일 · 모임 + 카톡 피드백 + 주 1회 코치 통화</span></div>
+      <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 149,000원 혜택</span></div>
+        <div class="inv-value"><b class="inv-main">🎁 친구 ${NEED}명 = 149,000원</b><span class="inv-sub1">정가 149,000원짜리 코칭 멤버십 한 달을 그냥 드려요</span><span class="inv-sub2">모임 + 카톡 피드백 + 주 1회 코치 통화</span>${tkOpen() ? `<span class="inv-sub2" style="margin-top:4px;color:#b45309;font-weight:700">🎟️ 친구도 ${md(tkLast())}까지 가입하면 모임 이용권 0원</span>` : ""}</div>
         <div class="inv-code"><span class="hint">내 추천 코드</span><b id="invCode">${esc(code)}</b></div>
         <div class="inv-bar" aria-label="추천 ${st.left}/${NEED}명"><i style="width:${pct}%"></i></div>
         <div class="spread hint" style="margin-top:4px"><span>무료까지 <b style="color:var(--text)">${st.left}/${NEED}명</b></span><span>지금까지 ${st.total}명 초대</span></div>
@@ -200,6 +201,44 @@
       toast("🎟️ 모임 참여를 신청했어요! 그날 만나요.");
       await load(); if (rerender) rerender();
     }; });
+  }
+
+  // ---------- 복사 · 카톡 공유 ----------
+  async function copyText(t) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { /* 아래 방법으로 */ }
+    if (!ok) { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e) { /* 무시 */ } ta.remove(); }
+    toast(ok ? "📋 초대 문구를 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요." : "복사하지 못했어요. 추천 코드를 길게 눌러 복사해 주세요.");
+  }
+  let kakaoP = null;
+  function loadKakao() {
+    if (window.Kakao) return Promise.resolve(window.Kakao);
+    if (!kakaoP) kakaoP = new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = KAKAO_SDK; s.crossOrigin = "anonymous";
+      s.onload = () => (window.Kakao ? res(window.Kakao) : rej(new Error("no Kakao")));
+      s.onerror = () => { kakaoP = null; rej(new Error("load")); };
+      document.head.appendChild(s);
+    });
+    return kakaoP;
+  }
+  async function shareKakao(code) {
+    const url = inviteUrl(code);
+    try {
+      const K = await loadKakao();
+      if (!K.isInitialized()) K.init(KAKAO_KEY);
+      K.Share.sendDefault({
+        objectType: "feed",
+        content: {
+          title: "ZONE 같이 해요! 🏊🚴🏃",
+          description: `${giftLine() ? giftLine() + " " : "아침마다 코치가 내 훈련을 짜 줘요. "}가입할 때 추천인 코드 ${code} 적어 주세요.`,
+          imageUrl: new URL("app-icon-1024.png", location.href).href,
+          link: { mobileWebUrl: url, webUrl: url },
+        },
+        buttons: [{ title: "초대 받기", link: { mobileWebUrl: url, webUrl: url } }],
+      });
+    } catch (e) {
+      if (await TS.ask("카카오톡을 열지 못했어요. 대신 초대 문구를 복사할까요? 카톡 대화창에 붙여 넣으면 돼요.", "문구 복사", "닫기")) copyText(inviteText(code));
+    }
   }
 
   // ---------- 멤버십 안내 · 신청 ----------
