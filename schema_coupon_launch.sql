@@ -59,3 +59,19 @@ begin
   if u is null then return null; end if;
   return public.zone_add_days(u, coalesce(n, 30));
 end $$;
+
+-- 5) 운영자가 '모임 1회권'을 직접 보내기 (admin_give_coupon 의 모임권 버전)
+--    멤버십이 아니라 모임 1회 참여권이라서 days 는 의미 없음(1로 둠).
+create or replace function public.admin_give_launch_coupon(target uuid, why text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare cid bigint;
+begin
+  if not exists (select 1 from public.app_admins a where a.user_id = auth.uid()) then raise exception 'admin only'; end if;
+  if not exists (select 1 from auth.users where id = target) then raise exception 'no user'; end if;
+  insert into public.coupons(user_id, source, note, status, decided_at, days)
+    values (target, 'launch', left(coalesce(nullif(btrim(why), ''), '출시 기념 · 모임 1회 참여권'), 60), 'approved', now(), 1)
+    returning id into cid;
+  return cid;
+end $$;
+revoke all on function public.admin_give_launch_coupon(uuid, text) from public, anon;
+grant execute on function public.admin_give_launch_coupon(uuid, text) to authenticated;
