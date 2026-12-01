@@ -146,7 +146,8 @@
         <p style="margin:6px 0 0">${msLine}</p>
         ${onSale() && !isMember() ? `<div class="sale-band">🔥 출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : ""}
         ${ticketHtml}
-        ${isMember() ? `<button type="button" class="pill" id="msOpen" style="width:100%;margin-top:10px">멤버십 혜택 · 이메일 남기기</button>` : TIER_ORDER.map(tierHtml).join("")}</div>
+        ${isMember() ? `<button type="button" class="pill" id="msOpen" style="width:100%;margin-top:10px">멤버십 혜택 · 이메일 남기기</button>
+          <details class="tier-more"><summary>💎 멤버십 종류 · 가격 보기</summary>${onSale() ? `<div class="sale-band">🔥 출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : ""}${TIER_ORDER.map(tierHtml).join("")}</details>` : TIER_ORDER.map(tierHtml).join("")}</div>
       ${usable.length || ready.length || pend.length || used.length ? `<div class="card cp-card"><div class="spread"><h3 style="margin:0">🎟️ 내 쿠폰</h3><span class="hint">1장 = 코칭 멤버십 30일</span></div>
         ${ready.map((c) => `<div class="set-row"><span><b>🎉 친구 10명 초대 달성!</b><br><span class="hint">[쿠폰 받기]를 누르면 운영자 확인 후 쿠폰함에 들어와요</span></span><button type="button" class="primary pill" data-reqcp="${c.id}">쿠폰 받기</button></div>`).join("")}
         ${usable.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}</span></span><button type="button" class="primary pill" data-usecp="${c.id}">사용하기</button></div>`).join("")}
@@ -162,7 +163,7 @@
   // ⚙️ 설정의 "내 요금제" 줄 → 멤버십 줄 (누르면 안내 · 신청)
   function msRowHtml() { return ""; } // 멤버십은 친구 초대 카드 밑으로 옮겼어요
   function bind(rerender) {
-    if ($("msOpen")) $("msOpen").onclick = () => openMembership(rerender, "coach");
+    if ($("msOpen")) $("msOpen").onclick = () => openMembership(rerender, "member");
     document.querySelectorAll("[data-tier]").forEach((b) => { b.onclick = () => openMembership(rerender, b.dataset.tier); });
     if ($("admMeet")) $("admMeet").onclick = () => openAdminMeetups(rerender);
     if ($("admTk")) $("admTk").onclick = () => openAdminTicket(rerender);
@@ -210,20 +211,21 @@
   function openMembership(rerender, tier) {
     const d = dlg("msDlg");
     const k = TIERS[tier] ? tier : "coach", T = TIERS[k];
+    const mv = isMember() && tier === "member"; // 멤버의 [멤버십 혜택 · 이메일 남기기] 창
     const waiting = st.req && st.req.status === "new";
-    d.innerHTML = `<div class="wide-hd"><b>${isMember() ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${isMember() ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+    d.innerHTML = `<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">
-        ${isMember() ? "" : `<p style="margin:0 0 2px;line-height:1.6">${k === "meet" ? "한 달에 한 번, <b>전 국가대표</b>와 2시간 같이 운동해요. 피드백 · 통화 없이 모임만 가볍게 참여해요." : k === "private" ? "<b>극소수 정예</b>로만 받아요. 자리가 차면 신청을 받지 않아요. 신청하시면 코치가 직접 확인하고 연락드려요." : "ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>전 국가대표</b>의 코칭이 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요."}</p>
+        ${mv ? "" : `<p style="margin:0 0 2px;line-height:1.6">${k === "meet" ? "한 달에 한 번, <b>전 국가대표</b>와 2시간 같이 운동해요. 피드백 · 통화 없이 모임만 가볍게 참여해요." : k === "private" ? "<b>극소수 정예</b>로만 받아요. 자리가 차면 신청을 받지 않아요. 신청하시면 코치가 직접 확인하고 연락드려요." : "ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>전 국가대표</b>의 코칭이 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요."}</p>
           ${onSale() ? `<div class="sale-band" style="margin:8px 0 0">🔥 출시 기념가 <s style="opacity:.6;font-weight:500">정가 ${T.was}</s> → 월 ${T.price}</div>` : ""}`}
-        <div class="ms-ben">${(isMember() ? BENEFITS : T.items).map(([i, t, s]) => `<div><span>${i}</span><div><b>${t}</b><p class="hint">${s}</p></div></div>`).join("")}</div>
-        ${isMember() ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>` : ""}
-        ${waiting ? `<div class="note">📨 ${isMember() ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`
+        <div class="ms-ben">${(mv ? BENEFITS : T.items).map(([i, t, s]) => `<div><span>${i}</span><div><b>${t}</b><p class="hint">${s}</p></div></div>`).join("")}</div>
+        ${mv ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>` : ""}
+        ${waiting ? `<div class="note">📨 ${mv ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`
           : `<form id="msForm" class="ms-form">
-            <p class="hint" style="margin:0">${isMember() ? "모임 · 피드백 안내를 받을 이메일을 남겨 주세요." : "신청하면 적어 주신 이메일로 <b>코치 카톡 · 전화번호</b>를 바로 보내 드려요. 연락 주시면 결제를 안내해 드리고, 결제가 확인되면 그날부터 30일 동안 멤버예요."}</p>
+            <p class="hint" style="margin:0">${mv ? "모임 · 피드백 안내를 받을 이메일을 남겨 주세요." : "신청하면 적어 주신 이메일로 <b>코치 카톡 · 전화번호</b>를 바로 보내 드려요. 연락 주시면 결제를 안내해 드리고, 결제가 확인되면 그날부터 30일 동안 멤버예요."}</p>
             <label>이메일<input id="msContact" type="email" maxlength="60" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc((TS.auth && TS.auth.user && TS.auth.user.email) || "")}" placeholder="예: zone@naver.com" /></label>
             <label class="check" style="font-size:13px"><input type="checkbox" id="msAgree" required /> 안내를 위해 이메일을 운영자에게 보내는 데 동의해요</label>
-            <button type="submit" class="primary" style="width:100%">${isMember() ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
-            ${isMember() ? "" : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>'}</form>`}
+            <button type="submit" class="primary" style="width:100%">${mv ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
+            ${mv ? "" : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>'}</form>`}
         <details class="ms-refund"><summary>환불 규정</summary>
           <ol>
             <li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
@@ -241,7 +243,7 @@
       const contact = $("msContact").value.trim(), name = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 30);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) { alert("이메일 주소를 확인해 주세요."); return; }
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "보내는 중…";
-      let { data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name, contact, plan: isMember() ? "coach" : k }).select("id").single();
+      let { data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name, contact, plan: mv ? "coach" : k }).select("id").single();
       if (error && /plan/.test(error.message || "")) ({ data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name: `[${T.name}] ${name}`.slice(0, 30), contact }).select("id").single()); // 서버 설정 전
       if (error) { btn.disabled = false; btn.textContent = "멤버십 신청하기"; alert("신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       // 💌 신청한 사람에게 코치 연락처(카톡 · 전화) 메일 + 운영자 알림. 실패하면 운영자에게만 예전 알림
@@ -249,7 +251,7 @@
       try { const r = await db.functions.invoke(MAIL_FN, { body: { action: "apply", id: rq && rq.id } }); sent = !r.error && r.data && r.data.ok; } catch (e2) { /* 아래로 */ }
       if (!sent && TS.notifyOwner) TS.notifyOwner("[ZONE] 새 멤버십 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 멤버십: T.name, 이메일: contact, 안내: "앱 → 나 → 운영자 · 멤버십에서 확인" });
       if (sent) toast("📨 신청했어요! 메일함에서 코치 연락처를 확인해 주세요.");
-      await load(); openMembership(rerender); if (rerender) rerender();
+      await load(); openMembership(rerender, tier); if (rerender) rerender();
     };
     if (!d.open) d.showModal();
   }
@@ -331,6 +333,10 @@
     const past = (r) => new Date(r.starts_at) < new Date();
     d.innerHTML = `<div class="wide-hd"><b>📅 다음 모임 일정</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">${error ? '<div class="note">서버 설정이 아직이에요. 수파베이스 SQL Editor에서 <b>schema_meetups.sql</b>을 한 번 실행해 주세요.</div>' : `
+        <div class="hint" style="margin:0 0 6px">👀 이용권 가진 회원에게는 이렇게 보여요</div>
+        <div class="tk-box" style="margin:0 0 14px"><div class="spread"><b class="tk-title">🎟️ 가입 선물 · 모임 이용권 1장</b><span class="hint">0원</span></div>
+          ${(st.meetups || []).length ? `<div class="hint" style="margin-top:8px">다음 모임 계획 — 보고 맞으면 쓰세요</div>${st.meetups.map((m) => `<div class="tk-next"><div>📅 ${esc(when(m.starts_at))}</div><div>📍 ${esc(m.place)}</div>${m.plan ? `<div>🏃 ${esc(m.plan)}</div>` : ""}</div><button type="button" class="primary" style="width:100%;margin-top:8px" disabled>이 모임에 이용권 쓰기</button>`).join("")}`
+            : '<p class="hint" style="margin:8px 0 0">다음 모임 일정이 정해지면 여기에 떠요. 날짜 · 장소를 보고 쓸지 정하시면 돼요.</p>'}</div>
         <form id="meetForm" class="ms-form card" style="margin:0 0 12px">
           <p class="hint" style="margin:0">여기 적은 일정이 이용권을 가진 회원에게 보여요. 회원이 보고 쓸지 정해요.</p>
           <label>날짜 · 시간<input id="mtWhen" type="datetime-local" required /></label>
