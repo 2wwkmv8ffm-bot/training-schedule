@@ -168,7 +168,10 @@
     document.querySelectorAll("[data-tier]").forEach((b) => { b.onclick = () => openMembership(rerender, b.dataset.tier); });
     if ($("admMeet")) $("admMeet").onclick = () => openAdminMeetups(rerender);
     if ($("admTk")) $("admTk").onclick = () => openAdminTicket(rerender);
-    if ($("invKakao")) $("invKakao").onclick = () => shareKakao(codeOf(me()));
+    if ($("invKakao")) {
+      $("invKakao").onclick = () => shareKakao(codeOf(me()));
+      loadKakao().then((K) => { if (!K.isInitialized()) K.init(KAKAO_KEY); }).catch(() => {}); // 카드가 보이면 카카오를 미리 불러 둬요 → 누르면 바로 열려요
+    }
     if ($("invCopy")) $("invCopy").onclick = () => copyText(inviteText(codeOf(me())));
     if ($("admMsReq")) $("admMsReq").onclick = () => openAdminRequests(rerender);
     if ($("admCp")) $("admCp").onclick = () => openAdminCoupons(rerender);
@@ -224,7 +227,8 @@
   async function shareKakao(code) {
     const url = inviteUrl(code);
     try {
-      const K = await loadKakao();
+      // 미리 불러 둔 카카오가 있으면 기다리지 않고 바로 열어요 (기다리면 휴대폰이 '사용자가 누른 게 아니다'로 보고 막을 수 있어요)
+      const K = window.Kakao || await loadKakao();
       if (!K.isInitialized()) K.init(KAKAO_KEY);
       K.Share.sendDefault({
         objectType: "feed",
