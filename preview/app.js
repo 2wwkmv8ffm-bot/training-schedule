@@ -271,7 +271,7 @@
     const list = week.querySelector(".mday .items");
     if (!dayItems.length) list.innerHTML = `<div class="empty">일정 없음 — + 를 눌러 추가하세요</div>`;
     dayItems.forEach((s) => list.appendChild(itemEl(s)));
-    if (TS.journal) { const jd = document.createElement("div"); jd.innerHTML = TS.journal.dayCard(selDay); week.querySelector(".mday").appendChild(jd.firstElementChild); TS.journal.bind(week.querySelector(".mday")); }
+    if (TS.journal) { const jd = document.createElement("div"); jd.innerHTML = TS.journal.dayCard(selDay); const jc = jd.firstElementChild; jc.classList.add("jn-sep"); week.querySelector(".mday").after(jc); TS.journal.bind(jc); } // 📝 일지는 날짜 칸과 따로 떨어진 카드로
 
     const inMonth = visible.filter((s) => s.date.slice(0, 7) === `${y}-${String(m + 1).padStart(2, "0")}`);
     $("sCount").textContent = inMonth.length;
