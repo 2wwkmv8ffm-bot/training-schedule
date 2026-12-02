@@ -942,7 +942,14 @@
     if ($("mePrMore")) $("mePrMore").onclick = () => { const m = $("meBody").querySelector(".pr-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("mePrMore").textContent = open ? "▲ 접기" : `▼ 나머지 기록 ${m.children.length}개 보기`; };
     if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();
     if ($("meBadgeMore")) $("meBadgeMore").onclick = () => { const m = $("meBody").querySelector(".badges-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("meBadgeMore").textContent = open ? "▲ 접기" : `▼ 나머지 배지 ${m.children.length}개 보기`; };
-    if ($("meZoom")) $("meZoom").onclick = () => { const z = window.ZONE_ZOOM; if (!z) return; z.set(!z.get()); renderMe(); }; // 확대 켜기·끄기 (꺼 두면 앱처럼 고정)
+    if ($("meZoom")) $("meZoom").onclick = async () => { // 확대 켜기·끄기 (꺼 두면 앱처럼 고정)
+      const z = window.ZONE_ZOOM; if (!z) return;
+      const next = !z.get();
+      z.set(next);
+      // 📵 확대 설정(viewport)은 휴대폰이 '화면을 처음 열 때'만 읽어서, 바로는 적용이 안 돼요. 새로 불러오면 즉시 적용돼요.
+      if (await TS.ask(next ? "두 손가락 확대·축소를 켰어요. 바로 쓰려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?" : "두 손가락 확대·축소를 껐어요. 바로 적용하려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?", "새로고침", "나중에")) location.reload();
+      else renderMe();
+    };
     if ($("meBlocks")) $("meBlocks").onclick = async () => { // 🚫 차단 목록 · 풀기
       if (!TS.blocks) return;
       const list = await TS.blocks.list();
