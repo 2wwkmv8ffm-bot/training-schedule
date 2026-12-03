@@ -1,0 +1,208 @@
+-- 🔒 ZONE 보안 점검 후 고치기 (2026-12-03) — 다른 SQL 파일을 모두 실행한 '다음에' 마지막으로 실행하세요
+-- 수파베이스 → SQL Editor → 칸을 비우고 전부 붙여 넣고 Run (여러 번 실행해도 안전해요)
+--
+-- 고치는 것
+--   1) 이메일 찾기: 로그인 없이 남의 이메일 전체가 보이던 것 → 앞 두 글자만 보이게 (a***@gmail.com)
+--   2) 사진 저장소: 로그인 없이 모든 파일 목록이 보이던 것 → 내 폴더만 볼 수 있게
+--   3) 신고 숨김: 5명 → 10명, 신고자는 본인으로만, 가입 3일 안 된 계정의 신고는 세지 않아요 (가짜 계정으로 글 내리기 방지)
+--   4) 월간 1등: 가입 7일 안 된 계정 · 정지된 계정의 팔로우 · 좋아요는 세지 않아요 (가짜 계정으로 1등 만들기 방지)
+--      팔로워 1등 쿠폰은 지금처럼 바로 사용돼요 (승인 없음)
+--   5) 쿠폰: 모임 이용권으로 멤버십을 못 받게 다시 고정 · 가입 선물이 두 장 생기지 않게
+--   6) 정지 회원 목록: 정지 사유는 운영자만
+--   7) 멤버십 신청: 한 사람 하루 3번까지 (메일 폭탄 방지)
+--   8) 마일리지왕: 말이 안 되는 기록(한 번에 300km 넘게, 시속 72km 넘게)은 빼요
+
+-- 1) 이메일 찾기 — 가려서 돌려줘요 (예전 함수는 모양이 달라도 모두 지우고 새로 만들어요)
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname = 'find_email' loop
+    execute 'drop function ' || f.sig;
+  end loop;
+end $$;
+
+create or replace function public.zone_mask_email(e text) returns text
+language sql immutable as $$
+  select case when e is null or position('@' in e) = 0 then null
+    else left(split_part(e, '@', 1), case when length(split_part(e, '@', 1)) <= 2 then 1 else 2 end)
+         || '***@' || split_part(e, '@', 2) end
+$$;
+
+create function public.find_email(p_nick text, p_tag text default null)
+returns table (email text, tag text)
+language sql stable security definer set search_path = public as $$
+  select public.zone_mask_email(u.email::text) as email, t.tag
+  from public.members m
+  join auth.users u on u.id::text = m.id::text
+  cross join lateral (select ((('x' || lpad(substr(replace(u.id::text, '-', ''), 1, 8), 16, '0'))::bit(64)::bigint % 9000) + 1000)::text as tag) t
+  where m.nickname = btrim(coalesce(p_nick, ''))
+    and (nullif(btrim(coalesce(p_tag, '')), '') is null or t.tag = btrim(p_tag))
+  limit 5
+$$;
+revoke all on function public.find_email(text, text) from public;
+grant execute on function public.find_email(text, text) to anon, authenticated;
+
+-- 운영자인지 (로그인 안 한 사람도 안전하게 물어볼 수 있게 서버 함수로)
+create or replace function public.zone_is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (select 1 from public.app_admins a where a.user_id = auth.uid())
+$$;
+grant execute on function public.zone_is_admin() to anon, authenticated;
+
+-- 2) 사진 저장소 목록 — 내 폴더(내 글 · 내 스토리 · 내 프로필 사진 · 내 운동 사진)만 볼 수 있어요
+--    공개 사진 주소로 사진을 보는 건 그대로 돼요 (게시물 사진이 안 보이는 일은 없어요)
+drop policy if exists "media only own folder select" on storage.objects;
+create policy "media only own folder select" on storage.objects as restrictive for select
+  using (bucket_id <> 'media' or public.media_path_is_mine(name) or public.zone_is_admin());
+
+-- 3) 신고 숨김 — 서로 다른 10명 (가입 3일 넘은 계정만 세요)
+drop policy if exists "reports only as self" on public.post_reports;
+create policy "reports only as self" on public.post_reports as restrictive for insert to authenticated
+  with check (reporter::text = auth.uid()::text);
+
+create or replace function public.auto_hide_reported() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(distinct r.reporter) from public.post_reports r
+      join auth.users u on u.id::text = r.reporter::text
+      where r.post_id = new.post_id and coalesce(r.handled, false) = false
+        and u.created_at < now() - interval '3 days'
+        and r.reporter::text not in (select user_id::text from public.banned_users)) >= 10 then
+    insert into public.hidden_posts(post_id) values (new.post_id::text) on conflict do nothing;
+  end if;
+  return new;
+end $$;
+
+-- 4) 월간 1등 쿠폰 (팔로워 1등은 바로 사용 · 좋아요 1등은 운영자 승인)
+--    팔로우 · 좋아요를 누른 계정이 그달 말 기준 가입 7일이 넘고, 정지되지 않았을 때만 세요
+create or replace function public.zone_monthly_tick() returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  month text := to_char((now() at time zone 'Asia/Seoul') - interval '1 month', 'YYYY-MM');
+  m0 timestamptz; m1 timestamptz;
+  fu uuid; fcnt int; lu uuid; lcnt int; cid bigint;
+  out json[] := '{}';
+begin
+  if auth.uid() is null then return '[]'::json; end if;
+  if exists (select 1 from public.coupons where period = month and source = 'likes')
+     and exists (select 1 from public.coupons where period = month and source = 'followers') then return '[]'::json; end if;
+  perform pg_advisory_xact_lock(hashtext('zone_tick_' || month));
+  m0 := (month || '-01')::timestamp at time zone 'Asia/Seoul';
+  m1 := ((month || '-01')::date + interval '1 month')::timestamp at time zone 'Asia/Seoul';
+  select f.followee, count(*) into fu, fcnt
+    from public.follows f join auth.users fu_u on fu_u.id::text = f.follower::text
+    where f.followee not in (select user_id from public.app_admins)
+      and f.followee not in (select user_id from public.banned_users)
+      and f.follower::text not in (select user_id::text from public.banned_users)
+      and fu_u.created_at < m1 - interval '7 days'
+    group by f.followee order by count(*) desc, f.followee limit 1;
+  select p.user_id, count(l.*) into lu, lcnt
+    from public.posts p join public.post_likes l on l.post_id = p.id
+    join auth.users lk on lk.id::text = l.user_id::text
+    where p.created_at >= m0 and p.created_at < m1
+      and coalesce(to_jsonb(p.media) ->> 0, '') not like 'stories/%'
+      and p.id::text not in (select post_id from public.hidden_posts)
+      and p.user_id not in (select user_id from public.app_admins)
+      and p.user_id not in (select user_id from public.banned_users)
+      and l.user_id::text not in (select user_id::text from public.banned_users)
+      and l.user_id::text <> p.user_id::text
+      and lk.created_at < m1 - interval '7 days'
+      and (fu is null or p.user_id <> fu)
+    group by p.id, p.user_id, p.created_at order by count(l.*) desc, p.created_at limit 1;
+  if fu is not null then
+    cid := null;
+    insert into public.coupons(user_id, source, period, note, status, decided_at, used_at)
+      values (fu, 'followers', month, '팔로워 ' || fcnt || '명', 'used', now(), now()) on conflict do nothing returning id into cid;
+    if cid is not null then
+      perform public.zone_add_month(fu);
+      out := out || json_build_object('id', cid, 'action', 'auto');
+    end if;
+  end if;
+  if lu is not null then
+    cid := null;
+    insert into public.coupons(user_id, source, period, note) values (lu, 'likes', month, '글 좋아요 ' || lcnt || '개')
+      on conflict do nothing returning id into cid;
+    if cid is not null then out := out || json_build_object('id', cid, 'action', 'review'); end if;
+  end if;
+  return to_json(out);
+end $$;
+revoke all on function public.zone_monthly_tick() from public, anon;
+grant execute on function public.zone_monthly_tick() to authenticated;
+
+-- 5) 쿠폰 — 멤버십 쿠폰 사용(모임 이용권은 안 돼요) · 가입 선물은 한 사람 한 장 (동시에 눌러도)
+create or replace function public.use_coupon(cid bigint) returns date
+language plpgsql security definer set search_path = public as $$
+declare u uuid; n int;
+begin
+  update public.coupons set status = 'used', used_at = now()
+    where id = cid and user_id = auth.uid() and status = 'approved' and source <> 'launch'
+    returning user_id, days into u, n;
+  if u is null then return null; end if;
+  return public.zone_add_days(u, coalesce(n, 30));
+end $$;
+revoke all on function public.use_coupon(bigint) from public, anon;
+grant execute on function public.use_coupon(bigint) to authenticated;
+
+create or replace function public.zone_claim_launch_coupon() returns bigint
+language plpgsql security definer set search_path = public as $$
+declare cid bigint; joined timestamptz; f date; n int;
+begin
+  if auth.uid() is null then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('zone_launch_' || auth.uid()::text)); -- 두 번 동시에 눌러도 한 장만
+  if exists (select 1 from public.coupons where user_id = auth.uid() and source = 'launch') then
+    return null;
+  end if;
+  select ticket_from, ticket_days into f, n from public.zone_settings where id = 1;
+  if f is null or n is null then return null; end if;
+  select created_at into joined from auth.users where id = auth.uid();
+  if joined is null then return null; end if;
+  if joined < (f::timestamp at time zone 'Asia/Seoul') or joined >= ((f + n)::timestamp at time zone 'Asia/Seoul') then
+    return null;
+  end if;
+  insert into public.coupons(user_id, source, note, status, decided_at, days)
+    values (auth.uid(), 'launch', '가입 선물 · 모임 이용권', 'approved', now(), 1)
+    returning id into cid;
+  return cid;
+end $$;
+revoke all on function public.zone_claim_launch_coupon() from public, anon;
+grant execute on function public.zone_claim_launch_coupon() to authenticated;
+
+-- 6) 정지 회원 목록 — 누구나 '아이디'만 읽고, 정지 사유(reason)는 못 읽어요
+revoke select on public.banned_users from anon, authenticated;
+grant select (user_id, banned_at) on public.banned_users to anon, authenticated;
+
+-- 7) 멤버십 신청 — 한 사람 하루 3번까지
+create or replace function public.zone_my_requests_today() returns int
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.membership_requests r
+  where r.user_id = auth.uid() and r.created_at > now() - interval '1 day'
+$$;
+revoke all on function public.zone_my_requests_today() from public, anon;
+grant execute on function public.zone_my_requests_today() to authenticated;
+drop policy if exists "msreq daily limit" on public.membership_requests;
+create policy "msreq daily limit" on public.membership_requests as restrictive for insert to authenticated
+  with check (public.zone_my_requests_today() < 3);
+
+-- 8) 마일리지왕 — 말이 안 되는 기록은 빼요
+create or replace function public.zone_mileage_king() returns uuid
+language sql security definer set search_path = public stable as $$
+  select a.user_id
+  from public.activities a
+  where a.started_at >= date_trunc('month', now() at time zone 'Asia/Seoul')
+    and a.started_at <  (date_trunc('month', now() at time zone 'Asia/Seoul') + interval '1 month')
+    and coalesce(a.source, '') <> 'strava'
+    and a.distance_m between 0 and 300000
+    and coalesce(a.duration_s, 0) > 0
+    and a.distance_m / a.duration_s <= 20
+    and a.user_id not in (select user_id from public.app_admins)
+    and a.user_id not in (select user_id from public.banned_users)
+  group by a.user_id
+  having coalesce(sum(a.distance_m), 0) > 0
+  order by sum(a.distance_m) desc
+  limit 1
+$$;
+revoke all on function public.zone_mileage_king() from public, anon;
+grant execute on function public.zone_mileage_king() to authenticated;
+
+notify pgrst, 'reload schema';

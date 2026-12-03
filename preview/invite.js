@@ -265,7 +265,8 @@
         ${waiting ? `<div class="note">📨 ${mv ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`
           : `<form id="msForm" class="ms-form">
             <p class="hint" style="margin:0">${mv ? "모임 · 피드백 안내를 받을 이메일을 남겨 주세요." : "신청하면 적어 주신 이메일로 <b>코치 카톡 · 전화번호</b>를 바로 보내 드려요. 연락 주시면 결제를 안내해 드리고, 결제가 확인되면 그날부터 30일 동안 멤버예요."}</p>
-            <label>이메일<input id="msContact" type="email" maxlength="60" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc((TS.auth && TS.auth.user && TS.auth.user.email) || "")}" placeholder="예: zone@naver.com" /></label>
+            <label>이메일<input id="msContact" type="email" maxlength="60" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc((TS.auth && TS.auth.user && TS.auth.user.email) || "")}" readonly placeholder="예: zone@naver.com" /></label>
+            <p class="hint" style="margin:0">🔒 코치 연락처는 가입한 이메일로만 보내 드려요.</p>
             <label class="check" style="font-size:13px"><input type="checkbox" id="msAgree" required /> 안내를 위해 이메일을 운영자에게 보내는 데 동의해요</label>
             <button type="submit" class="primary" style="width:100%">${mv ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
             ${mv ? "" : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>'}</form>`}

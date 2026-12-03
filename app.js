@@ -462,8 +462,8 @@
   // 공개 설정 (기본: 친구만 · 출발/도착 200m 가리기)
   const PRIV_KEY = "training.privacy";
   function privacy() {
-    try { return Object.assign({ visibility: "friends" }, JSON.parse(localStorage.getItem(PRIV_KEY) || "{}"), { hideEnds: false }); }
-    catch (e) { return { visibility: "friends", hideEnds: false }; }
+    try { return Object.assign({ visibility: "friends" }, JSON.parse(localStorage.getItem(PRIV_KEY) || "{}"), { hideEnds: true }); } // 🔒 출발·도착 200m는 항상 숨겨요 (집 위치 보호)
+    catch (e) { return { visibility: "friends", hideEnds: true }; }
   }
   function setPrivacy(p) { try { localStorage.setItem(PRIV_KEY, JSON.stringify(Object.assign(privacy(), p))); } catch (e) { /* 무시 */ } }
   // 출발·도착 근처 m미터를 잘라 집 위치가 드러나지 않게

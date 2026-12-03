@@ -135,7 +135,7 @@
   const blocked = new Set();
   let blockOk = true;
   const notBlocked = (x) => !blocked.has(x.user_id) && (!banned.has(x.user_id) || (TS.isOwner && TS.isOwner(me()))) && (!hiddenP.has(String(x.id)) || x.user_id === me() || (TS.isOwner && TS.isOwner(me())));
-  // 🙈 신고가 5명 이상 쌓인 글은 운영자가 확인할 때까지 자동으로 숨겨요 (글쓴이·운영자에게는 보여요)
+  // 🙈 신고가 10명 이상 쌓인 글은 운영자가 확인할 때까지 자동으로 숨겨요 (글쓴이·운영자에게는 보여요)
   const hiddenP = new Set();
   async function loadHidden() { try { const { data, error } = await db.from("hidden_posts").select("post_id"); if (error) return; hiddenP.clear(); (data || []).forEach((r) => hiddenP.add(String(r.post_id))); } catch (e) { /* 표 없음 */ } }
   async function loadBlocks() {
@@ -333,7 +333,9 @@
   const saved = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); } catch (e) { return []; } })());
   const keepSaved = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify([...saved])); } catch (e) { /* 무시 */ } };
   let tag = null, stories = [], board = [], hotP = "week", champs = null, hotFb = false; let reviewOk = false; // 심사용 계정: 이번에 들어와서 동의했는지 (커뮤니티에 다시 들어오면 다시 물어요)
-  const clean = (rows) => (rows || []).map((p) => ({ ...p, activities: p.activities && p.activities.source !== "strava" ? p.activities : null }));
+  // 🔒 남의 운동 경로는 출발·도착 200m를 잘라서 보여줘요 (예전에 자르지 않고 저장된 기록도 집 위치가 안 보이게)
+  const safeAct = (p) => { const a = p.activities; if (!a || a.source === "strava") return null; if (p.user_id === me() || !Array.isArray(a.route) || !TS.trimRoute) return a; const r = TS.trimRoute(a.route); return { ...a, route: r && r.length > 1 ? r : null }; };
+  const clean = (rows) => (rows || []).map((p) => ({ ...p, activities: safeAct(p) }));
   const monday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 
   // ---------- 🔥 인기: 오늘·주간·월간·전체 좋아요 1등 + 1등 배지 ----------
