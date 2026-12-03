@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>ZONE 훈련앱 | 철인3종·수영·자전거·러닝 훈련 계획</title>
-  <meta name="description" content="전 철인3종 국가대표 코치가 만든 훈련 계획 앱 ZONE. 목표 대회와 기록에 맞춰 수영, 자전거, 러닝, 철인3종 훈련 스케줄을 자동으로 짜 드립니다." />
+  <meta name="description" content="전 철인3종 국가대표가 만든 훈련 계획 앱 ZONE. 목표 대회와 기록에 맞춰 수영, 자전거, 러닝, 철인3종 훈련 스케줄을 자동으로 짜 드립니다." />
   <meta property="og:title" content="ZONE 훈련앱 | 철인3종·수영·자전거·러닝 훈련 계획" />
-  <meta property="og:description" content="전 철인3종 국가대표 코치가 만든 훈련 계획 앱. 목표 대회에 맞춘 자동 훈련 스케줄, 심박존, 대회 기록 예측까지." />
+  <meta property="og:description" content="전 철인3종 국가대표가 만든 훈련 계획 앱. 목표 대회에 맞춘 자동 훈련 스케줄, 심박존, 대회 기록 예측까지." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://2wwkmv8ffm-bot.github.io/training-schedule/" />
   <script>
@@ -1293,6 +1293,36 @@
       color: var(--muted) !important; font-size: 17px !important; line-height: 1 !important; text-decoration: none !important; box-shadow: none !important; }
     .x-btn:active { transform: scale(.92); }
 
+    /* 오늘의 훈련: '구성 · 강도 · 대안 자세히 보기'를 크게, 제목도 누를 수 있게 */
+    .sess-more > summary { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 4px; padding: 0 14px !important; border-radius: 14px; background: var(--accent-soft, #e8f0fe); color: var(--accent-ink, #1e4fd8) !important; font-size: 15.5px !important; font-weight: 700; }
+    .sess-more > summary::before { content: "▾ " !important; transition: transform .2s; display: inline-block; }
+    .sess-more:not([open]) > summary::before { transform: rotate(-90deg); }
+    .hsess > .spread:first-child:has(~ .sess-more) { cursor: pointer; }
+    /* 💎 멤버십 3단계 · 🎟️ 모임 이용권 */
+    .sale-band { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: #fef2f2; color: #b91c1c; font-size: 13.5px; font-weight: 700; text-align: center; }
+    .tk-box { margin-top: 10px; padding: 14px; border-radius: 16px; background: #fff4e5; }
+    .tk-box .tk-title { font-size: 15.5px; color: #b45309; }
+    .tk-next { margin-top: 8px; padding: 12px; border-radius: 12px; background: #fff; display: grid; gap: 4px; font-size: 14px; }
+    .tier { position: relative; margin-top: 12px; padding: 16px; border-radius: 18px; background: var(--panel2); }
+    .tier-coach { background: #eef4ff; box-shadow: inset 0 0 0 2px var(--accent); }
+    .tier-private { background: #0b1b33; color: #fff; }
+    .tier-private .tier-sub, .tier-private .tier-was { color: rgba(255, 255, 255, .7); }
+    .tier-badge { position: absolute; top: -10px; right: 14px; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--accent); color: #fff; }
+    .tier-private .tier-badge { background: #f59e0b; }
+    .tier-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .tier-name { font-size: 16px; padding-top: 2px; }
+    .tier-price { display: grid; justify-items: end; line-height: 1.25; white-space: nowrap; }
+    .tier-was { font-size: 12.5px; color: var(--muted); } .tier-was b { color: #ef4444; }
+    .tier-num { font-size: 19px; font-family: Inter, "Noto Sans KR", sans-serif; } .tier-price small { font-size: 12.5px; opacity: .7; }
+    .tier-sub { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+    .tier-items { display: grid; gap: 5px; font-size: 14px; }
+    .tier .tier-go { width: 100%; margin: 12px 0 0; }
+    .tier-more { margin-top: 10px; } .tier-more > summary { cursor: pointer; list-style: none; text-align: center; padding: 12px; border-radius: 14px; background: var(--panel2); font-weight: 700; font-size: 14.5px; color: var(--accent-ink, #1e4fd8); }
+    .tier-more > summary::-webkit-details-marker { display: none; } .tier-more[open] > summary { margin-bottom: 4px; }
+    .tier-private .tier-go { background: #f59e0b; color: #111; border: 0; }
+    /* 계획 → 월간: 날짜 칸 · 오늘 일지 · 이번 달 숫자 3칸을 서로 떨어진 카드로 */
+    .jn-card.jn-sep { margin: 12px 0 0 !important; }
+    #tab-plan .summary { margin-top: 12px; }
     /* 아래 고정 버튼 줄도 떠 있는 판으로 */
     .ov-foot { background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); }
 

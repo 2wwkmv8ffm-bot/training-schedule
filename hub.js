@@ -328,6 +328,13 @@
     };
   }
 
+  // 🔽 훈련 제목(예: 수영 · 역치 바로 아래 세트)을 눌러도 '구성 · 강도 · 대안 자세히 보기'가 열리고 닫혀요
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest(".hsess > .spread:first-child");
+    if (!t) return;
+    const d = t.parentElement.querySelector(":scope > .sess-more");
+    if (d) d.open = !d.open;
+  });
   // 훈련 한 개를 깔끔한 카드로 (홈·계획 탭에서 같이 씀)
   function sessHtml(s, canStart, expanded) { // expanded: 팝업에서는 자세히까지 펼쳐서
     const n = parseNotes(s);

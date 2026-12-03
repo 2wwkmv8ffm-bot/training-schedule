@@ -226,9 +226,9 @@
   }
 
   // ---- ② 길게 눌러 확인 (Hold Button) ----
-  // 탈퇴 · 삭제 · 기록 버리기처럼 되돌릴 수 없는 버튼은 1.2초 꾹 눌러야 해요.
+  // 회원 탈퇴 버튼만 1.2초 꾹 눌러야 해요. (다른 버튼은 모두 누르면 바로 실행)
   // 누르는 동안 빨간 채움이 왼쪽부터 차오르고, 일찍 떼면 채움이 튕겨 돌아가며 버튼이 "아니에요"처럼 흔들려요.
-  const HOLD_SEL = "#acDel, #dDel, #del, #tkDiscard, [data-delpost], [data-r='del']";
+  const HOLD_SEL = "#acDel";
   const HOLD_MS = 1200;
   let holdOk = null;
   function holdButtons() {
