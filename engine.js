@@ -695,7 +695,7 @@
       let txt;
       if (light) txt = `보강: 가벼운 코어·가동성 10분 — ${rot(STR.core, k + j, 2).concat(rot(STR.mob, k + j, 2)).join(" · ")} (무게 없이, 땀나지 않게)`;
       else if (sk === "run") txt = `보강: 맨몸 보강 15~20분 — ${rot(STR.bw.slice(0, base ? 9 : 10), k * 2 + j * 5, 5).join(" · ")} (기구 없이 집에서, 동작은 천천히) — 💪 보강 가이드`;
-      else if (sk === "swim") txt = `보강: 육상 보강(드라이랜드) 20분 — ${rot(STR.swim, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")}`;
+      else if (sk === "swim") txt = `보강: 드라이랜드 보강(물 밖 근력) 20분 — ${rot(STR.swim, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")}`;
       else if (base) txt = `보강: 근력 만들기 20~25분 — ${rot(STR.leg, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")} (마지막 2회가 힘든 무게·속도로)`;
       else txt = `보강: 파워 유지 15~20분 — ${rot(STR.pow, k + j, 1).concat(rot(STR.leg, k + j, 2), rot(STR.core, k + j, 2)).map((x) => x.replace(" 3×", " 2×")).join(" · ")} (세트 수는 줄이고 빠르게)`;
       s.steps = [...(s.steps || []), txt];
@@ -863,7 +863,7 @@
       main1 = `○${Lm}m × ${n} ${at(Lm, 3, 20)} ${pat}${(V + wk) % 2 ? " · Gear Choice(장비 자유)" : ""}`;
       hiMain = h * Lm + m2; mainAct = n * Lm;
     }
-    L.push(`메인 1: ${main1} — Z2~Z3${tri ? " · 오픈워터처럼 6~8스트로크마다 전방주시" : ""}`);
+    L.push(`1. 메인: ${main1} — Z2~Z3${tri ? " · 오픈워터처럼 6~8스트로크마다 전방주시" : ""}`);
     }
     if (kick) L.push(`킥: 50m × ${kick / 50} ${at(50, 2, 20)} (${["F-S-B-F", "자유형 킥 · 배영 킥 · 자유형 킥 · 10/10 킥", "F-S-B-F"][(wk + si) % 3]}) — F=자유형 킥, S=사이드킥, B=백킥(뒤돌아 누워서)`);
     if (pull) L.push(`풀: ${pull >= 600 && (wk + si) % 2 ? `${pull}m 연속` : `100m × ${pull / 100}`} ${pull >= 600 && (wk + si) % 2 ? "" : at(100, 3, 15)} (Bre 3·5·7 — 힘들면 3·5) · 풀부이${(wk + si) % 3 === 2 ? " + 패들" : ""}`);
@@ -882,7 +882,7 @@
         [`○Start 100m × ${n100} ${at(100, 4, 25)} [홀=50m(z5)+50m(z3), 짝=(z4)]`, n100 * 100],
       ];
       const pick = M2[(V + wk + si) % M2.length]; m2Act = pick[1];
-      L.push(`메인 2: ${pick[0]} — ${isEasy ? "점점 빠르게, 마지막만 Z4" : "Z4~Z5"}`);
+      L.push(`2. 메인: ${pick[0]} — ${isEasy ? "점점 빠르게, 마지막만 Z4" : "Z4~Z5"}`);
     }
     // 반복 수를 맞추다 남은 거리는 편하게 채워서 합계를 목표 거리와 똑같이
     const used = wu + scull + drillN * dU + imN * 100 + techN * 50 + easyM() + mainAct + kick + pull + m2Act + cd;

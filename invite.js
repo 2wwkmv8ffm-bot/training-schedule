@@ -310,21 +310,29 @@
     if (!isAdmin()) return;
     const d = dlg("admGiftDlg");
     d.innerHTML = `<div class="wide-hd"><b>💝 쿠폰 직접 보내기</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body"><p class="hint" style="margin:0 0 8px">받는 사람 쿠폰함에 <b>바로 쓸 수 있는 쿠폰</b>(1개월권 또는 1년권)이 들어가고, 그 사람과 운영자에게 메일이 가요.</p>
+      <div class="rep-body"><p class="hint" style="margin:0 0 8px">받는 사람 쿠폰함에 <b>바로 쓸 수 있는 쿠폰</b>이 들어가요. 종류는 <b>1개월권 · 1년권 · 🎉 모임 1회권</b> 중에서 골라요. (멤버십 쿠폰은 메일도 같이 가요.)</p>
         <form id="gfFind" class="ref-row"><input id="gfQ" maxlength="30" placeholder="닉네임 (예: 러너지민 또는 러너지민#1234)" /><button type="submit" class="pill">찾기</button></form>
-        <div style="margin-top:10px"><span class="hint">쿠폰 기간</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-days="30">1개월권</button><button type="button" data-days="365">1년권</button></div></div>
+        <div style="margin-top:10px"><span class="hint">보낼 쿠폰 종류</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-kind="month">🎫 1개월권</button><button type="button" data-kind="year">🏆 1년권</button><button type="button" data-kind="launch">🎉 모임 1회권</button></div>
+          <p class="hint" id="gfKindDesc" style="margin:4px 2px 0">멤버십 30일 — 모임 + 통화 + 피드백</p></div>
         <label style="display:block;margin-top:10px">보내는 이유 <span class="hint">(메일과 쿠폰에 보여요 · 선택)</span><input id="gfWhy" maxlength="40" placeholder="예: 첫 모임 참석 감사" /></label>
         <div id="gfList" style="margin-top:10px"><button type="button" class="pill" id="gfMe" style="width:100%">🙋 나(운영자)에게 시험으로 보내기</button></div></div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
-    let gfDays = 30;
-    d.querySelectorAll("#gfLen [data-days]").forEach((x) => { x.onclick = () => { gfDays = +x.dataset.days; d.querySelectorAll("#gfLen [data-days]").forEach((y) => y.classList.toggle("on", y === x)); }; });
+    const KIND = {
+      month: { days: 30, label: "1개월권(30일)", desc: "멤버십 30일 — 모임 + 통화 + 피드백" },
+      year: { days: 365, label: "1년권(365일)", desc: "멤버십 1년(365일) — 모임 + 통화 + 피드백" },
+      launch: { days: 1, label: "🎉 모임 1회 참여권", desc: "월 1회 2시간 모임 한 번만 (통화 · 피드백은 ✕)" },
+    };
+    let gfKind = "month";
+    d.querySelectorAll("#gfLen [data-kind]").forEach((x) => { x.onclick = () => { gfKind = x.dataset.kind; d.querySelectorAll("#gfLen [data-kind]").forEach((y) => y.classList.toggle("on", y === x)); const dd = $("gfKindDesc"); if (dd) dd.textContent = KIND[gfKind].desc; }; });
     const give = async (uid, name) => {
-      const len = gfDays >= 365 ? "1년권(365일)" : "1개월권(30일)";
-      if (!await TS.ask(`${name} 님에게 멤버십 ${len} 쿠폰 1장을 보낼까요? 메일도 같이 가요.`, "보내기", "취소")) return;
-      const { data: cid, error } = await db.rpc("admin_give_coupon", { target: uid, why: $("gfWhy").value.trim(), n: gfDays });
-      if (error || !cid) { alert("보내지 못했어요. 서버 설정(SQL)을 확인하거나 잠시 뒤 다시 시도해 주세요."); return; }
-      const r = await db.functions.invoke(MAIL_FN, { body: { id: cid, action: "approved" } }).catch((e) => ({ error: e }));
-      toast(r && !r.error ? `✅ ${name} 님에게 ${len} 쿠폰과 메일을 보냈어요` : `✅ 쿠폰은 보냈어요 (메일은 보내지 못했어요)`);
+      const k = KIND[gfKind];
+      if (!await TS.ask(`${name} 님에게 ${k.label} 쿠폰 1장을 보낼까요?${gfKind === "launch" ? " (받는 사람 쿠폰함에 들어가요)" : " 메일도 같이 가요."}`, "보내기", "취소")) return;
+      const res = gfKind === "launch"
+        ? await db.rpc("admin_give_launch_coupon", { target: uid, why: $("gfWhy").value.trim() })
+        : await db.rpc("admin_give_coupon", { target: uid, why: $("gfWhy").value.trim(), n: k.days });
+      if (res.error || !res.data) { alert("보내지 못했어요. 서버 설정(SQL)을 확인하거나 잠시 뒤 다시 시도해 주세요."); return; }
+      if (gfKind === "launch") { toast(`✅ ${name} 님 쿠폰함에 ${k.label}을 보냈어요`); }
+      else { const r = await db.functions.invoke(MAIL_FN, { body: { id: res.data, action: "approved" } }).catch((e) => ({ error: e })); toast(r && !r.error ? `✅ ${name} 님에게 ${k.label} 쿠폰과 메일을 보냈어요` : `✅ 쿠폰은 보냈어요 (메일은 보내지 못했어요)`); }
       await load(); if (rerender) rerender();
     };
     $("gfMe").onclick = () => give(me(), (TS.auth.member && TS.auth.member.nickname) || "나");

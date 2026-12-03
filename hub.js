@@ -842,25 +842,30 @@
 
       ${TS.invite ? TS.invite.cardsHtml() : ""}
       ${accountCard()}
-      <div class="card"><h3>⚙️ 설정</h3>
-        <div class="set-row"><span>프로필 · 종목 · 기록 · 대회</span><button type="button" class="pill" id="meEdit">수정</button></div>
-        <div class="set-row"><span>자동 훈련 계획</span><button type="button" class="pill" id="mePlan">보기</button></div>
+      <div class="card"><h3>⭐ 자주 쓰는 것</h3>
+        <div class="set-row"><span>🔤 설명 수준 <span class="hint">(초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</span></span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
+        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
+        <div class="set-row"><span>📋 자동 훈련 계획</span><button type="button" class="pill" id="mePlan">보기</button></div>
         <div class="set-row"><span>❤️ 심박 존 가이드 (최대심박 계산기)</span><button type="button" class="pill" data-zguide="0">열기</button></div>
-        ${TS.invite ? TS.invite.msRowHtml() : ""}
-        <div class="set-row"><span>🔮 대회 기록 예측</span><button type="button" class="pill" data-predict="1">보기</button></div>
+      </div>
+      <div class="card"><h3>🏃 내 훈련 설정</h3>
+        <div class="set-row"><span>프로필 · 종목 · 기록 · 대회</span><button type="button" class="pill" id="meEdit">수정</button></div>
         <div class="set-row"><span>🎯 목표 대회·기록</span><button type="button" class="pill" id="meGoal">바꾸기</button></div>
+        <div class="set-row"><span>🔮 대회 기록 예측</span><button type="button" class="pill" data-predict="1">보기</button></div>
         ${p && TS.discsOf && TS.discsOf(p.sport).includes("bike") ? `<div class="set-row"><span>🚴 자전거</span><span class="mini-seg">${[["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).bike || "outdoor") === k ? " on" : ""}" data-mebenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
         ${p && TS.discsOf && TS.discsOf(p.sport).includes("run") ? `<div class="set-row"><span>🏃 달리기</span><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-merenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
-        <div class="set-row"><span>📖 드릴 가이드 (수영·자전거·달리기)</span><button type="button" class="pill" data-drills="swim">보기</button></div>
-        <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
-        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
-        <div class="set-row"><span>💪 보강 가이드 (맨몸 · 서킷)</span><button type="button" class="pill" data-drills="str">보기</button></div>
         <div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div>
-        <div class="set-row"><span>🔤 설명 수준 <span class="hint">(초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</span></span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
-        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
-        <div class="set-row"><span>🔍 두 손가락 확대·축소</span>${(() => { const z = window.ZONE_ZOOM && window.ZONE_ZOOM.get(); return `<button type="button" class="sw${z ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z ? "ON" : "OFF"}</b></button>`; })()}</div>
+      </div>
+      <div class="card"><h3>📖 배우기 · 기록</h3>
+        <div class="set-row"><span>📖 드릴 가이드 (수영·자전거·달리기)</span><button type="button" class="pill" data-drills="swim">보기</button></div>
+        <div class="set-row"><span>💪 보강 가이드 (맨몸 · 서킷)</span><button type="button" class="pill" data-drills="str">보기</button></div>
         <div class="set-row"><span>📝 훈련 일지 (컨디션·운동 기록·일기)</span><button type="button" class="pill" id="meJournal">모아보기</button></div>
         <div class="set-row"><span>기록 중 음성 안내</span><button type="button" class="pill" id="meVoice">${voiceOn() ? "켜짐 🔊" : "꺼짐 🔇"}</button></div>
+      </div>
+      <div class="card"><h3>⚙️ 앱 · 계정</h3>
+        <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
+        <div class="set-row"><span>🔍 두 손가락 확대·축소</span>${(() => { const z = window.ZONE_ZOOM && window.ZONE_ZOOM.get(); return `<button type="button" class="sw${z ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z ? "ON" : "OFF"}</b></button>`; })()}</div>
+        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
         <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
         ${TS.auth && TS.auth.user ? `<div class="set-row"><span class="hint">회원 탈퇴 — 계정과 모든 기록·글·일지가 지워져요</span><button type="button" class="link" id="acDel" style="color:#dc2626">회원 탈퇴</button></div>` : ""}
       </div>
@@ -937,7 +942,14 @@
     if ($("mePrMore")) $("mePrMore").onclick = () => { const m = $("meBody").querySelector(".pr-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("mePrMore").textContent = open ? "▲ 접기" : `▼ 나머지 기록 ${m.children.length}개 보기`; };
     if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();
     if ($("meBadgeMore")) $("meBadgeMore").onclick = () => { const m = $("meBody").querySelector(".badges-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("meBadgeMore").textContent = open ? "▲ 접기" : `▼ 나머지 배지 ${m.children.length}개 보기`; };
-    if ($("meZoom")) $("meZoom").onclick = () => { const z = window.ZONE_ZOOM; if (!z) return; z.set(!z.get()); renderMe(); }; // 확대 켜기·끄기 (꺼 두면 앱처럼 고정)
+    if ($("meZoom")) $("meZoom").onclick = async () => { // 확대 켜기·끄기 (꺼 두면 앱처럼 고정)
+      const z = window.ZONE_ZOOM; if (!z) return;
+      const next = !z.get();
+      z.set(next);
+      // 📵 확대 설정(viewport)은 휴대폰이 '화면을 처음 열 때'만 읽어서, 바로는 적용이 안 돼요. 새로 불러오면 즉시 적용돼요.
+      if (await TS.ask(next ? "두 손가락 확대·축소를 켰어요. 바로 쓰려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?" : "두 손가락 확대·축소를 껐어요. 바로 적용하려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?", "새로고침", "나중에")) location.reload();
+      else renderMe();
+    };
     if ($("meBlocks")) $("meBlocks").onclick = async () => { // 🚫 차단 목록 · 풀기
       if (!TS.blocks) return;
       const list = await TS.blocks.list();
