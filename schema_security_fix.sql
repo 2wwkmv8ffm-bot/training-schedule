@@ -11,6 +11,7 @@
 --   6) 정지 회원 목록: 정지 사유는 운영자만
 --   7) 멤버십 신청: 한 사람 하루 3번까지 (메일 폭탄 방지)
 --   8) 마일리지왕: 말이 안 되는 기록(한 번에 300km 넘게, 시속 72km 넘게)은 빼요
+--   9) 게시물 작성 시각은 서버 시각으로만 (시각을 바꿔서 1등 쿠폰을 받는 것 막기)
 
 -- 1) 이메일 찾기 — 가려서 돌려줘요 (예전 함수는 모양이 달라도 모두 지우고 새로 만들어요)
 do $$
@@ -275,5 +276,19 @@ language sql security definer set search_path = public stable as $$
 $$;
 revoke all on function public.zone_mileage_king() from public, anon;
 grant execute on function public.zone_mileage_king() to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- 9) 게시물 작성 시각은 서버 시각으로만 (시각을 '지난주'로 바꿔서 좋아요 1등 쿠폰을 받는 것 막기)
+create or replace function public.zone_lock_post_time() returns trigger
+language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then new.created_at := now();
+  else new.created_at := old.created_at; end if;
+  return new;
+end $$;
+drop trigger if exists trg_lock_post_time on public.posts;
+create trigger trg_lock_post_time before insert or update on public.posts
+  for each row execute function public.zone_lock_post_time();
 
 notify pgrst, 'reload schema';
