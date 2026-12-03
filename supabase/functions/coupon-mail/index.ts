@@ -130,6 +130,81 @@ Deno.serve(async (req) => {
     }
     return reply({ ok: true, sent: 2 });
   }
+
+  // 🎉 가입 선물: 새 회원이 '모임 이용권'을 받으면 환영 + 이용권 안내 메일 (회원 본인 트리거 · 쿠폰마다 한 번)
+  if (action === "welcome") {
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await SB.auth.getUser(token);
+    if (!who?.user) return reply({ ok: false, reason: "login" }, 401);
+    if (!id) return reply({ ok: false, reason: "bad body" }, 400);
+    const { data: c } = await SB.from("coupons").select("*").eq("id", id).maybeSingle();
+    if (!c || c.source !== "launch" || c.user_id !== who.user.id) return reply({ ok: false, reason: "no coupon" });
+    // 먼저 '보냄' 표시해서 두 번 안 가게 (실패하면 되돌려요). launch 쿠폰은 mailed_at 을 환영메일 표시로만 써요
+    const { data: claimed } = await SB.from("coupons").update({ mailed_at: new Date().toISOString() }).eq("id", id).is("mailed_at", null).select("id");
+    if (!claimed || !claimed.length) return reply({ ok: false, reason: "already sent" });
+    if (!(await throttle(who.user.id))) return reply({ ok: false, reason: "rate" }, 429);
+    const email = who.user.email || "";
+    if (!email) return reply({ ok: false, reason: "no email" });
+    const { data: wm } = await SB.from("members").select("nickname").eq("id", who.user.id).maybeSingle();
+    const nick = wm?.nickname || "회원";
+    const mail: Mail = { to: email, subject: "[ZONE] 🎉 가입 환영 · 모임 이용권 1장을 받았어요",
+      title: `🎉 ${nick}님, ZONE에 오신 걸 환영해요!`,
+      lead: "가입 선물로 전 국가대표 코치와 함께하는 모임 이용권 1장을 드렸어요.\n앱에서 다음 모임 일정을 보고, 원하는 날에 쓰시면 돼요.",
+      box: [["받은 선물", "모임 이용권 1장 (0원)"], ["쓰는 방법", "앱 → 나 → 🎟️ 가입 선물 → 모임 골라서 쓰기"]],
+      list: ["ZONE에서 할 수 있는 것", ["매일 코치가 짜 주는 맞춤 훈련", "GPS 운동 기록 · 심박 존 분석", "친구들과 커뮤니티 · 랭킹"]],
+      button: "ZONE 앱 열기", foot: "모임 일정이 정해지면 이메일로 알려 드려요." };
+    try {
+      const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
+      const r = render(mail); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: email, subject: mail.subject, text: r.text, html: r.html });
+    } catch (e) { await SB.from("coupons").update({ mailed_at: null }).eq("id", id); return reply({ ok: false, reason: "mail failed", detail: String(e) }, 500); }
+    return reply({ ok: true, sent: 1 });
+  }
+
+  // 📅 모임 공지: 운영자가 모임 일정을 올리면 '이용권 보유자(상태 불문) + 유효 멤버십 회원'에게 안내 메일
+  if (action === "meetup") {
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await SB.auth.getUser(token);
+    if (!who?.user) return reply({ ok: false, reason: "login" }, 401);
+    const { data: adm } = await SB.from("app_admins").select("user_id").eq("user_id", who.user.id).maybeSingle();
+    if (!adm) return reply({ ok: false, reason: "admin only" }, 403);
+    if (!id) return reply({ ok: false, reason: "bad body" }, 400);
+    const { data: mt } = await SB.from("meetups").select("*").eq("id", id).maybeSingle();
+    if (!mt) return reply({ ok: false, reason: "no meetup" });
+    const today = new Date().toISOString().slice(0, 10);
+    const [tk, mem] = await Promise.all([
+      SB.from("coupons").select("user_id").eq("source", "launch"),
+      SB.from("memberships").select("user_id").gte("ends_on", today),
+    ]);
+    const ids = [...new Set([...(tk.data || []).map((r: any) => r.user_id), ...(mem.data || []).map((r: any) => r.user_id)])];
+    if (!ids.length) return reply({ ok: true, sent: 0, reason: "no recipients" });
+    // 전체 하루 한도(Gmail 보호) 안에서만 보내요 — 넘치면 나머지는 다음에
+    const dayAgo = new Date(Date.now() - 864e5).toISOString();
+    const { count: used } = await SB.from("email_log").select("id", { count: "exact", head: true }).gte("created_at", dayAgo);
+    const room = Math.max(0, 380 - (used || 0));
+    const send = ids.slice(0, room);
+    const when = new Date(mt.starts_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" });
+    const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
+    let sent = 0;
+    for (const uid of send) {
+      try {
+        const { data: u } = await SB.auth.admin.getUserById(uid);
+        const email = u?.user?.email; if (!email) continue;
+        const { data: m } = await SB.from("members").select("nickname").eq("id", uid).maybeSingle();
+        const nick = m?.nickname || "회원";
+        const mail: Mail = { to: email, subject: `[ZONE] 📅 다음 모임 일정 안내 · ${mt.place}`,
+          title: `📅 ${nick}님, 다음 모임 일정이 나왔어요`,
+          lead: "아래 일정으로 모임이 열려요.\n모임 이용권이 있으면 앱에서 이 모임에 쓰시고, 멤버십 회원이면 그냥 오시면 돼요.",
+          box: [["날짜 · 시간", when], ["장소", mt.place], ...(mt.plan ? [["할 운동", mt.plan] as [string, string]] : [])],
+          button: "앱에서 모임 보기", foot: "이 안내는 모임 이용권을 가졌거나 멤버십 회원이신 분께 보내 드려요." };
+        const r = render(mail);
+        await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: email, subject: mail.subject, text: r.text, html: r.html });
+        await SB.from("email_log").insert({ who: uid });
+        sent++;
+      } catch { /* 한 명 실패해도 나머지 계속 */ }
+    }
+    return reply({ ok: true, sent, total: ids.length });
+  }
+
   if (!id) return reply({ ok: false, reason: "bad body" }, 400);
 
   const { data: c, error: ce } = await SB.from("coupons").select("*").eq("id", id).maybeSingle();

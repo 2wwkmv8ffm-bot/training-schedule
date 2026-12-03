@@ -61,7 +61,7 @@
   let launchTried = false; // 🎉 출시 기념 모임 참여권 지급은 세션당 한 번만 시도
   async function load() {
     const uid = me(); if (!uid) { st.loaded = false; return; }
-    if (!launchTried) { launchTried = true; try { await db.rpc("zone_claim_launch_coupon"); } catch (e) { /* 서버 설정(SQL) 전이면 무시 */ } }
+    if (!launchTried) { launchTried = true; try { const { data: cid } = await db.rpc("zone_claim_launch_coupon"); if (cid) db.functions.invoke(MAIL_FN, { body: { action: "welcome", id: cid } }).catch(() => {}); } catch (e) { /* 서버 설정(SQL) 전이면 무시 */ } }
     const [r1, r2, r3, r4] = await Promise.all([
       db.from("referrals").select("referee,coupon_id").eq("referrer", uid),
       db.from("coupons").select("*").eq("user_id", uid).order("created_at"),
@@ -398,9 +398,14 @@
       const v = $("mtWhen").value, at = new Date(v);
       if (!v || isNaN(at) || at < new Date()) { alert("앞으로 있을 날짜 · 시간을 골라 주세요."); return; }
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
-      const { error: e2 } = await db.from("meetups").insert({ starts_at: at.toISOString(), place: $("mtPlace").value.trim(), plan: $("mtPlan").value.trim() });
-      if (e2) { btn.disabled = false; alert("올리지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      const { data: mt, error: e2 } = await db.from("meetups").insert({ starts_at: at.toISOString(), place: $("mtPlace").value.trim(), plan: $("mtPlan").value.trim() }).select("id").single();
+      if (e2 || !mt) { btn.disabled = false; alert("올리지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       toast("📅 모임 일정을 올렸어요");
+      // 📧 이용권 보유자 · 멤버십 회원에게 공지 메일 (운영자가 확인 후 한 번만)
+      if (await TS.ask("이용권 가진 회원과 멤버십 회원에게 이 모임 일정을 이메일로 공지할까요? (한 번만 보내세요)", "공지 보내기", "안 보냄")) {
+        const rr = await db.functions.invoke(MAIL_FN, { body: { action: "meetup", id: mt.id } }).catch(() => ({ error: true }));
+        toast(rr && !rr.error && rr.data && rr.data.ok ? `📧 ${rr.data.sent}명에게 공지를 보냈어요` : "공지 메일은 보내지 못했어요 (메일 함수 설정을 확인해 주세요)");
+      }
       await load(); openAdminMeetups(rerender); if (rerender) rerender();
     };
     d.querySelectorAll("[data-delmeet]").forEach((b) => { b.onclick = async () => {
