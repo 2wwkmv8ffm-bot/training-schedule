@@ -5,8 +5,8 @@
 --   1) 이메일 찾기: 로그인 없이 남의 이메일 전체가 보이던 것 → 앞 두 글자만 보이게 (a***@gmail.com)
 --   2) 사진 저장소: 로그인 없이 모든 파일 목록이 보이던 것 → 내 폴더만 볼 수 있게
 --   3) 신고 숨김: 5명 → 10명, 신고자는 본인으로만, 가입 3일 안 된 계정의 신고는 세지 않아요 (가짜 계정으로 글 내리기 방지)
---   4) 월간 1등: 가입 7일 안 된 계정 · 정지된 계정의 팔로우 · 좋아요는 세지 않아요 (가짜 계정으로 1등 만들기 방지)
---      팔로워 1등 쿠폰은 지금처럼 바로 사용돼요 (승인 없음)
+--   4) 1등 쿠폰: 팔로워 1등(매달) = 코칭 1개월 바로 사용 · 좋아요 1등(매주 1장 + 매달 1장) = 모임 멤버십 1개월(79,000원)
+--      가입 7일 안 된 계정 · 정지된 계정의 팔로우 · 좋아요는 세지 않아요 (가짜 계정으로 1등 만들기 방지)
 --   5) 쿠폰: 모임 이용권으로 멤버십을 못 받게 다시 고정 · 가입 선물이 두 장 생기지 않게
 --   6) 정지 회원 목록: 정지 사유는 운영자만
 --   7) 멤버십 신청: 한 사람 하루 3번까지 (메일 폭탄 방지)
@@ -74,22 +74,83 @@ begin
   return new;
 end $$;
 
--- 4) 월간 1등 쿠폰 (팔로워 1등은 바로 사용 · 좋아요 1등은 운영자 승인)
---    팔로우 · 좋아요를 누른 계정이 그달 말 기준 가입 7일이 넘고, 정지되지 않았을 때만 세요
+-- 4) 1등 쿠폰
+--    👑 팔로워 1등 (매달 1장): 코칭 멤버십 1개월(99,000원) · 승인 없이 바로 사용
+--    ❤️ 좋아요 1등 (매주 1장 + 매달 1장): 모임 멤버십 1개월(79,000원) · 운영자 승인 뒤 회원이 [사용하기]
+--    팔로우 · 좋아요를 누른 계정이 그 기간 끝 기준 가입 7일이 넘고, 정지되지 않았을 때만 세요 (가짜 계정 방지)
+--    내 글에 내가 누른 좋아요 · 운영자 · 정지 회원 · 숨긴 글 · 스토리는 빠져요
+
+-- 쿠폰 · 멤버십에 '어떤 멤버십인지' (meet 모임 · coach 코칭 · private 프라이빗). 지금까지 것은 모두 코칭
+alter table public.coupons add column if not exists plan text not null default 'coach';
+alter table public.coupons drop constraint if exists coupons_plan_check;
+alter table public.coupons add constraint coupons_plan_check check (plan in ('meet', 'coach', 'private'));
+alter table public.memberships add column if not exists plan text not null default 'coach';
+alter table public.memberships drop constraint if exists memberships_plan_check;
+alter table public.memberships add constraint memberships_plan_check check (plan in ('meet', 'coach', 'private'));
+
+create or replace function public.zone_plan_rank(p text) returns int
+language sql immutable as $$ select case p when 'private' then 3 when 'coach' then 2 when 'meet' then 1 else 0 end $$;
+
+-- 멤버십 n일 더하기 + 멤버십 종류 (이미 더 높은 멤버십을 쓰는 중이면 그 종류는 그대로 · 안에서만 쓰는 함수)
+create or replace function public.zone_add_days_plan(target uuid, n int, p text) returns date
+language plpgsql security definer set search_path = public as $$
+declare d date; today date := (now() at time zone 'Asia/Seoul')::date;
+begin
+  insert into public.memberships(user_id, ends_on, plan) values (target, today + n, coalesce(p, 'coach'))
+  on conflict (user_id) do update set
+    ends_on = greatest(public.memberships.ends_on, today) + n,
+    plan = case when public.memberships.ends_on >= today
+                 and public.zone_plan_rank(public.memberships.plan) >= public.zone_plan_rank(excluded.plan)
+                then public.memberships.plan else excluded.plan end,
+    updated_at = now()
+  returning ends_on into d;
+  return d;
+end $$;
+revoke all on function public.zone_add_days_plan(uuid, int, text) from public, anon, authenticated;
+
+-- 그 기간에 좋아요를 가장 많이 받은 글의 주인 (동점이면 먼저 올린 글)
+create or replace function public.zone_top_liked(t0 timestamptz, t1 timestamptz, skip uuid)
+returns table (user_id uuid, cnt int)
+language sql stable security definer set search_path = public as $$
+  select p.user_id, count(l.*)::int
+    from public.posts p join public.post_likes l on l.post_id = p.id
+    join auth.users lk on lk.id::text = l.user_id::text
+    where p.created_at >= t0 and p.created_at < t1
+      and coalesce(to_jsonb(p.media) ->> 0, '') not like 'stories/%'
+      and p.id::text not in (select post_id from public.hidden_posts)
+      and p.user_id not in (select user_id from public.app_admins)
+      and p.user_id not in (select user_id from public.banned_users)
+      and l.user_id::text not in (select user_id::text from public.banned_users)
+      and l.user_id::text <> p.user_id::text
+      and lk.created_at < t1 - interval '7 days'
+      and (skip is null or p.user_id <> skip)
+    group by p.id, p.user_id, p.created_at order by count(l.*) desc, p.created_at limit 1
+$$;
+revoke all on function public.zone_top_liked(timestamptz, timestamptz, uuid) from public, anon, authenticated;
+
+-- 이름은 예전 그대로 (앱이 하루 한 번 불러요): 지난달 · 지난주 1등 쿠폰을 만들어요 — 여러 번 불러도 한 번만 생겨요
 create or replace function public.zone_monthly_tick() returns json
 language plpgsql security definer set search_path = public as $$
 declare
-  month text := to_char((now() at time zone 'Asia/Seoul') - interval '1 month', 'YYYY-MM');
+  now_kst timestamp := now() at time zone 'Asia/Seoul';
+  month text := to_char(now_kst - interval '1 month', 'YYYY-MM');
+  mon timestamp := date_trunc('week', now_kst);                    -- 이번 주 월요일 0시 (한국 시간)
+  week text := to_char(mon - interval '7 days', 'IYYY-"W"IW');     -- 지난주 (예: 2026-W48)
+  w0 timestamptz := (mon - interval '7 days') at time zone 'Asia/Seoul';
+  w1 timestamptz := mon at time zone 'Asia/Seoul';
   m0 timestamptz; m1 timestamptz;
   fu uuid; fcnt int; lu uuid; lcnt int; cid bigint;
   out json[] := '{}';
 begin
   if auth.uid() is null then return '[]'::json; end if;
   if exists (select 1 from public.coupons where period = month and source = 'likes')
-     and exists (select 1 from public.coupons where period = month and source = 'followers') then return '[]'::json; end if;
-  perform pg_advisory_xact_lock(hashtext('zone_tick_' || month));
+     and exists (select 1 from public.coupons where period = month and source = 'followers')
+     and exists (select 1 from public.coupons where period = week and source = 'likes') then return '[]'::json; end if;
+  perform pg_advisory_xact_lock(hashtext('zone_tick'));
   m0 := (month || '-01')::timestamp at time zone 'Asia/Seoul';
   m1 := ((month || '-01')::date + interval '1 month')::timestamp at time zone 'Asia/Seoul';
+
+  -- 👑 지난달 팔로워 1등 → 코칭 멤버십 1개월 바로 사용
   select f.followee, count(*) into fu, fcnt
     from public.follows f join auth.users fu_u on fu_u.id::text = f.follower::text
     where f.followee not in (select user_id from public.app_admins)
@@ -97,31 +158,33 @@ begin
       and f.follower::text not in (select user_id::text from public.banned_users)
       and fu_u.created_at < m1 - interval '7 days'
     group by f.followee order by count(*) desc, f.followee limit 1;
-  select p.user_id, count(l.*) into lu, lcnt
-    from public.posts p join public.post_likes l on l.post_id = p.id
-    join auth.users lk on lk.id::text = l.user_id::text
-    where p.created_at >= m0 and p.created_at < m1
-      and coalesce(to_jsonb(p.media) ->> 0, '') not like 'stories/%'
-      and p.id::text not in (select post_id from public.hidden_posts)
-      and p.user_id not in (select user_id from public.app_admins)
-      and p.user_id not in (select user_id from public.banned_users)
-      and l.user_id::text not in (select user_id::text from public.banned_users)
-      and l.user_id::text <> p.user_id::text
-      and lk.created_at < m1 - interval '7 days'
-      and (fu is null or p.user_id <> fu)
-    group by p.id, p.user_id, p.created_at order by count(l.*) desc, p.created_at limit 1;
   if fu is not null then
     cid := null;
-    insert into public.coupons(user_id, source, period, note, status, decided_at, used_at)
-      values (fu, 'followers', month, '팔로워 ' || fcnt || '명', 'used', now(), now()) on conflict do nothing returning id into cid;
+    insert into public.coupons(user_id, source, period, note, status, decided_at, used_at, plan, days)
+      values (fu, 'followers', month, '팔로워 ' || fcnt || '명', 'used', now(), now(), 'coach', 30) on conflict do nothing returning id into cid;
     if cid is not null then
-      perform public.zone_add_month(fu);
+      perform public.zone_add_days_plan(fu, 30, 'coach');
       out := out || json_build_object('id', cid, 'action', 'auto');
     end if;
   end if;
+
+  -- ❤️ 지난달 좋아요 1등 (팔로워 1등이면 다음 사람) → 모임 멤버십 1개월 쿠폰 (운영자 승인)
+  select t.user_id, t.cnt into lu, lcnt from public.zone_top_liked(m0, m1, fu) t;
   if lu is not null then
     cid := null;
-    insert into public.coupons(user_id, source, period, note) values (lu, 'likes', month, '글 좋아요 ' || lcnt || '개')
+    insert into public.coupons(user_id, source, period, note, plan, days)
+      values (lu, 'likes', month, '글 좋아요 ' || lcnt || '개', 'meet', 30)
+      on conflict do nothing returning id into cid;
+    if cid is not null then out := out || json_build_object('id', cid, 'action', 'review'); end if;
+  end if;
+
+  -- ❤️ 지난주(월~일) 좋아요 1등 → 모임 멤버십 1개월 쿠폰 (운영자 승인)
+  lu := null;
+  select t.user_id, t.cnt into lu, lcnt from public.zone_top_liked(w0, w1, null) t;
+  if lu is not null then
+    cid := null;
+    insert into public.coupons(user_id, source, period, note, plan, days)
+      values (lu, 'likes', week, to_char(mon - interval '7 days', 'FMMM/FMDD') || '~' || to_char(mon - interval '1 day', 'FMMM/FMDD') || ' · 글 좋아요 ' || lcnt || '개', 'meet', 30)
       on conflict do nothing returning id into cid;
     if cid is not null then out := out || json_build_object('id', cid, 'action', 'review'); end if;
   end if;
@@ -130,16 +193,24 @@ end $$;
 revoke all on function public.zone_monthly_tick() from public, anon;
 grant execute on function public.zone_monthly_tick() to authenticated;
 
--- 5) 쿠폰 — 멤버십 쿠폰 사용(모임 이용권은 안 돼요) · 가입 선물은 한 사람 한 장 (동시에 눌러도)
+-- 예전 함수(운영자 결제 확인 · 선물 쿠폰 등)도 '코칭'으로 기록되게
+create or replace function public.zone_add_days(target uuid, n int) returns date
+language sql security definer set search_path = public as $$ select public.zone_add_days_plan(target, n, 'coach') $$;
+revoke all on function public.zone_add_days(uuid, int) from public, anon, authenticated;
+create or replace function public.zone_add_month(target uuid) returns date
+language sql security definer set search_path = public as $$ select public.zone_add_days_plan(target, 30, 'coach') $$;
+revoke all on function public.zone_add_month(uuid) from public, anon, authenticated;
+
+-- 5) 쿠폰 — 멤버십 쿠폰 사용(모임 이용권은 안 돼요 · 쿠폰의 멤버십 종류대로) · 가입 선물은 한 사람 한 장 (동시에 눌러도)
 create or replace function public.use_coupon(cid bigint) returns date
 language plpgsql security definer set search_path = public as $$
-declare u uuid; n int;
+declare u uuid; n int; pl text;
 begin
   update public.coupons set status = 'used', used_at = now()
     where id = cid and user_id = auth.uid() and status = 'approved' and source <> 'launch'
-    returning user_id, days into u, n;
+    returning user_id, days, plan into u, n, pl;
   if u is null then return null; end if;
-  return public.zone_add_days(u, coalesce(n, 30));
+  return public.zone_add_days_plan(u, coalesce(n, 30), coalesce(pl, 'coach'));
 end $$;
 revoke all on function public.use_coupon(bigint) from public, anon;
 grant execute on function public.use_coupon(bigint) to authenticated;
