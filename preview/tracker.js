@@ -89,7 +89,7 @@
     let saved = null;
     try { saved = await TS.addActivity({ started_at: d.startedAt, sport: d.sport, title: defaultTitle(d.sport, when), distance_m: Math.round(d.dist), duration_s: d.dur, rpe: 5,
       route: d.points, splits: d.splits || [], notes: "앱이 꺼져서 자동으로 보관해 둔 기록이에요", visibility: TS.privacy().visibility, source: "gps", session_id: d.sessionId || null }); } catch (e) { saved = null; }
-    if (!saved || saved.error) { draftAsked = false; TS.ask("지금은 저장하지 못했어요. 기록은 이 기기에 그대로 남아 있어요 — 다음에 앱을 열면 다시 물어볼게요.", "확인", null); return true; }
+    if (!saved || saved.error || saved.unsaved) { draftAsked = false; TS.ask("지금은 저장하지 못했어요. 기록은 이 기기에 그대로 남아 있어요 — 다음에 앱을 열면 다시 물어볼게요.", "확인", null); return true; }
     clearDraft();
     if (TS.showTab) TS.showTab("activity");
     if (saved && TS.openActivity) TS.openActivity(saved, true);
@@ -543,6 +543,13 @@
     const hs = hrStat();
     if (hs.avg) Object.assign(row, { avg_hr: hs.avg, max_hr: hs.max, hr_series: st.hrs, device: TS.HR.name || "심박 센서" });
     const saved = await TS.addActivity(row);
+    if (!saved || saved.unsaved) {
+      // 💾 서버에도 휴대폰에도 저장하지 못했어요 — 기록(임시 보관본)을 지우지 않고 다시 시도할 수 있게 둬요
+      saveDraft(true);
+      $("tkSave").disabled = false;
+      alert("기록을 아직 저장하지 못했어요.\n인터넷 연결과 휴대폰 저장 공간을 확인한 뒤 [저장]을 다시 눌러 주세요.\n(앱을 닫아도 이 기록은 보관돼 있어요)");
+      return;
+    }
     await linkSession(sid);
     closeAll();
     if (TS.showTab) TS.showTab("activity");
@@ -596,6 +603,7 @@
       session_id: mf.dataset.session || null,
     };
     const saved = await TS.addActivity(row);
+    if (!saved || saved.unsaved) { alert("기록을 아직 저장하지 못했어요.\n인터넷 연결과 휴대폰 저장 공간을 확인한 뒤 다시 저장해 주세요."); return; } // 적은 내용은 창에 그대로 남아요
     await linkSession(row.session_id);
     $("manualDlg").close();
     if (TS.showTab) TS.showTab("activity");

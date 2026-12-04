@@ -39,8 +39,10 @@
     init = init || {};
     const url = String((input && input.url) || input);
     const method = String(init.method || (input && input.method) || "GET").toUpperCase();
-    const upload = /\/storage\/v1\/object/.test(url) && method !== "GET" && method !== "HEAD";
-    const limit = upload ? 0 : /\/functions\/v1\//.test(url) ? 60000 : 20000;
+    // ⏱️ 시간 제한은 '불러오기'에만 — 저장(기록·사진 올리기 등)은 느려도 끝까지 기다려요
+    //    (중간에 포기하면 서버에는 저장됐는데 앱은 실패로 알아서, 같은 기록이 2개 생길 수 있어요)
+    const read = method === "GET" || method === "HEAD";
+    const limit = !read ? 0 : /\/functions\/v1\//.test(url) ? 60000 : 20000;
     let signal = init.signal, timer = null, ctl = null;
     if (limit && typeof AbortController !== "undefined") {
       ctl = new AbortController();
@@ -522,7 +524,7 @@
   // cloud: 로그인 + schema_community.sql 실행 시 Supabase에 저장 / reason: 왜 이 기기에만 저장되는지
   const store = { cloud: false, reason: "login" };
   function lsActs() { try { return JSON.parse(localStorage.getItem(LS_ACT) || "[]"); } catch (e) { return []; } }
-  function lsSaveActs(a) { try { localStorage.setItem(LS_ACT, JSON.stringify(a)); } catch (e) { /* 저장 공간 없음 */ } }
+  function lsSaveActs(a) { try { localStorage.setItem(LS_ACT, JSON.stringify(a)); return true; } catch (e) { return false; } } // false = 휴대폰 저장 공간 없음
   function notifyActs() { actsCache = null; window.dispatchEvent(new Event("ts:activities")); }
   // 💾 내 활동 목록(GPS 경로 포함)은 한 번 받으면 기억해 둬요 — 추가·삭제·공개 범위를 바꾸면(notifyActs) 다시 받아요
   //    다른 기기에서 올린 기록도 보이게, 앱을 10분 넘게 안 보다가 다시 열면 새로 받아요
@@ -621,7 +623,8 @@
       store.cloud = false; store.reason = "sql";
     }
     const row = { ...a, id: "local-" + Date.now(), created_at: new Date().toISOString(), local: true };
-    const all = lsActs(); all.unshift(row); lsSaveActs(all);
+    const all = lsActs(); all.unshift(row);
+    if (!lsSaveActs(all)) return { ...row, unsaved: true }; // 서버도 기기도 저장 못 함 → 부른 쪽에서 안내하고 기록을 지키게
     notifyActs();
     return row;
   }

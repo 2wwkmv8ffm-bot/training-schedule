@@ -718,17 +718,37 @@
       };
     });
   }
+  // 📍 사진을 한 번 다시 그려서 올려요 — 사진 속 '찍은 위치(GPS)' 같은 숨은 정보가 지워져요 (집 위치 보호)
+  async function cleanPhoto(f) {
+    let bmp;
+    try { bmp = await createImageBitmap(f); }
+    catch (e1) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(f); }); }
+    const W = bmp.width || bmp.naturalWidth, H = bmp.height || bmp.naturalHeight, s = Math.min(1, 2400 / Math.max(W, H));
+    const c = document.createElement("canvas"); c.width = Math.round(W * s); c.height = Math.round(H * s);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+    if (!b) throw new Error("photo");
+    return b;
+  }
   async function uploadMedia(a, files) {
     const msg = $("dMediaMsg");
+    // 🎬 동영상은 숨은 정보(찍은 위치)를 앱에서 지울 수 없어서, 올리기 전에 한 번 알려요
+    if ([...files].some((x) => /^video\//.test(x.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(x.name || ""))
+      && !(await TS.ask("동영상 파일에는 찍은 위치 정보가 남아 있을 수 있어요.\n집 근처에서 찍은 영상이라면 올리지 않는 걸 권해요. 올릴까요?", "올리기", "취소"))) { $("dFile").value = ""; return; }
     for (let i = 0; i < files.length; i++) {
-      const f = files[i];
+      let f = files[i];
+      const vid = /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "");
+      if (!vid) {
+        try { const b = await cleanPhoto(f); f = new File([b], (f.name || "photo").replace(/\.[a-z0-9]+$/i, "") + ".jpg", { type: "image/jpeg" }); }
+        catch (e) { alert(`${f.name}: 이 사진은 올릴 수 없어요. 'jpg·png' 사진이나 '카메라로 찍기'로 올려 주세요.`); continue; } // 위치 정보를 지울 수 없는 사진은 올리지 않아요
+      }
       if (f.size > 20 * 1024 * 1024) { alert(`${f.name}: 20MB보다 커서 올릴 수 없어요. (저장 공간을 아끼려고 20MB까지만 받아요)`); continue; }
       msg.textContent = `올리는 중… (${i + 1}/${files.length}) ${f.name}`;
       const ext = (f.name.match(/\.[a-z0-9]+$/i) || [""])[0].toLowerCase();
       const path = `${a.id}/${Date.now()}-${i}${ext}`;
       const { error } = await db.storage.from(BUCKET).upload(path, f, { contentType: f.type || undefined, upsert: false });
       if (error && /mime|type|not allowed|size|large/i.test(error.message || "")) { alert(`${f.name}: 사진(jpg·png·heic 등)이나 동영상(mp4·mov) 파일만, 20MB까지 올릴 수 있어요.`); continue; }
-      if (error) { msg.textContent = /not found|bucket/i.test(error.message) ? MEDIA_HELP : "올리기 실패: " + error.message; return; }
+      if (error) { msg.textContent = /not found|bucket/i.test(error.message) ? MEDIA_HELP : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요."; return; }
     }
     $("dFile").value = "";
     loadMedia(a);
