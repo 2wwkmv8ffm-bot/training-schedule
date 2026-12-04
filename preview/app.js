@@ -15,7 +15,51 @@
   };
   const $ = (id) => document.getElementById(id);
   const cfg = window.SUPABASE_CONFIG;
-  const db = window.supabase.createClient(cfg.url, cfg.publishableKey);
+  // 🌐 인터넷이 끊기면 화면 위에 안내를 띄우고, 서버가 너무 오래 답하지 않으면(20초) 기다리지 않고 멈춰요
+  //    (사진·영상 올리기는 오래 걸릴 수 있어서 시간 제한 없이, 메일 같은 서버 함수는 60초)
+  const NET_MSG = "인터넷 연결이 끊어졌어요. 연결을 확인하고 다시 접속해 주세요.";
+  let netBar = null;
+  function showNet(on) {
+    if (!on) { if (netBar) { netBar.remove(); netBar = null; } return; }
+    if (netBar) return;
+    netBar = document.createElement("div");
+    netBar.setAttribute("role", "alert");
+    netBar.style.cssText = "position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#1e293b;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+    netBar.innerHTML = '<span style="flex:1">📡 ' + NET_MSG + '</span><button type="button" style="flex:none;background:#fff;color:#1e293b;border:0;border-radius:999px;padding:8px 12px;font-weight:700">다시 접속</button>';
+    netBar.querySelector("button").onclick = () => location.reload();
+    document.body.appendChild(netBar);
+  }
+  window.addEventListener("offline", () => showNet(true));
+  window.addEventListener("online", () => { // 다시 연결되면 안내를 닫고 지금 화면을 새로 불러와요
+    if (!netBar) return;
+    showNet(false);
+    try { if (window.TS && TS.reload) TS.reload(); if (window.TS && TS.showTab && TS.currentTab) TS.showTab(TS.currentTab()); } catch (e) { /* 무시 */ }
+  });
+  function netFetch(input, init) {
+    init = init || {};
+    const url = String((input && input.url) || input);
+    const method = String(init.method || (input && input.method) || "GET").toUpperCase();
+    const upload = /\/storage\/v1\/object/.test(url) && method !== "GET" && method !== "HEAD";
+    const limit = upload ? 0 : /\/functions\/v1\//.test(url) ? 60000 : 20000;
+    let signal = init.signal, timer = null, ctl = null;
+    if (limit && typeof AbortController !== "undefined") {
+      ctl = new AbortController();
+      timer = setTimeout(() => ctl.abort(), limit);
+      if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", () => ctl.abort()); }
+      signal = ctl.signal;
+    }
+    return fetch(input, Object.assign({}, init, signal ? { signal } : {})).then((res) => {
+      clearTimeout(timer);
+      if (netBar && navigator.onLine !== false) showNet(false);
+      return res;
+    }, (err) => {
+      clearTimeout(timer);
+      const mine = init.signal && init.signal.aborted; // 앱이 스스로 취소한 건 안내하지 않아요
+      if (!mine) showNet(true);
+      throw err;
+    });
+  }
+  const db = window.supabase.createClient(cfg.url, cfg.publishableKey, { global: { fetch: netFetch } });
 
   // 로그인한 사람 (auth.js가 정해줌) — 훈련 일정·활동을 사람별로 나눠요
   const session = { user: null };
@@ -638,6 +682,27 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
+  // ---------- 💡 로딩 중 ZONE 꿀팁 ----------
+  // 화면이 0.5초 넘게 '불러오는 중…'이면 앱 사용·설정 꿀팁을 하나 보여 줘요 (빨리 뜨면 안 보여요)
+  const TIPS = [
+    "홈에서 '운동 시작'을 누르면 GPS로 거리 · 페이스 · 경로가 자동으로 기록돼요.",
+    "설정 → 심박 존에서 나이만 넣으면 내 심박 존 구간을 계산해 줘요.",
+    "친구 10명을 초대하면 코칭 멤버십 한 달 무료 쿠폰을 받아요.",
+    "글을 올릴 때 공개 범위를 친구만 · 전체 · 나만 중에서 고를 수 있어요.",
+    "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
+    "나 → 계정 · 공개 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
+    "나 → 계정 · 공개 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
+  ];
+  function loadingHtml(card) {
+    const inner = '<p class="hint" style="margin:0;text-align:center">불러오는 중…</p><p class="zone-tip hint" style="display:none;text-align:center;max-width:320px;margin:12px auto 0;line-height:1.6"></p>';
+    return card ? `<div class="card" style="text-align:center;padding:40px 18px">${inner}</div>` : inner;
+  }
+  function startTip(box) { // loadingHtml을 넣은 뒤 불러요
+    const el = box && box.querySelector(".zone-tip");
+    if (!el) return;
+    setTimeout(() => { if (el.isConnected) { el.innerHTML = "💡 <b>ZONE 꿀팁</b> · 혹시 아셨나요? " + escapeHtml(TIPS[Math.floor(Math.random() * TIPS.length)]); el.style.display = ""; } }, 500);
+  }
+
   // ---------- 앱 안 확인창 ----------
   // 브라우저 기본 confirm/alert 창은 일부 브라우저·앱 안 브라우저에서 막혀서(바로 '취소'로 처리됨) 앱이 직접 띄워요.
   function ask(msg, okLabel = "확인", cancelLabel = "취소") {
@@ -661,7 +726,7 @@
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
     iso, addDays, mondayOf, escapeHtml, explainError,
     fmtDur, fmtPace, fmtKm, hav, pad,
-    ask,
+    ask, NET_MSG, loadingHtml, startTip, isNetErr: (e) => !!e && (navigator.onLine === false || /fetch|network|abort|load failed/i.test(String((e && e.message) || e))),
     listActivities, addActivity, deleteActivity, uploadLocal, setVisibility, privacy, setPrivacy, trimRoute, mine, session,
     lsLocalCount: () => lsActs().length,
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요

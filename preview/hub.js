@@ -383,7 +383,7 @@
     const f = (k, v) => (k === "swim" ? `${Math.round(v).toLocaleString()}m` : `${v.toFixed(1)}km`);
     return `<div class="card"><div class="spread"><div class="eyebrow" style="margin:0">🎯 이번 주 목표 거리</div><span class="hint">${timeTxt}</span></div>
       ${keys.map((k) => {
-        const d = doneOf(k), t = tg[k], pct = Math.min(100, (d / t) * 100);
+        const d = doneOf(k), t = k === "swim" ? Math.max(50, Math.round(tg[k] / 50) * 50) : tg[k], pct = Math.min(100, (d / t) * 100); // 수영 목표는 50m 단위로 (1,073m → 1,050m)
         return `<div class="goal-row"><div class="spread"><b>${NAME[k][0]} ${NAME[k][1]}</b>
           <span><b class="num" style="font-size:20px">${f(k, d)}</b> <span class="hint">/ ${f(k, t)}</span></span></div>
           <div class="progress"><i style="width:${pct}%"></i></div>
@@ -771,7 +771,7 @@
   async function renderMe() {
     // 자동 로그인 확인이 끝나기 전에는 '로그인하세요' 대신 잠깐 기다리는 화면 (확인이 끝나면 ts:auth 로 다시 그려요)
     if (!(TS.auth && TS.auth.user) && !(TS.auth && TS.auth.ready) && hasSavedLogin()) {
-      $("meBody").innerHTML = '<div class="card" style="text-align:center;padding:40px 18px"><p class="hint" style="margin:0">불러오는 중…</p></div>';
+      $("meBody").innerHTML = TS.loadingHtml(true); TS.startTip($("meBody"));
       return;
     }
     if (!(TS.auth && TS.auth.user)) { // 로그아웃 상태: 기록·레벨·최고 기록 없이 로그인 안내만
@@ -927,7 +927,7 @@
       }
       try { localStorage.setItem(AV_KEY, dataUrl); } catch (e) { /* 저장 공간 없음 */ }
       if (!saved && A.user) alert("사진을 이 기기에만 저장했어요. 잠시 뒤 다시 시도하면 계정에도 저장돼요.");
-    } catch (e) { alert("사진을 읽지 못했어요: " + (e.message || e)); }
+    } catch (e) { alert("사진을 읽지 못했어요. 다른 사진을 골라 주세요."); }
     renderMe();
   }
   async function removeAvatar() {
@@ -1018,7 +1018,7 @@
     if ($("acNotify")) $("acNotify").onclick = async () => { // 🔔 알림 켜기·끄기 (서버에 저장 → 꺼 두면 알림이 아예 안 만들어져요)
       const next = !(A.member && A.member.notify_on !== false);
       const { data, error } = await db.from("members").update({ notify_on: next }).eq("id", A.user.id).select().single();
-      if (error) { alert(/notify_on|column/i.test(error.message) ? "알림 기능은 서버 설정(SQL 실행) 후에 쓸 수 있어요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      if (error) { alert(/notify_on|column/i.test(error.message) ? "지금은 알림 설정을 바꿀 수 없어요. 잠시 뒤 다시 시도해 주세요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       A.member = data; renderMe();
     };
     if ($("adminRep") && TS.reportCount) TS.reportCount().then((n) => { if ($("adminRep")) $("adminRep").textContent = n == null ? "" : n ? `${n}건` : "0건"; });
@@ -1031,6 +1031,12 @@
     if ($("acDel")) $("acDel").onclick = async () => { // 회원 탈퇴 (앱스토어·개인정보보호법 필수)
       if (!await TS.ask("정말 탈퇴할까요?\n\n탈퇴하면 저장된 데이터가 모두 지워져요.\n• 훈련 계획 · 운동 기록 · 개인 최고 기록\n• 커뮤니티 글 · 사진 · 댓글 · 훈련 일지\n• 쿠폰 · 멤버십 · 친구 초대 기록\n\n괜찮으세요?", "네, 지워도 괜찮아요", "취소")) return;
       if (!await TS.ask("마지막 확인이에요.\n\n지워진 데이터는 되돌릴 수 없고, 같은 계정으로 다시 볼 수 없어요.\n정말 탈퇴할까요?", "탈퇴하기", "취소")) return;
+      // 🧹 내가 올린 사진·영상 파일부터 지워요 (계정을 먼저 지우면 파일이 저장소에 남아요)
+      try {
+        const { data: files, error: le } = await db.rpc("zone_my_media");
+        const names = !le && Array.isArray(files) ? files.map((x) => (typeof x === "string" ? x : x && (x.zone_my_media || x.name))).filter(Boolean) : [];
+        for (let i = 0; i < names.length; i += 100) await db.storage.from("media").remove(names.slice(i, i + 100));
+      } catch (e) { /* 파일 정리가 안 돼도 탈퇴는 진행해요 */ }
       const { error } = await db.rpc("delete_my_account");
       if (error) { alert("지금은 탈퇴를 처리하지 못했어요. 잠시 뒤 다시 시도하거나 건의사항으로 알려 주세요."); return; }
       try { sessionStorage.setItem("zone.deleted", "1"); localStorage.setItem("zone.deleted", "1"); } catch (e) { /* 무시 */ } // 다시 열면 회원가입 화면부터 (두 곳에 적어 두어 확실하게)

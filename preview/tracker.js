@@ -7,7 +7,8 @@
   const ov = $("trackerOv");
   const SP = TS.ACT_SPORTS;
   const VOICE_KEY = "training.voice";
-  const DEMO = /[?&#]demo/.test(location.search + location.hash); // 컴퓨터에서 테스트할 때: 주소 끝에 ?demo
+  // 컴퓨터에서 테스트할 때: 주소 끝에 ?demo — 🔒 내 컴퓨터(localhost)에서만 켜져요 (운영 앱에서 가짜 GPS 기록 막기)
+  const DEMO = /[?&#]demo/.test(location.search + location.hash) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
   const RPE_TXT = {
     1: "아주 쉬움 · Z1", 2: "쉬움 · Z1", 3: "편함 · Z2", 4: "편함 · Z2", 5: "약간 힘듦 · Z3",
@@ -233,7 +234,8 @@
   }
 
   // ---------- 화면 켜짐 유지 ----------
-  async function lock() { try { if ("wakeLock" in navigator) st.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* 지원 안 함 */ } }
+  // 🔋 화면 꺼짐 막기는 웹(브라우저)에서만 — 앱은 화면이 꺼져도 백그라운드 GPS로 계속 재서 배터리를 아껴요
+  async function lock() { if (BG) return; try { if ("wakeLock" in navigator) st.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* 지원 안 함 */ } }
   function releaseLock() { try { if (st && st.lock) st.lock.release(); } catch (e) { /* 무시 */ } }
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   document.addEventListener("visibilitychange", () => {
@@ -280,7 +282,7 @@
       ${TS.nativeGps ? "" : `<div class="gps-warn">
         <b>📱 ${IOS ? "아이폰은" : "웹에서는"} 화면이 꺼지거나 다른 앱으로 넘어가면 GPS 기록이 멈춰요</b>
         <span>기록하는 동안 화면이 꺼지지 않게 해 둘게요. <b>휴대폰을 잠그지 말고, 다른 앱을 켜지 마세요.</b></span>
-        ${"wakeLock" in navigator ? "" : `<span>⚠️ 이 브라우저는 화면 꺼짐을 막을 수 없어요 — <b>설정 → 디스플레이 및 밝기 → 자동 잠금 → '안 함'</b>으로 바꾼 뒤 시작해 주세요.</span>`}
+        ${"wakeLock" in navigator || BG ? "" : `<span>⚠️ 이 브라우저는 화면 꺼짐을 막을 수 없어요 — <b>설정 → 디스플레이 및 밝기 → 자동 잠금 → '안 함'</b>으로 바꾼 뒤 시작해 주세요.</span>`}
       </div>`}
       <button type="button" class="go" id="tkGo">시작</button>
       <p class="hint" style="text-align:center">${TS.nativeGps
