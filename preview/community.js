@@ -362,6 +362,7 @@
     } catch (e) { srvChamps = null; return null; }
   }
   const nLikes = (p) => (p.post_likes || []).length;
+  const champN = (k, p) => (srvChamps && srvChamps[k] && String(srvChamps[k].post) === String(p.id) && srvChamps[k].n != null ? srvChamps[k].n : nLikes(p)); // 1등 옆 ❤️는 서버가 센 개수 (자기 좋아요 · 새 계정 좋아요 뺀 것)
   function hotChamps(list) {
     const out = {};
     if (srvChamps) { HOT_P.forEach(([k]) => { const c = srvChamps[k]; out[k] = (c && (list.find((p) => String(p.id) === String(c.post)) || findPost(c.post))) || null; }); return out; }
@@ -525,7 +526,7 @@
       db.from("posts").select("user_id,members!posts_user_id_fkey(nickname,avatar_url),activities(sport,distance_m,duration_s,started_at,source)").in("user_id", circle).not("activity_id", "is", null).gte("created_at", monday().toISOString()).limit(200),
     ]);
     feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
-    if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); } recordWins(champs); }
+    if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
     stories = clean(st.data).filter(isStoryPost); // 스토리로 올린 것만
     board = rank(bd.data || []);
     await loadFollows([...feed, ...stories].map((p) => p.user_id).concat(board.map((o) => o.id)));
@@ -561,7 +562,7 @@
       <div class="com-bar">${(() => { const SC = [["all", "전체"], ["friends", "친구"], ["hot", "인기"]]; const cur = SC.find(([k]) => k === scope) || SC[0];
         return `<details class="scope-pick"><summary><span>${cur[1]}</span><i>▾</i></summary><div class="scope-menu">${SC.map(([k, l]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}">${l}${scope === k ? " ✓" : ""}</button>`).join("")}</div></details>`; })()}<button type="button" id="comWrite" class="com-w">✍️ 사진·글 올리기</button></div>
       ${scope === "hot" && !tag ? `<div class="seg hot-p">${HOT_P.map(([k, l]) => `<button type="button" data-hotp="${k}" class="${hotP === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        <p class="hint" style="margin:4px 2px 8px">오늘 = 오늘 0시부터 · 주간 = 이번 주 월요일부터 · 월간 = 이번 달 1일부터 (자기 좋아요 · 가입 7일 안 된 계정 좋아요는 안 세요)</p>${hotFb ? `<div class="note">이 기간에 올라온 글이 아직 없어서, 최근 인기 글을 보여 드려요.</div>` : ""}<div class="card hot-champ"><b>👑 좋아요 1등</b>${HOT_P.map(([k, l]) => { const p = champs && champs[k], m = (p && p.members) || {}; return `<button type="button" class="hc-row" ${p ? `data-open="${esc(p.id)}"` : "disabled"}><span class="hc-k">${WIN_ICON[k]} ${l}</span>${p ? `${avatar(m, 26)}<b>${esc(p.user_id === me() ? "나" : m.nickname || "?")}</b><span class="hc-n">❤️ ${nLikes(p)}</span>` : '<span class="hint">아직 없어요</span>'}</button>`; }).join("")}</div>
+        <p class="hint" style="margin:4px 2px 8px">오늘 = 오늘 0시부터 · 주간 = 이번 주 월요일부터 · 월간 = 이번 달 1일부터 <br>👑 1등은 전체 공개 글 중에서 정해요 (자기 좋아요 · 누를 때 가입 7일 안 된 계정 좋아요는 안 세요)</p>${hotFb ? `<div class="note">이 기간에 올라온 글이 아직 없어서, 최근 인기 글을 보여 드려요.</div>` : ""}<div class="card hot-champ"><b>👑 좋아요 1등</b>${HOT_P.map(([k, l]) => { const p = champs && champs[k], m = (p && p.members) || {}; return `<button type="button" class="hc-row" ${p ? `data-open="${esc(p.id)}"` : "disabled"}><span class="hc-k">${WIN_ICON[k]} ${l}</span>${p ? `${avatar(m, 26)}<b>${esc(p.user_id === me() ? "나" : m.nickname || "?")}</b><span class="hc-n">❤️ ${champN(k, p)}</span>` : '<span class="hint">아직 없어요</span>'}</button>`; }).join("")}</div>
         <details class="card wbox"><summary><b>🏅 내 1등 배지</b> <span class="hint">1등 하면 받아요</span></summary><div class="wb-grid">${winBadges()}</div></details>` : ""}
       ${tag ? `<div class="tag-bar"><b>#${esc(tag)}</b><span class="hint">태그가 달린 글</span><button type="button" class="link" id="comTagX">✕ 태그 해제</button></div>` : ""}
       ${board.length && scope === "friends" && !tag ? `<details class="card board" open><summary><b>🏆 이번 주 친구 랭킹</b> <span class="hint">운동 시간 기준 · 월요일부터</span></summary>

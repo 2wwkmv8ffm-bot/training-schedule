@@ -12,6 +12,9 @@
 --   7) 멤버십 신청: 한 사람 하루 3번까지 (메일 폭탄 방지)
 --   8) 마일리지왕: 말이 안 되는 기록(한 번에 300km 넘게, 시속 72km 넘게)은 빼요
 --   9) 게시물 작성 시각은 서버 시각으로만 (시각을 바꿔서 1등 쿠폰을 받는 것 막기)
+--  10) 건의 · 멤버십 신청 시각도 서버 시각으로만 (시각을 바꿔서 '하루 몇 개' 제한을 피하는 것 막기)
+--
+-- ※ 좋아요 1등 계산 함수는 schema_like_champs.sql 과 똑같아서, 두 파일은 어떤 순서로 다시 실행해도 같은 결과예요.
 
 -- 1) 이메일 찾기 — 가려서 돌려줘요 (예전 함수는 모양이 달라도 모두 지우고 새로 만들어요)
 do $$
@@ -109,25 +112,56 @@ begin
 end $$;
 revoke all on function public.zone_add_days_plan(uuid, int, text) from public, anon, authenticated;
 
--- 그 기간에 좋아요를 가장 많이 받은 글의 주인 (동점이면 먼저 올린 글)
-create or replace function public.zone_top_liked(t0 timestamptz, t1 timestamptz, skip uuid)
-returns table (user_id uuid, cnt int)
+-- 그 기간에 좋아요를 가장 많이 받은 글 (동점이면 먼저 올린 글)
+--   ⚠️ schema_like_champs.sql 에도 글자 하나 다르지 않게 똑같이 있어요 (어느 파일을 나중에 실행해도 같은 규칙이 되게)
+--   · 전체 공개 글만 (1등 글은 모든 회원 화면에 보여야 해서요 · 친구 공개 글은 1등이 될 수 없어요)
+--   · 빼는 좋아요: 자기 글에 누른 것 · '누를 때' 가입 7일이 안 됐던 계정 · 정지된 회원
+create or replace function public.zone_top_liked_post(t0 timestamptz, t1 timestamptz, skip uuid)
+returns table (post_id uuid, user_id uuid, cnt int)
 language sql stable security definer set search_path = public as $$
-  select p.user_id, count(l.*)::int
+  select p.id, p.user_id, count(l.*)::int
     from public.posts p join public.post_likes l on l.post_id = p.id
     join auth.users lk on lk.id::text = l.user_id::text
     where p.created_at >= t0 and p.created_at < t1
+      and p.visibility = 'public'
       and coalesce(to_jsonb(p.media) ->> 0, '') not like 'stories/%'
       and p.id::text not in (select post_id from public.hidden_posts)
       and p.user_id not in (select user_id from public.app_admins)
       and p.user_id not in (select user_id from public.banned_users)
       and l.user_id::text not in (select user_id::text from public.banned_users)
       and l.user_id::text <> p.user_id::text
-      and lk.created_at < t1 - interval '7 days'
+      and lk.created_at <= l.created_at - interval '7 days'
       and (skip is null or p.user_id <> skip)
     group by p.id, p.user_id, p.created_at order by count(l.*) desc, p.created_at limit 1
 $$;
+revoke all on function public.zone_top_liked_post(timestamptz, timestamptz, uuid) from public, anon, authenticated;
+
+-- 그 기간 좋아요 1등 글의 주인 (쿠폰 계산용 · 위와 같은 규칙)
+create or replace function public.zone_top_liked(t0 timestamptz, t1 timestamptz, skip uuid)
+returns table (user_id uuid, cnt int)
+language sql stable security definer set search_path = public as $$
+  select t.user_id, t.cnt from public.zone_top_liked_post(t0, t1, skip) t
+$$;
 revoke all on function public.zone_top_liked(timestamptz, timestamptz, uuid) from public, anon, authenticated;
+
+-- 좋아요 누른 시각은 서버 시각으로 (앱에서 예전 날짜로 바꿔 넣지 못하게 · schema_like_champs.sql 과 같아요)
+create or replace function public.zone_lock_like_time() returns trigger
+language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then new.created_at := now(); else new.created_at := old.created_at; end if;
+  return new;
+end $$;
+drop trigger if exists trg_lock_like_time on public.post_likes;
+create trigger trg_lock_like_time before insert or update on public.post_likes
+  for each row execute function public.zone_lock_like_time();
+
+-- 이번 달 · 이번 주 쿠폰 계산을 이미 끝냈는지 기억 (1등이 없는 달에도 매번 다시 세지 않게)
+create table if not exists public.zone_tick_done (
+  k text primary key,
+  at timestamptz not null default now()
+);
+alter table public.zone_tick_done enable row level security;
+revoke all on public.zone_tick_done from public, anon, authenticated;
 
 -- 이름은 예전 그대로 (앱이 하루 한 번 불러요): 지난달 · 지난주 1등 쿠폰을 만들어요 — 여러 번 불러도 한 번만 생겨요
 create or replace function public.zone_monthly_tick() returns json
@@ -144,10 +178,10 @@ declare
   out json[] := '{}';
 begin
   if auth.uid() is null then return '[]'::json; end if;
-  if exists (select 1 from public.coupons where period = month and source = 'likes')
-     and exists (select 1 from public.coupons where period = month and source = 'followers')
-     and exists (select 1 from public.coupons where period = week and source = 'likes') then return '[]'::json; end if;
+  -- 지난달 · 지난주는 이미 끝난 기간이라 한 번 세면 결과가 바뀌지 않아요 → 셌으면 바로 끝내요
+  if exists (select 1 from public.zone_tick_done where k = month || '|' || week) then return '[]'::json; end if;
   perform pg_advisory_xact_lock(hashtext('zone_tick'));
+  if exists (select 1 from public.zone_tick_done where k = month || '|' || week) then return '[]'::json; end if;
   m0 := (month || '-01')::timestamp at time zone 'Asia/Seoul';
   m1 := ((month || '-01')::date + interval '1 month')::timestamp at time zone 'Asia/Seoul';
 
@@ -189,6 +223,7 @@ begin
       on conflict do nothing returning id into cid;
     if cid is not null then out := out || json_build_object('id', cid, 'action', 'review'); end if;
   end if;
+  insert into public.zone_tick_done(k) values (month || '|' || week) on conflict do nothing;
   return to_json(out);
 end $$;
 revoke all on function public.zone_monthly_tick() from public, anon;
@@ -290,5 +325,21 @@ end $$;
 drop trigger if exists trg_lock_post_time on public.posts;
 create trigger trg_lock_post_time before insert or update on public.posts
   for each row execute function public.zone_lock_post_time();
+
+notify pgrst, 'reload schema';
+
+-- 10) 건의 · 멤버십 신청 시각은 서버 시각으로만 ('하루 5개 · 하루 3번' 제한을 예전 날짜로 넣어서 피하지 못하게)
+create or replace function public.zone_lock_created_at() returns trigger
+language plpgsql as $$
+begin
+  if tg_op = 'INSERT' then new.created_at := now(); else new.created_at := old.created_at; end if;
+  return new;
+end $$;
+drop trigger if exists trg_lock_feedback_time on public.feedback;
+create trigger trg_lock_feedback_time before insert or update on public.feedback
+  for each row execute function public.zone_lock_created_at();
+drop trigger if exists trg_lock_msreq_time on public.membership_requests;
+create trigger trg_lock_msreq_time before insert or update on public.membership_requests
+  for each row execute function public.zone_lock_created_at();
 
 notify pgrst, 'reload schema';

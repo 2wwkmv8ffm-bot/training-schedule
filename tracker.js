@@ -64,15 +64,23 @@
     if (!st || DEMO || !st.startedAt || st.points.length < 2) return;
     if (!force && Date.now() - draftAt < 10000) return; // 10초마다
     draftAt = Date.now();
-    try { localStorage.setItem(DRAFT, JSON.stringify({ v: 1, savedAt: Date.now(), sport: st.sport, startedAt: st.startedAt, dur: Math.round(elapsed() / 1000), dist: st.dist, points: st.points, splits: st.splits.concat(st.laps), hrs: st.hrs, sessionId: st.sessionId })); } catch (e) { /* 저장 공간 부족 등은 무시 */ }
+    try { localStorage.setItem(DRAFT, JSON.stringify({ v: 1, savedAt: Date.now(), sport: st.sport, startedAt: st.startedAt, dur: Math.round(elapsed() / 1000), dist: st.dist, points: st.points, splits: st.splits.concat(st.laps), hrs: st.hrs, sessionId: st.sessionId, uid: curUid() })); } catch (e) { /* 저장 공간 부족 등은 무시 */ }
   }
   const clearDraft = () => { try { localStorage.removeItem(DRAFT); } catch (e) { /* 무시 */ } };
+  function curUid() { return (TS.auth && TS.auth.user && TS.auth.user.id) || null; }
+  // 지금 로그인한 사람이 저장할 수 있는 보관 기록 (다른 계정으로 기록한 건 보여 주지 않아요 · 로그인 없이 기록한 건 누구든 이 기기 주인)
+  function readDraft() {
+    let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (e) { d = null; }
+    if (!d || !Array.isArray(d.points) || d.points.length < 2) { if (d !== null) clearDraft(); return null; }
+    if (Date.now() - d.savedAt > 3 * 864e5) { clearDraft(); return null; } // 3일 넘은 건 버려요
+    if (d.uid && d.uid !== curUid()) return null; // 다른 계정(또는 로그아웃 상태)이면 그 사람이 로그인할 때까지 그대로 둬요
+    return d;
+  }
   let draftAsked = false;
   async function offerDraft() { // 저장하지 못한 기록이 남아 있으면 한 번 물어봐요
     if (draftAsked || (st && st.status !== "ready")) return false;
-    let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (e) { d = null; }
-    if (!d || !Array.isArray(d.points) || d.points.length < 2) { clearDraft(); return false; }
-    if (Date.now() - d.savedAt > 3 * 864e5) { clearDraft(); return false; } // 3일 넘은 건 버려요
+    const d = readDraft();
+    if (!d) return false;
     draftAsked = true;
     const km = (d.dist / 1000).toFixed(2), when = new Date(d.startedAt);
     const ok = await TS.ask(`💾 저장하지 못한 운동 기록이 있어요.\n\n${when.getMonth() + 1}/${when.getDate()} ${TS.pad(when.getHours())}:${TS.pad(when.getMinutes())} · ${km}km · ${Math.round(d.dur / 60)}분\n(기록 중에 앱이 꺼졌던 것 같아요)\n\n이 기록을 저장할까요?`, "저장하기", "버리기");
@@ -86,13 +94,14 @@
     if (saved && TS.openActivity) TS.openActivity(saved, true);
     return true;
   }
-  window.addEventListener("ts:auth", () => setTimeout(() => offerDraft().catch(() => {}), 1500), { once: true });
+  // 로그인 확인이 끝날 때마다 (처음 열 때 · 나중에 로그인할 때) 한 번 물어봐요 — 한 번 물어봤으면 다시 자동으로 묻지 않아요 (기록 열 때는 다시 물어요)
+  let draftAuto = false;
+  window.addEventListener("ts:auth", () => { if (!draftAuto) setTimeout(() => offerDraft().then((asked) => { if (asked) draftAuto = true; }).catch(() => {}), 1500); });
 
   // ---------- 열기/닫기 ----------
   TS.openTracker = function (opts = {}) {
     if (st && (st.status === "running" || st.status === "paused" || st.status === "count")) { show(); return; }
-    let hasDraft = false; try { hasDraft = !!localStorage.getItem(DRAFT); } catch (e) { /* 무시 */ }
-    if (!draftAsked && hasDraft) { offerDraft().then((asked) => { if (!asked) TS.openTracker(opts); }).catch(() => {}); return; }
+    if (!opts._noDraft && !draftAsked && readDraft()) { offerDraft().then((asked) => { if (!asked) TS.openTracker(Object.assign({}, opts, { _noDraft: true })); }).catch(() => {}); return; } // (묻지 않았으면 다시 확인하지 않고 바로 열어요 — 같은 확인을 끝없이 반복하지 않게)
     st = fresh();
     if (opts.sport && SP[opts.sport] && opts.sport !== "swim") st.sport = opts.sport;
     st.sessionId = opts.sessionId || null;

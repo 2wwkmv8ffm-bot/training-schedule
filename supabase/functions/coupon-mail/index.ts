@@ -51,9 +51,11 @@ ${m.button ? `<table cellpadding="0" cellspacing="0" style="margin:24px 0 8px"><
   const text = [m.title, "", m.lead, "", ...(m.box || []).map(([k, v]) => `${k}: ${v}`), ...(m.list ? ["", m.list[0], ...m.list[1].map((x) => "- " + x)] : []), "", m.foot].join("\n");
   return { html, text };
 }
-// 🛡️ 메일 폭탄 막기: 한 회원이 운영자에게 하루 5통까지 · 20초에 2통 · 전체 하루 400통 (Gmail 한도 보호)
-const PER_USER_DAY = 5;
-async function throttle(who: string | null): Promise<boolean> {
+// 🛡️ 메일 폭탄 막기: 한 회원이 운영자 알림을 하루 10통까지 (건의 하루 5개 + 신고 · 가입 알림 등) · 20초에 2통 · 전체 하루 400통 (Gmail 한도 보호)
+//    멤버십 신청 메일은 하루 개수에서 빼요 — 신청 자체가 서버에서 하루 3번 · 신청마다 한 번으로 막혀 있어서,
+//    알림을 많이 보낸 날에 신청하면 코치 연락처 메일이 영영 안 가던 문제를 막아요
+const PER_USER_DAY = 10;
+async function throttle(who: string | null, perDay: number | null = PER_USER_DAY): Promise<boolean> {
   try {
     const now = Date.now();
     const dayAgo = new Date(now - 864e5).toISOString();
@@ -63,7 +65,7 @@ async function throttle(who: string | null): Promise<boolean> {
     ]);
     const mn = (mine.data || []) as { created_at: string }[];
     const burst = mn.filter((r) => now - new Date(r.created_at).getTime() < 20000).length;
-    if (mn.length >= PER_USER_DAY || burst >= 2 || (all.count || 0) >= 400) return false;
+    if ((perDay !== null && mn.length >= perDay) || burst >= 2 || (all.count || 0) >= 400) return false;
     await SB.from("email_log").insert({ who });
     return true;
   } catch { return false; } // 기록을 확인할 수 없으면 보내지 않아요 (메일 폭탄 방지가 우선)
@@ -124,9 +126,11 @@ Deno.serve(async (req) => {
     if (!KAKAO && !PHONE) return reply({ ok: false, reason: "no contact" }, 400);
     const { data: r } = await SB.from("membership_requests").select("*").eq("id", id).maybeSingle();
     if (!r || r.user_id !== who.user.id || r.status !== "new") return reply({ ok: false, reason: "no request" });
+    if (r.mailed_at) return reply({ ok: false, reason: "already sent" });
+    // 🛡️ 너무 빨리 · 너무 많이 부르는지 먼저 확인해요 ('보냄' 표시보다 먼저 — 막혔을 때 표시만 남아서 다시 못 보내는 일이 없게)
+    if (!(await throttle(who.user.id, null))) return reply({ ok: false, reason: "rate" }, 429);
     const { data: claimed } = await SB.from("membership_requests").update({ mailed_at: new Date().toISOString() }).eq("id", id).is("mailed_at", null).select("id");
     if (!claimed || !claimed.length) return reply({ ok: false, reason: "already sent" });
-    if (!(await throttle(who.user.id))) return reply({ ok: false, reason: "rate" }, 429);
     const { data: wm } = await SB.from("members").select("nickname").eq("id", who.user.id).maybeSingle();
     const nick = wm?.nickname || "회원";
     const contact: [string, string][] = [...(KAKAO ? [["카카오톡 ID", KAKAO] as [string, string]] : []), ...(PHONE ? [["전화번호", PHONE] as [string, string]] : [])];

@@ -43,6 +43,10 @@
   // 🚫 한 사람이 하루 5개까지만 (서버에서도 막아요 · schema_feedback_limit.sql)
   const LIMITED = (e) => e && (e.code === "42501" || /row-level security|policy/i.test(e.message || ""));
   let lastErr = null;
+  async function overLimit() { // 권한 오류가 정말 '하루 5개' 때문인지 서버에 물어봐요 (다른 이유를 5개 초과로 잘못 알리지 않게)
+    try { const { data, error } = await TS.db.rpc("zone_my_feedback_today"); if (!error && typeof data === "number") return data >= 5; } catch (e) { /* 아래로 */ }
+    return true; // 물어볼 수 없으면 예전처럼 하루 개수 때문이라고 봐요
+  }
   async function send(row) {
     const { error } = await TS.db.from("feedback").insert(row);
     lastErr = error || null;
@@ -55,7 +59,11 @@
     const left = [];
     const uid = TS.auth && TS.auth.user ? TS.auth.user.id : null;
     if (!uid) return; // 로그인해야 보낼 수 있어요
-    for (const row of q) { if (await send({ ...row, user_id: uid })) continue; if (!LIMITED(lastErr)) left.push(row); } // 하루 개수를 넘긴 글은 다시 보내지 않아요
+    for (let i = 0; i < q.length; i++) {
+      if (await send({ ...q[i], user_id: uid })) continue;
+      if (LIMITED(lastErr) && (await overLimit())) { left.push(...q.slice(i)); break; } // 오늘 개수를 다 썼으면 남은 건 버리지 않고 내일 다시 보내요
+      left.push(q[i]);
+    }
     setQueue(left);
   }
 
@@ -83,8 +91,10 @@
         box.querySelector("#fbText").value = "";
         msg.innerHTML = "✅ 보냈어요! 소중한 의견 고마워요.";
         loadLists(box, me);
-      } else if (LIMITED(lastErr)) {
+      } else if (LIMITED(lastErr) && (await overLimit())) {
         msg.textContent = "🚫 건의는 하루 5개까지 보낼 수 있어요. 내일 다시 보내 주세요.";
+      } else if (LIMITED(lastErr)) {
+        msg.textContent = "🔒 지금은 보낼 수 없어요. 로그아웃했다가 다시 로그인한 뒤 보내 주세요.";
       } else {
         setQueue(queue().concat([row]));
         msg.innerHTML = "📮 지금은 보낼 수 없어서 이 기기에 보관했어요. 다음에 '나' 탭을 열면 자동으로 보낼게요.";
