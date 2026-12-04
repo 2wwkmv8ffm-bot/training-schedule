@@ -332,7 +332,7 @@
     input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; }
     label, .two > *, dialog form > *, .ov-inner > * { min-width: 0; }
     dialog[open] { overflow-x: hidden; box-sizing: border-box; }
-    .fx-close { position: sticky; top: 6px; float: right; align-self: flex-end; z-index: 40; margin: 0 0 -40px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(15,23,42,.72); color: #fff; font-size: 18px; line-height: 38px; padding: 0; box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s; } .fx-close.on { opacity: 1; pointer-events: auto; }
+    .fx-close { position: sticky; top: 6px; float: right; align-self: flex-end; justify-self: end; z-index: 40; margin: 0 0 -40px auto; display: block; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(15,23,42,.72); color: #fff; font-size: 18px; line-height: 38px; padding: 0; box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s; } .fx-close.on { opacity: 1; pointer-events: auto; }
     .ov .fx-close { top: calc(var(--safe-top, 0px) + 12px); }
     dialog img, dialog svg, dialog canvas, dialog video { max-width: 100%; }
     dialog textarea { max-height: 40dvh; }
@@ -1606,7 +1606,8 @@
         var box = top(); if (!box || box.id === "trackerOv") return;
         var el = e.target; if (!el || el === document || !(el === box || box.contains(el))) return;
         var fx = el.querySelector(":scope > .fx-close");
-        var show = (el.scrollTop || 0) > 120;
+        var real = closer(box); // 원래 ✕ 버튼이 스크롤 밖(위쪽 고정 줄)에 있으면 이미 보이니까 따로 띄우지 않아요
+        var show = (el.scrollTop || 0) > 120 && !(real && !el.contains(real));
         if (show && !fx) {
           fx = document.createElement("button"); fx.type = "button"; fx.className = "fx-close"; fx.setAttribute("aria-label", "닫기"); fx.textContent = "✕";
           fx.onclick = function () { var c = closer(box); if (c) c.click(); else if (box.close) box.close(); else box.classList.remove("show"); };
