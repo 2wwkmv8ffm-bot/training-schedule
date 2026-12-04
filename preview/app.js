@@ -18,13 +18,7 @@
   const db = window.supabase.createClient(cfg.url, cfg.publishableKey);
 
   // 로그인한 사람 (auth.js가 정해줌) — 훈련 일정·활동을 사람별로 나눠요
-  const session = { user: null, scoped: false, probed: false };
-  async function probeScope() { // schema_community.sql을 실행해 user_id 칸이 있는지
-    if (session.probed) return;
-    session.probed = true;
-    const { error } = await db.from(TABLE).select("user_id").limit(1);
-    session.scoped = !error;
-  }
+  const session = { user: null };
   function mine(q) {
     if (!session.user) return q.eq("user_id", "00000000-0000-0000-0000-000000000000"); // 로그인 전에는 아무 일정도 안 보여요
     // 🔒 어떤 경우에도 내 일정만 (예전엔 확인이 실패하면 모든 사람 일정이 보일 수 있었어요)
@@ -107,12 +101,35 @@
   setTimeout(() => { window.TS.planMonth = () => { if (view !== "month") setView("month"); }; }, 0); // 계획 탭에 들어가면 월간부터
 
   // ---------- 데이터 ----------
-  async function load() {
+  // 🔁 달력을 여러 곳에서 연달아 새로 그려 달라고 해도 서버에는 한 번만 물어요
+  //    (불러오는 중에 또 부르면 끝난 뒤 딱 한 번 더 — 최신 내용은 그대로 보여요)
+  let loadP = null, loadAgain = false;
+  function load() {
+    if (loadP) { loadAgain = true; return loadP; }
+    loadP = (async () => {
+      await new Promise((r) => setTimeout(r, 0)); // 같은 순간에 몰린 요청은 하나로
+      do { loadAgain = false; await loadNow(); } while (loadAgain);
+    })().finally(() => { loadP = null; });
+    return loadP;
+  }
+  // 📅 이번 주 일정 — 홈·나·코치가 같은 걸 따로 물어보지 않게 잠깐(3초) 나눠 써요. 달력을 새로 불러오면 그 결과로 바로 바뀌어요
+  const wkCache = new Map();
+  function weekSessions(mon) {
+    const key = (session.user ? session.user.id : "-") + iso(mon);
+    const hit = wkCache.get(key);
+    if (hit && Date.now() - hit.t < 3000) return hit.p;
+    const p = mine(db.from(TABLE).select("*")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6)))
+      .order("date").order("start_time", { nullsFirst: true })
+      .then((r) => { if (r.error) wkCache.delete(key); return r; });
+    wkCache.set(key, { t: Date.now(), p });
+    return p;
+  }
+  async function loadNow() {
     const g = view === "month" ? monthGrid() : null;
     const from = iso(g ? g.start : weekStart);
     const to = iso(g ? g.end : addDays(weekStart, 6));
+    wkCache.clear(); // 일정이 바뀌었을 수 있으니 나눠 쓰던 이번 주 일정은 버려요
     if (!session.user) { sessions = []; render(); return; } // 로그인 전에는 서버의 손님 일정을 불러오지 않아요
-    await probeScope();
     const { data, error } = await mine(db
       .from(TABLE)
       .select("*"))
@@ -128,6 +145,10 @@
       setStatus(true, "저장됨");
       showBanner("");
       sessions = data;
+      const mon = mondayOf(new Date()), mf = iso(mon), mt = iso(addDays(mon, 6));
+      if (from <= mf && to >= mt) { // 방금 불러온 범위에 이번 주가 들어 있으면 홈·나·코치가 그대로 써요
+        wkCache.set(session.user.id + mf, { t: Date.now(), p: Promise.resolve({ data: data.filter((x) => x.date >= mf && x.date <= mt), error: null }) });
+      }
     }
     render();
     window.dispatchEvent(new Event("ts:sessions"));
@@ -626,13 +647,13 @@
     lsLocalCount: () => lsActs().length,
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
       session.user = u || null;
-      session.probed = false;
       await load();
       notifyActs();
     },
     getWeekStart: () => weekStart,
     setWeek(d) { weekStart = mondayOf(d); monthCursor = new Date(d.getFullYear(), d.getMonth(), 1); selDay = iso(d); load(); },
     reload: load,
+    weekSessions,
     getSessions: () => sessions,
     setSport(name) { sport = SPORTS[name] ? name : null; render(); },
   };

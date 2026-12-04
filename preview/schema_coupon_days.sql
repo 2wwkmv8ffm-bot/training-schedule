@@ -24,7 +24,8 @@ language plpgsql security definer set search_path = public as $$
 declare u uuid; n int;
 begin
   update public.coupons set status = 'used', used_at = now()
-    where id = cid and user_id = auth.uid() and status = 'approved' returning user_id, days into u, n;
+    where id = cid and user_id = auth.uid() and status = 'approved' and source <> 'launch' -- 모임 이용권은 멤버십에 못 써요
+    returning user_id, days into u, n;
   if u is null then return null; end if;
   return public.zone_add_days(u, coalesce(n, 30));
 end $$;

@@ -403,8 +403,7 @@
     const nick = (TS.auth && TS.auth.member && TS.auth.member.nickname) || (p && p.nickname) || ""; // 로그인했으면 계정 닉네임
     const name = nick ? `${esc(nick)}님, ` : "";
     const mon = mondayOf(now);
-    const { data: weekSess } = await TS.mine(db.from(TS.TABLE).select("*")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6)))
-      .order("date").order("start_time", { nullsFirst: true });
+    const { data: weekSess } = await TS.weekSessions(mon);
     if (seq !== homeSeq) return; // 그사이 더 새로 그리기 시작했으면 이건 버려요
     const plan = weekSess || [];
     if (!homeDay || homeDay < iso(mon) || homeDay > iso(addDays(mon, 6))) homeDay = iso(now);
@@ -789,7 +788,7 @@
     const lv = levelOf(s.total);
     const st = streaks();
     const mon = mondayOf(new Date());
-    const { data: wkSess } = await TS.mine(db.from(TS.TABLE).select("completed")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6)));
+    const { data: wkSess } = await TS.weekSessions(mon);
     const ws = wkSess || [];
     const done = ws.filter((x) => x.completed).length;
     const now = new Date();

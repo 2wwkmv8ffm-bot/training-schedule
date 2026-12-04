@@ -123,8 +123,13 @@
       } catch (e) { /* 무시 */ }
     }, 2500);
   }
-  async function setUser(u) {
+  // 🔁 앱을 켤 때 로그인 확인이 두 곳(getSession · SIGNED_IN)에서 동시에 와서 회원·멤버십·운영자 정보를 두세 번 불렀어요
+  //    → 한 줄로 세워서 차례로 처리하고, 이미 같은 사람으로 준비됐으면 다시 불러오지 않아요
+  let userChain = Promise.resolve();
+  function setUser(u) { userChain = userChain.then(() => setUserNow(u)).catch((e) => { try { console.warn("[ZONE] setUser", e); } catch (x) { /* 무시 */ } }); return userChain; }
+  async function setUserNow(u) {
     const changed = (A.user && A.user.id) !== (u && u.id);
+    if (!changed && A.ready) { A.user = u || null; return; } // 같은 사람 · 이미 준비됨
     if (A.user && !u) { // 🚪 로그아웃: 이 기기에 남은 내 기록을 모두 지우고, 처음 온 사람처럼 홈에서 빈 화면으로
       try {
         PERSONAL.concat(["zone.coachChat", "zone.maxHr", "training.feedScope", "training.planView", "training.privacy"]).forEach((k) => localStorage.removeItem(k));
