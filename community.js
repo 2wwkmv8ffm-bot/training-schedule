@@ -11,7 +11,7 @@
     heartOn: '<svg viewBox="0 0 24 24" width="26" height="26" fill="#ef4444" stroke="#ef4444" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.1 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4Z"/></svg>',
     cmt: '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.2-4.2A8.5 8.5 0 1 1 20.5 12Z"/></svg>',
   };
-  const VIS = { public: "🌏 전체 공개", friends: "👥 친구만", private: "🔒 나만" };
+  const VIS = { public: "전체 공개", friends: "친구만", private: "나만" };
   const SCOPE_KEY = "training.feedScope";
   const BUCKET = "media";
   const MAX_PHOTOS = 6;
