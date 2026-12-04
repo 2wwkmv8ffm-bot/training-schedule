@@ -515,7 +515,7 @@
       row = rest;
       ({ data, error } = await db.from(ACT).insert(row).select().single());
     }
-    if (error) return { error };
+    if (error || !data) return { error: error || { message: "저장 결과를 받지 못했어요" } };
     if (full) await db.from("activity_routes").insert({ activity_id: data.id, user_id: u.id, route: full });
     // 기록은 저장만 해요 — 커뮤니티에는 내가 ✍️ 올리기로 직접 올릴 때만 올라가요
     void vis;

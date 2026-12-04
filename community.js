@@ -568,7 +568,14 @@
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
       const el = box.querySelector(`[data-share="${CSS.escape(deepPost)}"]`);
       if (el) { const art = el.closest("article"); art.scrollIntoView({ block: "center" }); art.style.boxShadow = "0 0 0 3px var(--accent)"; }
-      else if (feed.some((x) => String(x.id) === deepPost)) openPost(deepPost);
+      else if (findPost(deepPost)) openPost(deepPost);
+      else { // 최근 글 목록에 없는 예전 글이면 그 글만 따로 불러와서 열어요
+        const id = deepPost;
+        db.from("posts").select(SEL).eq("id", id).maybeSingle().then(({ data }) => {
+          const p = data && clean([data])[0];
+          if (p && notBlocked(p)) { extra[p.id] = p; openPost(id); } else toast("이 글은 지워졌거나 볼 수 없어요");
+        }).catch(() => {});
+      }
       deepPost = null;
     }
   }
