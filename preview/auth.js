@@ -401,6 +401,8 @@
 
   db.auth.onAuthStateChange((ev, s) => {
     if (ev === "INITIAL_SESSION") return; // 처음 열 때는 아래 getSession에서 (탈퇴·유지 설정을 확인한 뒤) 처리해요
+    // 🔁 같은 사람의 로그인 갱신(토큰 새로 받기 · 앱으로 돌아오기)은 화면을 다시 불러오지 않아요 (보던 글 목록이 처음으로 돌아가지 않게)
+    if ((ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN") && s && s.user && A.ready && A.user && A.user.id === s.user.id) { A.user = s.user; return; }
     setTimeout(() => setUser(s ? s.user : null), 0);
     if (ev === "PASSWORD_RECOVERY") setTimeout(() => open("newpw"), 300); // 비밀번호 찾기 메일 링크로 들어왔어요
   });
