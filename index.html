@@ -51,7 +51,12 @@
       window.ZONE_ZOOM = { get: function () { return on; }, set: function (v) { on = !!v; try { localStorage.setItem("training.zoom", on ? "1" : "0"); } catch (e) {} apply(); } };
     })();
   </script>
-  <meta name="theme-color" content="#ffffff" />
+  <!-- 📱 시계·배터리 줄: 휴대폰이 다크 모드여도 앱 배경색(#f4f7fc)과 같은 밝은 색 + 검은 글씨로 -->
+  <meta name="color-scheme" content="only light" />
+  <meta name="theme-color" content="#f4f7fc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#f4f7fc" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f4f7fc" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   
 
   <meta property="og:image" content="https://2wwkmv8ffm-bot.github.io/training-schedule/icon-512.png" />

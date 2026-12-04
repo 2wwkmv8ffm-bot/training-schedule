@@ -385,6 +385,7 @@
     "기록 단축은 무작정 고통스럽게 훈련한다고 이루어지지 않습니다. 내 몸에 맞는 정확한 강도로 즐겁게 훈련할 때, 부상 위험은 사라지고 기록은 놀라울 만큼 편하게 좋아집니다.",
     "**\"초보자도, 기록 단축을 원하는 분도 다치지 않고 웃으며 완주할 수 있는 스케줄\"**",
     "엘리트 무대에서 검증된 진짜 훈련법을 누구나 쉽고 재미있게 따라 할 수 있도록 담았습니다. 여러분이 운동의 진짜 재미와 기록 향상의 기쁨을 동시에 누리실 수 있도록 끝까지 함께하겠습니다.",
+    "📷 인스타그램 **@zone_180km**",
   ];
   const aboutHtml = () => `<details class="sg coach-about" open><summary><b>👤 코치 소개</b> <span class="hint">이 앱을 만든 사람</span></summary>
     <div style="display:grid;gap:8px;padding:8px 2px;line-height:1.7;font-size:14px">${ABOUT.map((t) => `<p style="margin:0">${esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`).join("")}</div></details>`;
