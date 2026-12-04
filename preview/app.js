@@ -479,7 +479,15 @@
   const store = { cloud: false, reason: "login" };
   function lsActs() { try { return JSON.parse(localStorage.getItem(LS_ACT) || "[]"); } catch (e) { return []; } }
   function lsSaveActs(a) { try { localStorage.setItem(LS_ACT, JSON.stringify(a)); } catch (e) { /* 저장 공간 없음 */ } }
-  function notifyActs() { window.dispatchEvent(new Event("ts:activities")); }
+  function notifyActs() { actsCache = null; window.dispatchEvent(new Event("ts:activities")); }
+  // 💾 내 활동 목록(GPS 경로 포함)은 한 번 받으면 기억해 둬요 — 추가·삭제·공개 범위를 바꾸면(notifyActs) 다시 받아요
+  //    다른 기기에서 올린 기록도 보이게, 앱을 10분 넘게 안 보다가 다시 열면 새로 받아요
+  let actsCache = null, actsUser = null, hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 10 * 60e3 && session.user) notifyActs();
+    hiddenAt = 0;
+  });
 
   // 공개 설정 (기본: 친구만 · 출발/도착 200m 가리기)
   const PRIV_KEY = "training.privacy";
@@ -500,13 +508,23 @@
 
   const fullRoute = (a) => { const r = a.activity_routes; const x = Array.isArray(r) ? r[0] : r; return x && x.route; };
   async function listActivities() {
+    const uid = session.user ? session.user.id : null;
+    if (!actsCache || actsUser !== uid) {
+      actsUser = uid;
+      const p = actsCache = fetchActivities();
+      p.catch(() => { if (actsCache === p) actsCache = null; });
+    }
+    const all = await actsCache;
+    return all.slice(); // 받는 쪽이 목록을 정렬·자르기해도 기억해 둔 목록은 그대로
+  }
+  async function fetchActivities() {
     const local = lsActs().map((x) => ({ ...x, local: true }));
     let cloud = [];
     if (!session.user) { store.cloud = false; store.reason = "login"; }
     else {
       const { data, error } = await db.from(ACT).select("*, activity_routes(route)").eq("user_id", session.user.id)
         .order("started_at", { ascending: false }).limit(2000);
-      if (error) { store.cloud = false; store.reason = "sql"; }
+      if (error) { store.cloud = false; store.reason = "sql"; actsCache = null; } // 실패는 기억하지 않아요 (다음에 다시 시도)
       else {
         store.cloud = true;
         cloud = data.map((a) => { const full = fullRoute(a); const { activity_routes, ...rest } = a; void activity_routes; return full ? { ...rest, route: full } : rest; });
@@ -648,6 +666,7 @@
     lsLocalCount: () => lsActs().length,
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
       session.user = u || null;
+      actsCache = null;
       await load();
       notifyActs();
     },

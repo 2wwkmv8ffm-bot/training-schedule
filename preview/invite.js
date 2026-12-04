@@ -59,14 +59,22 @@
   const isMember = () => daysLeft() >= 0;
 
   let launchTried = false; // 🎉 출시 기념 모임 참여권 지급은 세션당 한 번만 시도
+  // ⏱️ '나' 탭을 열 때는 1분 안에 받아 둔 게 있으면 그대로 써요 (쿠폰 신청·승인 등 버튼을 누른 뒤에는 load()로 바로 새로 받아요)
+  let loadedAt = 0, loadedUid = null;
+  async function loadCached() {
+    if (st.loaded && loadedUid === me() && Date.now() - loadedAt < 60e3) return;
+    await load();
+  }
   async function load() {
     const uid = me(); if (!uid) { st.loaded = false; return; }
     if (!launchTried) { launchTried = true; try { const { data: cid } = await db.rpc("zone_claim_launch_coupon"); if (cid) db.functions.invoke(MAIL_FN, { body: { action: "welcome", id: cid } }).catch(() => {}); } catch (e) { /* 서버 설정(SQL) 전이면 무시 */ } }
-    const [r1, r2, r3, r4] = await Promise.all([
+    const [r1, r2, r3, r4, r5, r6] = await Promise.all([ // 6개를 한꺼번에 물어봐요 (예전엔 2개가 앞의 것을 기다렸다가 따로 갔어요)
       db.from("referrals").select("referee,coupon_id").eq("referrer", uid),
       db.from("coupons").select("*").eq("user_id", uid).order("created_at"),
       db.from("memberships").select("*").eq("user_id", uid).maybeSingle(),
       db.from("membership_requests").select("id,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
+      db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(),
+      db.from("meetups").select("*").gt("starts_at", new Date().toISOString()).order("starts_at").limit(3),
     ]);
     if (r1.error) { st.loaded = false; return; } // 서버 설정(SQL) 전
     st.total = (r1.data || []).length;
@@ -76,9 +84,9 @@
     st.plan = (r3.data && r3.data.plan) || "coach"; // 모임 · 코칭 · 프라이빗 (서버 설정 전이면 코칭)
     st.req = (r4.data && r4.data[0]) || null;
     // 🎟️ 가입 선물 기간 (시작일 · 며칠) — 서버 설정 전이면 null
-    { const { data: zs, error: ze } = await db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(); st.tk = ze ? null : zs || {}; }
+    { const { data: zs, error: ze } = r5; st.tk = ze ? null : zs || {}; }
     // 📅 다음 모임 일정 (서버 설정 schema_meetups.sql 전이면 null)
-    { const { data: mu, error: me2 } = await db.from("meetups").select("*").gt("starts_at", new Date().toISOString()).order("starts_at").limit(3);
+    { const { data: mu, error: me2 } = r6;
       st.meetups = me2 ? null : mu || [];
       const ids = [...new Set(st.coupons.filter((c) => c.meetup_id).map((c) => c.meetup_id))];
       st.usedMeets = {};
@@ -90,7 +98,7 @@
       ]);
       st.adminReq = a1.count || 0; st.adminCp = a2.count || 0;
     }
-    st.loaded = true;
+    st.loaded = true; loadedAt = Date.now(); loadedUid = uid;
     monthlyTick();
   }
   const MAIL_FN = "dynamic-processor"; // 수파베이스에 올린 쿠폰 메일 함수 이름
@@ -516,5 +524,5 @@
   try { const c = new URLSearchParams(location.search).get("c"); if (c && codeOk(c)) localStorage.setItem("zone.refCode", cleanCode(c)); } catch (e) { /* 무시 */ }
   const savedRef = () => { try { return localStorage.getItem("zone.refCode") || ""; } catch (e) { return ""; } };
 
-  TS.invite = { savedRef, load, cardsHtml, msRowHtml, bind, codeOf, cleanCode, codeOk, inviteText };
+  TS.invite = { savedRef, load: loadCached, reload: load, cardsHtml, msRowHtml, bind, codeOf, cleanCode, codeOk, inviteText };
 })();
