@@ -115,6 +115,7 @@
   // 📅 이번 주 일정 — 홈·나·코치가 같은 걸 따로 물어보지 않게 잠깐(3초) 나눠 써요. 달력을 새로 불러오면 그 결과로 바로 바뀌어요
   const wkCache = new Map();
   function weekSessions(mon) {
+    if (!session.user) return Promise.resolve({ data: [], error: null }); // 로그인 전에는 서버에 묻지 않아요 (어차피 빈 일정)
     const key = (session.user ? session.user.id : "-") + iso(mon);
     const hit = wkCache.get(key);
     if (hit && Date.now() - hit.t < 3000) return hit.p;

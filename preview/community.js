@@ -106,7 +106,7 @@
     try { const { data, error } = await db.from("banned_users").select("user_id"); if (!error) { banned.clear(); (data || []).forEach((r) => banned.add(r.user_id)); } } catch (e) { /* 표 없음 */ }
     window.dispatchEvent(new Event("ts:owner")); // 나 탭·홈이 운영자 줄을 다시 그려요 (예전에는 늦게 와서 안 보이던 문제)
   }
-  loadOwners();
+  // 로그인 확인이 끝나면(ts:auth) 한 번만 불러요 — 앱을 켜자마자 로그인 전에 한 번 더 묻던 건 뺐어요
   window.addEventListener("ts:auth", loadOwners);
   TS.isBanned = (uid) => banned.has(uid || me());
   TS.isOwner = (uid) => owners.has(uid || me());
