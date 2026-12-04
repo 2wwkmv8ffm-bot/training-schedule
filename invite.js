@@ -59,14 +59,22 @@
   const isMember = () => daysLeft() >= 0;
 
   let launchTried = false; // 🎉 출시 기념 모임 참여권 지급은 세션당 한 번만 시도
+  // ⏱️ '나' 탭을 열 때는 1분 안에 받아 둔 게 있으면 그대로 써요 (쿠폰 신청·승인 등 버튼을 누른 뒤에는 load()로 바로 새로 받아요)
+  let loadedAt = 0, loadedUid = null;
+  async function loadCached() {
+    if (st.loaded && loadedUid === me() && Date.now() - loadedAt < 60e3) return;
+    await load();
+  }
   async function load() {
     const uid = me(); if (!uid) { st.loaded = false; return; }
     if (!launchTried) { launchTried = true; try { const { data: cid } = await db.rpc("zone_claim_launch_coupon"); if (cid) db.functions.invoke(MAIL_FN, { body: { action: "welcome", id: cid } }).catch(() => {}); } catch (e) { /* 서버 설정(SQL) 전이면 무시 */ } }
-    const [r1, r2, r3, r4] = await Promise.all([
+    const [r1, r2, r3, r4, r5, r6] = await Promise.all([ // 6개를 한꺼번에 물어봐요 (예전엔 2개가 앞의 것을 기다렸다가 따로 갔어요)
       db.from("referrals").select("referee,coupon_id").eq("referrer", uid),
       db.from("coupons").select("*").eq("user_id", uid).order("created_at"),
       db.from("memberships").select("*").eq("user_id", uid).maybeSingle(),
       db.from("membership_requests").select("id,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
+      db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(),
+      db.from("meetups").select("*").gt("starts_at", new Date().toISOString()).order("starts_at").limit(3),
     ]);
     if (r1.error) { st.loaded = false; return; } // 서버 설정(SQL) 전
     st.total = (r1.data || []).length;
@@ -76,9 +84,9 @@
     st.plan = (r3.data && r3.data.plan) || "coach"; // 모임 · 코칭 · 프라이빗 (서버 설정 전이면 코칭)
     st.req = (r4.data && r4.data[0]) || null;
     // 🎟️ 가입 선물 기간 (시작일 · 며칠) — 서버 설정 전이면 null
-    { const { data: zs, error: ze } = await db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(); st.tk = ze ? null : zs || {}; }
+    { const { data: zs, error: ze } = r5; st.tk = ze ? null : zs || {}; }
     // 📅 다음 모임 일정 (서버 설정 schema_meetups.sql 전이면 null)
-    { const { data: mu, error: me2 } = await db.from("meetups").select("*").gt("starts_at", new Date().toISOString()).order("starts_at").limit(3);
+    { const { data: mu, error: me2 } = r6;
       st.meetups = me2 ? null : mu || [];
       const ids = [...new Set(st.coupons.filter((c) => c.meetup_id).map((c) => c.meetup_id))];
       st.usedMeets = {};
@@ -90,7 +98,7 @@
       ]);
       st.adminReq = a1.count || 0; st.adminCp = a2.count || 0;
     }
-    st.loaded = true;
+    st.loaded = true; loadedAt = Date.now(); loadedUid = uid;
     monthlyTick();
   }
   const MAIL_FN = "dynamic-processor"; // 수파베이스에 올린 쿠폰 메일 함수 이름
@@ -107,7 +115,7 @@
 
   // ---------- "나" 탭 카드 ----------
   const monthKo = (p) => (p ? `${+p.slice(5, 7)}월 ` : "");
-  const cpName0 = (c) => (c.source === "launch" ? "🎉 출시 기념 · 모임 1회권" : c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "❤️ 주간 좋아요 1등" : `❤️ ${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
+  const cpName0 = (c) => (c.source === "launch" ? "🎉 출시 기념 · 모임 이용권" : c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "❤️ 주간 좋아요 1등" : `❤️ ${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
   const cpName = (c) => `${cpName0(c)}${c.days >= 365 ? " · 1년권" : ""}${c.plan === "meet" ? ` · ${TIERS.meet.name} (${TIERS.meet.price} 상당)` : ""}`;
   function cardsHtml() {
     if (!me() || !st.loaded) return "";
@@ -455,9 +463,9 @@
     if (!isAdmin()) return;
     const d = dlg("admGiftDlg");
     d.innerHTML = `<div class="wide-hd"><b>💝 쿠폰 직접 보내기</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body"><p class="hint" style="margin:0 0 8px">받는 사람 쿠폰함에 <b>바로 쓸 수 있는 쿠폰</b>이 들어가요. 종류는 <b>1개월권 · 1년권 · 🎉 모임 1회권</b> 중에서 골라요. (멤버십 쿠폰은 메일도 같이 가요.)</p>
+      <div class="rep-body"><p class="hint" style="margin:0 0 8px">받는 사람 쿠폰함에 <b>바로 쓸 수 있는 쿠폰</b>이 들어가요. 종류는 <b>1개월권 · 1년권 · 🎉 모임 이용권 (1회)</b> 중에서 골라요. (멤버십 쿠폰은 메일도 같이 가요.)</p>
         <form id="gfFind" class="ref-row"><input id="gfQ" maxlength="30" placeholder="닉네임 (예: 러너지민 또는 러너지민#1234)" /><button type="submit" class="pill">찾기</button></form>
-        <div style="margin-top:10px"><span class="hint">보낼 쿠폰 종류</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-kind="month">🎫 1개월권</button><button type="button" data-kind="year">🏆 1년권</button><button type="button" data-kind="launch">🎉 모임 1회권</button></div>
+        <div style="margin-top:10px"><span class="hint">보낼 쿠폰 종류</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-kind="month">🎫 1개월권</button><button type="button" data-kind="year">🏆 1년권</button><button type="button" data-kind="launch">🎉 모임 이용권 (1회)</button></div>
           <p class="hint" id="gfKindDesc" style="margin:4px 2px 0">멤버십 30일 — 모임 + 통화 + 피드백</p></div>
         <label style="display:block;margin-top:10px">보내는 이유 <span class="hint">(메일과 쿠폰에 보여요 · 선택)</span><input id="gfWhy" maxlength="40" placeholder="예: 첫 모임 참석 감사" /></label>
         <div id="gfList" style="margin-top:10px"><button type="button" class="pill" id="gfMe" style="width:100%">🙋 나(운영자)에게 시험으로 보내기</button></div></div>`;
@@ -465,7 +473,7 @@
     const KIND = {
       month: { days: 30, label: "1개월권(30일)", desc: "멤버십 30일 — 모임 + 통화 + 피드백" },
       year: { days: 365, label: "1년권(365일)", desc: "멤버십 1년(365일) — 모임 + 통화 + 피드백" },
-      launch: { days: 1, label: "🎉 모임 1회 참여권", desc: "월 1회 2시간 모임 한 번만 (통화 · 피드백은 ✕)" },
+      launch: { days: 1, label: "🎉 모임 이용권 (1회)", desc: "월 1회 2시간 모임 한 번만 (통화 · 피드백은 ✕)" },
     };
     let gfKind = "month";
     d.querySelectorAll("#gfLen [data-kind]").forEach((x) => { x.onclick = () => { gfKind = x.dataset.kind; d.querySelectorAll("#gfLen [data-kind]").forEach((y) => y.classList.toggle("on", y === x)); const dd = $("gfKindDesc"); if (dd) dd.textContent = KIND[gfKind].desc; }; });
@@ -516,5 +524,5 @@
   try { const c = new URLSearchParams(location.search).get("c"); if (c && codeOk(c)) localStorage.setItem("zone.refCode", cleanCode(c)); } catch (e) { /* 무시 */ }
   const savedRef = () => { try { return localStorage.getItem("zone.refCode") || ""; } catch (e) { return ""; } };
 
-  TS.invite = { savedRef, load, cardsHtml, msRowHtml, bind, codeOf, cleanCode, codeOk, inviteText };
+  TS.invite = { savedRef, load: loadCached, reload: load, cardsHtml, msRowHtml, bind, codeOf, cleanCode, codeOk, inviteText };
 })();

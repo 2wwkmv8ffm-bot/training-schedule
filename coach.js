@@ -22,7 +22,7 @@
     let week = [];
     try {
       const mon = mondayOf(new Date((dayIso || iso(new Date())) + "T00:00:00"));
-      const { data } = await TS.mine(db.from(TS.TABLE).select("*")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6))).order("date");
+      const { data } = await TS.weekSessions(mon);
       week = data || [];
     } catch (e) { /* 무시 */ }
     let acts = [];

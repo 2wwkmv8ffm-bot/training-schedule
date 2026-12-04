@@ -106,7 +106,7 @@
     try { const { data, error } = await db.from("banned_users").select("user_id"); if (!error) { banned.clear(); (data || []).forEach((r) => banned.add(r.user_id)); } } catch (e) { /* 표 없음 */ }
     window.dispatchEvent(new Event("ts:owner")); // 나 탭·홈이 운영자 줄을 다시 그려요 (예전에는 늦게 와서 안 보이던 문제)
   }
-  loadOwners();
+  // 로그인 확인이 끝나면(ts:auth) 한 번만 불러요 — 앱을 켜자마자 로그인 전에 한 번 더 묻던 건 뺐어요
   window.addEventListener("ts:auth", loadOwners);
   TS.isBanned = (uid) => banned.has(uid || me());
   TS.isOwner = (uid) => owners.has(uid || me());
@@ -121,7 +121,7 @@
   function nameTag(nick, uid) { return `<span class="nm-t">${esc(nick || "?")}</span><span class="ntag">#${tagNo(uid)}</span>`; }
   TS.tagNo = tagNo;
   async function toggleFollow(uid) {
-    if (!fol.ok) { toast("팔로우 기능은 준비 중이에요 (서버 설정 필요)"); return; }
+    if (!fol.ok) { toast(navigator.onLine === false ? TS.NET_MSG : "지금은 팔로우할 수 없어요. 잠시 뒤 다시 시도해 주세요."); return; }
     const on = fol.following.has(uid);
     const { error } = on ? await db.from("follows").delete().eq("follower", me()).eq("followee", uid)
       : await db.from("follows").insert({ follower: me(), followee: uid });
@@ -173,7 +173,7 @@
         b.disabled = true;
         const { error } = await db.from("post_reports").insert({ post_id: postId, reporter: me(), reason: b.dataset.rep });
         b.disabled = false;
-        if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "신고 기능은 서버 설정 후에 쓸 수 있어요." : "신고하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+        if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "지금은 신고할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "신고하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
         // 🛡️ 운영자에게 바로 메일 (누가 신고했는지는 빼고, 어떤 글인지만)
         try { const P = findPost(postId) || {}; TS.notifyOwner && TS.notifyOwner("[ZONE] 신고 접수", { 이유: b.dataset.rep, 글쓴이: (P.members && P.members.nickname) || "-", 글: String(P.body || "(사진만 있는 글)").slice(0, 200), 글번호: postId, 시간: new Date().toLocaleString("ko-KR"), 확인: "앱 → 나 탭 → 🛡️ 신고된 글" }); } catch (e) { /* 무시 */ }
         d.close(); toast("🚩 신고했어요. 운영자가 확인할게요");
@@ -182,7 +182,7 @@
       if (bl) bl.onclick = async () => {
         if (!await TS.ask("이 사람을 차단할까요? 이 사람의 글과 댓글이 더 이상 보이지 않아요. (나 탭 → 차단 목록에서 풀 수 있어요)", "차단")) return;
         const { error } = await db.from("user_blocks").insert({ blocker: me(), blocked: uid });
-        if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "차단 기능은 서버 설정 후에 쓸 수 있어요." : "차단하지 못했어요."); return; }
+        if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "지금은 차단할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "차단하지 못했어요."); return; }
         blocked.add(uid); d.close(); toast("🚫 차단했어요"); render();
       };
       const bn = d.querySelector('[data-m="ban"]');
@@ -191,7 +191,7 @@
       if (ad) ad.onclick = async () => {
         if (!await TS.ask("운영자 권한으로 이 글을 지울까요?", "삭제")) return;
         const { error } = await db.from("posts").delete().eq("id", postId);
-        if (error) { msg("지우지 못했어요 (서버 설정 확인)"); return; }
+        if (error) { msg("지우지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
         d.close(); toast("🛡️ 글을 지웠어요"); render();
       };
     };
@@ -291,7 +291,7 @@
     const off = TS.auth && TS.auth.member && TS.auth.member.notify_on === false;
     d.innerHTML = `<div style="padding:16px;max-height:85vh;overflow:auto;display:grid;gap:10px">
       <div class="spread"><b style="font-size:17px">🔔 알림</b><button type="button" class="link" data-nx="x" style="font-size:20px">✕</button></div>
-      ${!notif.ok ? '<p class="hint" style="margin:0">알림 기능은 서버 설정(SQL 실행) 후에 켜져요.</p>'
+      ${!notif.ok ? '<p class="hint" style="margin:0">알림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'
         : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 탭 → 계정에서 다시 켤 수 있어요.</p>' : ""}
       ${notif.rows.length ? notif.rows.map((r) => { const m = fr.names[r.actor_id] || {};
         return `<button type="button" class="pr-row" data-npost="${esc(r.post_id || "")}" style="text-align:left;width:100%;background:${r.read ? "transparent" : "var(--soft, #eff6ff)"};border:0;border-radius:10px;padding:8px">
@@ -434,19 +434,8 @@
     }).join("");
   }
 
-  // 💡 커뮤니티가 느리게 뜰 때만(0.5초 이상) 보여 주는 ZONE 꿀팁 — 빠르면 안 보여요
-  const COM_TIPS = [
-    "홈에서 '운동 시작'을 누르면 GPS로 거리 · 페이스 · 경로가 자동으로 기록돼요.",
-    "설정 → 심박 존에서 나이만 넣으면 내 심박 존 구간을 계산해 줘요.",
-    "친구 10명을 초대하면 코칭 멤버십 한 달 무료 쿠폰을 받아요.",
-    "글을 올릴 때 공개 범위를 친구만 · 전체 · 나만 중에서 고를 수 있어요.",
-    "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
-  ];
-  function comLoading(box) {
-    box.innerHTML = '<p class="hint" style="text-align:center">불러오는 중…</p><p class="com-tip hint" style="display:none;text-align:center;max-width:320px;margin:12px auto 0;line-height:1.6"></p>';
-    const tipEl = box.querySelector(".com-tip");
-    setTimeout(() => { if (tipEl && tipEl.isConnected) { tipEl.innerHTML = "💡 <b>ZONE 꿀팁</b> · 혹시 아셨나요? " + COM_TIPS[Math.floor(Math.random() * COM_TIPS.length)]; tipEl.style.display = ""; } }, 500);
-  }
+  // 💡 커뮤니티가 느리게 뜰 때만(0.5초 이상) ZONE 꿀팁 — 꿀팁 목록은 app.js(TS.startTip)에 모아 뒀어요
+  function comLoading(box) { box.innerHTML = TS.loadingHtml(); TS.startTip(box); }
 
   // 🧹 저장 공간 아끼기: 24시간이 지난 '내 스토리'의 사진·영상 파일을 저장소에서 지워요.
   //    (스토리는 원래 24시간만 보이는 거라 안전해요. 각자 앱을 열 때 자기 것만 정리해요. 일반 게시물은 안 건드려요.)
@@ -470,7 +459,7 @@
     if (!box) return;
     clearMaps();
     const A = TS.auth;
-    if (!A || !A.ready) { box.innerHTML = '<p class="hint">불러오는 중…</p>'; return; }
+    if (!A || !A.ready) { comLoading(box); return; }
     if (!A.user) {
       box.innerHTML = `<div class="card" style="text-align:center">
         <div style="font-size:44px">👟</div><h3>친구들의 운동을 같이 봐요</h3>
@@ -480,9 +469,10 @@
       return;
     }
     if (A.memberError) {
-      box.innerHTML = `<div class="card"><h3>⚙️ 커뮤니티 준비가 필요해요</h3>
-        <p class="txt">커뮤니티 서버가 아직 준비 중이에요. 잠시 뒤 다시 확인해 주세요.</p>
-        <p class="hint">${esc(A.memberError.message || "")}</p><button type="button" id="comRetry">다시 확인</button></div>`;
+      const offline = TS.isNetErr(A.memberError); // 인터넷이 끊긴 거면 그대로 알려요 (개발자용 오류 글은 보여 주지 않아요)
+      box.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:40px">📡</div><h3>${offline ? "인터넷 연결이 끊어졌어요" : "커뮤니티를 불러오지 못했어요"}</h3>
+        <p class="txt">${offline ? "연결을 확인하고 다시 접속해 주세요." : "잠시 뒤 다시 시도해 주세요."}</p>
+        <button type="button" class="primary" id="comRetry">다시 접속</button></div>`;
       $("comRetry").onclick = async () => { await A.reloadMember(); render(); };
       return;
     }
@@ -666,7 +656,7 @@
     if (view) profView = view;
     let d = $("profDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "profDlg"; d.className = "sheet-dlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
-    d.innerHTML = '<div style="padding:18px"><p class="hint">불러오는 중…</p></div>';
+    d.innerHTML = '<div style="padding:18px">' + TS.loadingHtml() + '</div>'; TS.startTip(d);
     if (!d.open) d.showModal();
     const isMe = uid === me();
     let q = db.from("posts").select(SEL).eq("user_id", uid).order("created_at", { ascending: false }).limit(60);
@@ -898,7 +888,9 @@
   }
 
   // #해시태그는 눌러서 모아보기
-  const withTags = (s) => esc(s).replace(/#([0-9A-Za-zㄱ-ㅎ가-힣_]{1,30})/g, (_, t) => `<a href="#" class="htag" data-tag="${t}">#${t}</a>`);
+  // 해시태그는 원래 글에서 먼저 찾아요 — 예전엔 따옴표(')가 &#39; 로 바뀐 뒤 '#39'를 태그로 잘못 읽어서 글이 깨졌어요
+  const withTags = (s) => String(s == null ? "" : s).split(/(#[0-9A-Za-zㄱ-ㅎ가-힣_]{1,30})/g)
+    .map((x, i) => (i % 2 ? `<a href="#" class="htag" data-tag="${esc(x.slice(1))}">${esc(x)}</a>` : esc(x))).join("");
   function card(p) {
     const m = p.members || {};
     const a = p.activities;
@@ -1060,8 +1052,12 @@
       if (!body) return;
       if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 댓글을 쓸 수 없어요."); return; }
       const bad = TS.badText && TS.badText(body); if (bad) { toast(bad); return; }
+      if (form.dataset.busy) return; // 🛡️ '게시'를 여러 번 눌러도 한 번만 올려요
+      form.dataset.busy = "1";
+      const sendBtn = form.querySelector("button[type=submit]"); if (sendBtn) sendBtn.disabled = true;
       const { error: e2 } = await db.from("post_comments").insert({ post_id: id, user_id: me(), body });
-      if (e2) { toast("댓글을 올리지 못했어요. 인터넷 연결을 확인해 주세요"); return; }
+      delete form.dataset.busy; if (sendBtn) sendBtn.disabled = false;
+      if (e2) { toast(/row-level security|policy/i.test(e2.message || "") ? "댓글을 너무 빨리 많이 달았어요. 잠시 뒤 다시 달아 주세요." : "댓글을 올리지 못했어요. 인터넷 연결을 확인해 주세요"); return; }
       bumpCount(id, 1);
       toggleComments(id, true);
     };
@@ -1094,7 +1090,7 @@
   async function togglePin(id) {
     id = String(id);
     const mineNow = await loadPins(me());
-    if (!pinOk) { toast("고정 기능은 서버 설정이 필요해요 (schema_pin.sql 실행)"); return; }
+    if (!pinOk) { toast("지금은 고정할 수 없어요. 잠시 뒤 다시 시도해 주세요."); return; }
     const on = mineNow.includes(id);
     if (!on && mineNow.length >= MAX_PINS) { toast(`고정은 ${MAX_PINS}개까지예요. 다른 글의 고정을 먼저 풀어 주세요`); return; }
     const { error } = await db.from("posts").update({ pinned_at: on ? null : new Date().toISOString() }).eq("id", id).eq("user_id", me());
@@ -1121,7 +1117,7 @@
     picked = [];
     pcKind = kind === "story" ? "story" : "post";
     const story = pcKind === "story", MAXN = story ? 1 : MAX_PHOTOS;
-    $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">${story ? "⭕ 내 스토리 올리기" : "✍️ 게시물 올리기"}</h2><button type="button" id="pcClose">닫기</button></div>
+    $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">${story ? "⭕ 내 스토리 올리기" : "✍️ 게시물 올리기"}</h2><button type="button" id="pcClose" class="wide-x" aria-label="닫기">✕</button></div>
       ${story ? '<p class="hint" style="margin:0">스토리는 <b>24시간 동안</b> 위쪽 동그라미에만 보여요. 게시물(피드)에는 올라가지 않아요.</p>' : ""}
       <textarea id="pcText" rows="4" maxlength="1000" placeholder="오늘 운동 어땠어요? #오운완 처럼 태그를 달면 같은 태그 글을 모아 볼 수 있어요"></textarea>
       <div class="tag-grid">${["#오운완", "#러닝", "#수영", "#자전거", "#철인3종", "#인터벌", "#롱런", "#대회", "#새벽운동"].map((t) => `<button type="button" class="chip" data-addtag="${t}">${t}</button>`).join("")}
@@ -1203,7 +1199,7 @@
       if (scope === "all" && vis !== "public") scope = "friends";
       render();
     } catch (e) {
-      msg.textContent = /동영상/.test(e && e.message) ? e.message : "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+      msg.textContent = /동영상/.test(e && e.message) ? e.message : /row-level security|policy/i.test((e && e.message) || "") ? "오늘은 글을 너무 많이 올렸어요. 내일 다시 올려 주세요." : "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
       btn.disabled = false; btn.textContent = "올리기";
     }
   }
@@ -1213,7 +1209,7 @@
   function who(id) { const m = fr.names[id]; return m ? `<button type="button" class="link nm" data-frprof="${esc(id)}">${nameTag(m.nickname, id)}</button>${m.sport ? ` <span class="hint">${esc(m.sport)}</span>` : ""}` : "?"; }
   function renderFriends(results) {
     const myNick = (TS.auth && TS.auth.member && TS.auth.member.nickname) || "";
-    $("friendBody").innerHTML = `<div class="spread"><h2 style="margin:0">👥 친구</h2><button type="button" id="frClose">닫기</button></div>
+    $("friendBody").innerHTML = `<div class="spread"><h2 style="margin:0">👥 친구</h2><button type="button" id="frClose" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="card" style="margin:0;padding:12px;display:grid;gap:8px">
         <div class="eyebrow" style="margin:0">➕ 친구 추가</div>
         <form id="frSearch" class="cmt-form"><input placeholder="닉네임 또는 닉네임#번호 (예: 박찬욱#1234)" maxlength="26" required /><button type="submit" class="primary pill">찾기</button></form>

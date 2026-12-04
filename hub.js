@@ -383,7 +383,7 @@
     const f = (k, v) => (k === "swim" ? `${Math.round(v).toLocaleString()}m` : `${v.toFixed(1)}km`);
     return `<div class="card"><div class="spread"><div class="eyebrow" style="margin:0">🎯 이번 주 목표 거리</div><span class="hint">${timeTxt}</span></div>
       ${keys.map((k) => {
-        const d = doneOf(k), t = tg[k], pct = Math.min(100, (d / t) * 100);
+        const d = doneOf(k), t = k === "swim" ? Math.max(50, Math.round(tg[k] / 50) * 50) : tg[k], pct = Math.min(100, (d / t) * 100); // 수영 목표는 50m 단위로 (1,073m → 1,050m)
         return `<div class="goal-row"><div class="spread"><b>${NAME[k][0]} ${NAME[k][1]}</b>
           <span><b class="num" style="font-size:20px">${f(k, d)}</b> <span class="hint">/ ${f(k, t)}</span></span></div>
           <div class="progress"><i style="width:${pct}%"></i></div>
@@ -403,8 +403,7 @@
     const nick = (TS.auth && TS.auth.member && TS.auth.member.nickname) || (p && p.nickname) || ""; // 로그인했으면 계정 닉네임
     const name = nick ? `${esc(nick)}님, ` : "";
     const mon = mondayOf(now);
-    const { data: weekSess } = await TS.mine(db.from(TS.TABLE).select("*")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6)))
-      .order("date").order("start_time", { nullsFirst: true });
+    const { data: weekSess } = await TS.weekSessions(mon);
     if (seq !== homeSeq) return; // 그사이 더 새로 그리기 시작했으면 이건 버려요
     const plan = weekSess || [];
     if (!homeDay || homeDay < iso(mon) || homeDay > iso(addDays(mon, 6))) homeDay = iso(now);
@@ -719,17 +718,37 @@
       };
     });
   }
+  // 📍 사진을 한 번 다시 그려서 올려요 — 사진 속 '찍은 위치(GPS)' 같은 숨은 정보가 지워져요 (집 위치 보호)
+  async function cleanPhoto(f) {
+    let bmp;
+    try { bmp = await createImageBitmap(f); }
+    catch (e1) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(f); }); }
+    const W = bmp.width || bmp.naturalWidth, H = bmp.height || bmp.naturalHeight, s = Math.min(1, 2400 / Math.max(W, H));
+    const c = document.createElement("canvas"); c.width = Math.round(W * s); c.height = Math.round(H * s);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+    if (!b) throw new Error("photo");
+    return b;
+  }
   async function uploadMedia(a, files) {
     const msg = $("dMediaMsg");
+    // 🎬 동영상은 숨은 정보(찍은 위치)를 앱에서 지울 수 없어서, 올리기 전에 한 번 알려요
+    if ([...files].some((x) => /^video\//.test(x.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(x.name || ""))
+      && !(await TS.ask("동영상 파일에는 찍은 위치 정보가 남아 있을 수 있어요.\n집 근처에서 찍은 영상이라면 올리지 않는 걸 권해요. 올릴까요?", "올리기", "취소"))) { $("dFile").value = ""; return; }
     for (let i = 0; i < files.length; i++) {
-      const f = files[i];
+      let f = files[i];
+      const vid = /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "");
+      if (!vid) {
+        try { const b = await cleanPhoto(f); f = new File([b], (f.name || "photo").replace(/\.[a-z0-9]+$/i, "") + ".jpg", { type: "image/jpeg" }); }
+        catch (e) { alert(`${f.name}: 이 사진은 올릴 수 없어요. 'jpg·png' 사진이나 '카메라로 찍기'로 올려 주세요.`); continue; } // 위치 정보를 지울 수 없는 사진은 올리지 않아요
+      }
       if (f.size > 20 * 1024 * 1024) { alert(`${f.name}: 20MB보다 커서 올릴 수 없어요. (저장 공간을 아끼려고 20MB까지만 받아요)`); continue; }
       msg.textContent = `올리는 중… (${i + 1}/${files.length}) ${f.name}`;
       const ext = (f.name.match(/\.[a-z0-9]+$/i) || [""])[0].toLowerCase();
       const path = `${a.id}/${Date.now()}-${i}${ext}`;
       const { error } = await db.storage.from(BUCKET).upload(path, f, { contentType: f.type || undefined, upsert: false });
       if (error && /mime|type|not allowed|size|large/i.test(error.message || "")) { alert(`${f.name}: 사진(jpg·png·heic 등)이나 동영상(mp4·mov) 파일만, 20MB까지 올릴 수 있어요.`); continue; }
-      if (error) { msg.textContent = /not found|bucket/i.test(error.message) ? MEDIA_HELP : "올리기 실패: " + error.message; return; }
+      if (error) { msg.textContent = /not found|bucket/i.test(error.message) ? MEDIA_HELP : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요."; return; }
     }
     $("dFile").value = "";
     loadMedia(a);
@@ -772,7 +791,7 @@
   async function renderMe() {
     // 자동 로그인 확인이 끝나기 전에는 '로그인하세요' 대신 잠깐 기다리는 화면 (확인이 끝나면 ts:auth 로 다시 그려요)
     if (!(TS.auth && TS.auth.user) && !(TS.auth && TS.auth.ready) && hasSavedLogin()) {
-      $("meBody").innerHTML = '<div class="card" style="text-align:center;padding:40px 18px"><p class="hint" style="margin:0">불러오는 중…</p></div>';
+      $("meBody").innerHTML = TS.loadingHtml(true); TS.startTip($("meBody"));
       return;
     }
     if (!(TS.auth && TS.auth.user)) { // 로그아웃 상태: 기록·레벨·최고 기록 없이 로그인 안내만
@@ -789,7 +808,7 @@
     const lv = levelOf(s.total);
     const st = streaks();
     const mon = mondayOf(new Date());
-    const { data: wkSess } = await TS.mine(db.from(TS.TABLE).select("completed")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6)));
+    const { data: wkSess } = await TS.weekSessions(mon);
     const ws = wkSess || [];
     const done = ws.filter((x) => x.completed).length;
     const now = new Date();
@@ -928,7 +947,7 @@
       }
       try { localStorage.setItem(AV_KEY, dataUrl); } catch (e) { /* 저장 공간 없음 */ }
       if (!saved && A.user) alert("사진을 이 기기에만 저장했어요. 잠시 뒤 다시 시도하면 계정에도 저장돼요.");
-    } catch (e) { alert("사진을 읽지 못했어요: " + (e.message || e)); }
+    } catch (e) { alert("사진을 읽지 못했어요. 다른 사진을 골라 주세요."); }
     renderMe();
   }
   async function removeAvatar() {
@@ -1019,7 +1038,7 @@
     if ($("acNotify")) $("acNotify").onclick = async () => { // 🔔 알림 켜기·끄기 (서버에 저장 → 꺼 두면 알림이 아예 안 만들어져요)
       const next = !(A.member && A.member.notify_on !== false);
       const { data, error } = await db.from("members").update({ notify_on: next }).eq("id", A.user.id).select().single();
-      if (error) { alert(/notify_on|column/i.test(error.message) ? "알림 기능은 서버 설정(SQL 실행) 후에 쓸 수 있어요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      if (error) { alert(/notify_on|column/i.test(error.message) ? "지금은 알림 설정을 바꿀 수 없어요. 잠시 뒤 다시 시도해 주세요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       A.member = data; renderMe();
     };
     if ($("adminRep") && TS.reportCount) TS.reportCount().then((n) => { if ($("adminRep")) $("adminRep").textContent = n == null ? "" : n ? `${n}건` : "0건"; });
@@ -1032,6 +1051,12 @@
     if ($("acDel")) $("acDel").onclick = async () => { // 회원 탈퇴 (앱스토어·개인정보보호법 필수)
       if (!await TS.ask("정말 탈퇴할까요?\n\n탈퇴하면 저장된 데이터가 모두 지워져요.\n• 훈련 계획 · 운동 기록 · 개인 최고 기록\n• 커뮤니티 글 · 사진 · 댓글 · 훈련 일지\n• 쿠폰 · 멤버십 · 친구 초대 기록\n\n괜찮으세요?", "네, 지워도 괜찮아요", "취소")) return;
       if (!await TS.ask("마지막 확인이에요.\n\n지워진 데이터는 되돌릴 수 없고, 같은 계정으로 다시 볼 수 없어요.\n정말 탈퇴할까요?", "탈퇴하기", "취소")) return;
+      // 🧹 내가 올린 사진·영상 파일부터 지워요 (계정을 먼저 지우면 파일이 저장소에 남아요)
+      try {
+        const { data: files, error: le } = await db.rpc("zone_my_media");
+        const names = !le && Array.isArray(files) ? files.map((x) => (typeof x === "string" ? x : x && (x.zone_my_media || x.name))).filter(Boolean) : [];
+        for (let i = 0; i < names.length; i += 100) await db.storage.from("media").remove(names.slice(i, i + 100));
+      } catch (e) { /* 파일 정리가 안 돼도 탈퇴는 진행해요 */ }
       const { error } = await db.rpc("delete_my_account");
       if (error) { alert("지금은 탈퇴를 처리하지 못했어요. 잠시 뒤 다시 시도하거나 건의사항으로 알려 주세요."); return; }
       try { sessionStorage.setItem("zone.deleted", "1"); localStorage.setItem("zone.deleted", "1"); } catch (e) { /* 무시 */ } // 다시 열면 회원가입 화면부터 (두 곳에 적어 두어 확실하게)
