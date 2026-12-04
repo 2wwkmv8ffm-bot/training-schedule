@@ -40,8 +40,16 @@
       body: JSON.stringify(Object.assign({ _subject: subject, _template: "table", _captcha: "false" }, fields)),
     }).catch(() => {});
   };
+  // 🚫 한 사람이 하루 5개까지만 (서버에서도 막아요 · schema_feedback_limit.sql)
+  const LIMITED = (e) => e && (e.code === "42501" || /row-level security|policy/i.test(e.message || ""));
+  let lastErr = null;
+  async function overLimit() { // 권한 오류가 정말 '하루 5개' 때문인지 서버에 물어봐요 (다른 이유를 5개 초과로 잘못 알리지 않게)
+    try { const { data, error } = await TS.db.rpc("zone_my_feedback_today"); if (!error && typeof data === "number") return data >= 5; } catch (e) { /* 아래로 */ }
+    return true; // 물어볼 수 없으면 예전처럼 하루 개수 때문이라고 봐요
+  }
   async function send(row) {
     const { error } = await TS.db.from("feedback").insert(row);
+    lastErr = error || null;
     if (!error) { if (TS.auth && TS.auth.user) TS.notifyOwner(`[ZONE] 건의 · ${row.category}`, { 분류: row.category, 내용: row.body, 보낸사람: row.nickname || "익명", 기기: row.device || "", 앱버전: row.app_version || "" }); else mailOwner(row); }
     return !error;
   }
@@ -49,7 +57,13 @@
     const q = queue();
     if (!q.length) return;
     const left = [];
-    for (const row of q) if (!(await send(row))) left.push(row);
+    const uid = TS.auth && TS.auth.user ? TS.auth.user.id : null;
+    if (!uid) return; // 로그인해야 보낼 수 있어요
+    for (let i = 0; i < q.length; i++) {
+      if (await send({ ...q[i], user_id: uid })) continue;
+      if (LIMITED(lastErr) && (await overLimit())) { left.push(...q.slice(i)); break; } // 오늘 개수를 다 썼으면 남은 건 버리지 않고 내일 다시 보내요
+      left.push(q[i]);
+    }
     setQueue(left);
   }
 
@@ -62,12 +76,13 @@
       <p class="hint" style="margin:6px 0 10px">쓰다가 불편한 점, 고쳐 줬으면 하는 것, 있었으면 하는 기능을 편하게 적어 주세요. 하나하나 읽고 반영할게요.</p>
       <div class="chips">${CATS.map(([c, ic]) => `<button type="button" class="chip${cat === c ? " on" : ""}" data-fbcat="${esc(c)}">${ic} ${esc(c)}</button>`).join("")}</div>
       <textarea id="fbText" rows="4" maxlength="2000" placeholder="예: 계획 화면에서 달력 찾기가 어려워요 / 수영 기록도 지도로 보고 싶어요" style="width:100%;margin-top:10px"></textarea>
-      <div class="spread" style="margin-top:8px"><span class="hint" id="fbMsg">${A.user ? "" : "로그인하지 않아도 보낼 수 있어요 (답장을 받으려면 로그인)"}</span>
-        <button type="button" class="primary" id="fbSend">보내기</button></div>
+      <div class="spread" style="margin-top:8px"><span class="hint" id="fbMsg">${A.user ? "하루 5개까지 보낼 수 있어요" : "🔒 로그인하면 보낼 수 있어요"}</span>
+        <button type="button" class="primary" id="fbSend"${A.user ? "" : " disabled"}>보내기</button></div>
       <div id="fbMine"></div><div id="fbAdmin"></div></div>`;
     box.querySelectorAll("[data-fbcat]").forEach((b) => { b.onclick = () => { cat = b.dataset.fbcat; box.querySelectorAll("[data-fbcat]").forEach((x) => x.classList.toggle("on", x === b)); }; });
     box.querySelector("#fbSend").onclick = async (e) => {
       const body = box.querySelector("#fbText").value.trim(), msg = box.querySelector("#fbMsg");
+      if (!me) { msg.textContent = "🔒 로그인하면 보낼 수 있어요."; return; }
       if (body.length < 2) { msg.textContent = "내용을 조금만 더 적어 주세요."; return; }
       e.target.disabled = true;
       const nick = (A.member && A.member.nickname) || ((TS.getProfile && TS.getProfile()) || {}).nickname || null;
@@ -76,6 +91,10 @@
         box.querySelector("#fbText").value = "";
         msg.innerHTML = "✅ 보냈어요! 소중한 의견 고마워요.";
         loadLists(box, me);
+      } else if (LIMITED(lastErr) && (await overLimit())) {
+        msg.textContent = "🚫 건의는 하루 5개까지 보낼 수 있어요. 내일 다시 보내 주세요.";
+      } else if (LIMITED(lastErr)) {
+        msg.textContent = "🔒 지금은 보낼 수 없어요. 로그아웃했다가 다시 로그인한 뒤 보내 주세요.";
       } else {
         setQueue(queue().concat([row]));
         msg.innerHTML = "📮 지금은 보낼 수 없어서 이 기기에 보관했어요. 다음에 '나' 탭을 열면 자동으로 보낼게요.";

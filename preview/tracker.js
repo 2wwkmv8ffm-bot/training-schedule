@@ -57,9 +57,51 @@
   const splitUnit = () => (st.sport === "bike" ? 5000 : 1000);
   const elapsed = () => st.acc + (st.status === "running" ? Date.now() - st.lastResume : 0);
 
+  // 💾 기록 중 앱이 꺼져도(전화·배터리·아이폰이 앱을 닫음) 지금까지 달린 기록을 이 기기에 계속 보관해 둬요
+  const DRAFT = "zone.trackDraft";
+  let draftAt = 0;
+  function saveDraft(force) {
+    if (!st || DEMO || !st.startedAt || st.points.length < 2) return;
+    if (!force && Date.now() - draftAt < 10000) return; // 10초마다
+    draftAt = Date.now();
+    try { localStorage.setItem(DRAFT, JSON.stringify({ v: 1, savedAt: Date.now(), sport: st.sport, startedAt: st.startedAt, dur: Math.round(elapsed() / 1000), dist: st.dist, points: st.points, splits: st.splits.concat(st.laps), hrs: st.hrs, sessionId: st.sessionId, uid: curUid() })); } catch (e) { /* 저장 공간 부족 등은 무시 */ }
+  }
+  const clearDraft = () => { try { localStorage.removeItem(DRAFT); } catch (e) { /* 무시 */ } };
+  function curUid() { return (TS.auth && TS.auth.user && TS.auth.user.id) || null; }
+  // 지금 로그인한 사람이 저장할 수 있는 보관 기록 (다른 계정으로 기록한 건 보여 주지 않아요 · 로그인 없이 기록한 건 누구든 이 기기 주인)
+  function readDraft() {
+    let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT) || "null"); } catch (e) { d = null; }
+    if (!d || !Array.isArray(d.points) || d.points.length < 2) { if (d !== null) clearDraft(); return null; }
+    if (Date.now() - d.savedAt > 3 * 864e5) { clearDraft(); return null; } // 3일 넘은 건 버려요
+    if (d.uid && d.uid !== curUid()) return null; // 다른 계정(또는 로그아웃 상태)이면 그 사람이 로그인할 때까지 그대로 둬요
+    return d;
+  }
+  let draftAsked = false;
+  async function offerDraft() { // 저장하지 못한 기록이 남아 있으면 한 번 물어봐요
+    if (draftAsked || (st && st.status !== "ready")) return false;
+    const d = readDraft();
+    if (!d) return false;
+    draftAsked = true;
+    const km = (d.dist / 1000).toFixed(2), when = new Date(d.startedAt);
+    const ok = await TS.ask(`💾 저장하지 못한 운동 기록이 있어요.\n\n${when.getMonth() + 1}/${when.getDate()} ${TS.pad(when.getHours())}:${TS.pad(when.getMinutes())} · ${km}km · ${Math.round(d.dur / 60)}분\n(기록 중에 앱이 꺼졌던 것 같아요)\n\n이 기록을 저장할까요?`, "저장하기", "버리기");
+    if (!ok) { if (await TS.ask("정말 버릴까요? 되돌릴 수 없어요.", "버리기", "남겨 두기")) clearDraft(); else draftAsked = false; return true; }
+    let saved = null;
+    try { saved = await TS.addActivity({ started_at: d.startedAt, sport: d.sport, title: defaultTitle(d.sport, when), distance_m: Math.round(d.dist), duration_s: d.dur, rpe: 5,
+      route: d.points, splits: d.splits || [], notes: "앱이 꺼져서 자동으로 보관해 둔 기록이에요", visibility: TS.privacy().visibility, source: "gps", session_id: d.sessionId || null }); } catch (e) { saved = null; }
+    if (!saved || saved.error) { draftAsked = false; TS.ask("지금은 저장하지 못했어요. 기록은 이 기기에 그대로 남아 있어요 — 다음에 앱을 열면 다시 물어볼게요.", "확인", null); return true; }
+    clearDraft();
+    if (TS.showTab) TS.showTab("activity");
+    if (saved && TS.openActivity) TS.openActivity(saved, true);
+    return true;
+  }
+  // 로그인 확인이 끝날 때마다 (처음 열 때 · 나중에 로그인할 때) 한 번 물어봐요 — 한 번 물어봤으면 다시 자동으로 묻지 않아요 (기록 열 때는 다시 물어요)
+  let draftAuto = false;
+  window.addEventListener("ts:auth", () => { if (!draftAuto) setTimeout(() => offerDraft().then((asked) => { if (asked) draftAuto = true; }).catch(() => {}), 1500); });
+
   // ---------- 열기/닫기 ----------
   TS.openTracker = function (opts = {}) {
     if (st && (st.status === "running" || st.status === "paused" || st.status === "count")) { show(); return; }
+    if (!opts._noDraft && !draftAsked && readDraft()) { offerDraft().then((asked) => { if (!asked) TS.openTracker(Object.assign({}, opts, { _noDraft: true })); }).catch(() => {}); return; } // (묻지 않았으면 다시 확인하지 않고 바로 열어요 — 같은 확인을 끝없이 반복하지 않게)
     st = fresh();
     if (opts.sport && SP[opts.sport] && opts.sport !== "swim") st.sport = opts.sport;
     st.sessionId = opts.sessionId || null;
@@ -95,7 +137,7 @@
   TS.isRecording = () => !!(st && (st.status === "running" || st.status === "paused"));
   function show() { ov.classList.add("show"); document.body.style.overflow = "hidden"; }
   function hide() { ov.classList.remove("show"); document.body.style.overflow = ""; }
-  function closeAll() { stopWatch(); releaseLock(); clearInterval(st.tick); st = null; hide(); }
+  function closeAll() { stopWatch(); releaseLock(); clearInterval(st.tick); st = null; clearDraft(); hide(); }
 
   // ---------- GPS ----------
   function setGps(level, text) {
@@ -162,6 +204,7 @@
     st.dist += d;
     st.points.push([+lat.toFixed(6), +lng.toFixed(6), +t.toFixed(1), (TS.HR && TS.HR.current()) || null]);
     st.cum.push(st.dist);
+    saveDraft();
     while (st.dist >= st.nextSplit) {
       const prevT = st.splits.reduce((a, s) => a + s.sec, 0);
       const sp = { km: st.nextSplit / 1000, sec: Math.round(t - prevT) };
@@ -195,7 +238,7 @@
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   document.addEventListener("visibilitychange", () => {
     if (!st || st.status !== "running" || TS.nativeGps) return;
-    if (document.visibilityState === "hidden") { st.hiddenAt = Date.now(); return; }
+    if (document.visibilityState === "hidden") { st.hiddenAt = Date.now(); saveDraft(true); return; }
     lock();
     // 화면이 꺼졌던 동안은 GPS가 끊겼을 수 있어요 → 돌아오면 알려주기
     const gap = st.hiddenAt ? (Date.now() - st.hiddenAt) / 1000 : 0;

@@ -86,7 +86,7 @@
   }
   // 다른 계정으로 로그인하면 이 기기에 남은 이전 사람의 기록(프로필·대회·일지·활동·사진)을 지우고 처음부터 시작해요
   const LAST_KEY = "training.lastUser";
-  const PERSONAL = ["training.profile", "training.profileOwner", "training.activities", "training.journal", "training.savedPosts", "training.avatar", "training.stravaState", "training.stravaAuto"];
+  const PERSONAL = ["training.profile", "training.profileOwner", "training.activities", "training.journal", "training.savedPosts", "training.avatar", "training.stravaState", "training.stravaAuto", "zone.trackDraft"]; // zone.trackDraft: 앱이 꺼져서 보관해 둔 GPS 기록 (다른 사람 계정에 저장되지 않게)
   function wipeIfOtherAccount(uid) {
     try {
       const last = localStorage.getItem(LAST_KEY) || localStorage.getItem("training.profileOwner") || "";
@@ -401,6 +401,9 @@
 
   db.auth.onAuthStateChange((ev, s) => {
     if (ev === "INITIAL_SESSION") return; // 처음 열 때는 아래 getSession에서 (탈퇴·유지 설정을 확인한 뒤) 처리해요
+    // 🔁 같은 사람의 로그인 갱신(토큰 새로 받기 · 앱으로 돌아오기 · 계정 정보 저장)은 화면을 다시 불러오지 않아요 (보던 글 목록이 처음으로 돌아가지 않게)
+    //    USER_UPDATED: 커뮤니티 규칙 동의 · 비밀번호 바꾸기 등 updateUser() 뒤에 와요 — 계정 정보만 바꿔 두고 다시 그리지 않아요
+    if ((ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN" || ev === "USER_UPDATED") && s && s.user && A.ready && A.user && A.user.id === s.user.id) { A.user = s.user; return; }
     setTimeout(() => setUser(s ? s.user : null), 0);
     if (ev === "PASSWORD_RECOVERY") setTimeout(() => open("newpw"), 300); // 비밀번호 찾기 메일 링크로 들어왔어요
   });

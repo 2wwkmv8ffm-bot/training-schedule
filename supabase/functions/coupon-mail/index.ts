@@ -51,8 +51,11 @@ ${m.button ? `<table cellpadding="0" cellspacing="0" style="margin:24px 0 8px"><
   const text = [m.title, "", m.lead, "", ...(m.box || []).map(([k, v]) => `${k}: ${v}`), ...(m.list ? ["", m.list[0], ...m.list[1].map((x) => "- " + x)] : []), "", m.foot].join("\n");
   return { html, text };
 }
-// 🛡️ 메일 폭탄 막기: 한 사람 하루 30통 · 20초에 3통 · 전체 하루 400통 (Gmail 한도 보호)
-async function throttle(who: string | null): Promise<boolean> {
+// 🛡️ 메일 폭탄 막기: 한 회원이 운영자 알림을 하루 10통까지 (건의 하루 5개 + 신고 · 가입 알림 등) · 20초에 2통 · 전체 하루 400통 (Gmail 한도 보호)
+//    멤버십 신청 메일은 하루 개수에서 빼요 — 신청 자체가 서버에서 하루 3번 · 신청마다 한 번으로 막혀 있어서,
+//    알림을 많이 보낸 날에 신청하면 코치 연락처 메일이 영영 안 가던 문제를 막아요
+const PER_USER_DAY = 10;
+async function throttle(who: string | null, perDay: number | null = PER_USER_DAY): Promise<boolean> {
   try {
     const now = Date.now();
     const dayAgo = new Date(now - 864e5).toISOString();
@@ -62,12 +65,28 @@ async function throttle(who: string | null): Promise<boolean> {
     ]);
     const mn = (mine.data || []) as { created_at: string }[];
     const burst = mn.filter((r) => now - new Date(r.created_at).getTime() < 20000).length;
-    if (mn.length >= 30 || burst >= 3 || (all.count || 0) >= 400) return false;
+    if ((perDay !== null && mn.length >= perDay) || burst >= 2 || (all.count || 0) >= 400) return false;
     await SB.from("email_log").insert({ who });
     return true;
-  } catch { return true; } // 표가 아직 없으면 그냥 보내요 (SQL 실행 전 호환)
+  } catch { return false; } // 기록을 확인할 수 없으면 보내지 않아요 (메일 폭탄 방지가 우선)
 }
 
+async function whoIs(req: Request) {
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await SB.auth.getUser(token);
+  return data?.user || null;
+}
+async function isAdmin(uid: string) {
+  const { data } = await SB.from("app_admins").select("user_id").eq("user_id", uid).maybeSingle();
+  return !!data;
+}
+// 멤버십 종류별 이름 · 가격 (앱 invite.js 의 TIERS 와 같게)
+const PLANS: Record<string, { name: string; price: string }> = {
+  meet: { name: "모임 멤버십", price: "79,000원" },
+  coach: { name: "코칭 멤버십", price: "99,000원" },
+  private: { name: "프라이빗 코칭", price: "199,000원" },
+};
 const BEN: [string, string[]] = ["멤버 혜택", ["한 달에 한 번 코치와 2시간 모임", "개인 카톡 자세 피드백", "주 1회 코치 통화 상담"]];
 
 Deno.serve(async (req) => {
@@ -78,9 +97,9 @@ Deno.serve(async (req) => {
 
   // 🔔 운영자 알림 (멤버십 신청 · 신고 · 건의 · 빈 화면 등) — 로그인한 회원만, 운영자 메일로만 보내요
   if (action === "notify") {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: who } = await SB.auth.getUser(token);
-    if (!who?.user) return reply({ ok: false, reason: "login" }, 401);
+    const user = await whoIs(req);
+    if (!user) return reply({ ok: false, reason: "login" }, 401);
+    const who = { user };
     if (!(await throttle(who.user.id))) return reply({ ok: false, reason: "rate" }, 429);
     const subject = String(b.subject || "[ZONE] 알림").slice(0, 80);
     const fields = Object.entries(b.fields && typeof b.fields === "object" ? b.fields : {}).slice(0, 12)
@@ -91,42 +110,49 @@ Deno.serve(async (req) => {
     try {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: OWNER, subject: subject.startsWith("[ZONE") ? subject.replace(/^\[ZONE\]/, "[ZONE 운영자]") : `[ZONE 운영자] ${subject}`, text: r.text, html: r.html });
-    } catch (e) { return reply({ ok: false, reason: "mail failed", detail: String(e) }, 500); }
+    } catch (e) { console.error(e); return reply({ ok: false, reason: "mail failed" }, 500); }
     return reply({ ok: true, sent: 1 });
   }
   // 💎 멤버십 신청 → 신청한 회원에게 '코치 연락처(카톡 · 전화)' 메일 + 운영자에게 알림 (신청마다 한 번만)
   //    연락처는 수파베이스 Secrets 의 OWNER_KAKAO · OWNER_PHONE 에서 읽어요 (코드 · 저장소에 적지 않아요)
   if (action === "apply") {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const { data: who } = await SB.auth.getUser(token);
-    if (!who?.user) return reply({ ok: false, reason: "login" }, 401);
+    const user = await whoIs(req);
+    if (!user) return reply({ ok: false, reason: "login" }, 401);
+    const who = { user };
+    // 🔒 코치 연락처 메일은 '가입한 이메일'로만 보내요 (신청서에 남의 주소를 적어도 그쪽으로는 안 가요)
+    const myEmail = user.email || "";
+    if (!myEmail || !user.email_confirmed_at) return reply({ ok: false, reason: "no email" }, 400);
     const KAKAO = Deno.env.get("OWNER_KAKAO") ?? "", PHONE = Deno.env.get("OWNER_PHONE") ?? "";
     if (!KAKAO && !PHONE) return reply({ ok: false, reason: "no contact" }, 400);
     const { data: r } = await SB.from("membership_requests").select("*").eq("id", id).maybeSingle();
     if (!r || r.user_id !== who.user.id || r.status !== "new") return reply({ ok: false, reason: "no request" });
+    if (r.mailed_at) return reply({ ok: false, reason: "already sent" });
+    // 🛡️ 너무 빨리 · 너무 많이 부르는지 먼저 확인해요 ('보냄' 표시보다 먼저 — 막혔을 때 표시만 남아서 다시 못 보내는 일이 없게)
+    if (!(await throttle(who.user.id, null))) return reply({ ok: false, reason: "rate" }, 429);
     const { data: claimed } = await SB.from("membership_requests").update({ mailed_at: new Date().toISOString() }).eq("id", id).is("mailed_at", null).select("id");
     if (!claimed || !claimed.length) return reply({ ok: false, reason: "already sent" });
-    if (!(await throttle(who.user.id))) return reply({ ok: false, reason: "rate" }, 429);
     const { data: wm } = await SB.from("members").select("nickname").eq("id", who.user.id).maybeSingle();
     const nick = wm?.nickname || "회원";
     const contact: [string, string][] = [...(KAKAO ? [["카카오톡 ID", KAKAO] as [string, string]] : []), ...(PHONE ? [["전화번호", PHONE] as [string, string]] : [])];
-    const toMember: Mail = { to: r.contact, subject: "[ZONE] 💎 코칭 멤버십 신청을 받았어요 · 코치에게 연락 주세요",
-      title: `💎 ${nick}님, 코칭 멤버십 신청 고마워요!`,
+    const plan = PLANS[r.plan as string] || PLANS.coach;
+    const toMember: Mail = { to: myEmail, subject: `[ZONE] 💎 ${plan.name} 신청을 받았어요 · 코치에게 연락 주세요`,
+      title: `💎 ${nick}님, ${plan.name} 신청 고마워요!`,
       lead: `아래 카카오톡이나 전화로 편하게 연락 주세요.\n결제 방법과 첫 모임 · 통화 일정을 바로 안내해 드릴게요.\n연락 주실 때 "ZONE 멤버십 신청 · ${nick}"이라고 남겨 주시면 더 빨라요.`,
-      box: [...contact, ["멤버십", `ZONE 코칭 멤버십 · 월 ${PRICE}`], ["신청 닉네임", nick]],
-      list: BEN,
+      box: [...contact, ["멤버십", `ZONE ${plan.name} · 월 ${plan.price}`], ["신청 닉네임", nick]],
+      list: r.plan === "meet" ? ["멤버 혜택", [BEN[1][0]]] : BEN,
       foot: "신청만으로는 결제되지 않아요. 결제는 코치와 연락한 뒤에 진행돼요. 환불 규정은 앱 → 나 → 💎 ZONE 코칭 멤버십에서 볼 수 있어요." };
     const toOwner: Mail = { to: OWNER, subject: `[ZONE 운영자] 💎 새 멤버십 신청 · ${nick}`,
       title: "🛡️ 새 멤버십 신청이 왔어요",
       lead: "회원에게 카톡 ID · 전화번호 안내 메일을 보냈어요. 연락이 오면 결제를 안내해 주세요.",
-      box: [["회원", nick], ["이메일", r.contact], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
+      box: [["회원", nick], ["멤버십", plan.name], ["이메일", myEmail], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
       button: "ZONE 앱 열기", foot: "결제가 확인되면 앱 → 나 → 🛡️ 운영자 · 멤버십 → 새 멤버십 신청에서 '결제 확인 · 멤버 시작'을 눌러 주세요." };
     try {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       for (const x of [toMember, toOwner]) { const m = render(x); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: x.to, subject: x.subject, text: m.text, html: m.html }); }
     } catch (e) {
       await SB.from("membership_requests").update({ mailed_at: null }).eq("id", id);
-      return reply({ ok: false, reason: "mail failed", detail: String(e) }, 500);
+      console.error(e);
+      return reply({ ok: false, reason: "mail failed" }, 500);
     }
     return reply({ ok: true, sent: 2 });
   }
@@ -206,10 +232,15 @@ Deno.serve(async (req) => {
   }
 
   if (!id) return reply({ ok: false, reason: "bad body" }, 400);
+  // 🔒 쿠폰 메일도 로그인한 회원만: 추천 쿠폰 '받기'는 쿠폰 주인만, '승인' 메일은 운영자만 부를 수 있어요
+  const caller = await whoIs(req);
+  if (!caller) return reply({ ok: false, reason: "login" }, 401);
 
   const { data: c, error: ce } = await SB.from("coupons").select("*").eq("id", id).maybeSingle();
-  if (ce) return reply({ ok: false, reason: "db", detail: ce.message }, 500);
-  if (!c) return reply({ ok: false, reason: "no coupon" });
+  if (ce) { console.error(ce); return reply({ ok: false, reason: "db" }, 500); }
+  if (!c) return reply({ ok: false, reason: "nothing to send" }); // 쿠폰이 있는지 없는지 알려 주지 않아요
+  if (action === "request" && c.user_id !== caller.id) return reply({ ok: false, reason: "nothing to send" });
+  if (action === "approved" && !(await isAdmin(caller.id))) return reply({ ok: false, reason: "nothing to send" });
   let col = "", toMember = false;
   if (action === "request" && c.source === "referral" && c.status === "pending" && c.requested_at && !c.mailed_request_at) col = "mailed_request_at";
   else if (action === "review" && c.source === "likes" && c.status === "pending" && !c.mailed_request_at) col = "mailed_request_at";
@@ -226,11 +257,13 @@ Deno.serve(async (req) => {
   const { data: m } = await SB.from("members").select("nickname").eq("id", c.user_id).maybeSingle();
   const { data: ms } = await SB.from("memberships").select("ends_on").eq("user_id", c.user_id).maybeSingle();
   const nick = m?.nickname || "회원";
-  const what = c.source === "referral" ? "친구 10명 초대" : c.source === "likes" ? `${monthKo(c.period)}좋아요 1등` : c.source === "gift" ? `ZONE 선물${c.note && c.note !== "운영자 선물" ? ` (${c.note})` : ""}` : `${monthKo(c.period)}팔로워 1등`;
+  const what = c.source === "referral" ? "친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "주간 좋아요 1등" : `${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `ZONE 선물${c.note && c.note !== "운영자 선물" ? ` (${c.note})` : ""}` : `${monthKo(c.period)}팔로워 1등`;
 
   const year = (c.days || 30) >= 365;
   const LEN = year ? "1년" : "1개월";
-  const VAL = year ? "1,188,000원" : PRICE; // 1년권 = 99,000원 × 12개월
+  const PL = PLANS[c.plan as string] || PLANS.coach; // 좋아요 1등 = 모임 멤버십(79,000원) · 나머지 = 코칭(99,000원)
+  const VAL = year ? `${(Number(PL.price.replace(/\D/g, "")) * 12).toLocaleString("ko-KR")}원` : PL.price; // 1년권 = 한 달 값 × 12
+  const PBEN: [string, string[]] = c.plan === "meet" ? ["멤버 혜택", [BEN[1][0]]] : BEN;
   const mails: Mail[] = [];
   if (toMember && email) {
     if (action === "auto") {
@@ -241,11 +274,11 @@ Deno.serve(async (req) => {
         list: BEN, button: "ZONE 앱 열기",
         foot: "모임 · 피드백 일정은 이 이메일로 안내드려요." });
     } else {
-      mails.push({ to: email, subject: `[ZONE] 🎟️ 멤버십 ${LEN} 무료 쿠폰이 도착했어요`,
+      mails.push({ to: email, subject: `[ZONE] 🎟️ ${PL.name} ${LEN} 무료 쿠폰이 도착했어요`,
         title: `🎟️ ${nick}님, ${LEN} 무료 쿠폰이 도착했어요!`,
-        lead: `ZONE 코칭 멤버십 ${LEN} 무료 쿠폰(${VAL} 상당)을 드려요.\n원할 때 사용하면 그날부터 ${year ? "1년(365일)" : "30일"} 동안 멤버예요.`,
+        lead: `ZONE ${PL.name} ${LEN} 무료 쿠폰(${VAL} 상당)을 드려요.\n원할 때 사용하면 그날부터 ${year ? "1년(365일)" : "30일"} 동안 멤버예요.`,
         box: [["받은 이유", what + (c.note && (c.source === "likes" || c.source === "followers") ? ` · ${c.note}` : "")], ["쿠폰 기간", year ? "1년권 (365일)" : "1개월권 (30일)"], ["쓰는 방법", "앱 → 나 → 🎟️ 내 쿠폰 → [사용하기]"], ["혜택 가치", `${VAL} 상당`]],
-        list: BEN, button: "쿠폰 쓰러 가기",
+        list: PBEN, button: "쿠폰 쓰러 가기",
         foot: "이 메일은 ZONE에서 쿠폰을 받으신 분께 보내 드렸어요." });
     }
   }
@@ -254,7 +287,7 @@ Deno.serve(async (req) => {
     subject: ask ? `[ZONE 운영자] 쿠폰 승인해 주세요 · ${nick} · ${what}` : `[ZONE 운영자] ${nick}님에게 ${action === "auto" ? "무료 멤버십 시작" : "쿠폰 도착"} 메일을 보냈어요`,
     title: ask ? "🛡️ 쿠폰 승인 요청이 왔어요" : `🛡️ ${nick}님에게 쿠폰 메일을 보냈어요`,
     lead: ask ? "확인하고 승인해 주세요. 승인하면 회원에게 메일이 가요." : "회원에게 이메일로 모임 · 피드백 일정을 안내해 주세요.",
-    box: [["회원", `${nick}${email ? ` (${email})` : ""}`], ["쿠폰", `${what}${c.note ? ` · ${c.note}` : ""} · ${LEN}권`], ["상태", c.status === "pending" ? "승인 대기" : c.status === "used" ? "자동 사용됨" : "승인됨"], ...(ms?.ends_on ? [["멤버 끝나는 날", ms.ends_on] as [string, string]] : [])],
+    box: [["회원", `${nick}${email ? ` (${email})` : ""}`], ["쿠폰", `${what}${c.note ? ` · ${c.note}` : ""} · ${PL.name} ${LEN}권 (${VAL} 상당)`], ["상태", c.status === "pending" ? "승인 대기" : c.status === "used" ? "자동 사용됨" : "승인됨"], ...(ms?.ends_on ? [["멤버 끝나는 날", ms.ends_on] as [string, string]] : [])],
     button: ask ? "앱에서 승인하기" : "ZONE 앱 열기",
     foot: ask ? "앱 → 나 → 🛡️ 운영자 · 멤버십 → 쿠폰 승인 대기" : "운영자에게만 보내는 사본이에요." });
 
@@ -263,7 +296,8 @@ Deno.serve(async (req) => {
     for (const x of mails) { const r = render(x); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: x.to, subject: x.subject, text: r.text, html: r.html }); }
   } catch (e) {
     await SB.from("coupons").update({ [col]: null }).eq("id", id); // 다음에 다시 보낼 수 있게
-    return reply({ ok: false, reason: "mail failed", detail: String(e) }, 500);
+    console.error(e);
+    return reply({ ok: false, reason: "mail failed" }, 500);
   }
   return reply({ ok: true, sent: mails.length });
 });

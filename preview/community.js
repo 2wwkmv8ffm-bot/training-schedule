@@ -135,7 +135,7 @@
   const blocked = new Set();
   let blockOk = true;
   const notBlocked = (x) => !blocked.has(x.user_id) && (!banned.has(x.user_id) || (TS.isOwner && TS.isOwner(me()))) && (!hiddenP.has(String(x.id)) || x.user_id === me() || (TS.isOwner && TS.isOwner(me())));
-  // 🙈 신고가 5명 이상 쌓인 글은 운영자가 확인할 때까지 자동으로 숨겨요 (글쓴이·운영자에게는 보여요)
+  // 🙈 신고가 10명 이상 쌓인 글은 운영자가 확인할 때까지 자동으로 숨겨요 (글쓴이·운영자에게는 보여요)
   const hiddenP = new Set();
   async function loadHidden() { try { const { data, error } = await db.from("hidden_posts").select("post_id"); if (error) return; hiddenP.clear(); (data || []).forEach((r) => hiddenP.add(String(r.post_id))); } catch (e) { /* 표 없음 */ } }
   async function loadBlocks() {
@@ -333,18 +333,39 @@
   const saved = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); } catch (e) { return []; } })());
   const keepSaved = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify([...saved])); } catch (e) { /* 무시 */ } };
   let tag = null, stories = [], board = [], hotP = "week", champs = null, hotFb = false; let reviewOk = false; // 심사용 계정: 이번에 들어와서 동의했는지 (커뮤니티에 다시 들어오면 다시 물어요)
-  const clean = (rows) => (rows || []).map((p) => ({ ...p, activities: p.activities && p.activities.source !== "strava" ? p.activities : null }));
+  // 🔒 남의 운동 경로는 출발·도착 200m를 잘라서 보여줘요 (예전에 자르지 않고 저장된 기록도 집 위치가 안 보이게)
+  const safeAct = (p) => { const a = p.activities; if (!a || a.source === "strava") return null; if (p.user_id === me() || !Array.isArray(a.route) || !TS.trimRoute) return a; const r = TS.trimRoute(a.route); return { ...a, route: r && r.length > 1 ? r : null }; };
+  const clean = (rows) => (rows || []).map((p) => ({ ...p, activities: safeAct(p) }));
   const monday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 
   // ---------- 🔥 인기: 오늘·주간·월간·전체 좋아요 1등 + 1등 배지 ----------
   const HOT_P = [["day", "오늘"], ["week", "주간"], ["month", "월간"], ["all", "전체"]];
-  function periodStart(k) { // 최근 24시간 · 7일 · 30일 (월요일·1일에도 비어 보이지 않게 '지금부터 거꾸로' 세요)
+  function periodStart(k) { // 쿠폰과 같은 달력 기준 (한국 시간): 오늘 0시 · 이번 주 월요일 0시 · 이번 달 1일 0시
     if (k === "all") return "";
-    return new Date(Date.now() - { day: 1, week: 7, month: 30 }[k] * 864e5).toISOString();
+    const kst = new Date(Date.now() + 9 * 3600e3); // 한국 날짜·요일
+    let y = kst.getUTCFullYear(), m = kst.getUTCMonth(), d = kst.getUTCDate();
+    if (k === "week") d -= (kst.getUTCDay() + 6) % 7;
+    if (k === "month") d = 1;
+    return new Date(Date.UTC(y, m, d) - 9 * 3600e3).toISOString();
+  }
+  // 🏅 1등은 서버가 쿠폰과 똑같은 규칙으로 정해요 (자기 좋아요 · 가입 7일 안 된 계정 · 정지 회원 빼고)
+  let srvChamps = null, srvAt = 0;
+  async function loadSrvChamps() {
+    if (srvChamps && Date.now() - srvAt < 30000) return srvChamps;
+    try {
+      const { data, error } = await db.rpc("zone_like_champs");
+      if (error || !data) { srvChamps = null; return null; }
+      srvChamps = data; srvAt = Date.now();
+      const need = HOT_P.map(([k]) => data[k] && data[k].post).filter((id) => id && !findPost(id));
+      if (need.length) { const { data: ps } = await db.from("posts").select(SEL).in("id", need); clean(ps || []).forEach((p) => { extra[p.id] = p; }); }
+      return srvChamps;
+    } catch (e) { srvChamps = null; return null; }
   }
   const nLikes = (p) => (p.post_likes || []).length;
+  const champN = (k, p) => (srvChamps && srvChamps[k] && String(srvChamps[k].post) === String(p.id) && srvChamps[k].n != null ? srvChamps[k].n : nLikes(p)); // 1등 옆 ❤️는 서버가 센 개수 (자기 좋아요 · 새 계정 좋아요 뺀 것)
   function hotChamps(list) {
     const out = {};
+    if (srvChamps) { HOT_P.forEach(([k]) => { const c = srvChamps[k]; out[k] = (c && (list.find((p) => String(p.id) === String(c.post)) || findPost(c.post))) || null; }); return out; }
     HOT_P.forEach(([k]) => { const s = periodStart(k); const best = list.filter((p) => p.created_at >= s && nLikes(p) > 0).sort((a, b) => nLikes(b) - nLikes(a) || a.created_at.localeCompare(b.created_at))[0]; out[k] = best || null; });
     return out;
   }
@@ -353,7 +374,16 @@
   const CHAMP_LABEL = { all: "전체 1등", fol: "팔로워 1등", mil: "마일리지왕", month: "월간 1등", week: "주간 1등", day: "오늘 1등" };
   let champOf = {};
   async function loadChamps() {
-    try {
+    const sc = await loadSrvChamps();
+    if (sc) { // 서버 결과 그대로 (배지 1등 = 쿠폰 1등)
+      const next = {}; const add = (uid, k) => { if (!uid) return; if (!next[uid]) next[uid] = { top: k, all: [] }; next[uid].all.push(k); };
+      if (sc.all) add(sc.all.user, "all");
+      if (sc.fol) add(sc.fol.user, "fol");
+      try { const { data: king } = await db.rpc("zone_mileage_king"); if (king && !banned.has(king)) add(king, "mil"); } catch (e) { /* 무시 */ }
+      ["month", "week", "day"].forEach((k) => { if (sc[k]) add(sc[k].user, k); });
+      champOf = next; return;
+    }
+    try { // (서버 함수를 아직 안 만들었으면 예전처럼 앱에서 세요)
       const { data, error } = await db.from("posts").select("id,user_id,created_at,media,post_likes(count)").order("created_at", { ascending: false }).limit(3000);
       if (error) return;
       const list = (data || []).filter((p) => !isStoryPost(p) && !banned.has(p.user_id) && !hiddenP.has(String(p.id)))
@@ -460,7 +490,7 @@
     const RK = "zone.comRules." + A.user.id;
     const mem = A.member || {}, isReview = /^ZONE\s*심사/.test(mem.nickname || "") && tagNo(A.user.id) === "1486"; // 🍎 심사용 계정(ZONE 심사#1486)은 들어올 때마다 동의를 보여 줘요
     let agreed = isReview ? reviewOk : !!(A.user.user_metadata && A.user.user_metadata.comRules); // 계정에 저장된 동의 — 한 번 동의하면 다시 묻지 않아요
-    if (!agreed && !isReview) { try { agreed = !!localStorage.getItem(RK); } catch (e) { agreed = true; } if (agreed) db.auth.updateUser({ data: { comRules: new Date().toISOString() } }).catch(() => {}); }
+    if (!agreed && !isReview) { try { agreed = !!localStorage.getItem(RK); } catch (e) { agreed = true; } if (agreed) { const t = new Date().toISOString(); A.user.user_metadata = Object.assign({}, A.user.user_metadata, { comRules: t }); db.auth.updateUser({ data: { comRules: t } }).catch(() => {}); } } // 먼저 화면용으로 기억해 둬요 (계정 저장이 끝나면 앱 전체를 다시 그리던 문제)
     if (!agreed) {
       box.innerHTML = `<div class="card rules-card"><h3>📜 커뮤니티 이용 규칙</h3>
         <p class="hint" style="margin-top:0">모두가 즐겁게 운동 이야기를 나눌 수 있도록 아래 규칙을 지켜 주세요.</p>
@@ -496,7 +526,7 @@
       db.from("posts").select("user_id,members!posts_user_id_fkey(nickname,avatar_url),activities(sport,distance_m,duration_s,started_at,source)").in("user_id", circle).not("activity_id", "is", null).gte("created_at", monday().toISOString()).limit(200),
     ]);
     feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
-    if (scope === "hot") { champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); } recordWins(champs); }
+    if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
     stories = clean(st.data).filter(isStoryPost); // 스토리로 올린 것만
     board = rank(bd.data || []);
     await loadFollows([...feed, ...stories].map((p) => p.user_id).concat(board.map((o) => o.id)));
@@ -532,7 +562,7 @@
       <div class="com-bar">${(() => { const SC = [["all", "전체"], ["friends", "친구"], ["hot", "인기"]]; const cur = SC.find(([k]) => k === scope) || SC[0];
         return `<details class="scope-pick"><summary><span>${cur[1]}</span><i>▾</i></summary><div class="scope-menu">${SC.map(([k, l]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}">${l}${scope === k ? " ✓" : ""}</button>`).join("")}</div></details>`; })()}<button type="button" id="comWrite" class="com-w">✍️ 사진·글 올리기</button></div>
       ${scope === "hot" && !tag ? `<div class="seg hot-p">${HOT_P.map(([k, l]) => `<button type="button" data-hotp="${k}" class="${hotP === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        <p class="hint" style="margin:4px 2px 8px">오늘 = 최근 24시간 · 주간 = 최근 7일 · 월간 = 최근 30일</p>${hotFb ? `<div class="note">이 기간에 올라온 글이 아직 없어서, 최근 인기 글을 보여 드려요.</div>` : ""}<div class="card hot-champ"><b>👑 좋아요 1등</b>${HOT_P.map(([k, l]) => { const p = champs && champs[k], m = (p && p.members) || {}; return `<button type="button" class="hc-row" ${p ? `data-open="${esc(p.id)}"` : "disabled"}><span class="hc-k">${WIN_ICON[k]} ${l}</span>${p ? `${avatar(m, 26)}<b>${esc(p.user_id === me() ? "나" : m.nickname || "?")}</b><span class="hc-n">❤️ ${nLikes(p)}</span>` : '<span class="hint">아직 없어요</span>'}</button>`; }).join("")}</div>
+        <p class="hint" style="margin:4px 2px 8px">오늘 = 오늘 0시부터 · 주간 = 이번 주 월요일부터 · 월간 = 이번 달 1일부터 <br>👑 1등은 전체 공개 글 중에서 정해요 (자기 좋아요 · 누를 때 가입 7일 안 된 계정 좋아요는 안 세요)</p>${hotFb ? `<div class="note">이 기간에 올라온 글이 아직 없어서, 최근 인기 글을 보여 드려요.</div>` : ""}<div class="card hot-champ"><b>👑 좋아요 1등</b>${HOT_P.map(([k, l]) => { const p = champs && champs[k], m = (p && p.members) || {}; return `<button type="button" class="hc-row" ${p ? `data-open="${esc(p.id)}"` : "disabled"}><span class="hc-k">${WIN_ICON[k]} ${l}</span>${p ? `${avatar(m, 26)}<b>${esc(p.user_id === me() ? "나" : m.nickname || "?")}</b><span class="hc-n">❤️ ${champN(k, p)}</span>` : '<span class="hint">아직 없어요</span>'}</button>`; }).join("")}</div>
         <details class="card wbox"><summary><b>🏅 내 1등 배지</b> <span class="hint">1등 하면 받아요</span></summary><div class="wb-grid">${winBadges()}</div></details>` : ""}
       ${tag ? `<div class="tag-bar"><b>#${esc(tag)}</b><span class="hint">태그가 달린 글</span><button type="button" class="link" id="comTagX">✕ 태그 해제</button></div>` : ""}
       ${board.length && scope === "friends" && !tag ? `<details class="card board" open><summary><b>🏆 이번 주 친구 랭킹</b> <span class="hint">운동 시간 기준 · 월요일부터</span></summary>
@@ -566,7 +596,14 @@
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
       const el = box.querySelector(`[data-share="${CSS.escape(deepPost)}"]`);
       if (el) { const art = el.closest("article"); art.scrollIntoView({ block: "center" }); art.style.boxShadow = "0 0 0 3px var(--accent)"; }
-      else if (feed.some((x) => String(x.id) === deepPost)) openPost(deepPost);
+      else if (findPost(deepPost)) openPost(deepPost);
+      else { // 최근 글 목록에 없는 예전 글이면 그 글만 따로 불러와서 열어요
+        const id = deepPost;
+        db.from("posts").select(SEL).eq("id", id).maybeSingle().then(({ data }) => {
+          const p = data && clean([data])[0];
+          if (p && notBlocked(p)) { extra[p.id] = p; openPost(id); } else toast("이 글은 지워졌거나 볼 수 없어요");
+        }).catch(() => {});
+      }
       deepPost = null;
     }
   }
