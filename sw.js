@@ -2,7 +2,7 @@
 // ⚡ 버전 번호(?v=)가 붙은 파일과 vendor(버전 폴더) 파일은 한 번 받으면 폰에 저장해 둔 걸 바로 써요 (앱이 빨리 켜져요)
 //    → 새 버전을 올릴 때 index.html 의 ?v= 숫자를 꼭 올려야 새 파일을 받아요 (라이브 배포 순서에 들어 있어요)
 // 그 밖의 파일(index.html 등)은 지금처럼 '인터넷 먼저' — 업데이트를 올리면 바로 새 화면이 보여요. (서버 데이터·로그인 요청은 건드리지 않아요)
-const CACHE = "zone-shell-v29";
+const CACHE = "zone-shell-v30";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys() // 🧹 예전 버전 저장분은 지워요 (폰 저장 공간이 계속 늘지 않게)

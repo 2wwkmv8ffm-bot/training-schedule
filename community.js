@@ -20,7 +20,65 @@
   const fr = { accepted: [], incoming: [], outgoing: [], names: {} };
 
   const me = () => TS.auth && TS.auth.user && TS.auth.user.id;
-  const pubUrl = (path) => db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  // 🔒 사진·동영상은 '볼 수 있는 사람'에게만 잠깐 쓰는 주소(서명 주소, 6시간)를 받아서 보여 줘요.
+  //    화면에는 먼저 자리표시(data:,zm…)를 그리고, 모아서 한 번에 주소를 받아 바꿔 끼워요.
+  //    (서버 SQL 실행 전 = 저장소 공개 상태에서는 서명이 안 되면 예전 공개 주소로 보여 줘요)
+  const SIGN_SEC = 6 * 3600, MK = "data:,zm";
+  const signed = new Map(), pendingSign = new Set();
+  let signTimer = 0;
+  const publicUrl = (path) => db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  function pubUrl(path) {
+    const s = signed.get(path);
+    if (s && s.exp > Date.now()) return s.url;
+    pendingSign.add(path);
+    if (!signTimer) signTimer = setTimeout(flushSign, 0);
+    return MK + encodeURIComponent(path);
+  }
+  function swapMarks(root) {
+    (root || document).querySelectorAll(`img[src^="${MK}"],video[src^="${MK}"]`).forEach((el) => {
+      const raw = el.getAttribute("src").slice(MK.length), i = raw.indexOf("#");
+      const path = decodeURIComponent(i < 0 ? raw : raw.slice(0, i)), s = signed.get(path);
+      if (s) el.setAttribute("src", s.url + (i < 0 ? "" : raw.slice(i)));
+      else if (s === undefined) { pendingSign.add(path); if (!signTimer) signTimer = setTimeout(flushSign, 0); }
+    });
+  }
+  async function flushSign() {
+    const paths = [...pendingSign]; pendingSign.clear();
+    try {
+      for (let i = 0; i < paths.length; i += 100) {
+        const part = paths.slice(i, i + 100);
+        let rows = [];
+        try { const { data } = await db.storage.from(BUCKET).createSignedUrls(part, SIGN_SEC); rows = data || []; } catch (e) { /* 네트워크 문제 → 아래에서 공개 주소 */ }
+        const ok = new Map(rows.filter((r) => r && r.signedUrl && !r.error).map((r) => [r.path, r.signedUrl]));
+        const exp = Date.now() + (SIGN_SEC - 600) * 1000;
+        part.forEach((p) => signed.set(p, { url: ok.get(p) || publicUrl(p), exp: ok.has(p) ? exp : Date.now() + 600e3 }));
+      }
+    } finally { signTimer = 0; swapMarks(); }
+  }
+  // 나중에 붙는 화면(대화상자 등)에 남은 자리표시도 바꿔 끼워요
+  try {
+    new MutationObserver((ms) => {
+      if (!signed.size) return;
+      ms.forEach((m) => m.addedNodes.forEach((n) => {
+        if (n.nodeType !== 1) return;
+        if ((n.tagName === "IMG" || n.tagName === "VIDEO") && String(n.getAttribute("src") || "").startsWith(MK)) swapMarks(n.parentNode || n);
+        else if (n.querySelector && n.querySelector(`[src^="${MK}"]`)) swapMarks(n);
+      }));
+    })
+      .observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) { /* 무시 */ }
+  // 공유 카드처럼 진짜 주소가 바로 필요할 때
+  async function mediaUrl(path) {
+    const s = signed.get(path);
+    if (s && s.exp > Date.now()) return s.url;
+    try { const { data } = await db.storage.from(BUCKET).createSignedUrl(path, SIGN_SEC); if (data && data.signedUrl) { signed.set(path, { url: data.signedUrl, exp: Date.now() + (SIGN_SEC - 600) * 1000 }); return data.signedUrl; } } catch (e) { /* 무시 */ }
+    return publicUrl(path);
+  }
+  // 회원 정보에 저장된 프로필 사진 주소(공개 주소)도 서명 주소로 바꿔서 보여 줘요
+  function avUrl(url) {
+    const m = /\/storage\/v1\/object\/public\/media\/([^?#]+)/.exec(String(url || ""));
+    return m ? pubUrl(decodeURIComponent(m[1])) : url;
+  }
   function ago(iso) {
     const s = (Date.now() - new Date(iso)) / 1000;
     if (s < 3600) return `${Math.max(1, Math.round(s / 60))}분 전`;
@@ -34,7 +92,7 @@
   function clearMaps() { maps.forEach((m) => { try { m.remove(); } catch (e) { /* 무시 */ } }); maps = []; }
   function avatar(m, size = 40) {
     const s = `width:${size}px;height:${size}px`;
-    return m && m.avatar_url ? `<img class="av" style="${s};object-fit:cover" src="${esc(m.avatar_url)}" alt="" />`
+    return m && m.avatar_url ? `<img class="av" style="${s};object-fit:cover" src="${esc(avUrl(m.avatar_url))}" alt="" />`
       : `<div class="av" style="${s}">${esc(((m && m.nickname) || "?").slice(0, 1))}</div>`;
   }
 
@@ -83,6 +141,8 @@
   }
   TS.uploadImage = uploadImage;
   TS.pubUrl = pubUrl;
+  TS.publicUrl = publicUrl;
+  TS.avUrl = avUrl;
 
   // ---------- 👣 팔로우 + 배지 (팔로워 10명 ⭐ · 100명 🌟 · 1000명 👑) ----------
   const fol = { ok: true, following: new Set(), count: {} };
@@ -766,7 +826,7 @@
     cv.width = W; cv.height = H;
     const c = cv.getContext("2d"), a = p.activities, m = p.members || {};
     const photos = Array.isArray(p.media) ? p.media : [];
-    const img = photos.length && !isVidPath(photos[0]) ? await loadImg(pubUrl(photos[0])) : null; // 동영상이면 카드에 그림 없이
+    const img = photos.length && !isVidPath(photos[0]) ? await loadImg(await mediaUrl(photos[0])) : null; // 동영상이면 카드에 그림 없이
     if (img) { // 사진을 꽉 차게
       const s = Math.max(W / img.width, H / img.height);
       c.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
