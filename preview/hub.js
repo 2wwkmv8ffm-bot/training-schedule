@@ -700,10 +700,19 @@
     if (!$("dMedia")) return;
     if (error) { msg.textContent = /not found|bucket/i.test(error.message) ? MEDIA_HELP : "불러오기 실패: " + error.message; return; }
     const files = (data || []).filter((f) => f.name && !f.name.startsWith("."));
+    // 🔒 내 운동 사진은 나만 볼 수 있는 서명 주소(6시간)로 보여 줘요 (안 되면 예전 공개 주소)
+    const urls = {};
+    if (files.length) {
+      try {
+        const { data: sg } = await db.storage.from(BUCKET).createSignedUrls(files.map((f) => `${folder}/${f.name}`), 6 * 3600);
+        (sg || []).forEach((r) => { if (r && r.signedUrl && !r.error) urls[r.path] = r.signedUrl; });
+      } catch (e) { /* 아래에서 공개 주소 */ }
+      if (!$("dMedia")) return;
+    }
     msg.textContent = files.length ? `${files.length}개` : "아직 없어요. 운동 사진이나 영상을 올려 보세요. (파일 1개 최대 20MB)";
     box.innerHTML = files.map((f) => {
       const path = `${folder}/${f.name}`;
-      const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      const url = urls[path] || db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       return `<div class="m">${isVideo(f.name)
         ? `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`
         : `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="운동 사진" loading="lazy" /></a>`}
@@ -918,7 +927,7 @@
   const AV_KEY = "training.avatar";
   function avatarSrc() {
     const m = TS.auth && TS.auth.member;
-    if (m && m.avatar_url) return m.avatar_url;
+    if (m && m.avatar_url) return TS.avUrl ? TS.avUrl(m.avatar_url) : m.avatar_url;
     try { return localStorage.getItem(AV_KEY) || ""; } catch (e) { return ""; }
   }
   async function smallDataUrl(file, size = 256) {
@@ -940,7 +949,7 @@
         const path = `avatars/${A.user.id}.jpg`;
         const { error: upErr } = await db.storage.from("media").upload(path, blob, { contentType: "image/jpeg", upsert: true });
         if (!upErr) {
-          const url = `${TS.pubUrl(path)}?v=${Date.now()}`;
+          const url = `${db.storage.from("media").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`; // 저장은 고정 주소 · 보여 줄 땐 서명 주소
           const { data, error } = await db.from("members").update({ avatar_url: url }).eq("id", A.user.id).select().single();
           if (!error) { A.member = data; saved = true; }
         }
