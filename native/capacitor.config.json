@@ -10,7 +10,7 @@
     "allowMixedContent": false
   },
   "ios": {
-    "contentInset": "never",
+    "contentInset": "automatic",
     "limitsNavigationsToAppBoundDomains": false
   }
 }
