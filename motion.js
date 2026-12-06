@@ -177,7 +177,7 @@
     let start = null, pulling = false, busy = false, armed = false;
     const rubber = (d) => (d <= 160 ? d * 0.55 : 88 + 50 * (1 - 1 / ((d - 160) * 0.55 / 50 + 1)));
     const tabEl = () => document.querySelector(".tab.show");
-    const blocked = () => document.querySelector("dialog[open], .ov.show") || window.scrollY > 0 || (TS && TS.isRecording && TS.isRecording());
+    const blocked = () => document.querySelector("dialog[open], .ov.show") || (window.ZONE_SCROLL ? window.ZONE_SCROLL.y() : window.scrollY) > 0 || (TS && TS.isRecording && TS.isRecording());
     const c = {
       frame(dt) { step(P, dt); }, snap() { P.x = P.t; P.v = 0; },
       render() {
@@ -208,7 +208,7 @@
     addEventListener("touchmove", (e) => {
       if (start == null || busy) return;
       const d = e.touches[0].clientY - start;
-      if (d <= 0 || window.scrollY > 0) { if (pulling) { P.t = 0; kick(c); } pulling = false; return; }
+      if (d <= 0 || (window.ZONE_SCROLL ? window.ZONE_SCROLL.y() : window.scrollY) > 0) { if (pulling) { P.t = 0; kick(c); } pulling = false; return; }
       pulling = true;
       if (e.cancelable) e.preventDefault(); // 브라우저 자체 새로고침 대신 우리 것만
       tune(P, 900, 50); P.t = rubber(d); kick(c);
