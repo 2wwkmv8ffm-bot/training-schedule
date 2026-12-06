@@ -46,5 +46,10 @@ if (!/<key>CFBundleDevelopmentRegion<\/key>\s*<string>ko<\/string>/.test(xml)) {
   else xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, "\t<key>CFBundleDevelopmentRegion</key>\n\t<string>ko</string>\n</dict>\n</plist>\n");
 }
 
+// ☀️ 휴대폰이 다크 모드여도 ZONE 앱은 항상 라이트 모드로
+// (다크 모드에서는 아이폰이 앱 맨 위 시계 줄에 어두운 흐림 효과를 넣어서, 흰 화면 위에 회색 그림자처럼 보였어요 · 12/6 확인)
+if (/<key>UIUserInterfaceStyle<\/key>/.test(xml)) xml = xml.replace(/(<key>UIUserInterfaceStyle<\/key>\s*<string>)[^<]*(<\/string>)/, "$1Light$2");
+else { xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, "\t<key>UIUserInterfaceStyle</key>\n\t<string>Light</string>\n</dict>\n</plist>\n"); added++; }
+
 fs.writeFileSync(plist, xml);
 console.log(`아이폰 권한 설명 문구를 넣었어요 (새로 추가 ${added}개, 나머지는 최신 문구로 바꿨어요).`);
