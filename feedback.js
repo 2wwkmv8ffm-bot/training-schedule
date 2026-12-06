@@ -107,7 +107,11 @@
   }
 
   async function loadLists(box, me) {
-    const { data, error } = await TS.db.from("feedback").select("id,created_at,user_id,nickname,category,body,device,app_version,status").order("created_at", { ascending: false }).limit(100);
+    // 일반 회원은 처음부터 내 건의만 받아요 (운영자만 전체 · 신고 목록)
+    const owner = !!(me && TS.isOwner && TS.isOwner(me));
+    let q = TS.db.from("feedback").select("id,created_at,user_id,nickname,category,body,device,app_version,status").order("created_at", { ascending: false }).limit(100);
+    if (!owner) { if (!me) return; q = q.eq("user_id", me); }
+    const { data, error } = await q;
     if (error || !data) return;
     const mine = me ? data.filter((r) => r.user_id === me) : [];
     const others = data.filter((r) => r.user_id !== me);
@@ -124,7 +128,7 @@
     if (adminBox) adminBox.innerHTML = others.length ? `<details class="mt" data-fbsec="recv"><summary>📬 받은 건의 ${others.length}개 <span class="zb" style="background:#ef4444">${others.filter((r) => r.status === "new").length} 새 글</span></summary>${others.map((r) => item(r, true)).join("")}</details>` : "";
     box.querySelectorAll("[data-fbst]").forEach((b) => { b.onclick = async () => { const [id, s] = b.dataset.fbst.split(":"); await TS.db.from("feedback").update({ status: s }).eq("id", id); loadLists(box, me); }; });
     // 🚩 받은 신고 (운영자만 보여요)
-    const { data: reps } = await TS.db.from("post_reports").select("id,created_at,post_id,reason,status").order("created_at", { ascending: false }).limit(100);
+    const { data: reps } = owner ? await TS.db.from("post_reports").select("id,created_at,post_id,reason,status").order("created_at", { ascending: false }).limit(100) : { data: null };
     if (adminBox && reps && reps.length) {
       adminBox.insertAdjacentHTML("beforeend", `<details class="mt" data-fbsec="reports"><summary>🚩 받은 신고 ${reps.length}개 <span class="zb" style="background:#ef4444">${reps.filter((r) => r.status === "new").length} 새 신고</span></summary>${reps.map((r) => `<div class="fb-item"><div class="spread"><b>${esc(r.reason)}</b><span class="hint">${new Date(r.created_at).toLocaleDateString("ko-KR")}</span></div>
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${r.post_id ? `<button type="button" class="pill" data-rpdel="${r.id}:${r.post_id}" style="color:#dc2626">글 지우기</button>` : ""}<button type="button" class="pill" data-rpok="${r.id}">${r.status === "done" ? "✓ 처리됨" : "문제없음 · 처리"}</button></div></div>`).join("")}</details>`);

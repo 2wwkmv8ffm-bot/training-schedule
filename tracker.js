@@ -7,7 +7,8 @@
   const ov = $("trackerOv");
   const SP = TS.ACT_SPORTS;
   const VOICE_KEY = "training.voice";
-  const DEMO = /[?&#]demo/.test(location.search + location.hash); // 컴퓨터에서 테스트할 때: 주소 끝에 ?demo
+  // 컴퓨터에서 테스트할 때: 주소 끝에 ?demo — 🔒 내 컴퓨터(localhost)에서만 켜져요 (운영 앱에서 가짜 GPS 기록 막기)
+  const DEMO = /[?&#]demo/.test(location.search + location.hash) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
   const RPE_TXT = {
     1: "아주 쉬움 · Z1", 2: "쉬움 · Z1", 3: "편함 · Z2", 4: "편함 · Z2", 5: "약간 힘듦 · Z3",
@@ -88,7 +89,7 @@
     let saved = null;
     try { saved = await TS.addActivity({ started_at: d.startedAt, sport: d.sport, title: defaultTitle(d.sport, when), distance_m: Math.round(d.dist), duration_s: d.dur, rpe: 5,
       route: d.points, splits: d.splits || [], notes: "앱이 꺼져서 자동으로 보관해 둔 기록이에요", visibility: TS.privacy().visibility, source: "gps", session_id: d.sessionId || null }); } catch (e) { saved = null; }
-    if (!saved || saved.error) { draftAsked = false; TS.ask("지금은 저장하지 못했어요. 기록은 이 기기에 그대로 남아 있어요 — 다음에 앱을 열면 다시 물어볼게요.", "확인", null); return true; }
+    if (!saved || saved.error || saved.unsaved) { draftAsked = false; TS.ask("지금은 저장하지 못했어요. 기록은 이 기기에 그대로 남아 있어요 — 다음에 앱을 열면 다시 물어볼게요.", "확인", null); return true; }
     clearDraft();
     if (TS.showTab) TS.showTab("activity");
     if (saved && TS.openActivity) TS.openActivity(saved, true);
@@ -233,7 +234,8 @@
   }
 
   // ---------- 화면 켜짐 유지 ----------
-  async function lock() { try { if ("wakeLock" in navigator) st.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* 지원 안 함 */ } }
+  // 🔋 화면 꺼짐 막기는 웹(브라우저)에서만 — 앱은 화면이 꺼져도 백그라운드 GPS로 계속 재서 배터리를 아껴요
+  async function lock() { if (BG) return; try { if ("wakeLock" in navigator) st.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* 지원 안 함 */ } }
   function releaseLock() { try { if (st && st.lock) st.lock.release(); } catch (e) { /* 무시 */ } }
   const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   document.addEventListener("visibilitychange", () => {
@@ -280,7 +282,7 @@
       ${TS.nativeGps ? "" : `<div class="gps-warn">
         <b>📱 ${IOS ? "아이폰은" : "웹에서는"} 화면이 꺼지거나 다른 앱으로 넘어가면 GPS 기록이 멈춰요</b>
         <span>기록하는 동안 화면이 꺼지지 않게 해 둘게요. <b>휴대폰을 잠그지 말고, 다른 앱을 켜지 마세요.</b></span>
-        ${"wakeLock" in navigator ? "" : `<span>⚠️ 이 브라우저는 화면 꺼짐을 막을 수 없어요 — <b>설정 → 디스플레이 및 밝기 → 자동 잠금 → '안 함'</b>으로 바꾼 뒤 시작해 주세요.</span>`}
+        ${"wakeLock" in navigator || BG ? "" : `<span>⚠️ 이 브라우저는 화면 꺼짐을 막을 수 없어요 — <b>설정 → 디스플레이 및 밝기 → 자동 잠금 → '안 함'</b>으로 바꾼 뒤 시작해 주세요.</span>`}
       </div>`}
       <button type="button" class="go" id="tkGo">시작</button>
       <p class="hint" style="text-align:center">${TS.nativeGps
@@ -455,7 +457,8 @@
   function routeSvg(points, w = 300, h = 180) {
     if (!points || points.length < 2) return "";
     const la = points.map((p) => p[0]), lo = points.map((p) => p[1]);
-    const minLa = Math.min(...la), maxLa = Math.max(...la), minLo = Math.min(...lo), maxLo = Math.max(...lo);
+    let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity; // 하나씩 비교: 아주 긴 기록도 오류 없이
+    for (let i = 0; i < la.length; i++) { if (la[i] < minLa) minLa = la[i]; if (la[i] > maxLa) maxLa = la[i]; if (lo[i] < minLo) minLo = lo[i]; if (lo[i] > maxLo) maxLo = lo[i]; }
     const k = Math.cos((((minLa + maxLa) / 2) * Math.PI) / 180);
     const sx = (maxLo - minLo) * k || 1e-6, sy = maxLa - minLa || 1e-6;
     const s = Math.min((w - 20) / sx, (h - 20) / sy);
@@ -479,7 +482,7 @@
 
   function hrStat() {
     const v = (st && st.hrs || []).map((x) => x[1]);
-    return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), max: Math.max(...v) } : {};
+    return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), max: v.reduce((m, x) => (x > m ? x : m), -Infinity) } : {};
   }
   async function renderDone() {
     const sec = elapsed() / 1000;
@@ -541,6 +544,13 @@
     const hs = hrStat();
     if (hs.avg) Object.assign(row, { avg_hr: hs.avg, max_hr: hs.max, hr_series: st.hrs, device: TS.HR.name || "심박 센서" });
     const saved = await TS.addActivity(row);
+    if (!saved || saved.unsaved) {
+      // 💾 서버에도 휴대폰에도 저장하지 못했어요 — 기록(임시 보관본)을 지우지 않고 다시 시도할 수 있게 둬요
+      saveDraft(true);
+      $("tkSave").disabled = false;
+      alert("기록을 아직 저장하지 못했어요.\n인터넷 연결과 휴대폰 저장 공간을 확인한 뒤 [저장]을 다시 눌러 주세요.\n(앱을 닫아도 이 기록은 보관돼 있어요)");
+      return;
+    }
     await linkSession(sid);
     closeAll();
     if (TS.showTab) TS.showTab("activity");
@@ -594,6 +604,7 @@
       session_id: mf.dataset.session || null,
     };
     const saved = await TS.addActivity(row);
+    if (!saved || saved.unsaved) { alert("기록을 아직 저장하지 못했어요.\n인터넷 연결과 휴대폰 저장 공간을 확인한 뒤 다시 저장해 주세요."); return; } // 적은 내용은 창에 그대로 남아요
     await linkSession(row.session_id);
     $("manualDlg").close();
     if (TS.showTab) TS.showTab("activity");

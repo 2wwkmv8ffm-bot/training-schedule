@@ -15,16 +15,56 @@
   };
   const $ = (id) => document.getElementById(id);
   const cfg = window.SUPABASE_CONFIG;
-  const db = window.supabase.createClient(cfg.url, cfg.publishableKey);
+  // 🌐 인터넷이 끊기면 화면 위에 안내를 띄우고, 서버가 너무 오래 답하지 않으면(20초) 기다리지 않고 멈춰요
+  //    (사진·영상 올리기는 오래 걸릴 수 있어서 시간 제한 없이, 메일 같은 서버 함수는 60초)
+  const NET_MSG = "인터넷 연결이 끊어졌어요. 연결을 확인하고 다시 접속해 주세요.";
+  let netBar = null;
+  function showNet(on) {
+    if (!on) { if (netBar) { netBar.remove(); netBar = null; } return; }
+    if (netBar) return;
+    netBar = document.createElement("div");
+    netBar.setAttribute("role", "alert");
+    netBar.style.cssText = "position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#1e293b;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+    netBar.innerHTML = '<span style="flex:1">📡 ' + NET_MSG + '</span><button type="button" style="flex:none;background:#fff;color:#1e293b;border:0;border-radius:999px;padding:8px 12px;font-weight:700">다시 접속</button>';
+    netBar.querySelector("button").onclick = () => location.reload();
+    document.body.appendChild(netBar);
+  }
+  window.addEventListener("offline", () => showNet(true));
+  window.addEventListener("online", () => { // 다시 연결되면 안내를 닫고 지금 화면을 새로 불러와요
+    if (!netBar) return;
+    showNet(false);
+    try { if (window.TS && TS.reload) TS.reload(); if (window.TS && TS.showTab && TS.currentTab) TS.showTab(TS.currentTab()); } catch (e) { /* 무시 */ }
+  });
+  function netFetch(input, init) {
+    init = init || {};
+    const url = String((input && input.url) || input);
+    const method = String(init.method || (input && input.method) || "GET").toUpperCase();
+    // ⏱️ 시간 제한은 '불러오기'에만 — 저장(기록·사진 올리기 등)은 느려도 끝까지 기다려요
+    //    (중간에 포기하면 서버에는 저장됐는데 앱은 실패로 알아서, 같은 기록이 2개 생길 수 있어요)
+    const read = method === "GET" || method === "HEAD";
+    const limit = !read ? 0 : /\/functions\/v1\//.test(url) ? 60000 : 20000;
+    let signal = init.signal, timer = null, ctl = null;
+    if (limit && typeof AbortController !== "undefined") {
+      ctl = new AbortController();
+      timer = setTimeout(() => ctl.abort(), limit);
+      if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", () => ctl.abort()); }
+      signal = ctl.signal;
+    }
+    return fetch(input, Object.assign({}, init, signal ? { signal } : {})).then((res) => {
+      clearTimeout(timer);
+      if (netBar && navigator.onLine !== false) showNet(false);
+      return res;
+    }, (err) => {
+      clearTimeout(timer);
+      const mine = init.signal && init.signal.aborted; // 앱이 스스로 취소한 건 안내하지 않아요
+      if (!mine) showNet(true);
+      throw err;
+    });
+  }
+  const db = window.supabase.createClient(cfg.url, cfg.publishableKey, { global: { fetch: netFetch } });
 
   // 로그인한 사람 (auth.js가 정해줌) — 훈련 일정·활동을 사람별로 나눠요
-  const session = { user: null, scoped: false, probed: false };
-  async function probeScope() { // schema_community.sql을 실행해 user_id 칸이 있는지
-    if (session.probed) return;
-    session.probed = true;
-    const { error } = await db.from(TABLE).select("user_id").limit(1);
-    session.scoped = !error;
-  }
+  const session = { user: null };
   function mine(q) {
     if (!session.user) return q.eq("user_id", "00000000-0000-0000-0000-000000000000"); // 로그인 전에는 아무 일정도 안 보여요
     // 🔒 어떤 경우에도 내 일정만 (예전엔 확인이 실패하면 모든 사람 일정이 보일 수 있었어요)
@@ -107,12 +147,36 @@
   setTimeout(() => { window.TS.planMonth = () => { if (view !== "month") setView("month"); }; }, 0); // 계획 탭에 들어가면 월간부터
 
   // ---------- 데이터 ----------
-  async function load() {
+  // 🔁 달력을 여러 곳에서 연달아 새로 그려 달라고 해도 서버에는 한 번만 물어요
+  //    (불러오는 중에 또 부르면 끝난 뒤 딱 한 번 더 — 최신 내용은 그대로 보여요)
+  let loadP = null, loadAgain = false;
+  function load() {
+    if (loadP) { loadAgain = true; return loadP; }
+    loadP = (async () => {
+      await new Promise((r) => setTimeout(r, 0)); // 같은 순간에 몰린 요청은 하나로
+      do { loadAgain = false; await loadNow(); } while (loadAgain);
+    })().finally(() => { loadP = null; });
+    return loadP;
+  }
+  // 📅 이번 주 일정 — 홈·나·코치가 같은 걸 따로 물어보지 않게 잠깐(3초) 나눠 써요. 달력을 새로 불러오면 그 결과로 바로 바뀌어요
+  const wkCache = new Map();
+  function weekSessions(mon) {
+    if (!session.user) return Promise.resolve({ data: [], error: null }); // 로그인 전에는 서버에 묻지 않아요 (어차피 빈 일정)
+    const key = (session.user ? session.user.id : "-") + iso(mon);
+    const hit = wkCache.get(key);
+    if (hit && Date.now() - hit.t < 3000) return hit.p;
+    const p = mine(db.from(TABLE).select("*")).gte("date", iso(mon)).lte("date", iso(addDays(mon, 6)))
+      .order("date").order("start_time", { nullsFirst: true })
+      .then((r) => { if (r.error) wkCache.delete(key); return r; });
+    wkCache.set(key, { t: Date.now(), p });
+    return p;
+  }
+  async function loadNow() {
     const g = view === "month" ? monthGrid() : null;
     const from = iso(g ? g.start : weekStart);
     const to = iso(g ? g.end : addDays(weekStart, 6));
+    wkCache.clear(); // 일정이 바뀌었을 수 있으니 나눠 쓰던 이번 주 일정은 버려요
     if (!session.user) { sessions = []; render(); return; } // 로그인 전에는 서버의 손님 일정을 불러오지 않아요
-    await probeScope();
     const { data, error } = await mine(db
       .from(TABLE)
       .select("*"))
@@ -128,6 +192,10 @@
       setStatus(true, "저장됨");
       showBanner("");
       sessions = data;
+      const mon = mondayOf(new Date()), mf = iso(mon), mt = iso(addDays(mon, 6));
+      if (from <= mf && to >= mt) { // 방금 불러온 범위에 이번 주가 들어 있으면 홈·나·코치가 그대로 써요
+        wkCache.set(session.user.id + mf, { t: Date.now(), p: Promise.resolve({ data: data.filter((x) => x.date >= mf && x.date <= mt), error: null }) });
+      }
     }
     render();
     window.dispatchEvent(new Event("ts:sessions"));
@@ -456,8 +524,16 @@
   // cloud: 로그인 + schema_community.sql 실행 시 Supabase에 저장 / reason: 왜 이 기기에만 저장되는지
   const store = { cloud: false, reason: "login" };
   function lsActs() { try { return JSON.parse(localStorage.getItem(LS_ACT) || "[]"); } catch (e) { return []; } }
-  function lsSaveActs(a) { try { localStorage.setItem(LS_ACT, JSON.stringify(a)); } catch (e) { /* 저장 공간 없음 */ } }
-  function notifyActs() { window.dispatchEvent(new Event("ts:activities")); }
+  function lsSaveActs(a) { try { localStorage.setItem(LS_ACT, JSON.stringify(a)); return true; } catch (e) { return false; } } // false = 휴대폰 저장 공간 없음
+  function notifyActs() { actsCache = null; window.dispatchEvent(new Event("ts:activities")); }
+  // 💾 내 활동 목록(GPS 경로 포함)은 한 번 받으면 기억해 둬요 — 추가·삭제·공개 범위를 바꾸면(notifyActs) 다시 받아요
+  //    다른 기기에서 올린 기록도 보이게, 앱을 10분 넘게 안 보다가 다시 열면 새로 받아요
+  let actsCache = null, actsUser = null, hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 10 * 60e3 && session.user) notifyActs();
+    hiddenAt = 0;
+  });
 
   // 공개 설정 (기본: 친구만 · 출발/도착 200m 가리기)
   const PRIV_KEY = "training.privacy";
@@ -478,13 +554,23 @@
 
   const fullRoute = (a) => { const r = a.activity_routes; const x = Array.isArray(r) ? r[0] : r; return x && x.route; };
   async function listActivities() {
+    const uid = session.user ? session.user.id : null;
+    if (!actsCache || actsUser !== uid) {
+      actsUser = uid;
+      const p = actsCache = fetchActivities();
+      p.catch(() => { if (actsCache === p) actsCache = null; });
+    }
+    const all = await actsCache;
+    return all.slice(); // 받는 쪽이 목록을 정렬·자르기해도 기억해 둔 목록은 그대로
+  }
+  async function fetchActivities() {
     const local = lsActs().map((x) => ({ ...x, local: true }));
     let cloud = [];
     if (!session.user) { store.cloud = false; store.reason = "login"; }
     else {
       const { data, error } = await db.from(ACT).select("*, activity_routes(route)").eq("user_id", session.user.id)
         .order("started_at", { ascending: false }).limit(2000);
-      if (error) { store.cloud = false; store.reason = "sql"; }
+      if (error) { store.cloud = false; store.reason = "sql"; actsCache = null; } // 실패는 기억하지 않아요 (다음에 다시 시도)
       else {
         store.cloud = true;
         cloud = data.map((a) => { const full = fullRoute(a); const { activity_routes, ...rest } = a; void activity_routes; return full ? { ...rest, route: full } : rest; });
@@ -537,7 +623,8 @@
       store.cloud = false; store.reason = "sql";
     }
     const row = { ...a, id: "local-" + Date.now(), created_at: new Date().toISOString(), local: true };
-    const all = lsActs(); all.unshift(row); lsSaveActs(all);
+    const all = lsActs(); all.unshift(row);
+    if (!lsSaveActs(all)) return { ...row, unsaved: true }; // 서버도 기기도 저장 못 함 → 부른 쪽에서 안내하고 기록을 지키게
     notifyActs();
     return row;
   }
@@ -598,6 +685,27 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
+  // ---------- 💡 로딩 중 ZONE 꿀팁 ----------
+  // 화면이 0.5초 넘게 '불러오는 중…'이면 앱 사용·설정 꿀팁을 하나 보여 줘요 (빨리 뜨면 안 보여요)
+  const TIPS = [
+    "홈에서 '운동 시작'을 누르면 GPS로 거리 · 페이스 · 경로가 자동으로 기록돼요.",
+    "설정 → 심박 존에서 나이만 넣으면 내 심박 존 구간을 계산해 줘요.",
+    "친구 10명을 초대하면 코칭 멤버십 한 달 무료 쿠폰을 받아요.",
+    "글을 올릴 때 공개 범위를 친구만 · 전체 · 나만 중에서 고를 수 있어요.",
+    "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
+    "나 → 계정 · 공개 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
+    "나 → 계정 · 공개 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
+  ];
+  function loadingHtml(card) {
+    const inner = '<p class="hint" style="margin:0;text-align:center">불러오는 중…</p><p class="zone-tip hint" style="display:none;text-align:center;max-width:320px;margin:12px auto 0;line-height:1.6"></p>';
+    return card ? `<div class="card" style="text-align:center;padding:40px 18px">${inner}</div>` : inner;
+  }
+  function startTip(box) { // loadingHtml을 넣은 뒤 불러요
+    const el = box && box.querySelector(".zone-tip");
+    if (!el) return;
+    setTimeout(() => { if (el.isConnected) { el.innerHTML = "💡 <b>ZONE 꿀팁</b> · 혹시 아셨나요? " + escapeHtml(TIPS[Math.floor(Math.random() * TIPS.length)]); el.style.display = ""; } }, 500);
+  }
+
   // ---------- 앱 안 확인창 ----------
   // 브라우저 기본 confirm/alert 창은 일부 브라우저·앱 안 브라우저에서 막혀서(바로 '취소'로 처리됨) 앱이 직접 띄워요.
   function ask(msg, okLabel = "확인", cancelLabel = "취소") {
@@ -621,18 +729,19 @@
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
     iso, addDays, mondayOf, escapeHtml, explainError,
     fmtDur, fmtPace, fmtKm, hav, pad,
-    ask,
+    ask, NET_MSG, loadingHtml, startTip, isNetErr: (e) => !!e && (navigator.onLine === false || /fetch|network|abort|load failed/i.test(String((e && e.message) || e))),
     listActivities, addActivity, deleteActivity, uploadLocal, setVisibility, privacy, setPrivacy, trimRoute, mine, session,
     lsLocalCount: () => lsActs().length,
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
       session.user = u || null;
-      session.probed = false;
+      actsCache = null;
       await load();
       notifyActs();
     },
     getWeekStart: () => weekStart,
     setWeek(d) { weekStart = mondayOf(d); monthCursor = new Date(d.getFullYear(), d.getMonth(), 1); selDay = iso(d); load(); },
     reload: load,
+    weekSessions,
     getSessions: () => sessions,
     setSport(name) { sport = SPORTS[name] ? name : null; render(); },
   };

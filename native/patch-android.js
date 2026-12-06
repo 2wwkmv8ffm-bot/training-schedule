@@ -14,7 +14,7 @@ const perms = [
   '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
   '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
-  '<uses-feature android:name="android.hardware.location.gps" />',
+  '<uses-feature android:name="android.hardware.location.gps" android:required="false" />', // GPS 없는 기기(일부 태블릿)도 설치는 되게
 ];
 const missing = perms.filter((p) => !xml.includes(p.match(/name="([^"]+)"/)[1]));
 if (missing.length) {

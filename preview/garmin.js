@@ -209,7 +209,7 @@
       full.forEach((p) => { while (p.cum >= next) { splits.push({ km: next / 1000, sec: Math.round(p.rel - prevT) }); prevT = p.rel; next += unit; } });
     }
     const avgHr = r.avgHr || (hrs.length ? Math.round(hrs.reduce((a, p) => a + p.hr, 0) / hrs.length) : null);
-    const maxHr = r.maxHr || (hrs.length ? Math.max(...hrs.map((p) => p.hr)) : null);
+    const maxHr = r.maxHr || (hrs.length ? hrs.reduce((m, p) => (p.hr > m ? p.hr : m), -Infinity) /* 하나씩 비교: 아주 긴 기록도 오류 없이 */ : null);
     const started = new Date(t0 * 1000);
     return {
       started_at: started.toISOString(), sport: r.sport,

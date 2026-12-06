@@ -86,7 +86,7 @@
   }
   // 다른 계정으로 로그인하면 이 기기에 남은 이전 사람의 기록(프로필·대회·일지·활동·사진)을 지우고 처음부터 시작해요
   const LAST_KEY = "training.lastUser";
-  const PERSONAL = ["training.profile", "training.profileOwner", "training.activities", "training.journal", "training.savedPosts", "training.avatar", "training.stravaState", "training.stravaAuto", "zone.trackDraft"]; // zone.trackDraft: 앱이 꺼져서 보관해 둔 GPS 기록 (다른 사람 계정에 저장되지 않게)
+  const PERSONAL = ["training.profile", "training.profileOwner", "training.activities", "training.journal", "training.savedPosts", "training.avatar", "training.stravaState", "training.stravaAuto", "zone.trackDraft", "zone.feedbackQueue"]; // zone.trackDraft: 앱이 꺼져서 보관해 둔 GPS 기록 (다른 사람 계정에 저장되지 않게)
   function wipeIfOtherAccount(uid) {
     try {
       const last = localStorage.getItem(LAST_KEY) || localStorage.getItem("training.profileOwner") || "";
@@ -123,8 +123,13 @@
       } catch (e) { /* 무시 */ }
     }, 2500);
   }
-  async function setUser(u) {
+  // 🔁 앱을 켤 때 로그인 확인이 두 곳(getSession · SIGNED_IN)에서 동시에 와서 회원·멤버십·운영자 정보를 두세 번 불렀어요
+  //    → 한 줄로 세워서 차례로 처리하고, 이미 같은 사람으로 준비됐으면 다시 불러오지 않아요
+  let userChain = Promise.resolve();
+  function setUser(u) { userChain = userChain.then(() => setUserNow(u)).catch((e) => { try { console.warn("[ZONE] setUser", e); } catch (x) { /* 무시 */ } }); return userChain; }
+  async function setUserNow(u) {
     const changed = (A.user && A.user.id) !== (u && u.id);
+    if (!changed && A.ready) { A.user = u || null; return; } // 같은 사람 · 이미 준비됨
     if (A.user && !u) { // 🚪 로그아웃: 이 기기에 남은 내 기록을 모두 지우고, 처음 온 사람처럼 홈에서 빈 화면으로
       try {
         PERSONAL.concat(["zone.coachChat", "zone.maxHr", "training.feedScope", "training.planView", "training.privacy"]).forEach((k) => localStorage.removeItem(k));
@@ -210,7 +215,7 @@
         <div class="hint" style="margin-top:4px">⏱️ 가입하는 데 5분도 안 걸려요</div>
         <button type="button" class="link zone-install" style="font-size:13px" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">📲 휴대폰에 앱으로 설치하는 법</button></div>` : ""}
       <div class="wz-top"><h2 style="margin:0;flex:1">${mode === "login" ? "로그인" : "회원가입"}</h2>
-        ${A.user ? '<button type="button" class="pill" data-home="1">🏠 홈</button><button type="button" id="auClose">닫기</button>' : ""}</div>
+        ${A.user ? '<button type="button" class="pill" data-home="1">🏠 홈</button><button type="button" id="auClose" class="wide-x" aria-label="닫기">✕</button>' : ""}</div>
       ${why ? `<div class="note" style="margin:0 0 12px">${esc(why)}</div>` : ""}
       <div class="seg"><button type="button" data-mode="login" class="${mode === "login" ? "on" : ""}">로그인</button>
         <button type="button" data-mode="signup" class="${mode === "signup" ? "on" : ""}">회원가입</button></div>
@@ -264,7 +269,7 @@
          <label>한 번 더<input name="pw2" type="password" minlength="6" autocomplete="new-password" required /></label>
          <button type="submit" class="primary" style="padding:13px">바꾸기</button>`;
     $("authBody").innerHTML = `
-      <div class="wz-top"><h2 style="margin:0;flex:1">${title}</h2>${A.user ? '<button type="button" id="auClose">닫기</button>' : ""}</div>
+      <div class="wz-top"><h2 style="margin:0;flex:1">${title}</h2>${A.user ? '<button type="button" id="auClose" class="wide-x" aria-label="닫기">✕</button>' : ""}</div>
       ${why ? `<div class="note" style="margin:0 0 12px">${esc(why)}</div>` : ""}
       ${mode === "signup" ? `<div class="card" style="margin:0 0 12px;padding:12px 14px"><b>🏊🚴🏃 수영·자전거·달리기를 계획 하나로</b>
         <p class="hint" style="margin:6px 0 0">요일·시간만 알려 주면 이번 주 할 운동을 거리·속도까지 짜 드려요. 철인3종도 한 번에. 무료예요.</p></div>` : ""}
@@ -285,7 +290,7 @@
         } else if (mode === "find") {
           const [nick, no] = f.nick.value.trim().split("#").map((s) => (s || "").trim());
           const { data, error } = await db.rpc("find_email", { p_nick: nick, p_tag: no ? no.replace(/\D/g, "") : null });
-          if (error) throw new Error(/function|schema cache/i.test(error.message) ? "준비 중이에요 (서버 설정 필요)" : error.message);
+          if (error) throw new Error(/function|schema cache/i.test(error.message) ? "지금은 이메일을 찾을 수 없어요. 잠시 뒤 다시 시도해 주세요." : error.message);
           msg.style.color = "var(--text)";
           msg.innerHTML = data && data.length ? `가입한 이메일이에요:<br>${data.map((r) => `<b>${esc(r.email)}</b> <span class="hint">(${esc(nick)}#${esc(r.tag)})</span>`).join("<br>")}`
             : "그 닉네임으로 가입한 계정이 없어요.";
