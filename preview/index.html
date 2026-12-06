@@ -51,8 +51,8 @@
       window.ZONE_ZOOM = { get: function () { return on; }, set: function (v) { on = !!v; try { localStorage.setItem("training.zoom", on ? "1" : "0"); } catch (e) {} apply(); } };
     })();
   </script>
-  <!-- ⚠️ 상태바 색은 #ffffff 유지하세요. 다른 값으로 바꾸면 아이폰 홈화면 앱에서 상단 회색 그림자가 생겨요. (여러 번 시도해서 확인함 — 건드리지 마세요) -->
-  <meta name="theme-color" content="#ffffff" />
+  <!-- ⚠️ 상단 상태바 색 = 앱 배경색(#f4f7fc)과 똑같이 맞춰야 회색 경계(그림자)가 안 생겨요. theme-color와 manifest(theme_color·background_color) 전부 #f4f7fc 유지. 테스트 없이 바꾸지 마세요. -->
+  <meta name="theme-color" content="#f4f7fc" />
   
 
   <meta property="og:image" content="https://2wwkmv8ffm-bot.github.io/training-schedule/icon-512.png" />
