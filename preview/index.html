@@ -51,8 +51,9 @@
       window.ZONE_ZOOM = { get: function () { return on; }, set: function (v) { on = !!v; try { localStorage.setItem("training.zoom", on ? "1" : "0"); } catch (e) {} apply(); } };
     })();
   </script>
-  <!-- ⚠️ 상단 상태바 색 = 앱 배경색(#f4f7fc)과 똑같이 맞춰야 회색 경계(그림자)가 안 생겨요. theme-color와 manifest(theme_color·background_color) 전부 #f4f7fc 유지. 테스트 없이 바꾸지 마세요. -->
-  <meta name="theme-color" content="#f4f7fc" />
+  <!-- 📱 아이폰 앱 모드 상단 상태바: 흰색 단색 바(회색 스크림/그림자 없이). status-bar-style=default 로 아이폰이 그림자를 안 그리게 함. 테스트 없이 바꾸지 마세요. -->
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   
 
   <meta property="og:image" content="https://2wwkmv8ffm-bot.github.io/training-schedule/icon-512.png" />
@@ -1527,23 +1528,23 @@
 
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
-  <script src="config.js?v=202612071000"></script>
-  <script src="zones.js?v=202612071000"></script>
-  <script src="app.js?v=202612071000"></script>
-  <script src="engine.js?v=202612071000"></script>
-  <script src="profile.js?v=202612071000"></script>
-  <script src="garmin.js?v=202612071000"></script>
-  <script src="tracker.js?v=202612071000"></script>
-  <script src="hub.js?v=202612071000"></script>
-  <script src="auth.js?v=202612071000"></script>
-  <script src="community.js?v=202612071000"></script>
-  <script src="invite.js?v=202612071000"></script>
-  <script src="coach.js?v=202612071000"></script>
-  <script src="predict.js?v=202612071000"></script>
-  <script src="feedback.js?v=202612071000"></script>
-  <script src="drills.js?v=202612071000"></script>
-  <script src="journal.js?v=202612071000"></script>
-  <script src="easy.js?v=202612071000"></script>
+  <script src="config.js?v=202612071100"></script>
+  <script src="zones.js?v=202612071100"></script>
+  <script src="app.js?v=202612071100"></script>
+  <script src="engine.js?v=202612071100"></script>
+  <script src="profile.js?v=202612071100"></script>
+  <script src="garmin.js?v=202612071100"></script>
+  <script src="tracker.js?v=202612071100"></script>
+  <script src="hub.js?v=202612071100"></script>
+  <script src="auth.js?v=202612071100"></script>
+  <script src="community.js?v=202612071100"></script>
+  <script src="invite.js?v=202612071100"></script>
+  <script src="coach.js?v=202612071100"></script>
+  <script src="predict.js?v=202612071100"></script>
+  <script src="feedback.js?v=202612071100"></script>
+  <script src="drills.js?v=202612071100"></script>
+  <script src="journal.js?v=202612071100"></script>
+  <script src="easy.js?v=202612071100"></script>
   <script>
     // 📶 인터넷이 끊기면 위에 알려 줘요 (마지막으로 본 화면은 그대로 볼 수 있어요)
     (function () {
@@ -1618,7 +1619,7 @@
       document.addEventListener("scroll", onScroll, true);
     })();
   </script>
-  <script src="nav.js?v=202612071000"></script>
-  <script src="motion.js?v=202612071000"></script>
+  <script src="nav.js?v=202612071100"></script>
+  <script src="motion.js?v=202612071100"></script>
 </body>
 </html>
