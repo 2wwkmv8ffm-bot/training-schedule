@@ -665,7 +665,7 @@
     if (!s.length && !a.avg_hr) return "";
     const vals = s.map((x) => x[1]);
     const avg = a.avg_hr || Math.round(vals.reduce((x, y) => x + y, 0) / vals.length);
-    const max = a.max_hr || Math.max(...vals);
+    const max = a.max_hr || vals.reduce((m, v) => (v > m ? v : m), -Infinity); // 하나씩 비교: 아주 긴 기록도 오류 없이
     // 존별 시간
     const zt = {};
     let zoneHtml = "";
@@ -679,7 +679,7 @@
     }
     let chart = "";
     if (s.length > 2) {
-      const W = 320, Hh = 90, t1 = s[s.length - 1][0] || 1, lo = Math.min(...vals) - 5, hi = Math.max(...vals) + 5;
+      const W = 320, Hh = 90, t1 = s[s.length - 1][0] || 1, lo = vals.reduce((m, v) => (v < m ? v : m), Infinity) - 5, hi = vals.reduce((m, v) => (v > m ? v : m), -Infinity) + 5;
       const pts = s.map(([t, v]) => `${((t / t1) * W).toFixed(1)},${(Hh - ((v - lo) / (hi - lo)) * Hh).toFixed(1)}`).join(" ");
       chart = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" style="max-height:110px;margin-top:8px"><polyline points="${pts}" fill="none" stroke="#e11d48" stroke-width="2" stroke-linejoin="round"/></svg>`;
     }
