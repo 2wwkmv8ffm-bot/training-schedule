@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
     if (!id) return reply({ ok: false, reason: "bad body" }, 400);
     const { data: mt } = await SB.from("meetups").select("*").eq("id", id).maybeSingle();
     if (!mt) return reply({ ok: false, reason: "no meetup" });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜 (앱·SQL 과 같은 기준)
     const [tk, mem] = await Promise.all([
       SB.from("coupons").select("user_id").eq("source", "launch"),
       SB.from("memberships").select("user_id").gte("ends_on", today),
