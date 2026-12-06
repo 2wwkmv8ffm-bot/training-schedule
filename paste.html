@@ -1,0 +1,352 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>ZONE 운영자 붙여넣기</title><style>body{font-family:system-ui,sans-serif;max-width:900px;margin:20px auto;padding:0 14px;color:#0f172a}
+h2{font-size:18px;margin:28px 0 8px}textarea{width:100%;box-sizing:border-box;font:12px/1.45 ui-monospace,Consolas,monospace;border:1px solid #cbd5e1;border-radius:8px;padding:10px}
+button{font-size:16px;font-weight:700;padding:10px 18px;border:0;border-radius:999px;background:#2563eb;color:#fff;margin-bottom:8px;cursor:pointer}p{color:#475569}</style></head><body>
+<h1>ZONE 운영자 붙여넣기</h1><p>파란 <b>전체 복사</b> 버튼 → 수파베이스에 붙여넣기 (Ctrl+V)</p>
+<section><h2>① 메일 함수 (Edge Functions → dynamic-processor → Code)</h2><button onclick="cp('t1',this)">📋 전체 복사</button>
+<textarea id="t1" rows="18" readonly spellcheck="false">// 🎟️ ZONE 쿠폰 메일 — 수파베이스 Edge Function (이름: coupon-mail)
+// 쿠폰 상태를 서버에서 다시 확인한 뒤, 쿠폰마다 한 번만 메일을 보내요 (여러 번 불러도 두 번 안 가요)
+//   request : 회원이 추천 쿠폰 [쿠폰 받기] → 운영자에게 &#x27;승인해 주세요&#x27;
+//   review  : 월간 좋아요 1등 쿠폰 생김 → 운영자에게 &#x27;승인해 주세요&#x27;
+//   approved: 운영자가 승인 → 회원에게 &#x27;쿠폰 도착&#x27; + 운영자에게 사본
+//   auto    : 팔로워 1등 쿠폰 자동 사용 → 회원에게 &#x27;무료 멤버십 시작&#x27; + 운영자에게 사본
+// 필요한 비밀 값 (수파베이스 → Edge Functions → Secrets 에서 직접 넣어요. 코드나 채팅에 적지 않아요)
+//   GMAIL_USER         : 보내는 Gmail 주소
+//   GMAIL_APP_PASSWORD : 그 Gmail의 &#x27;앱 비밀번호&#x27; (16자리)
+//   OWNER_EMAIL        : 운영자가 받을 메일 (없으면 GMAIL_USER)
+import { createClient } from &quot;jsr:@supabase/supabase-js@2&quot;;
+import nodemailer from &quot;npm:nodemailer@6.9.16&quot;; // 한글 제목 · 본문을 제대로 보내요
+
+// 서버 전용 열쇠: 새 방식(SUPABASE_SECRET_KEYS)이 있으면 그걸, 없으면 예전 방식(SUPABASE_SERVICE_ROLE_KEY)
+function serverKey(): string {
+  try { const j = JSON.parse(Deno.env.get(&quot;SUPABASE_SECRET_KEYS&quot;) || &quot;{}&quot;); const k = j.default || Object.values(j)[0]; if (k) return String(k); } catch { /* 없음 */ }
+  return Deno.env.get(&quot;SUPABASE_SERVICE_ROLE_KEY&quot;) ?? &quot;&quot;;
+}
+const SB = createClient(Deno.env.get(&quot;SUPABASE_URL&quot;)!, serverKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+const USER = Deno.env.get(&quot;GMAIL_USER&quot;) ?? &quot;&quot;;
+const PASS = Deno.env.get(&quot;GMAIL_APP_PASSWORD&quot;) ?? &quot;&quot;;
+const OWNER = Deno.env.get(&quot;OWNER_EMAIL&quot;) || USER;
+const PRICE = &quot;99,000원&quot;;
+const cors = { &quot;Access-Control-Allow-Origin&quot;: &quot;*&quot;, &quot;Access-Control-Allow-Headers&quot;: &quot;authorization, x-client-info, apikey, content-type&quot; };
+const reply = (o: unknown, status = 200) =&gt; new Response(JSON.stringify(o), { status, headers: { ...cors, &quot;Content-Type&quot;: &quot;application/json&quot; } });
+const monthKo = (p?: string | null) =&gt; (p ? `${Number(p.slice(5, 7))}월 ` : &quot;&quot;);
+const esc = (s: string) =&gt; String(s).replace(/[&amp;&lt;&gt;&quot;]/g, (c) =&gt; ({ &quot;&amp;&quot;: &quot;&amp;amp;&quot;, &quot;&lt;&quot;: &quot;&amp;lt;&quot;, &quot;&gt;&quot;: &quot;&amp;gt;&quot;, &#x27;&quot;&#x27;: &quot;&amp;quot;&quot; }[c]!));
+const LOGO = &quot;https://2wwkmv8ffm-bot.github.io/training-schedule/app-icon-1024.png&quot;;
+const APP = &quot;https://2wwkmv8ffm-bot.github.io/training-schedule/open.html&quot;; // 메일 버튼 → &quot;ZONE 앱에서 열어 주세요&quot; 안내 (메일 앱 브라우저는 로그인이 따로라서)
+
+// 📧 ZONE 메일 모양: 위에 앱 마크 + ZONE, 큰 제목, 내용 상자, 버튼, 아래 안내
+type Mail = { to: string; subject: string; title: string; lead: string; box?: [string, string][]; list?: [string, string[]]; button?: string; foot: string };
+function render(m: Mail): { html: string; text: string } {
+  const rows = (m.box || []).map(([k, v]) =&gt; `&lt;tr&gt;&lt;td style=&quot;padding:6px 0;color:#64748b;font-size:14px;width:96px;vertical-align:top&quot;&gt;${esc(k)}&lt;/td&gt;&lt;td style=&quot;padding:6px 0;color:#0f172a;font-size:15px;font-weight:600&quot;&gt;${esc(v)}&lt;/td&gt;&lt;/tr&gt;`).join(&quot;&quot;);
+  const list = m.list ? `&lt;p style=&quot;margin:22px 0 8px;font-size:15px;font-weight:800;color:#0f172a&quot;&gt;${esc(m.list[0])}&lt;/p&gt;${m.list[1].map((x) =&gt; `&lt;p style=&quot;margin:0 0 6px;font-size:15px;color:#334155&quot;&gt;✔️ ${esc(x)}&lt;/p&gt;`).join(&quot;&quot;)}` : &quot;&quot;;
+  const html = `&lt;!doctype html&gt;&lt;html lang=&quot;ko&quot;&gt;&lt;body style=&quot;margin:0;background:#eef2f8;font-family:&#x27;Apple SD Gothic Neo&#x27;,&#x27;Malgun Gothic&#x27;,&#x27;Noto Sans KR&#x27;,sans-serif&quot;&gt;
+&lt;table width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; style=&quot;background:#eef2f8;padding:24px 12px&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot;&gt;
+&lt;table width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; style=&quot;max-width:520px;background:#ffffff;border-radius:18px;overflow:hidden&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#1d4ed8;padding:22px 24px&quot;&gt;&lt;table cellpadding=&quot;0&quot; cellspacing=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td&gt;&lt;img src=&quot;${LOGO}&quot; width=&quot;44&quot; height=&quot;44&quot; alt=&quot;ZONE&quot; style=&quot;display:block;border-radius:11px;border:0&quot;&gt;&lt;/td&gt;
+&lt;td style=&quot;padding-left:12px;color:#ffffff;font-size:22px;font-weight:900;letter-spacing:4px&quot;&gt;ZONE&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:28px 24px 8px&quot;&gt;
+&lt;p style=&quot;margin:0 0 10px;font-size:22px;font-weight:900;color:#0f172a;line-height:1.35&quot;&gt;${esc(m.title)}&lt;/p&gt;
+&lt;p style=&quot;margin:0 0 18px;font-size:15px;color:#334155;line-height:1.7&quot;&gt;${esc(m.lead).replace(/\n/g, &quot;&lt;br&gt;&quot;)}&lt;/p&gt;
+${rows ? `&lt;table width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; style=&quot;background:#f1f5f9;border-radius:12px;padding:10px 16px&quot;&gt;${rows}&lt;/table&gt;` : &quot;&quot;}
+${list}
+${m.button ? `&lt;table cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; style=&quot;margin:24px 0 8px&quot;&gt;&lt;tr&gt;&lt;td style=&quot;background:#1d4ed8;border-radius:12px&quot;&gt;&lt;a href=&quot;${APP}&quot; style=&quot;display:inline-block;padding:13px 22px;color:#ffffff;font-size:15px;font-weight:800;text-decoration:none&quot;&gt;${esc(m.button)}&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;` : &quot;&quot;}
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:16px 24px 24px;font-size:12.5px;color:#94a3b8;line-height:1.6;border-top:1px solid #e2e8f0&quot;&gt;${esc(m.foot)}&lt;br&gt;ZONE · 수영 · 자전거 · 달리기 · 철인3종 맞춤 훈련&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/body&gt;&lt;/html&gt;`;
+  const text = [m.title, &quot;&quot;, m.lead, &quot;&quot;, ...(m.box || []).map(([k, v]) =&gt; `${k}: ${v}`), ...(m.list ? [&quot;&quot;, m.list[0], ...m.list[1].map((x) =&gt; &quot;- &quot; + x)] : []), &quot;&quot;, m.foot].join(&quot;\n&quot;);
+  return { html, text };
+}
+// 🛡️ 메일 폭탄 막기: 한 회원이 운영자 알림을 하루 10통까지 (건의 하루 5개 + 신고 · 가입 알림 등) · 20초에 2통 · 전체 하루 400통 (Gmail 한도 보호)
+//    멤버십 신청 메일은 하루 개수에서 빼요 — 신청 자체가 서버에서 하루 3번 · 신청마다 한 번으로 막혀 있어서,
+//    알림을 많이 보낸 날에 신청하면 코치 연락처 메일이 영영 안 가던 문제를 막아요
+const PER_USER_DAY = 10;
+async function throttle(who: string | null, perDay: number | null = PER_USER_DAY): Promise&lt;boolean&gt; {
+  try {
+    const now = Date.now();
+    const dayAgo = new Date(now - 864e5).toISOString();
+    const [mine, all] = await Promise.all([
+      who ? SB.from(&quot;email_log&quot;).select(&quot;created_at&quot;).eq(&quot;who&quot;, who).gte(&quot;created_at&quot;, dayAgo) : Promise.resolve({ data: [] as any[] }),
+      SB.from(&quot;email_log&quot;).select(&quot;id&quot;, { count: &quot;exact&quot;, head: true }).gte(&quot;created_at&quot;, dayAgo),
+    ]);
+    const mn = (mine.data || []) as { created_at: string }[];
+    const burst = mn.filter((r) =&gt; now - new Date(r.created_at).getTime() &lt; 20000).length;
+    if ((perDay !== null &amp;&amp; mn.length &gt;= perDay) || burst &gt;= 2 || (all.count || 0) &gt;= 400) return false;
+    await SB.from(&quot;email_log&quot;).insert({ who });
+    return true;
+  } catch { return false; } // 기록을 확인할 수 없으면 보내지 않아요 (메일 폭탄 방지가 우선)
+}
+
+async function whoIs(req: Request) {
+  const token = (req.headers.get(&quot;Authorization&quot;) || &quot;&quot;).replace(/^Bearer\s+/i, &quot;&quot;);
+  if (!token) return null;
+  const { data } = await SB.auth.getUser(token);
+  return data?.user || null;
+}
+async function isAdmin(uid: string) {
+  const { data } = await SB.from(&quot;app_admins&quot;).select(&quot;user_id&quot;).eq(&quot;user_id&quot;, uid).maybeSingle();
+  return !!data;
+}
+// 멤버십 종류별 이름 · 가격 (앱 invite.js 의 TIERS 와 같게)
+const PLANS: Record&lt;string, { name: string; price: string }&gt; = {
+  meet: { name: &quot;모임 멤버십&quot;, price: &quot;79,000원&quot; },
+  coach: { name: &quot;코칭 멤버십&quot;, price: &quot;99,000원&quot; },
+  private: { name: &quot;프라이빗 코칭&quot;, price: &quot;199,000원&quot; },
+};
+const BEN: [string, string[]] = [&quot;멤버 혜택&quot;, [&quot;한 달에 한 번 코치와 2시간 모임&quot;, &quot;개인 카톡 자세 피드백&quot;, &quot;주 1회 코치 통화 상담&quot;]];
+
+Deno.serve(async (req) =&gt; {
+  if (req.method === &quot;OPTIONS&quot;) return new Response(&quot;ok&quot;, { headers: cors });
+  let id = 0, action = &quot;&quot;, b: any = {};
+  try { b = await req.json(); id = Number(b.id); action = String(b.action || &quot;&quot;); } catch { return reply({ ok: false, reason: &quot;bad body&quot; }, 400); }
+  if (!USER || !PASS) return reply({ ok: false, reason: &quot;setup&quot; }, 400);
+
+  // 🔔 운영자 알림 (멤버십 신청 · 신고 · 건의 · 빈 화면 등) — 로그인한 회원만, 운영자 메일로만 보내요
+  if (action === &quot;notify&quot;) {
+    const user = await whoIs(req);
+    if (!user) return reply({ ok: false, reason: &quot;login&quot; }, 401);
+    const who = { user };
+    if (!(await throttle(who.user.id))) return reply({ ok: false, reason: &quot;rate&quot; }, 429);
+    const subject = String(b.subject || &quot;[ZONE] 알림&quot;).slice(0, 80);
+    const fields = Object.entries(b.fields &amp;&amp; typeof b.fields === &quot;object&quot; ? b.fields : {}).slice(0, 12)
+      .map(([k, v]) =&gt; [String(k).slice(0, 20), String(v ?? &quot;&quot;).slice(0, 400)] as [string, string]);
+    const { data: wm } = await SB.from(&quot;members&quot;).select(&quot;nickname&quot;).eq(&quot;id&quot;, who.user.id).maybeSingle();
+    const title = &quot;🔔 &quot; + subject.replace(/^\[ZONE[^\]]*\]\s*/, &quot;&quot;);
+    const r = render({ to: OWNER, subject, title, lead: `${wm?.nickname || &quot;회원&quot;}님에게서 온 알림이에요.`, box: fields, button: &quot;ZONE 앱 열기&quot;, foot: &quot;운영자에게만 보내는 알림이에요.&quot; });
+    try {
+      const tx = nodemailer.createTransport({ host: &quot;smtp.gmail.com&quot;, port: 465, secure: true, auth: { user: USER, pass: PASS } });
+      await tx.sendMail({ from: `&quot;ZONE 존&quot; &lt;${USER}&gt;`, to: OWNER, subject: subject.startsWith(&quot;[ZONE&quot;) ? subject.replace(/^\[ZONE\]/, &quot;[ZONE 운영자]&quot;) : `[ZONE 운영자] ${subject}`, text: r.text, html: r.html });
+    } catch (e) { console.error(e); return reply({ ok: false, reason: &quot;mail failed&quot; }, 500); }
+    return reply({ ok: true, sent: 1 });
+  }
+  // 💎 멤버십 신청 → 신청한 회원에게 &#x27;코치 연락처(카톡 · 전화)&#x27; 메일 + 운영자에게 알림 (신청마다 한 번만)
+  //    연락처는 수파베이스 Secrets 의 OWNER_KAKAO · OWNER_PHONE 에서 읽어요 (코드 · 저장소에 적지 않아요)
+  if (action === &quot;apply&quot;) {
+    const user = await whoIs(req);
+    if (!user) return reply({ ok: false, reason: &quot;login&quot; }, 401);
+    const who = { user };
+    // 🔒 코치 연락처 메일은 &#x27;가입한 이메일&#x27;로만 보내요 (신청서에 남의 주소를 적어도 그쪽으로는 안 가요)
+    const myEmail = user.email || &quot;&quot;;
+    if (!myEmail || !user.email_confirmed_at) return reply({ ok: false, reason: &quot;no email&quot; }, 400);
+    const KAKAO = Deno.env.get(&quot;OWNER_KAKAO&quot;) ?? &quot;&quot;, PHONE = Deno.env.get(&quot;OWNER_PHONE&quot;) ?? &quot;&quot;;
+    if (!KAKAO &amp;&amp; !PHONE) return reply({ ok: false, reason: &quot;no contact&quot; }, 400);
+    const { data: r } = await SB.from(&quot;membership_requests&quot;).select(&quot;*&quot;).eq(&quot;id&quot;, id).maybeSingle();
+    if (!r || r.user_id !== who.user.id || r.status !== &quot;new&quot;) return reply({ ok: false, reason: &quot;no request&quot; });
+    if (r.mailed_at) return reply({ ok: false, reason: &quot;already sent&quot; });
+    // 🛡️ 너무 빨리 · 너무 많이 부르는지 먼저 확인해요 (&#x27;보냄&#x27; 표시보다 먼저 — 막혔을 때 표시만 남아서 다시 못 보내는 일이 없게)
+    if (!(await throttle(who.user.id, null))) return reply({ ok: false, reason: &quot;rate&quot; }, 429);
+    const { data: claimed } = await SB.from(&quot;membership_requests&quot;).update({ mailed_at: new Date().toISOString() }).eq(&quot;id&quot;, id).is(&quot;mailed_at&quot;, null).select(&quot;id&quot;);
+    if (!claimed || !claimed.length) return reply({ ok: false, reason: &quot;already sent&quot; });
+    const { data: wm } = await SB.from(&quot;members&quot;).select(&quot;nickname&quot;).eq(&quot;id&quot;, who.user.id).maybeSingle();
+    const nick = wm?.nickname || &quot;회원&quot;;
+    const contact: [string, string][] = [...(KAKAO ? [[&quot;카카오톡 ID&quot;, KAKAO] as [string, string]] : []), ...(PHONE ? [[&quot;전화번호&quot;, PHONE] as [string, string]] : [])];
+    const plan = PLANS[r.plan as string] || PLANS.coach;
+    const toMember: Mail = { to: myEmail, subject: `[ZONE] 💎 ${plan.name} 신청을 받았어요 · 코치에게 연락 주세요`,
+      title: `💎 ${nick}님, ${plan.name} 신청 고마워요!`,
+      lead: `아래 카카오톡이나 전화로 편하게 연락 주세요.\n결제 방법과 첫 모임 · 통화 일정을 바로 안내해 드릴게요.\n연락 주실 때 &quot;ZONE 멤버십 신청 · ${nick}&quot;이라고 남겨 주시면 더 빨라요.`,
+      box: [...contact, [&quot;멤버십&quot;, `ZONE ${plan.name} · 월 ${plan.price}`], [&quot;신청 닉네임&quot;, nick]],
+      list: r.plan === &quot;meet&quot; ? [&quot;멤버 혜택&quot;, [BEN[1][0]]] : BEN,
+      foot: &quot;신청만으로는 결제되지 않아요. 결제는 코치와 연락한 뒤에 진행돼요. 환불 규정은 앱 → 나 → 💎 ZONE 코칭 멤버십에서 볼 수 있어요.&quot; };
+    const toOwner: Mail = { to: OWNER, subject: `[ZONE 운영자] 💎 새 멤버십 신청 · ${nick}`,
+      title: &quot;🛡️ 새 멤버십 신청이 왔어요&quot;,
+      lead: &quot;회원에게 카톡 ID · 전화번호 안내 메일을 보냈어요. 연락이 오면 결제를 안내해 주세요.&quot;,
+      box: [[&quot;회원&quot;, nick], [&quot;멤버십&quot;, plan.name], [&quot;이메일&quot;, myEmail], [&quot;신청 시간&quot;, new Date(r.created_at).toLocaleString(&quot;ko-KR&quot;, { timeZone: &quot;Asia/Seoul&quot; })]],
+      button: &quot;ZONE 앱 열기&quot;, foot: &quot;결제가 확인되면 앱 → 나 → 🛡️ 운영자 · 멤버십 → 새 멤버십 신청에서 &#x27;결제 확인 · 멤버 시작&#x27;을 눌러 주세요.&quot; };
+    try {
+      const tx = nodemailer.createTransport({ host: &quot;smtp.gmail.com&quot;, port: 465, secure: true, auth: { user: USER, pass: PASS } });
+      for (const x of [toMember, toOwner]) { const m = render(x); await tx.sendMail({ from: `&quot;ZONE 존&quot; &lt;${USER}&gt;`, to: x.to, subject: x.subject, text: m.text, html: m.html }); }
+    } catch (e) {
+      await SB.from(&quot;membership_requests&quot;).update({ mailed_at: null }).eq(&quot;id&quot;, id);
+      console.error(e);
+      return reply({ ok: false, reason: &quot;mail failed&quot; }, 500);
+    }
+    return reply({ ok: true, sent: 2 });
+  }
+
+  // 🎉 가입 선물: 새 회원이 &#x27;모임 이용권&#x27;을 받으면 환영 + 이용권 안내 메일 (회원 본인 트리거 · 쿠폰마다 한 번)
+  if (action === &quot;welcome&quot;) {
+    const token = (req.headers.get(&quot;Authorization&quot;) || &quot;&quot;).replace(/^Bearer\s+/i, &quot;&quot;);
+    const { data: who } = await SB.auth.getUser(token);
+    if (!who?.user) return reply({ ok: false, reason: &quot;login&quot; }, 401);
+    if (!id) return reply({ ok: false, reason: &quot;bad body&quot; }, 400);
+    const { data: c } = await SB.from(&quot;coupons&quot;).select(&quot;*&quot;).eq(&quot;id&quot;, id).maybeSingle();
+    if (!c || c.source !== &quot;launch&quot; || c.user_id !== who.user.id) return reply({ ok: false, reason: &quot;no coupon&quot; });
+    // 먼저 &#x27;보냄&#x27; 표시해서 두 번 안 가게 (실패하면 되돌려요). launch 쿠폰은 mailed_at 을 환영메일 표시로만 써요
+    const { data: claimed } = await SB.from(&quot;coupons&quot;).update({ mailed_at: new Date().toISOString() }).eq(&quot;id&quot;, id).is(&quot;mailed_at&quot;, null).select(&quot;id&quot;);
+    if (!claimed || !claimed.length) return reply({ ok: false, reason: &quot;already sent&quot; });
+    if (!(await throttle(who.user.id))) return reply({ ok: false, reason: &quot;rate&quot; }, 429);
+    const email = who.user.email || &quot;&quot;;
+    if (!email) return reply({ ok: false, reason: &quot;no email&quot; });
+    const { data: wm } = await SB.from(&quot;members&quot;).select(&quot;nickname&quot;).eq(&quot;id&quot;, who.user.id).maybeSingle();
+    const nick = wm?.nickname || &quot;회원&quot;;
+    const mail: Mail = { to: email, subject: &quot;[ZONE] 🎉 가입 환영 · 모임 이용권 1장을 받았어요&quot;,
+      title: `🎉 ${nick}님, ZONE에 오신 걸 환영해요!`,
+      lead: &quot;가입 선물로 전 국가대표 코치와 함께하는 모임 이용권 1장을 드렸어요.\n앱에서 다음 모임 일정을 보고, 원하는 날에 쓰시면 돼요.&quot;,
+      box: [[&quot;받은 선물&quot;, &quot;모임 이용권 1장 (0원)&quot;], [&quot;쓰는 방법&quot;, &quot;앱 → 나 → 🎟️ 가입 선물 → 모임 골라서 쓰기&quot;]],
+      list: [&quot;ZONE에서 할 수 있는 것&quot;, [&quot;매일 코치가 짜 주는 맞춤 훈련&quot;, &quot;GPS 운동 기록 · 심박 존 분석&quot;, &quot;친구들과 커뮤니티 · 랭킹&quot;]],
+      button: &quot;ZONE 앱 열기&quot;, foot: &quot;모임 일정이 정해지면 이메일로 알려 드려요.&quot; };
+    try {
+      const tx = nodemailer.createTransport({ host: &quot;smtp.gmail.com&quot;, port: 465, secure: true, auth: { user: USER, pass: PASS } });
+      const r = render(mail); await tx.sendMail({ from: `&quot;ZONE 존&quot; &lt;${USER}&gt;`, to: email, subject: mail.subject, text: r.text, html: r.html });
+    } catch (e) { await SB.from(&quot;coupons&quot;).update({ mailed_at: null }).eq(&quot;id&quot;, id); return reply({ ok: false, reason: &quot;mail failed&quot;, detail: String(e) }, 500); }
+    return reply({ ok: true, sent: 1 });
+  }
+
+  // 📅 모임 공지: 운영자가 모임 일정을 올리면 &#x27;이용권 보유자(상태 불문) + 유효 멤버십 회원&#x27;에게 안내 메일
+  if (action === &quot;meetup&quot;) {
+    const token = (req.headers.get(&quot;Authorization&quot;) || &quot;&quot;).replace(/^Bearer\s+/i, &quot;&quot;);
+    const { data: who } = await SB.auth.getUser(token);
+    if (!who?.user) return reply({ ok: false, reason: &quot;login&quot; }, 401);
+    const { data: adm } = await SB.from(&quot;app_admins&quot;).select(&quot;user_id&quot;).eq(&quot;user_id&quot;, who.user.id).maybeSingle();
+    if (!adm) return reply({ ok: false, reason: &quot;admin only&quot; }, 403);
+    if (!id) return reply({ ok: false, reason: &quot;bad body&quot; }, 400);
+    const { data: mt } = await SB.from(&quot;meetups&quot;).select(&quot;*&quot;).eq(&quot;id&quot;, id).maybeSingle();
+    if (!mt) return reply({ ok: false, reason: &quot;no meetup&quot; });
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜 (앱·SQL 과 같은 기준)
+    const [tk, mem] = await Promise.all([
+      SB.from(&quot;coupons&quot;).select(&quot;user_id&quot;).eq(&quot;source&quot;, &quot;launch&quot;),
+      SB.from(&quot;memberships&quot;).select(&quot;user_id&quot;).gte(&quot;ends_on&quot;, today),
+    ]);
+    const ids = [...new Set([...(tk.data || []).map((r: any) =&gt; r.user_id), ...(mem.data || []).map((r: any) =&gt; r.user_id)])];
+    if (!ids.length) return reply({ ok: true, sent: 0, reason: &quot;no recipients&quot; });
+    // 전체 하루 한도(Gmail 보호) 안에서만 보내요 — 넘치면 나머지는 다음에
+    const dayAgo = new Date(Date.now() - 864e5).toISOString();
+    const { count: used } = await SB.from(&quot;email_log&quot;).select(&quot;id&quot;, { count: &quot;exact&quot;, head: true }).gte(&quot;created_at&quot;, dayAgo);
+    const room = Math.max(0, 380 - (used || 0));
+    const send = ids.slice(0, room);
+    const when = new Date(mt.starts_at).toLocaleString(&quot;ko-KR&quot;, { timeZone: &quot;Asia/Seoul&quot;, month: &quot;long&quot;, day: &quot;numeric&quot;, weekday: &quot;short&quot;, hour: &quot;numeric&quot;, minute: &quot;2-digit&quot; });
+    const tx = nodemailer.createTransport({ host: &quot;smtp.gmail.com&quot;, port: 465, secure: true, auth: { user: USER, pass: PASS } });
+    let sent = 0;
+    for (const uid of send) {
+      try {
+        const { data: u } = await SB.auth.admin.getUserById(uid);
+        const email = u?.user?.email; if (!email) continue;
+        const { data: m } = await SB.from(&quot;members&quot;).select(&quot;nickname&quot;).eq(&quot;id&quot;, uid).maybeSingle();
+        const nick = m?.nickname || &quot;회원&quot;;
+        const mail: Mail = { to: email, subject: `[ZONE] 📅 다음 모임 일정 안내 · ${mt.place}`,
+          title: `📅 ${nick}님, 다음 모임 일정이 나왔어요`,
+          lead: &quot;아래 일정으로 모임이 열려요.\n모임 이용권이 있으면 앱에서 이 모임에 쓰시고, 멤버십 회원이면 그냥 오시면 돼요.&quot;,
+          box: [[&quot;날짜 · 시간&quot;, when], [&quot;장소&quot;, mt.place], ...(mt.plan ? [[&quot;할 운동&quot;, mt.plan] as [string, string]] : [])],
+          button: &quot;앱에서 모임 보기&quot;, foot: &quot;이 안내는 모임 이용권을 가졌거나 멤버십 회원이신 분께 보내 드려요.&quot; };
+        const r = render(mail);
+        await tx.sendMail({ from: `&quot;ZONE 존&quot; &lt;${USER}&gt;`, to: email, subject: mail.subject, text: r.text, html: r.html });
+        await SB.from(&quot;email_log&quot;).insert({ who: uid });
+        sent++;
+      } catch { /* 한 명 실패해도 나머지 계속 */ }
+    }
+    return reply({ ok: true, sent, total: ids.length });
+  }
+
+  if (!id) return reply({ ok: false, reason: &quot;bad body&quot; }, 400);
+  // 🔒 쿠폰 메일도 로그인한 회원만: 추천 쿠폰 &#x27;받기&#x27;는 쿠폰 주인만, &#x27;승인&#x27; 메일은 운영자만 부를 수 있어요
+  const caller = await whoIs(req);
+  if (!caller) return reply({ ok: false, reason: &quot;login&quot; }, 401);
+
+  const { data: c, error: ce } = await SB.from(&quot;coupons&quot;).select(&quot;*&quot;).eq(&quot;id&quot;, id).maybeSingle();
+  if (ce) { console.error(ce); return reply({ ok: false, reason: &quot;db&quot; }, 500); }
+  if (!c) return reply({ ok: false, reason: &quot;nothing to send&quot; }); // 쿠폰이 있는지 없는지 알려 주지 않아요
+  if (action === &quot;request&quot; &amp;&amp; c.user_id !== caller.id) return reply({ ok: false, reason: &quot;nothing to send&quot; });
+  if (action === &quot;approved&quot; &amp;&amp; !(await isAdmin(caller.id))) return reply({ ok: false, reason: &quot;nothing to send&quot; });
+  let col = &quot;&quot;, toMember = false;
+  if (action === &quot;request&quot; &amp;&amp; c.source === &quot;referral&quot; &amp;&amp; c.status === &quot;pending&quot; &amp;&amp; c.requested_at &amp;&amp; !c.mailed_request_at) col = &quot;mailed_request_at&quot;;
+  else if (action === &quot;review&quot; &amp;&amp; c.source === &quot;likes&quot; &amp;&amp; c.status === &quot;pending&quot; &amp;&amp; !c.mailed_request_at) col = &quot;mailed_request_at&quot;;
+  else if (action === &quot;approved&quot; &amp;&amp; c.status === &quot;approved&quot; &amp;&amp; !c.mailed_at) { col = &quot;mailed_at&quot;; toMember = true; }
+  else if (action === &quot;auto&quot; &amp;&amp; c.source === &quot;followers&quot; &amp;&amp; c.status === &quot;used&quot; &amp;&amp; !c.mailed_at) { col = &quot;mailed_at&quot;; toMember = true; }
+  else return reply({ ok: false, reason: &quot;nothing to send&quot; });
+
+  // 먼저 &#x27;보냄&#x27;으로 표시해서 동시에 불려도 한 번만 보내요 (실패하면 되돌려요)
+  const { data: claimed } = await SB.from(&quot;coupons&quot;).update({ [col]: new Date().toISOString() }).eq(&quot;id&quot;, id).is(col, null).select(&quot;id&quot;);
+  if (!claimed || !claimed.length) return reply({ ok: false, reason: &quot;already sent&quot; });
+
+  const { data: u } = await SB.auth.admin.getUserById(c.user_id);
+  const email = u?.user?.email || &quot;&quot;;
+  const { data: m } = await SB.from(&quot;members&quot;).select(&quot;nickname&quot;).eq(&quot;id&quot;, c.user_id).maybeSingle();
+  const { data: ms } = await SB.from(&quot;memberships&quot;).select(&quot;ends_on&quot;).eq(&quot;user_id&quot;, c.user_id).maybeSingle();
+  const nick = m?.nickname || &quot;회원&quot;;
+  const what = c.source === &quot;referral&quot; ? &quot;친구 10명 초대&quot; : c.source === &quot;likes&quot; ? (/W/.test(c.period || &quot;&quot;) ? &quot;주간 좋아요 1등&quot; : `${monthKo(c.period)}좋아요 1등`) : c.source === &quot;gift&quot; ? `ZONE 선물${c.note &amp;&amp; c.note !== &quot;운영자 선물&quot; ? ` (${c.note})` : &quot;&quot;}` : `${monthKo(c.period)}팔로워 1등`;
+
+  const year = (c.days || 30) &gt;= 365;
+  const LEN = year ? &quot;1년&quot; : &quot;1개월&quot;;
+  const PL = PLANS[c.plan as string] || PLANS.coach; // 좋아요 1등 = 모임 멤버십(79,000원) · 나머지 = 코칭(99,000원)
+  const VAL = year ? `${(Number(PL.price.replace(/\D/g, &quot;&quot;)) * 12).toLocaleString(&quot;ko-KR&quot;)}원` : PL.price; // 1년권 = 한 달 값 × 12
+  const PBEN: [string, string[]] = c.plan === &quot;meet&quot; ? [&quot;멤버 혜택&quot;, [BEN[1][0]]] : BEN;
+  const mails: Mail[] = [];
+  if (toMember &amp;&amp; email) {
+    if (action === &quot;auto&quot;) {
+      mails.push({ to: email, subject: `[ZONE] 👑 ${what} 축하해요! 코칭 멤버십 1개월 무료`,
+        title: `👑 ${nick}님, ${what} 축하해요!`,
+        lead: `ZONE 코칭 멤버십(월 ${PRICE})을 1개월 무료로 드려요.\n쿠폰이 자동으로 사용돼서 오늘부터 바로 멤버예요.`,
+        box: [[&quot;받은 이유&quot;, `${what}${c.note ? ` · ${c.note}` : &quot;&quot;}`], [&quot;멤버 기간&quot;, `오늘부터 ${ms?.ends_on || &quot;&quot;}까지`], [&quot;혜택 가치&quot;, `${PRICE} 상당`]],
+        list: BEN, button: &quot;ZONE 앱 열기&quot;,
+        foot: &quot;모임 · 피드백 일정은 이 이메일로 안내드려요.&quot; });
+    } else {
+      mails.push({ to: email, subject: `[ZONE] 🎟️ ${PL.name} ${LEN} 무료 쿠폰이 도착했어요`,
+        title: `🎟️ ${nick}님, ${LEN} 무료 쿠폰이 도착했어요!`,
+        lead: `ZONE ${PL.name} ${LEN} 무료 쿠폰(${VAL} 상당)을 드려요.\n원할 때 사용하면 그날부터 ${year ? &quot;1년(365일)&quot; : &quot;30일&quot;} 동안 멤버예요.`,
+        box: [[&quot;받은 이유&quot;, what + (c.note &amp;&amp; (c.source === &quot;likes&quot; || c.source === &quot;followers&quot;) ? ` · ${c.note}` : &quot;&quot;)], [&quot;쿠폰 기간&quot;, year ? &quot;1년권 (365일)&quot; : &quot;1개월권 (30일)&quot;], [&quot;쓰는 방법&quot;, &quot;앱 → 나 → 🎟️ 내 쿠폰 → [사용하기]&quot;], [&quot;혜택 가치&quot;, `${VAL} 상당`]],
+        list: PBEN, button: &quot;쿠폰 쓰러 가기&quot;,
+        foot: &quot;이 메일은 ZONE에서 쿠폰을 받으신 분께 보내 드렸어요.&quot; });
+    }
+  }
+  const ask = col === &quot;mailed_request_at&quot;;
+  mails.push({ to: OWNER,
+    subject: ask ? `[ZONE 운영자] 쿠폰 승인해 주세요 · ${nick} · ${what}` : `[ZONE 운영자] ${nick}님에게 ${action === &quot;auto&quot; ? &quot;무료 멤버십 시작&quot; : &quot;쿠폰 도착&quot;} 메일을 보냈어요`,
+    title: ask ? &quot;🛡️ 쿠폰 승인 요청이 왔어요&quot; : `🛡️ ${nick}님에게 쿠폰 메일을 보냈어요`,
+    lead: ask ? &quot;확인하고 승인해 주세요. 승인하면 회원에게 메일이 가요.&quot; : &quot;회원에게 이메일로 모임 · 피드백 일정을 안내해 주세요.&quot;,
+    box: [[&quot;회원&quot;, `${nick}${email ? ` (${email})` : &quot;&quot;}`], [&quot;쿠폰&quot;, `${what}${c.note ? ` · ${c.note}` : &quot;&quot;} · ${PL.name} ${LEN}권 (${VAL} 상당)`], [&quot;상태&quot;, c.status === &quot;pending&quot; ? &quot;승인 대기&quot; : c.status === &quot;used&quot; ? &quot;자동 사용됨&quot; : &quot;승인됨&quot;], ...(ms?.ends_on ? [[&quot;멤버 끝나는 날&quot;, ms.ends_on] as [string, string]] : [])],
+    button: ask ? &quot;앱에서 승인하기&quot; : &quot;ZONE 앱 열기&quot;,
+    foot: ask ? &quot;앱 → 나 → 🛡️ 운영자 · 멤버십 → 쿠폰 승인 대기&quot; : &quot;운영자에게만 보내는 사본이에요.&quot; });
+
+  const tx = nodemailer.createTransport({ host: &quot;smtp.gmail.com&quot;, port: 465, secure: true, auth: { user: USER, pass: PASS } });
+  try {
+    for (const x of mails) { const r = render(x); await tx.sendMail({ from: `&quot;ZONE 존&quot; &lt;${USER}&gt;`, to: x.to, subject: x.subject, text: r.text, html: r.html }); }
+  } catch (e) {
+    await SB.from(&quot;coupons&quot;).update({ [col]: null }).eq(&quot;id&quot;, id); // 다음에 다시 보낼 수 있게
+    console.error(e);
+    return reply({ ok: false, reason: &quot;mail failed&quot; }, 500);
+  }
+  return reply({ ok: true, sent: mails.length });
+});
+</textarea></section>
+<section><h2>② 사진 저장소 비공개 SQL (SQL Editor)</h2><button onclick="cp('t2',this)">📋 전체 복사</button>
+<textarea id="t2" rows="14" readonly spellcheck="false">-- 🔒 사진·동영상 저장소 비공개로 바꾸기 (2026-12-05) — 수파베이스 → SQL Editor → 칸을 비우고 전부 붙여 넣고 Run
+-- ⚠️ 먼저 앱이 &#x27;서명 주소&#x27; 버전으로 라이브에 올라가 있어야 해요 (그 전에 실행하면 사진이 안 보여요)
+-- 여러 번 실행해도 안전해요. 문제가 생기면 아무것도 바뀌지 않고 멈춰요.
+--
+--  바뀌는 것
+--  · 사진 주소를 알아도, 그 글을 볼 수 있는 사람(나 · 전체공개 · 친구공개면 친구)만 열 수 있어요
+--  · 프로필 사진은 지금처럼 누구나 볼 수 있어요
+--  · 내 운동 기록에 붙인 사진은 나만 볼 수 있어요
+--  · 되돌리기: update storage.buckets set public = true where id = &#x27;media&#x27;;
+
+begin;
+
+-- 1) 이 파일이 &#x27;내가 볼 수 있는 글&#x27;에 붙어 있나? (글 읽기 권한(RLS)을 그대로 따라요)
+create or replace function public.zone_media_visible(path text)
+returns boolean language sql stable security invoker set search_path = public as $$
+  select path like &#x27;avatars/%&#x27;
+      or exists (select 1 from public.posts p where p.media ? path)
+$$;
+revoke all on function public.zone_media_visible(text) from public;
+grant execute on function public.zone_media_visible(text) to anon, authenticated;
+
+-- 글 사진 찾기를 빠르게
+create index if not exists posts_media_gin on public.posts using gin (media);
+
+-- 2) 파일 읽기 규칙: 내 파일 · 운영자 · 볼 수 있는 글의 파일 · 프로필 사진
+drop policy if exists &quot;media only own folder select&quot; on storage.objects;
+create policy &quot;media only own folder select&quot; on storage.objects as restrictive for select
+  using (bucket_id &lt;&gt; &#x27;media&#x27; or public.media_path_is_mine(name) or public.zone_is_admin() or public.zone_media_visible(name));
+
+-- 3) 저장소를 비공개로 (공개 주소로는 더 이상 못 열어요)
+update storage.buckets set public = false where id = &#x27;media&#x27;;
+
+commit;
+
+-- ✅ 확인: 아래가 모두 true 로 나오면 끝
+select
+  exists (select 1 from pg_proc where proname = &#x27;zone_media_visible&#x27;) as &quot;볼수있는지_함수&quot;,
+  (select not public from storage.buckets where id = &#x27;media&#x27;) as &quot;저장소_비공개&quot;;
+</textarea></section>
+<script>function cp(id,b){const t=document.getElementById(id);t.select();t.setSelectionRange(0,t.value.length);
+(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>{b.textContent='✅ 복사했어요';setTimeout(()=>b.textContent='📋 전체 복사',2500);});}</script></body></html>
