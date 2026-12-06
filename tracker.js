@@ -457,7 +457,8 @@
   function routeSvg(points, w = 300, h = 180) {
     if (!points || points.length < 2) return "";
     const la = points.map((p) => p[0]), lo = points.map((p) => p[1]);
-    const minLa = Math.min(...la), maxLa = Math.max(...la), minLo = Math.min(...lo), maxLo = Math.max(...lo);
+    let minLa = Infinity, maxLa = -Infinity, minLo = Infinity, maxLo = -Infinity; // 하나씩 비교: 아주 긴 기록도 오류 없이
+    for (let i = 0; i < la.length; i++) { if (la[i] < minLa) minLa = la[i]; if (la[i] > maxLa) maxLa = la[i]; if (lo[i] < minLo) minLo = lo[i]; if (lo[i] > maxLo) maxLo = lo[i]; }
     const k = Math.cos((((minLa + maxLa) / 2) * Math.PI) / 180);
     const sx = (maxLo - minLo) * k || 1e-6, sy = maxLa - minLa || 1e-6;
     const s = Math.min((w - 20) / sx, (h - 20) / sy);
@@ -481,7 +482,7 @@
 
   function hrStat() {
     const v = (st && st.hrs || []).map((x) => x[1]);
-    return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), max: Math.max(...v) } : {};
+    return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), max: v.reduce((m, x) => (x > m ? x : m), -Infinity) } : {};
   }
   async function renderDone() {
     const sec = elapsed() / 1000;

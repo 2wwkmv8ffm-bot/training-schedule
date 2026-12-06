@@ -838,7 +838,8 @@
       c.fillStyle = g; c.fillRect(0, 0, W, H);
       if (a && a.route && a.route.length > 1) { // 지도 없이 경로 선만 그리기
         const la = a.route.map((r) => r[0]), lo = a.route.map((r) => r[1]);
-        const [y0, y1, x0, x1] = [Math.min(...la), Math.max(...la), Math.min(...lo), Math.max(...lo)];
+        let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity; // 하나씩 비교: 아주 긴 기록도 오류 없이
+        for (let i = 0; i < la.length; i++) { if (la[i] < y0) y0 = la[i]; if (la[i] > y1) y1 = la[i]; if (lo[i] < x0) x0 = lo[i]; if (lo[i] > x1) x1 = lo[i]; }
         const kx = Math.cos(((y0 + y1) / 2) * Math.PI / 180);
         const bw = (x1 - x0) * kx || 1e-6, bh = y1 - y0 || 1e-6, box = 760, s = Math.min(box / bw, box / bh);
         const ox = (W - bw * s) / 2, oy = 200 + (box - bh * s) / 2;
