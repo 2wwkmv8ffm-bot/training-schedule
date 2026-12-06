@@ -75,12 +75,12 @@
   fab.onclick = () => {
     if (stack.length) { history.back(); return; }
     if (TS.currentTab && TS.currentTab() !== "home") { history.back(); return; }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.ZONE_SCROLL) window.ZONE_SCROLL.scrollTo(0, true); else window.scrollTo({ top: 0, behavior: "smooth" });
   };
   function scroller() { const id = stack[stack.length - 1]; return id ? $(id) : null; }
   function updateFab() {
     const sc = scroller();
-    const y = sc ? sc.scrollTop : window.scrollY;
+    const y = sc ? sc.scrollTop : (window.ZONE_SCROLL ? window.ZONE_SCROLL.y() : window.scrollY);
     const onHome = !stack.length && (!TS.currentTab || TS.currentTab() === "home");
     fab.innerHTML = onHome ? "↑ 맨 위로" : "‹ 뒤로";
     fab.classList.toggle("show", y > 150);

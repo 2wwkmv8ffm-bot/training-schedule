@@ -23,6 +23,11 @@
       } catch (e) {}
       window.ZONE_IN_APP = app;
       if (app) document.documentElement.classList.add("in-app");
+      // 📱 아이폰 앱: 화면 전체가 아니라 안쪽만 스크롤 → 새 iOS가 상태바 아래에 넣는 회색 그림자가 안 생겨요
+      var ios = false;
+      try { ios = !!(C && C.getPlatform && C.getPlatform() === "ios") || /[?&]zsc=1/.test(location.search); } catch (e) {}
+      window.ZONE_INNER = ios;
+      if (ios) document.documentElement.classList.add("ios-app");
     })();
     (function () {
       var on = false;
@@ -108,6 +113,12 @@
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 14px; margin: 0 -16px;
       position: sticky; top: var(--safe-top); z-index: 30; background: var(--bg); } /* 📌 화면 맨 위 제목줄(ZONE)이 기준선 — 스크롤해도 이 위로 글자가 안 올라가요 */
     body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--safe-top); background: var(--bg); z-index: 65; pointer-events: none; } /* 📱 시계·배터리 영역은 항상 비워 둬요 */
+    /* 📱 아이폰 앱만: 시계·배터리 영역 아래 칸(.zs)만 스크롤 — 상태바 밑으로 화면이 안 지나가서 회색 그림자가 안 생겨요 */
+    html.ios-app, html.ios-app body { height: 100%; overflow: hidden; }
+    html.ios-app body { box-sizing: border-box; padding-top: var(--safe-top); }
+    html.ios-app .zs { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+    html.ios-app .app { padding-top: 0; }
+    html.ios-app .top { top: 0; }
     .brand { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-style: italic; font-size: 32px; letter-spacing: 3px; }
     .brand i { color: var(--accent); font-style: italic; }
     h1.big { font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -.5px; white-space: nowrap; flex: none; } /* 제목은 한 줄로 */
@@ -1332,6 +1343,7 @@
   </style>
 </head>
 <body>
+  <div class="zs">
   <div class="app">
     <!-- 홈 -->
     <section class="tab show" id="tab-home">
@@ -1397,6 +1409,7 @@
     <section class="tab" id="tab-me">
       <div id="meBody"></div>
     </section>
+  </div>
   </div>
 
   <nav class="tabbar">
@@ -1563,9 +1576,14 @@
     // 🔒 창(팝업·전체 화면)이 열려 있는 동안 뒤 화면은 고정 — 안쪽만 스크롤돼요. 모두 닫히면 자동으로 풀려요.
     (function () {
       var locked = false, y = 0, b = document.body;
+      var zs = window.ZONE_INNER ? document.querySelector(".zs") : null; // 아이폰 앱은 이 칸이 스크롤돼요
+      if (zs) {
+        zs.addEventListener("scroll", function () { window.dispatchEvent(new Event("scroll")); }, { passive: true }); // 예전처럼 화면 스크롤로 알려 줘요
+      }
       function anyOpen() { return !!document.querySelector("dialog[open], .ov.show"); }
       function sync() {
         var want = anyOpen();
+        if (zs) { zs.style.overflowY = want ? "hidden" : ""; return; } // 아이폰 앱: 창이 열리면 뒤 칸만 멈춰요
         if (want && !locked) {
           locked = true; y = window.scrollY || 0;
           b.style.position = "fixed"; b.style.top = -y + "px"; b.style.left = "0"; b.style.right = "0"; b.style.width = "100%"; b.style.overflow = "hidden";
@@ -1577,7 +1595,11 @@
         else b.style.overflow = "hidden";
       }
       new MutationObserver(function () { sync(); }).observe(b, { subtree: true, attributes: true, attributeFilter: ["class", "open"] });
-      window.ZONE_SCROLL = { sync: sync, scrollTo: function (n) { if (locked) y = n; else window.scrollTo(0, n); } };
+      window.ZONE_SCROLL = {
+        sync: sync,
+        y: function () { return zs ? zs.scrollTop : (window.scrollY || 0); },
+        scrollTo: function (n, smooth) { if (zs) zs.scrollTo({ top: n, behavior: smooth ? "smooth" : "auto" }); else if (locked) y = n; else window.scrollTo({ top: n, behavior: smooth ? "smooth" : "auto" }); }
+      };
       sync();
     })();
     try { history.scrollRestoration = "manual"; } catch (e) { /* 앱을 다시 켜면 항상 맨 위에서 시작 */ }
