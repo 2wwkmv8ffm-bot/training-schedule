@@ -120,6 +120,8 @@
     html.ios-app .zs { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
     html.ios-app .app { padding-top: 0; }
     html.ios-app .top { top: 0; }
+    .sbar { display: none; }
+    html.ios-app .sbar { display: block; position: fixed; left: 0; right: 0; top: 0; height: var(--safe-top); background: var(--bg); z-index: 66; pointer-events: none; } /* 시계 줄 뒤를 진짜 칸 하나로 꽉 채워요 (아이폰이 이 색을 읽어 가요) */
     .brand { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-style: italic; font-size: 32px; letter-spacing: 3px; }
     .brand i { color: var(--accent); font-style: italic; }
     h1.big { font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -.5px; white-space: nowrap; flex: none; } /* 제목은 한 줄로 */
@@ -1344,6 +1346,7 @@
   </style>
 </head>
 <body>
+  <div class="sbar" aria-hidden="true"></div>
   <div class="zs">
   <div class="app">
     <!-- 홈 -->
