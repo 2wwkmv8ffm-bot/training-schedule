@@ -23,11 +23,6 @@
       } catch (e) {}
       window.ZONE_IN_APP = app;
       if (app) document.documentElement.classList.add("in-app");
-      // 📱 앱(아이폰·갤럭시): 화면 전체가 아니라 시계 줄 아래 칸만 스크롤 → 위쪽에 회색 그림자가 안 생겨요
-      var ios = false;
-      try { ios = !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.platform && C.platform !== "web")) || /[?&]zsc=1/.test(location.search); } catch (e) {}
-      window.ZONE_INNER = ios;
-      if (ios) document.documentElement.classList.add("ios-app");
     })();
     (function () {
       var on = false;
@@ -56,7 +51,6 @@
       window.ZONE_ZOOM = { get: function () { return on; }, set: function (v) { on = !!v; try { localStorage.setItem("training.zoom", on ? "1" : "0"); } catch (e) {} apply(); } };
     })();
   </script>
-  <!-- ⚠️ 위쪽(시계·배터리 줄) 설정 고정: theme-color·color-scheme·상태바 메타를 바꾸지 마세요 — 12/4 바꿨다가 아이폰 앱 위쪽이 회색이 됐어요 -->
   <meta name="theme-color" content="#ffffff" />
   
 
@@ -114,14 +108,6 @@
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 14px; margin: 0 -16px;
       position: sticky; top: var(--safe-top); z-index: 30; background: var(--bg); } /* 📌 화면 맨 위 제목줄(ZONE)이 기준선 — 스크롤해도 이 위로 글자가 안 올라가요 */
     body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--safe-top); background: var(--bg); z-index: 65; pointer-events: none; } /* 📱 시계·배터리 영역은 항상 비워 둬요 */
-    /* 📱 아이폰 앱만: 시계·배터리 영역 아래 칸(.zs)만 스크롤 — 상태바 밑으로 화면이 안 지나가서 회색 그림자가 안 생겨요 */
-    html.ios-app, html.ios-app body { height: 100%; overflow: hidden; }
-    html.ios-app body { box-sizing: border-box; padding-top: var(--safe-top); }
-    html.ios-app .zs { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
-    html.ios-app .app { padding-top: 0; }
-    html.ios-app .top { top: 0; }
-    .sbar { display: none; }
-    html.ios-app .sbar { display: block; position: fixed; left: 0; right: 0; top: 0; height: var(--safe-top); background: var(--bg); z-index: 66; pointer-events: none; } /* 시계 줄 뒤를 진짜 칸 하나로 꽉 채워요 (아이폰이 이 색을 읽어 가요) */
     .brand { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-style: italic; font-size: 32px; letter-spacing: 3px; }
     .brand i { color: var(--accent); font-style: italic; }
     h1.big { font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -.5px; white-space: nowrap; flex: none; } /* 제목은 한 줄로 */
@@ -1346,8 +1332,6 @@
   </style>
 </head>
 <body>
-  <div class="sbar" aria-hidden="true"></div>
-  <div class="zs">
   <div class="app">
     <!-- 홈 -->
     <section class="tab show" id="tab-home">
@@ -1413,7 +1397,6 @@
     <section class="tab" id="tab-me">
       <div id="meBody"></div>
     </section>
-  </div>
   </div>
 
   <nav class="tabbar">
@@ -1543,23 +1526,23 @@
 
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
-  <script src="config.js?v=202612062130"></script>
-  <script src="zones.js?v=202612062130"></script>
-  <script src="app.js?v=202612062130"></script>
-  <script src="engine.js?v=202612062130"></script>
-  <script src="profile.js?v=202612062130"></script>
-  <script src="garmin.js?v=202612062130"></script>
-  <script src="tracker.js?v=202612062130"></script>
-  <script src="hub.js?v=202612062130"></script>
-  <script src="auth.js?v=202612062130"></script>
-  <script src="community.js?v=202612062130"></script>
-  <script src="invite.js?v=202612062130"></script>
-  <script src="coach.js?v=202612062130"></script>
-  <script src="predict.js?v=202612062130"></script>
-  <script src="feedback.js?v=202612062130"></script>
-  <script src="drills.js?v=202612062130"></script>
-  <script src="journal.js?v=202612062130"></script>
-  <script src="easy.js?v=202612062130"></script>
+  <script src="config.js?v=202612062300"></script>
+  <script src="zones.js?v=202612062300"></script>
+  <script src="app.js?v=202612062300"></script>
+  <script src="engine.js?v=202612062300"></script>
+  <script src="profile.js?v=202612062300"></script>
+  <script src="garmin.js?v=202612062300"></script>
+  <script src="tracker.js?v=202612062300"></script>
+  <script src="hub.js?v=202612062300"></script>
+  <script src="auth.js?v=202612062300"></script>
+  <script src="community.js?v=202612062300"></script>
+  <script src="invite.js?v=202612062300"></script>
+  <script src="coach.js?v=202612062300"></script>
+  <script src="predict.js?v=202612062300"></script>
+  <script src="feedback.js?v=202612062300"></script>
+  <script src="drills.js?v=202612062300"></script>
+  <script src="journal.js?v=202612062300"></script>
+  <script src="easy.js?v=202612062300"></script>
   <script>
     // 📶 인터넷이 끊기면 위에 알려 줘요 (마지막으로 본 화면은 그대로 볼 수 있어요)
     (function () {
@@ -1580,14 +1563,9 @@
     // 🔒 창(팝업·전체 화면)이 열려 있는 동안 뒤 화면은 고정 — 안쪽만 스크롤돼요. 모두 닫히면 자동으로 풀려요.
     (function () {
       var locked = false, y = 0, b = document.body;
-      var zs = window.ZONE_INNER ? document.querySelector(".zs") : null; // 아이폰 앱은 이 칸이 스크롤돼요
-      if (zs) {
-        zs.addEventListener("scroll", function () { window.dispatchEvent(new Event("scroll")); }, { passive: true }); // 예전처럼 화면 스크롤로 알려 줘요
-      }
       function anyOpen() { return !!document.querySelector("dialog[open], .ov.show"); }
       function sync() {
         var want = anyOpen();
-        if (zs) { zs.style.overflowY = want ? "hidden" : ""; return; } // 아이폰 앱: 창이 열리면 뒤 칸만 멈춰요
         if (want && !locked) {
           locked = true; y = window.scrollY || 0;
           b.style.position = "fixed"; b.style.top = -y + "px"; b.style.left = "0"; b.style.right = "0"; b.style.width = "100%"; b.style.overflow = "hidden";
@@ -1599,11 +1577,7 @@
         else b.style.overflow = "hidden";
       }
       new MutationObserver(function () { sync(); }).observe(b, { subtree: true, attributes: true, attributeFilter: ["class", "open"] });
-      window.ZONE_SCROLL = {
-        sync: sync,
-        y: function () { return zs ? zs.scrollTop : (window.scrollY || 0); },
-        scrollTo: function (n, smooth) { if (zs) zs.scrollTo({ top: n, behavior: smooth ? "smooth" : "auto" }); else if (locked) y = n; else window.scrollTo({ top: n, behavior: smooth ? "smooth" : "auto" }); }
-      };
+      window.ZONE_SCROLL = { sync: sync, scrollTo: function (n) { if (locked) y = n; else window.scrollTo(0, n); } };
       sync();
     })();
     try { history.scrollRestoration = "manual"; } catch (e) { /* 앱을 다시 켜면 항상 맨 위에서 시작 */ }
@@ -1643,7 +1617,7 @@
       document.addEventListener("scroll", onScroll, true);
     })();
   </script>
-  <script src="nav.js?v=202612062130"></script>
-  <script src="motion.js?v=202612062130"></script>
+  <script src="nav.js?v=202612062300"></script>
+  <script src="motion.js?v=202612062300"></script>
 </body>
 </html>
