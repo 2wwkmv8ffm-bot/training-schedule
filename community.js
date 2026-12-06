@@ -114,8 +114,11 @@
       const out = await new Promise((r) => c.toBlob((b) => r(b), "image/jpeg", 0.85));
       if (out) return out;
     } catch (e) { /* 아래에서 처리 */ }
-    if (heic) throw new Error("이 휴대폰에서는 HEIC 사진을 바꿀 수 없어요. '앨범에서 고르기'나 '카메라로 찍기'로 올려 주세요.");
-    return file;
+    // 🛡️ 다시 그리기에 실패한 사진은 원본(찍은 위치 등 정보가 남아 있을 수 있음)을 올리지 않고 막아요
+    const err = new Error(heic ? "이 휴대폰에서는 HEIC 사진을 바꿀 수 없어요. '앨범에서 고르기'나 '카메라로 찍기'로 올려 주세요."
+      : "이 사진은 올릴 수 없어요. 사진에 남은 위치 정보를 지우지 못했어요. 다른 사진을 골라 주세요.");
+    err.userMsg = true;
+    throw err;
   }
   // 사진인지 확인 (안드로이드 파일 앱은 형식이 비어 있을 때가 있어서 확장자도 봐요)
   function isImg(f) { return /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i.test(f.name || ""); }
@@ -1244,8 +1247,9 @@
     if (pcKind === "story" && !picked.length) { msg.textContent = "스토리는 사진이나 동영상이 있어야 해요."; return; }
     if (!text && !picked.length) { msg.textContent = "글이나 사진 중 하나는 있어야 해요."; return; }
     btn.disabled = true; msg.textContent = "";
+    const paths = [];
+    let posted = false;
     try {
-      const paths = [];
       for (let i = 0; i < picked.length; i++) {
         const dir = pcKind === "story" ? "stories" : "posts", f = picked[i];
         if (isVid(f)) { btn.textContent = "동영상 올리는 중…"; const ext = (/\.(\w+)$/.exec(f.name || "") || [, "mp4"])[1].toLowerCase(); paths.push(await uploadVideo(f, `${dir}/${me()}/${Date.now()}.${ext}`)); continue; }
@@ -1254,12 +1258,14 @@
       }
       btn.textContent = "올리는 중…";
       const { error } = await db.from("posts").insert({ user_id: me(), body: text || null, media: paths, activity_id: actId, visibility: vis });
-      if (error) { if (paths.length) await db.storage.from(BUCKET).remove(paths); throw error; }
+      if (error) throw error;
+      posted = true;
       $("postDlg").close();
       if (scope === "all" && vis !== "public") scope = "friends";
       render();
     } catch (e) {
-      msg.textContent = /동영상/.test(e && e.message) ? e.message : /row-level security|policy/i.test((e && e.message) || "") ? "오늘은 글을 너무 많이 올렸어요. 내일 다시 올려 주세요." : "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
+      if (!posted && paths.length) { try { await db.storage.from(BUCKET).remove(paths); } catch (e2) { /* 무시 */ } } // 글이 안 올라갔으면 먼저 올린 파일도 지워요
+      msg.textContent = (e && e.userMsg) || /동영상/.test(e && e.message) ? e.message : /row-level security|policy/i.test((e && e.message) || "") ? "오늘은 글을 너무 많이 올렸어요. 내일 다시 올려 주세요." : "올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.";
       btn.disabled = false; btn.textContent = "올리기";
     }
   }
