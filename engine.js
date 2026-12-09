@@ -724,6 +724,7 @@
     const TIP = /^(야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급|레이스 강도:)/;
     let main = false;
     return steps.map((t, i) => {
+      if (type === "Brick" && (/^(자전거|달리기) /.test(t) || /전환/.test(t))) return t; // 브릭: 종목·전환 구간은 그대로 (stepParts가 '자전거 40분'·'전환'을 이름 칸으로)
       if (/^워밍업[^:]/.test(t)) return `워밍업: ${t.replace(/^워밍업\s*/, "")}`;
       if (/^쿨다운[^:]/.test(t)) return `쿨다운: ${t.replace(/^쿨다운\s*/, "")}`;
       if (LAB.test(t)) { if (/^메인/.test(t)) main = true; return t; }
@@ -1144,11 +1145,32 @@
 
   function brickW(o) {
     const { min, ctx, goal } = o, R = ctx.run;
-    const b = r5(min * 0.7), r = Math.max(10, min - b);
+    const bk = o.brick || { order: "bike_run", bike: 0.7, run: 0.3 }; // 순서·종목 비율 (호출부에서 전달)
+    let b = r5(min * bk.bike); b = Math.min(min - 10, Math.max(10, b)); const r = Math.max(10, min - b); // 각 종목 최소 10분
+    const runFirst0 = bk.order === "run_bike";
+    if (bk.easy) { // 🌱 쉬운 날 브릭: 강도 없이 전환(자전거→달리기)만 익혀요
+      const bikeE = `자전거 ${b}분: Z2 편하게 — 대화할 수 있는 강도로 일정하게`;
+      const runE = `달리기 ${r}분: E 페이스 — 처음 몇 분은 다리가 무거워요, 천천히`;
+      const steps0 = runFirst0
+        ? [runE, "바로 전환 — 자전거로 바꿔 타기", bikeE]
+        : [bikeE, "바로 T2 전환 — 자전거에서 내려 바로 달리기", runE];
+      return { lvl: 2, tag: "쉬운 브릭", brickOrder: bk.order, name: runFirst0 ? "브릭 (달리기→자전거)" : "브릭 (자전거→달리기)",
+        point: runFirst0 ? "강도 없이 '달리기 뒤 자전거' 전환만 익히는 쉬운 날이에요. 갈아타는 느낌만 가볍게." : "강도 없이 '자전거 뒤 달리기'의 무거운 다리 감각과 전환(T2)만 익히는 쉬운 날이에요. 피로는 거의 남지 않아요.",
+        steps: steps0,
+        targets: ["자전거: Z2 (편하게, 대화 가능)", "달리기: E 페이스 (편한 조깅 속도)"],
+        effect: "강한 자극 없이 '자전거 ↔ 달리기' 전환에 다리를 적응시켜요. 쉬운 날·회복에 알맞아요.", hiFrac: 0 };
+    }
     const [lo, hi] = goal.key === "full" ? [65, 75] : goal.key === "half" ? [75, 85] : [85, 95];
     const rp = !R ? null : goal.key === "sprint" ? R.pred["5K"] / 5 : goal.key === "olympic" ? R.pred["10K"] / 10 : goal.key === "half" ? (R.pred["하프"] / 21.097) * 1.04 : R.M * 1.08;
-    return { lvl: 3, tag: "브릭", name: "브릭 (자전거→달리기)", point: "자전거 직후 다리가 무거운 상태로 달리는 감각을 익혀요. 바꿔 신는 시간(T2)도 빠르게.",
-      steps: [`자전거 ${b}분: 처음 ${Math.round(b / 2)}분 Z2 → 나머지 레이스 강도 (FTP ${lo}~${hi}%)`, "바로 T2 전환 — 최대한 빠르게", `달리기 ${r}분: 처음 ${Math.min(10, r)}분 목표 레이스 페이스, 나머지 E`],
+    const bikeStep = `자전거 ${b}분: 처음 ${Math.round(b / 2)}분 Z2 → 나머지 레이스 강도 (FTP ${lo}~${hi}%)`;
+    const runStep = `달리기 ${r}분: 처음 ${Math.min(10, r)}분 ${bk.order === "run_bike" ? "편하게 → 나머지 레이스 페이스" : "목표 레이스 페이스, 나머지 E"}`;
+    const runFirst = bk.order === "run_bike";
+    const steps = runFirst
+      ? [runStep, "바로 전환 — 최대한 빠르게", bikeStep]
+      : [bikeStep, "바로 T2 전환 — 최대한 빠르게", runStep];
+    return { lvl: 3, tag: "브릭", brickOrder: bk.order, name: runFirst ? "브릭 (달리기→자전거)" : "브릭 (자전거→달리기)",
+      point: runFirst ? "달리기로 다리를 열고 바로 자전거로 전환하는 역브릭. 갈아타는 시간도 빠르게." : "자전거 직후 다리가 무거운 상태로 달리는 감각을 익혀요. 바꿔 신는 시간(T2)도 빠르게.",
+      steps,
       targets: [ctx.bike ? `자전거 레이스 강도: ${watt(ctx.bike.ftp, lo, hi)}` : `자전거: FTP ${lo}~${hi}%`, rp ? `달리기 레이스 페이스: ${fmt(rp)} /km` : "달리기: 레이스 페이스 RPE 6–7"],
       effect: "철인3종 특유의 '자전거 뒤 달리기'에 다리를 적응시켜 대회 달리기 초반 페이스 붕괴를 막아요.", hiFrac: 0.45 };
   }
@@ -1426,12 +1448,11 @@
     if (disc === "brick") {
       const hb = H.bike || 0, hr = H.run || 0;
       const eb = Math.max(0, (D.bike || 0) - hb), er = Math.max(0, (D.run || 0) - hr);
-      steps.push(`워밍업: 자전거 Z2 ${km(Math.min(10, eb))}`);
-      if (hb) steps.push(`자전거 ${bikeMain(hb, "Brick")}`);
-      if (eb > 10.4) steps.push(`자전거 Z2 ${km(eb - 10)}`);
-      steps.push("바로 T2 전환 — 최대한 빠르게");
-      if (hr) steps.push(`달리기 ${runMain(hr, "Brick")}`);
-      if (er > 0.4) steps.push(`쿨다운: 달리기 E 페이스 ${km(er)}`);
+      const runFirst = !!(x && x.brickOrder === "run_bike"); // 순서: 달리기→자전거(역브릭)
+      const bikeSeq = (lead) => { const s = [], wu = Math.min(10, eb); s.push(`${lead ? "워밍업: " : ""}자전거 Z2 ${km(wu)}`); if (hb) s.push(`자전거 ${bikeMain(hb, "Brick")}`); if (eb - wu > 0.4) s.push(`${lead ? "" : "쿨다운: "}자전거 Z2 ${km(eb - wu)}`); return s; };
+      const runSeq = (lead) => { const s = [], wu = Math.min(2, er); if (lead) { s.push(`워밍업: 달리기 E ${km(wu)}`); if (hr) s.push(`달리기 ${runMain(hr, "Brick")}`); if (er - wu > 0.4) s.push(`달리기 E ${km(er - wu)}`); } else { if (hr) s.push(`달리기 ${runMain(hr, "Brick")}`); if (er > 0.4) s.push(`쿨다운: 달리기 E 페이스 ${km(er)}`); } return s; };
+      if (runFirst) steps.push(...runSeq(true), "바로 전환 — 최대한 빠르게", ...bikeSeq(false));
+      else steps.push(...bikeSeq(true), "바로 T2 전환 — 최대한 빠르게", ...runSeq(false));
       hiSum = hb / 30 + hr / 12; tot = (D.bike || 0) / 27 + (D.run || 0) / 11; // 시간 비율 추정
       txt.push(hb ? `자전거 고강도 ${km(hb)}` : "", hr ? `달리기 고강도 ${km(hr)}` : "");
     } else if (disc === "run" && H.run != null) {
@@ -1464,6 +1485,11 @@
     const avail = (d) => num((dO[d] || {}).min) || sMin;          // 그날 가능한 시간
     const pref = (d) => (dO[d] || {}).pref || "auto";               // hard / easy / auto
     const fixedDisc = (d) => { const x = (dO[d] || {}).disc; return tri && x && x !== "auto" ? x : null; };
+    // 🚴🏃 브릭 종목 분배: 직접 입력(분)이 있으면 그 비율, 없으면 각 자리의 기본값(보통 자전거 0.7 : 달리기 0.3)
+    const brickFrac = (d, defB, defR) => { const o = dO[d] || {}; if (o.disc === "brick" && o.brickSplit === "manual") { const b = num(o.brickBike), r = num(o.brickRun); if (b > 0 && r > 0) return { bike: b / (b + r), run: r / (b + r) }; } return { bike: defB, run: defR }; };
+    const brickOrderOf = (d) => ((dO[d] || {}).brickOrder === "run_bike" ? "run_bike" : "bike_run");
+    // 직접 분배(분): 자전거·달리기 분을 둘 다 넣었으면 {bike:분, run:분}, 아니면 null (자동)
+    const brickManual = (d) => { const o = dO[d] || {}; if (o.disc === "brick" && o.brickSplit === "manual") { const b = num(o.brickBike), r = num(o.brickRun); if (b > 0 && r > 0) return { bike: b, run: r }; } return null; };
     const custom = days.some((d) => num((dO[d] || {}).min));
     const wh = num(p.weeklyHours);
     let budget = days.reduce((a, d) => a + avail(d), 0);
@@ -1713,7 +1739,7 @@
     const plan2 = {}, mins2 = {};
     days.forEach((d) => {
       const o = dO[d] || {};
-      if (o.slot !== "both" || phase === "race") return;
+      if (!(o.twice || o.slot === "both") || phase === "race") return;
       const [x, ty] = plan[d];
       if (ty === "Double" || (phil === "norwegian" && ty === "Nor")) { // 노르웨이 더블 역치: 오전·오후 모두 역치 바로 아래
         plan[d] = [x, "Nor"];
@@ -1728,7 +1754,7 @@
     // 🛡️ 문진표에서 '가볍게'로 정한 요일은 무슨 일이 있어도 쉬운 강도만 (대회 전날 오프너는 예외)
     Object.keys(plan).forEach((d) => {
       const [x, t] = plan[d];
-      if (pref(+d) === "easy" && !EASY.includes(t) && !["Long", "MAF", "Opener"].includes(t)) { const x2 = x === "brick" ? "bike" : x; plan[d] = [x2, easyType(x2, phil, phase)]; }
+      if (pref(+d) === "easy" && !EASY.includes(t) && !["Long", "MAF", "Opener", "BrickE"].includes(t)) { if (x === "brick") { plan[d] = ["brick", "BrickE"]; } else { plan[d] = [x, easyType(x, phil, phase)]; } } // 가볍게 날: 브릭은 강도 없는 '쉬운 브릭'으로 유지 (없애지 않음)
     });
     if (cbw && cbw.easy) Object.keys(plan).forEach((d) => { // 복귀 앞 절반: 브릭·질 훈련 없이 쉬운 강도만
       const [x, t] = plan[d];
@@ -1742,7 +1768,8 @@
     });
     const minsU = {};
     units.forEach((u) => { minsU[u.k] = u.s ? mins2[u.d] : mins[u.d]; });
-    const slotOf = (u) => { const sl = (dO[u.d] || {}).slot; return sl === "both" ? (u.s ? "오후" : "오전") : sl === "am" ? "오전" : sl === "pm" ? "오후" : null; };
+    const SLOT_KO = { dawn: "새벽", am: "오전", pm: "오후", night: "야간" };
+    const slotOf = (u) => { const o = dO[u.d] || {}; if (o.slot === "both") return u.s ? "오후" : "오전"; return SLOT_KO[u.s ? o.slot2 : o.slot] || null; }; // 옛 'both' 호환 + 시간대 4종(새벽·오전·오후·야간)
 
     // ---- 주간 거리 목표 → 훈련마다 나누기 (설정한 거리를 그대로 채워요) ----
     const ePace = ctx.run ? (ctx.run.E[0] + ctx.run.E[1]) / 2 : 360;
@@ -1773,7 +1800,7 @@
     // 회복 주·테이퍼에는 거리도 줄여요 (보통 주는 설정한 거리 100%)
     const distFactor = (phase === "taper" ? 0.6 : phase === "race" ? 0.4 : phase === "trans" ? 0.5 : wk.recovery ? 0.7 : 1) * (["taper", "race"].includes(phase) ? 1 : raceCut * taperCut) * (wk.comeback ? wk.comeback.pct / 100 : 1); // 복귀 주는 거리도 줄여요
     const css = (ctx.swim && ctx.swim.css) || 120;
-    const lvlOf = (ty) => (ty === "Rec" ? 1 : EASY.includes(ty) || ty === "Long" ? 2
+    const lvlOf = (ty) => (ty === "Rec" ? 1 : EASY.includes(ty) || ty === "Long" || ty === "BrickE" ? 2
       : ["Steady", "Fartlek", "Tempo", "SS", "CSS_long", "OW", "Brick", "M_long", "M_mid", "Opener"].includes(ty) ? 3 : 4);
     const speedKmh = (lvl) => (lvl <= 1 ? 22 : lvl === 2 ? 26 : 28);
     const runPace = (lvl) => ePace * (lvl >= 4 ? 0.9 : lvl === 3 ? 0.95 : lvl === 1 ? 1.08 : 1);
@@ -1791,7 +1818,7 @@
         if (RD[u.d] && RD[u.d].kind === "rest") return 0; // 대회 뒤 휴식일은 거리 목표에서 빼요 (테스트 날도 거리를 나눠 맡아요 — 한 날에 몰리지 않게)
         const w = (ty === "Long" || ty === "M_long" ? 1.5 : ty === "Rec" ? 0.6 : ty === "Opener" ? 0.5 : ty === "Test" ? (onlyTest ? 1 : 0.8) : 1) * (RD[u.d] && RD[u.d].kind !== "rest" ? 0.6 : 1); // 대회 앞뒤 날은 거리를 적게
         const varyW = ty === "Long" || ty === "M_long" || ty === "Test" || ty === "Opener" ? 1 : [1.2, 0.85, 1, 1.1, 0.8, 1.05, 0.95][(Math.abs(VW) * 3 + u.d * 2 + (u.s ? 1 : 0)) % 7]; // 🔄 요일별 거리를 주마다 다르게 (주간 합계는 그대로)
-        return dx === x ? w * varyW : dx === "brick" ? (x === "bike" ? w * 0.7 : x === "run" ? w * 0.3 : 0) : 0;
+        return dx === x ? w * varyW : dx === "brick" ? (x === "bike" ? w * brickFrac(u.d, 0.7, 0.3).bike : x === "run" ? w * brickFrac(u.d, 0.7, 0.3).run : 0) : 0;
       };
       const tot = units.reduce((a, u) => a + share(u), 0);
       if (!tot) {
@@ -1946,6 +1973,22 @@
       parts.slice().sort((a, b) => b.r - a.r).forEach((p) => { if (left > 0) { p.f++; left--; } });
       parts.forEach((p) => { sessDist[p.k][x] = Math.round(p.f * st * 10) / 10; });
     });
+    // 🚴🏃 브릭 직접 분배: 입력한 분(자전거·달리기)대로 그 세션의 거리를 다시 계산해요.
+    // (자동일 때는 주간 볼륨대로 두고, 직접 입력했을 때만 — 이 경우 bike↔run 사이에서 거리가 옮겨져요)
+    units.forEach((u) => {
+      if (u.p[0] !== "brick") return;
+      const man = brickManual(u.d), o = sessDist[u.k];
+      if (!man || !o) return;
+      const lvl = lvlOf(u.p[1]);
+      const nb = Math.round(((man.bike / 60) * speedKmh(lvl)) * 10) / 10;       // 자전거 분 → km
+      const nr = Math.round(((man.run * 60) / runPace(lvl)) * 10) / 10;         // 달리기 분 → km
+      const ob = o.bike || 0, or = o.run || 0;
+      o.bike = nb; o.run = nr;
+      if (hiPlan[u.k]) { // 고강도 거리도 새 거리 안으로 (고강도 비중은 유지, 거리는 90%까지)
+        if (hiPlan[u.k].bike != null) hiPlan[u.k].bike = Math.min(ob ? hiPlan[u.k].bike * (nb / ob) : nb * 0.9, nb * 0.9);
+        if (hiPlan[u.k].run != null) hiPlan[u.k].run = Math.min(or ? hiPlan[u.k].run * (nr / or) : nr * 0.9, nr * 0.9);
+      }
+    });
     // 거리로 그 훈련 시간을 계산 (거리 목표가 있는 종목은 시간보다 거리가 우선)
     units.forEach((u) => {
       const o = sessDist[u.k];
@@ -1959,7 +2002,7 @@
     });
 
     // 주간 달리기 거리 (다니엘스 질 훈련 상한 계산용)
-    const runMin = units.reduce((a, u) => a + (u.p[0] === "run" ? minsU[u.k] : u.p[0] === "brick" ? minsU[u.k] * 0.3 : 0), 0);
+    const runMin = units.reduce((a, u) => a + (u.p[0] === "run" ? minsU[u.k] : u.p[0] === "brick" ? minsU[u.k] * brickFrac(u.d, 0.7, 0.3).run : 0), 0);
     const weekKm = targets.run || (runMin * 60) / ePace;
     if (!targets.run && discs.includes("run") && longKey && plan[longDay][0] === "run") {
       const capKm = weekKm * (weekKm < 64 ? 0.3 : 0.25);
@@ -1987,12 +2030,12 @@
       const minutes = minsU[u.k];
       // v: 주차·요일마다 다른 변형을 고르는 번호 → 매주·매일 다른 세션
       let ty = type; // 실제로 쓰는 훈련 종류 (Z3 안전장치로 바뀔 수 있어요)
-      let x = workout(disc, type, { min: minutes, prog, ctx, goal, phase, weekKm, dist: sessDist[u.k] || null, v: vOf(u.d, u.s), noFinish: ratioWeek, z3: z3of(disc) });
+      let x = workout(disc, type, { min: minutes, prog, ctx, goal, phase, weekKm, dist: sessDist[u.k] || null, v: vOf(u.d, u.s), noFinish: ratioWeek, z3: z3of(disc), brick: disc === "brick" ? Object.assign({ order: brickOrderOf(u.d), easy: type === "BrickE" }, brickFrac(u.d, 0.7, 0.3)) : null });
       if (z3of(disc) && x.lvl >= 4 && disc !== "brick") { // 안전장치: 그래도 Z4 이상이 나오면 Z3 훈련으로
         const safe = { run: "Steady", bike: "Tempo", swim: "EN" }[disc];
         if (safe) { ty = safe; } if (safe) x = workout(disc, safe, { min: minutes, prog, ctx, goal, phase, weekKm, dist: sessDist[u.k] || null, v: vOf(u.d, u.s), noFinish: ratioWeek, z3: z3of(disc) });
       }
-      const hp = hiPlan[u.k];
+      const hp = hiPlan[u.k] || (type === "BrickE" && sessDist[u.k] ? { bike: 0, run: 0 } : null); // 쉬운 브릭: 고강도 0으로 거리에 맞춰 구성(스텝=거리 일치)
       if (hp) { // 비율로 정한 고강도 거리에 맞춰 메인 세트를 다시 짜요
         const q = ratioSteps(disc, ty, sessDist[u.k], hp, ctx, x, vOf(u.d, u.s));
         if (q) { x.steps = q.steps; x.hiFrac = q.frac; x.hiText = q.text; }
@@ -2102,7 +2145,7 @@
       }
       return {
         day: u.d, s: u.s, slot, disc, discs: ds, type, minutes, range: [minutes, hi], ...x,
-        title: `${slot ? `${slot === "오전" ? "🌅" : "🌇"} ${slot} · ` : ""}${icon} ${disc === "brick" ? "" : DISC[disc].name + " · "}${x.name}`,
+        title: `${slot ? `${({ 새벽: "🌄", 오전: "🌅", 오후: "🌇", 야간: "🌙" })[slot] || "🌅"} ${slot} · ` : ""}${icon} ${disc === "brick" ? "" : DISC[disc].name + " · "}${x.name}`,
         rpe: RPE[x.lvl], dist: dist || x.dist || null,
         hiMin: Math.round(minutes * (x.hiFrac != null ? x.hiFrac : x.lvl >= 3 ? 0.45 : 0)),
         hiText: x.rhythm && x.hiText ? x.hiText : mixText(o, hp, x.hiFrac != null ? x.hiFrac : x.lvl >= 3 ? 0.45 : 0),
@@ -2203,7 +2246,7 @@
     };
     sessions.forEach((s) => {
       if (s.dist || s.type === "Race" || s.type === "Test" || !s.minutes) return;
-      s.dist = s.disc === "brick" ? `${estOne("bike", s.minutes * 0.7, 3)} + ${estOne("run", s.minutes * 0.3, 3)}` : estOne(s.disc, s.minutes, s.lvl);
+      s.dist = s.disc === "brick" ? (bf => `${estOne("bike", s.minutes * bf.bike, 3)} + ${estOne("run", s.minutes * bf.run, 3)}`)(brickFrac(s.day, 0.7, 0.3)) : estOne(s.disc, s.minutes, s.lvl);
     });
 
     // 🏊 테스트 날은 순서를 줄일 수 없어서, 적힌 거리가 실제 합계보다 작으면 합계로 맞춰요

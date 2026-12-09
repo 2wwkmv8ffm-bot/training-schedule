@@ -75,7 +75,7 @@
   let syncTimer = null, syncBusy = false;
   function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncCalendar().catch(() => {}); }, 1500); }
   function rowOf(s, d) {
-    return { date: d, title: s.title, start_time: s.slot === "오전" ? "07:00" : s.slot === "오후" ? "18:30" : null,
+    return { date: d, title: s.title, start_time: ({ 새벽: "05:00", 오전: "07:00", 오후: "18:30", 야간: "21:00" })[s.slot] || null,
       category: s.disc === "brick" ? "브릭" : DISC[s.disc].cat, duration_min: s.minutes || null,
       intensity: s.lvl <= 2 ? "낮음" : s.lvl === 3 ? "보통" : "높음", notes: notesText(s), completed: false };
   }
@@ -335,7 +335,8 @@
   }
 
   const dayMin = (d) => num(((draft.dayOpts || {})[d] || {}).min) || num(draft.sessionMin) || 60;
-  const dayTotal = (d) => { const o = (draft.dayOpts || {})[d] || {}; return dayMin(d) + (o.slot === "both" ? num(o.min2) || 45 : 0); };
+  const isTwice = (o) => !!(o.twice || o.slot === "both"); // 하루 2번 (옛 'both' 호환)
+  const dayTotal = (d) => { const o = (draft.dayOpts || {})[d] || {}; return dayMin(d) + (isTwice(o) ? num(o.min2) || 45 : 0); };
   function timeHint() {
     const n = draft.days.length, wh = num(draft.weeklyHours);
     if (!n) return "요일을 고르면 주간 훈련 시간을 계산해 드려요.";
@@ -346,26 +347,37 @@
   function dayOptsCard() {
     if (!draft.days.length) return "";
     const tri = discsOf(draft.sport).length > 1;
-    const o = (d) => (draft.dayOpts || {})[d] || {};
+    draft.dayOpts = draft.dayOpts || {};
+    (draft.days || []).forEach((d) => { const oo = draft.dayOpts[d]; if (oo && oo.slot === "both") { oo.twice = true; oo.slot = "am"; oo.slot2 = oo.slot2 || "pm"; } }); // 옛 'both' → 하루 2번(오전+오후)로 이전
+    const o = (d) => draft.dayOpts[d] || {};
     const sel = (d, key, opts, cur) => `<select data-dopt="${d}:${key}">${opts.map(([v, l]) => `<option value="${v}"${String(cur) === String(v) ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    const SKO = { dawn: "새벽", am: "오전", pm: "오후", night: "야간" };
+    const slotLbl = (v) => SKO[v] || "시간대 자유";
+    const TIMES = [["", "상관없음"], ["dawn", "새벽"], ["am", "오전"], ["pm", "오후"], ["night", "야간"]];
+    const BRICK_MIN = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60].map((m) => [m, m + "분"]);
     return `<div class="card"><h3>요일별 설정</h3>
       <p class="hint" style="margin-top:0">시간이 많은 날은 길게, 강하게 하고 싶은 날은 '강하게'로 정해 주세요.${tri ? " 철인3종은 그날 할 종목도 정할 수 있어요 (예: 수 수영, 목 달리기)." : ""}</p>
       ${draft.days.map((d) => {
-        const both = o(d).slot === "both";
+        const twice = isTwice(o(d));
         const f = (label, html, wide) => `<label class="do-f${wide ? " wide" : ""}"><span>${label}</span>${html}</label>`;
-        return `<div class="do-card"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum">${both ? "오전·오후 두 번" : o(d).slot === "am" ? "오전" : o(d).slot === "pm" ? "오후" : "시간대 자유"}</span></div>
+        return `<div class="do-card"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum">${twice ? `${slotLbl(o(d).slot)} + ${slotLbl(o(d).slot2)} · 두 번` : slotLbl(o(d).slot)}</span></div>
         <div class="do-grid">
-          ${f("시간대", sel(d, "slot", [["", "상관없음"], ["am", "오전"], ["pm", "오후"], ["both", "오전·오후 두 번"]], o(d).slot || ""))}
-          ${f(both ? "오전 운동 시간" : "운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d)))}
+          ${f("시간대", sel(d, "slot", TIMES, o(d).slot || ""))}
+          ${f(twice ? "① 운동 시간" : "운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d)))}
           ${f("강도", sel(d, "pref", [["auto", "자동"], ["hard", "강하게"], ["easy", "가볍게"]], o(d).pref || "auto"))}
-          ${tri ? f(both ? "오전 종목" : "종목", sel(d, "disc", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["brick", "브릭 (자전거+달리기)"]], o(d).disc || "auto")) : ""}
-        </div>${both ? `<div class="do-sub"><div class="do-sub-t">오후 운동</div><div class="do-grid">
+          ${tri ? f(twice ? "① 종목" : "종목", sel(d, "disc", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["brick", "브릭 (자전거+달리기)"]], o(d).disc || "auto")) : ""}
+        </div>${o(d).disc === "brick" ? `<div class="do-sub"><div class="do-sub-t">🚴🏃 브릭 설정</div><div class="do-grid">
+          ${f("순서", sel(d, "brickOrder", [["bike_run", "자전거 → 달리기"], ["run_bike", "달리기 → 자전거"]], o(d).brickOrder || "bike_run"))}
+          ${f("시간 나누기", sel(d, "brickSplit", [["auto", "자동 (자전거 7:달리기 3)"], ["manual", "직접 정하기"]], o(d).brickSplit || "auto"))}
+          ${o(d).brickSplit === "manual" ? f("자전거(분)", sel(d, "brickBike", BRICK_MIN, num(o(d).brickBike) || 40)) + f("달리기(분)", sel(d, "brickRun", BRICK_MIN, num(o(d).brickRun) || 20)) : ""}
+        </div></div>` : ""}${twice ? `<div class="do-sub"><div class="do-sub-t">② 두 번째 운동</div><div class="do-grid">
+          ${f("시간대", sel(d, "slot2", TIMES, o(d).slot2 || ""))}
           ${f("운동 시간", sel(d, "min2", SESSION_MIN.map((m) => [m, minLabel(m)]), num(o(d).min2) || 45))}
           ${tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : `<div class="do-f"><span>강도</span><div class="do-note">가벼운 두 번째 훈련</div></div>`}
         </div></div>` : ""}</div>`;
       }).join("")}
       <p class="hint">'자동'으로 두면 80/20 원칙에 맞춰 강한 날과 쉬운 날을 띄워서 배치해요. 시간이 가장 많은 날이 롱 세션이 돼요.<br>
-      하루 두 번이면 오후는 쉬운 강도로 넣어요 (철인3종은 오전과 다른 종목). 노르웨이 방식이면 오전·오후 모두 역치 바로 아래(더블 역치)로 짜요.</p></div>`;
+      하루 두 번이면 두 번째 운동은 쉬운 강도로 넣어요 (철인3종은 첫 운동과 다른 종목). 시간대(새벽·오전·오후·야간)를 '상관없음'으로 두면 알아서 배치해요.</p></div>`;
   }
   function stepSchedule() {
     const n = draft.daysPerWeek;
@@ -375,10 +387,10 @@
         <h3 class="mt">무슨 요일에 하나요? <span class="hint">${draft.days.length}/${n}개 선택</span></h3>
         <div class="chips grid7">${DAY.map((d, i) => `<button type="button" class="chip${draft.days.includes(i) ? " on" : ""}" data-day="${i}">${d}</button>`).join("")}</div>
         ${draft.days.length ? (() => {
-          const dbl = draft.days.filter((d) => ((draft.dayOpts || {})[d] || {}).slot === "both");
-          return `<h3 class="mt">하루에 2번 운동하는 날이 있나요? <span class="hint">(오전·오후)</span></h3>
+          const dbl = draft.days.filter((d) => isTwice((draft.dayOpts || {})[d] || {}));
+          return `<h3 class="mt">하루에 2번 운동하는 날이 있나요? <span class="hint">(두 번째 운동 추가)</span></h3>
           <div class="chips grid7">${draft.days.map((d) => `<button type="button" class="chip${dbl.includes(d) ? " on" : ""}" data-dbl="${d}">${DAY[d]}</button>`).join("")}</div>
-          <p class="hint" style="margin-bottom:0">${dbl.length ? `👉 주 ${draft.days.length}일 · 총 <b>${draft.days.length + dbl.length}회</b> 운동 (${dbl.map((d) => DAY[d]).join(", ")}요일은 오전·오후 두 번). 오후 시간·종목은 아래 '요일별 설정'에서 정해요.` : "없으면 넘어가세요. 고른 요일은 오전·오후 두 번 훈련으로 짜드려요."}</p>`;
+          <p class="hint" style="margin-bottom:0">${dbl.length ? `👉 주 ${draft.days.length}일 · 총 <b>${draft.days.length + dbl.length}회</b> 운동 (${dbl.map((d) => DAY[d]).join(", ")}요일은 2번). 각 운동의 <b>시간대(새벽·오전·오후·야간)</b>·시간·종목은 아래 '요일별 설정'에서 정해요.` : "없으면 넘어가세요. 고른 요일은 하루 2번 훈련으로 짜드려요."}</p>`;
         })() : ""}
       </div>
       <div class="card"><div class="fields">${field("일주일에 운동할 수 있는 시간", "weeklyHours", "시간", "예: 6")}</div>
@@ -639,7 +651,7 @@
       draft.dayOpts = draft.dayOpts || {};
       draft.dayOpts[d] = Object.assign({}, draft.dayOpts[d], { [key]: t.value });
       if ($("timeHint")) $("timeHint").textContent = timeHint();
-      if (key === "slot" && e.type === "change") { const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; } // 오후 칸 보이기/숨기기
+      if (["slot", "slot2", "disc", "brickSplit"].includes(key) && e.type === "change") { const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; } // 시간대 요약·브릭 설정 칸 보이기
       return;
     }
     if (t.dataset.f) {
@@ -688,10 +700,11 @@
       else { if (draft.days.length >= draft.daysPerWeek) draft.days.shift(); draft.days.push(i); }
       draft.days.sort((a, b2) => a - b2);
     }
-    else if (d.dbl !== undefined) { // 하루 2번(오전·오후) 켜고 끄기
+    else if (d.dbl !== undefined) { // 하루 2번 켜고 끄기
       draft.dayOpts = draft.dayOpts || {};
       const o = Object.assign({}, draft.dayOpts[d.dbl]);
-      if (o.slot === "both") o.slot = ""; else { o.slot = "both"; o.min2 = o.min2 || "45"; }
+      if (o.twice || o.slot === "both") { o.twice = false; if (o.slot === "both") o.slot = ""; } // 끄기 (옛 'both' 호환)
+      else { o.twice = true; o.min2 = o.min2 || "45"; if (!o.slot) o.slot = "am"; if (!o.slot2) o.slot2 = "pm"; } // 켤 때 기본 오전+오후 (바꿀 수 있어요)
       draft.dayOpts[d.dbl] = o;
     }
     else if (d.smin) { // 평소 시간을 바꾸면, 요일별 시간을 따로 안 바꾼 날도 같이 맞춰져요
@@ -1456,7 +1469,7 @@
       const W = plan.week(i);
       W.sessions.filter((s) => !done.has(iso(addDays(W.start, s.day)))).forEach((s) => rows.push({
         date: iso(addDays(W.start, s.day)), title: s.title,
-        start_time: s.slot === "오전" ? "07:00" : s.slot === "오후" ? "18:30" : null, // 오전·오후 순서대로 보이게
+        start_time: ({ 새벽: "05:00", 오전: "07:00", 오후: "18:30", 야간: "21:00" })[s.slot] || null, // 시간대 순서대로 보이게
         category: s.disc === "brick" ? "브릭" : DISC[s.disc].cat,
         duration_min: s.minutes || null,
         intensity: s.lvl <= 2 ? "낮음" : s.lvl === 3 ? "보통" : "높음",
