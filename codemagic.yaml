@@ -30,12 +30,18 @@ workflows:
           npx cap add ios
           node patch-ios.js
           npx cap sync ios
-      - name: 코드 서명 — 인증서·프로파일 자동 생성 후 적용
+      - name: 코드 서명 (진단)
         script: |
           keychain initialize
           app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --create
           keychain add-certificates
-          xcode-project use-profiles
+          echo "===== DIAG1 profiles ====="
+          ls -1 "$HOME/Library/MobileDevice/Provisioning Profiles" 2>/dev/null || echo "NONE"
+          echo "===== DIAG2 bundleid ====="
+          grep -m1 PRODUCT_BUNDLE_IDENTIFIER native/ios/App/App.xcodeproj/project.pbxproj || echo "NONE"
+          echo "===== DIAG3 use-profiles ====="
+          xcode-project use-profiles --verbose
+          echo "===== DIAG4 done ====="
       - name: IPA 빌드
         script: |
           cd native/ios/App
