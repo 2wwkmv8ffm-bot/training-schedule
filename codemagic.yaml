@@ -88,5 +88,8 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        # 빌드가 끝나면 TestFlight에 자동으로 올라가요 (내부 테스터가 받아볼 수 있어요).
-        submit_to_testflight: true
+        # 빌드를 App Store Connect에 올리기만 해요.
+        #  → 내부 테스트(TestFlight)와 앱스토어 버전에 바로 쓸 수 있어요.
+        #  → 외부 테스트 자동 제출(submit_to_testflight)은 '베타 심사 연락처'가 있어야 해서 꺼뒀어요.
+        #    (사장님이 본인 아이폰으로 테스트하는 데는 필요 없어요. 나중에 외부 공개 베타를 원하면 그때 켜요.)
+        submit_to_testflight: false
