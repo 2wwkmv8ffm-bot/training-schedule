@@ -30,11 +30,30 @@ workflows:
           npx cap add ios
           node patch-ios.js
           npx cap sync ios
-      - name: 코드 서명 — 인증서·프로파일 생성 후 적용
+      - name: 코드 서명 — 낡은 배포 인증서 정리 후 새로 발급·적용
         script: |
           keychain initialize
+          # 1) 기존 배포(Distribution) 인증서 전부 삭제
+          #    (지난 빌드들이 남긴, 비밀키를 잃어버린 인증서들 — 그대로 두면 열쇠가 안 맞아 서명 실패)
+          extract_ids() {
+            if command -v jq >/dev/null 2>&1; then
+              jq -r '.[].id' 2>/dev/null
+            else
+              python3 -c 'import json,sys; d=json.load(sys.stdin); print("\n".join(c["id"] for c in (d if isinstance(d,list) else d.get("data",[])) if isinstance(c,dict) and c.get("id")))' 2>/dev/null
+            fi
+          }
+          : > /tmp/cert_ids.txt
+          app-store-connect certificates list --type DISTRIBUTION --json 2>/dev/null | extract_ids >> /tmp/cert_ids.txt || true
+          app-store-connect certificates list --type IOS_DISTRIBUTION --json 2>/dev/null | extract_ids >> /tmp/cert_ids.txt || true
+          sort -u /tmp/cert_ids.txt | while read -r cid; do
+            [ -n "$cid" ] || continue
+            echo "낡은 배포 인증서 삭제: $cid"
+            app-store-connect certificates delete "$cid" --ignore-not-found || true
+          done
+          # 2) 새 비밀키로 배포 인증서 1개 발급 + 프로파일 받기 (이제 열쇠가 딱 맞아요)
           openssl genrsa -out /tmp/cert_key.pem 2048
           app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --certificate-key @file:/tmp/cert_key.pem --create
+          # 3) 키체인에 인증서 넣고, 프로파일을 프로젝트에 적용
           keychain add-certificates
           xcode-project use-profiles
       - name: IPA 빌드
