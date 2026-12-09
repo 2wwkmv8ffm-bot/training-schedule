@@ -35,7 +35,6 @@ workflows:
           keychain initialize
           app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --create
           keychain add-certificates
-          cd native/ios/App
           xcode-project use-profiles
       - name: IPA 빌드
         script: |
