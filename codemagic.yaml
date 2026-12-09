@@ -48,6 +48,8 @@ workflows:
           echo "[5 use-profiles - App target lines]"
           grep -iE "com.zonetraining|target 'App'|target: App|Using profile|Found [0-9]|No profiles|does not have" /tmp/up.log | head -12
           echo "@@@@@ RESULT END @@@@@"
+          echo "(진단용으로 여기서 일부러 멈춰요 — 위 RESULT 부분을 복사해 주세요)"
+          exit 1
       - name: IPA 빌드
         script: |
           cd native/ios/App
