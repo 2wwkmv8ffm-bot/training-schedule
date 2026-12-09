@@ -44,8 +44,14 @@ workflows:
           xcode-project build-ipa --workspace "App.xcworkspace" --scheme "App" 2>&1 | tee /tmp/build.log
           code=${PIPESTATUS[0]}
           if [ "$code" != "0" ]; then
+            echo "@@@@@ ERROR LINES START @@@@@"
+            grep -nE "error:|rror: |requires a provisioning|No profile|No signing|not found|No account|Code Sign|errSec|is not available|doesn't include|does not contain|Provisioning profile" /tmp/build.log | tail -40
+            echo "@@@@@ ERROR LINES END @@@@@"
+            echo "@@@@@ XCODEBUILD LOG ERRORS START @@@@@"
+            for f in /tmp/xcodebuild_logs/*.log; do [ -f "$f" ] && grep -nE "error:|rror: |requires a provisioning|Provisioning profile|Code Sign|errSec" "$f" | tail -40; done
+            echo "@@@@@ XCODEBUILD LOG ERRORS END @@@@@"
             echo "@@@@@ BUILD LOG TAIL START @@@@@"
-            tail -45 /tmp/build.log
+            tail -60 /tmp/build.log
             echo "@@@@@ BUILD LOG TAIL END @@@@@"
             exit 1
           fi
