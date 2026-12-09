@@ -1978,10 +1978,14 @@
     units.forEach((u) => {
       if (u.p[0] !== "brick") return;
       const man = brickManual(u.d), o = sessDist[u.k];
-      if (!man || !o) return;
+      const easyBrick = u.p[1] === "BrickE" && !man; // 쉬운 날 '이어하기': 직접 설정 없으면 자전거:달리기 시간 50:50
+      if ((!man && !easyBrick) || !o) return;
       const lvl = lvlOf(u.p[1]);
-      const nb = Math.round(((man.bike / 60) * speedKmh(lvl)) * 10) / 10;       // 자전거 분 → km
-      const nr = Math.round(((man.run * 60) / runPace(lvl)) * 10) / 10;         // 달리기 분 → km
+      let bikeMin, runMin;
+      if (man) { bikeMin = man.bike; runMin = man.run; }               // 직접 입력한 분
+      else { const T = ((o.bike || 0) / speedKmh(lvl)) * 60 + ((o.run || 0) * runPace(lvl)) / 60; bikeMin = runMin = T / 2; } // 쉬운 날: 총 시간 유지하며 반반
+      const nb = Math.round(((bikeMin / 60) * speedKmh(lvl)) * 10) / 10;       // 자전거 분 → km
+      const nr = Math.round(((runMin * 60) / runPace(lvl)) * 10) / 10;         // 달리기 분 → km
       const ob = o.bike || 0, or = o.run || 0;
       o.bike = nb; o.run = nr;
       if (hiPlan[u.k]) { // 고강도 거리도 새 거리 안으로 (고강도 비중은 유지, 거리는 90%까지)
