@@ -121,3 +121,20 @@ if (!/<key>CFBundleDocumentTypes<\/key>/.test(xml)) {
 
 fs.writeFileSync(plist, xml);
 console.log(`아이폰 권한 설명 문구를 넣었어요 (새로 추가 ${added}개, 나머지는 최신 문구로 바꿨어요).`);
+
+// 🔢 빌드 번호(CFBundleVersion) = 날짜시간(예: 202612091640) → TestFlight에 같은 번호가 중복 업로드돼 거절되는 걸 막아요.
+// (마케팅 버전 1.0은 그대로 두고, 빌드 번호만 매번 올려요. 안 되면 건너뛰어 빌드가 멈추지 않게 try로 감쌌어요.)
+try {
+  const pbx = path.join(__dirname, "ios", "App", "App.xcodeproj", "project.pbxproj");
+  if (fs.existsSync(pbx)) {
+    let p = fs.readFileSync(pbx, "utf8");
+    const bn = (process.env.ZONE_BUILD || "").replace(/\D/g, "") || new Date().toISOString().replace(/\D/g, "").slice(0, 12);
+    if (/CURRENT_PROJECT_VERSION = [^;]+;/.test(p)) {
+      p = p.replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${bn};`);
+      fs.writeFileSync(pbx, p);
+      console.log(`빌드 번호를 ${bn}(으)로 설정했어요.`);
+    } else {
+      console.log("빌드 번호 항목을 못 찾아 그대로 뒀어요 (빌드엔 지장 없어요).");
+    }
+  }
+} catch (e) { console.warn("빌드 번호 설정은 건너뛰었어요:", e.message); }

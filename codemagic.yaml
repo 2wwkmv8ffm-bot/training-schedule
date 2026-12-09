@@ -1,0 +1,53 @@
+# ZONE 아이폰 앱을 클라우드 맥(Codemagic)에서 빌드해 TestFlight에 올려요.
+# 쓰기 전에 Codemagic에서 할 일:
+#   ① 이 저장소(training-schedule)를 Add application 으로 추가
+#   ② App Store Connect API 키를 Codemagic에 "ZONE_ASC_KEY" 라는 이름으로 추가
+#      (Teams → Integrations → App Store Connect, 또는 앱의 Settings → Code signing identities)
+#   ③ 앱 화면 오른쪽 위 Start new build → 아래 워크플로(ZONE iOS → TestFlight) 선택 → 빌드
+#
+# 네이티브 프로젝트는 training-schedule/native 폴더에 있고, ios 폴더는 빌드할 때 새로 생성돼요.
+workflows:
+  ios-testflight:
+    name: ZONE iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # 아래 이름은 Codemagic에 등록한 App Store Connect API 키 이름과 똑같아야 해요.
+      app_store_connect: ZONE_ASC_KEY
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.zonetraining.app
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: 네이티브 의존성 설치 (@capacitor/app·filesystem 포함)
+        script: |
+          cd native
+          npm install
+      - name: 웹 복사 + iOS 생성 + 권한·설정 패치 + 동기화
+        script: |
+          cd native
+          node copy-web.js
+          npx cap add ios
+          node patch-ios.js
+          npx cap sync ios
+      - name: 코드 서명 프로필 적용
+        script: |
+          cd native/ios/App
+          xcode-project use-profiles
+      - name: IPA 빌드
+        script: |
+          cd native/ios/App
+          xcode-project build-ipa \
+            --workspace "App.xcworkspace" \
+            --scheme "App"
+    artifacts:
+      - native/ios/App/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # 빌드가 끝나면 TestFlight에 자동으로 올라가요 (내부 테스터가 받아볼 수 있어요).
+        submit_to_testflight: true
