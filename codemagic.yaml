@@ -33,15 +33,21 @@ workflows:
       - name: 코드 서명 (진단)
         script: |
           keychain initialize
-          app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --create
-          keychain add-certificates
-          echo "===== DIAG1 profiles ====="
+          app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --create > /tmp/fetch.log 2>&1 || true
+          keychain add-certificates > /tmp/kc.log 2>&1 || true
+          xcode-project use-profiles > /tmp/up.log 2>&1 || true
+          echo "@@@@@ RESULT START @@@@@"
+          echo "[1 profiles folder]"
           ls -1 "$HOME/Library/MobileDevice/Provisioning Profiles" 2>/dev/null || echo "NONE"
-          echo "===== DIAG2 bundleid ====="
-          grep -m1 PRODUCT_BUNDLE_IDENTIFIER native/ios/App/App.xcodeproj/project.pbxproj || echo "NONE"
-          echo "===== DIAG3 use-profiles ====="
-          xcode-project use-profiles --verbose
-          echo "===== DIAG4 done ====="
+          echo "[2 bundle id in project]"
+          grep -m1 PRODUCT_BUNDLE_IDENTIFIER native/ios/App/App.xcodeproj/project.pbxproj | tr -d ' ' || echo "NONE"
+          echo "[3 fetch result tail]"
+          tail -6 /tmp/fetch.log
+          echo "[4 keychain certs]"
+          tail -3 /tmp/kc.log
+          echo "[5 use-profiles - App target lines]"
+          grep -iE "com.zonetraining|target 'App'|target: App|Using profile|Found [0-9]|No profiles|does not have" /tmp/up.log | head -12
+          echo "@@@@@ RESULT END @@@@@"
       - name: IPA 빌드
         script: |
           cd native/ios/App
