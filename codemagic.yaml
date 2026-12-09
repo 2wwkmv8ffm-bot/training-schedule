@@ -63,21 +63,23 @@ workflows:
           xcode-project build-ipa --workspace "App.xcworkspace" --scheme "App" 2>&1 | tee /tmp/build.log
           code=${PIPESTATUS[0]}
           if [ "$code" != "0" ]; then
-            echo "@@@@@ XCODEBUILD RAW ERROR START @@@@@"
-            newest=$(ls -t /tmp/xcodebuild_logs/*.log 2>/dev/null | head -1)
-            echo "raw log file: $newest"
+            # 원본 xcodebuild 로그 파일을 여러 위치에서 찾아요
+            newest=$(ls -t /tmp/xcodebuild_logs/*.log "$HOME/Library/Developer/Xcode/DerivedData"/*/Logs/Build/*.log 2>/dev/null | head -1)
+            echo ""
+            echo "########## 진짜 원인은 아래에 있어요 — 여기부터 끝까지 복사해주세요 ##########"
+            echo "@@@@@ REAL ERROR START @@@@@"
+            echo "raw log file: ${newest:-없음}"
             if [ -n "$newest" ]; then
-              echo "----- error: lines -----"
-              grep -nE "error:" "$newest" | tail -50
-              echo "----- last 80 lines -----"
-              tail -80 "$newest"
+              echo "----- [error/fail 줄 모음] -----"
+              grep -nE "error:|rror: |FAILED|Failed|failed with|Command .* failed|CodeSign|codesign|provisioning|No profile|No signing|not found|requires a" "$newest" | tail -60
+              echo "----- [원본 로그 마지막 100줄] -----"
+              tail -100 "$newest"
             else
-              echo "(xcodebuild raw log not found)"
+              echo "(원본 로그를 못 찾았어요 — 아래 build.log로 대체)"
+              grep -nE "error:|rror: |FAILED|Failed|Command .* failed|CodeSign|codesign|provisioning|requires a" /tmp/build.log | tail -60
+              tail -60 /tmp/build.log
             fi
-            echo "@@@@@ XCODEBUILD RAW ERROR END @@@@@"
-            echo "@@@@@ BUILD LOG TAIL START @@@@@"
-            tail -30 /tmp/build.log
-            echo "@@@@@ BUILD LOG TAIL END @@@@@"
+            echo "@@@@@ REAL ERROR END @@@@@"
             exit 1
           fi
     artifacts:
