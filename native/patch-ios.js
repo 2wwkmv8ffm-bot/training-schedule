@@ -131,10 +131,46 @@ try {
     const bn = (process.env.ZONE_BUILD || "").replace(/\D/g, "") || new Date().toISOString().replace(/\D/g, "").slice(0, 12);
     if (/CURRENT_PROJECT_VERSION = [^;]+;/.test(p)) {
       p = p.replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${bn};`);
-      fs.writeFileSync(pbx, p);
       console.log(`빌드 번호를 ${bn}(으)로 설정했어요.`);
     } else {
       console.log("빌드 번호 항목을 못 찾아 그대로 뒀어요 (빌드엔 지장 없어요).");
     }
+    // 📱 앱 최소 iOS 버전 13.0 → 15.0 (최신 Xcode는 13.0 빌드를 지원 안 해요)
+    if (/IPHONEOS_DEPLOYMENT_TARGET = [^;]+;/.test(p)) {
+      p = p.replace(/IPHONEOS_DEPLOYMENT_TARGET = [^;]+;/g, "IPHONEOS_DEPLOYMENT_TARGET = 15.0;");
+      console.log("앱 최소 iOS 버전을 15.0으로 설정했어요.");
+    }
+    fs.writeFileSync(pbx, p);
   }
-} catch (e) { console.warn("빌드 번호 설정은 건너뛰었어요:", e.message); }
+} catch (e) { console.warn("빌드 번호/최소버전 설정은 건너뛰었어요:", e.message); }
+
+// 📱 Pods(플러그인) 전부의 최소 iOS 버전도 15.0으로 — 안 올리면 최신 Xcode가 전부 거부해요
+try {
+  const podfile = path.join(__dirname, "ios", "App", "Podfile");
+  if (fs.existsSync(podfile)) {
+    let pf = fs.readFileSync(podfile, "utf8");
+    if (/platform :ios,\s*'[^']*'/.test(pf)) pf = pf.replace(/platform :ios,\s*'[^']*'/, "platform :ios, '15.0'");
+    else pf = "platform :ios, '15.0'\n" + pf;
+    const force = [
+      "  installer.pods_project.targets.each do |t|",
+      "    t.build_configurations.each do |c|",
+      "      c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'",
+      "    end",
+      "  end",
+    ].join("\n");
+    if (!pf.includes("IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'")) {
+      if (/assertDeploymentTarget\(installer\)/.test(pf)) {
+        // Capacitor 기본 로직 바로 뒤에 15.0 강제를 넣어요 (최종 우선권)
+        pf = pf.replace(/(assertDeploymentTarget\(installer\)[^\n]*\n)/, "$1" + force + "\n");
+      } else if (/post_install do \|installer\|/.test(pf)) {
+        pf = pf.replace(/(post_install do \|installer\|[^\n]*\n)/, "$1" + force + "\n");
+      } else {
+        pf += `\npost_install do |installer|\n${force}\nend\n`;
+      }
+    }
+    fs.writeFileSync(podfile, pf);
+    console.log("Pods 최소 iOS 버전을 15.0으로 설정했어요.");
+  } else {
+    console.log("Podfile을 못 찾아 건너뛰었어요.");
+  }
+} catch (e) { console.warn("Pods 최소버전 설정은 건너뛰었어요:", e.message); }
