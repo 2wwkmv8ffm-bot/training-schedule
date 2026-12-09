@@ -109,17 +109,49 @@
     $("impCancel").onclick = () => $("importDlg").close();
     $("impPick").onclick = () => $("importFile").click();
   };
-  if ($("importFile")) $("importFile").onchange = async (e) => {
-    const files = [...e.target.files];
-    e.target.value = "";
-    if (!files.length) return;
+  async function processImportFiles(files) {
+    if (!files || !files.length) return;
     if (!$("importDlg").open) $("importDlg").showModal();
     $("importBody").innerHTML = `<h2 style="margin:0">⌚ 읽는 중…</h2><p class="hint">${files.length}개 파일</p>`;
     const res = await TS.garmin.readFiles(files);
     const dup = (a) => acts.some((x) => x.sport === a.sport && Math.abs(new Date(x.started_at) - new Date(a.started_at)) < 120000);
     pending = res.map((r) => ({ ...r, dup: r.act ? dup(r.act) : false }));
     renderImport();
+  }
+  if ($("importFile")) $("importFile").onchange = async (e) => {
+    const files = [...e.target.files];
+    e.target.value = "";
+    await processImportFiles(files);
   };
+  // 📂 앱에서 '공유 → ZONE'으로 시계 기록 파일을 열면 바로 가져오기 (아이폰·안드로이드)
+  (function shareImport() {
+    const C = window.Capacitor, P = C && C.Plugins;
+    if (!P || !P.App) return;
+    const b64 = (s) => { try { const bin = atob(String(s || "").replace(/\s/g, "")); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; } catch (e) { return null; } };
+    async function openUrl(url) {
+      if (!url || typeof url !== "string") return;
+      const clean = url.split("?")[0].split("#")[0];
+      if (!/\.(fit|gpx|tcx|zip)$/i.test(clean)) return; // 기록 파일일 때만 (로그인 등 다른 링크는 무시)
+      let name = clean.split("/").pop() || "기록";
+      try { name = decodeURIComponent(name); } catch (e) {}
+      try {
+        if (!P.Filesystem || !P.Filesystem.readFile) throw new Error("no-fs");
+        const r = await P.Filesystem.readFile({ path: url });
+        const bytes = b64(r && r.data);
+        if (!bytes || !bytes.length) throw new Error("empty");
+        await processImportFiles([new File([bytes], name)]);
+      } catch (e) {
+        if (!$("importDlg").open) $("importDlg").showModal();
+        $("importBody").innerHTML = `<h2 style="margin:0">⌚ 가져오기</h2>
+          <p class="hint" style="margin:0">이 파일은 바로 열지 못했어요: <b>${esc(name)}</b><br>받은 파일을 '파일' 앱에 저장한 뒤 아래 <b>파일 선택</b>으로 가져와 주세요.</p>
+          <div class="actions"><div class="right"><button type="button" id="impCancel">닫기</button><button type="button" class="primary" id="impPick">파일 선택</button></div></div>`;
+        if ($("impCancel")) $("impCancel").onclick = () => $("importDlg").close();
+        if ($("impPick")) $("impPick").onclick = () => $("importFile").click();
+      }
+    }
+    try { P.App.addListener("appUrlOpen", (d) => openUrl(d && d.url)); } catch (e) {}
+    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) openUrl(r.url); }).catch(() => {}); } catch (e) {}
+  })();
   function renderImport() {
     const ok = pending.filter((r) => r.act);
     $("importBody").innerHTML = `<h2 style="margin:0">⌚ 가져올 기록 ${ok.length}개</h2>

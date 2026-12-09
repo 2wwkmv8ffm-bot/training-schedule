@@ -23,6 +23,28 @@ if (missing.length) {
 }
 console.log(`위치 권한 ${missing.length}개를 추가했어요.`);
 
+// 📂 '공유 → ZONE' / '열기 → ZONE'으로 시계 기록 파일(GPX·TCX·ZIP)을 열 수 있게 (파일연결)
+if (!xml.includes("application/gpx+xml")) {
+  const filter = [
+    "",
+    "            <intent-filter>",
+    '                <action android:name="android.intent.action.VIEW" />',
+    '                <category android:name="android.intent.category.DEFAULT" />',
+    '                <category android:name="android.intent.category.BROWSABLE" />',
+    '                <data android:scheme="content" />',
+    '                <data android:scheme="file" />',
+    '                <data android:mimeType="application/gpx+xml" />',
+    '                <data android:mimeType="application/vnd.garmin.tcx+xml" />',
+    '                <data android:mimeType="application/tcx+xml" />',
+    '                <data android:mimeType="application/zip" />',
+    "            </intent-filter>",
+  ].join("\n");
+  const before = xml;
+  xml = xml.replace(/(<category android:name="android\.intent\.category\.LAUNCHER"\s*\/>\s*<\/intent-filter>)/, "$1" + filter);
+  if (xml !== before) { fs.writeFileSync(manifest, xml); console.log("시계 기록 파일연결(안드로이드)을 넣었어요."); }
+  else console.log("⚠️ 런처 intent-filter를 못 찾아 파일연결은 건너뛰었어요 (빌드엔 지장 없어요).");
+}
+
 const strings = path.join(__dirname, "android", "app", "src", "main", "res", "values", "strings.xml");
 if (fs.existsSync(strings)) {
   let s = fs.readFileSync(strings, "utf8");

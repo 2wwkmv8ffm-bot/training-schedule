@@ -51,5 +51,73 @@ if (!/<key>CFBundleDevelopmentRegion<\/key>\s*<string>ko<\/string>/.test(xml)) {
 if (/<key>UIUserInterfaceStyle<\/key>/.test(xml)) xml = xml.replace(/(<key>UIUserInterfaceStyle<\/key>\s*<string>)[^<]*(<\/string>)/, "$1Light$2");
 else { xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, "\t<key>UIUserInterfaceStyle</key>\n\t<string>Light</string>\n</dict>\n</plist>\n"); added++; }
 
+// 📂 '공유 → ZONE'으로 시계 기록 파일(FIT·GPX·TCX·ZIP)을 열 수 있게 (파일연결)
+// 다른 앱에서 기록 파일을 공유하면 ZONE이 목록에 떠요 · 열면 앱이 바로 가져오기를 시작해요
+if (!/<key>CFBundleDocumentTypes<\/key>/.test(xml)) {
+  const docTypes = [
+    "\t<key>CFBundleDocumentTypes</key>",
+    "\t<array>",
+    "\t\t<dict>",
+    "\t\t\t<key>CFBundleTypeName</key>",
+    "\t\t\t<string>운동 기록 파일</string>",
+    "\t\t\t<key>LSHandlerRank</key>",
+    "\t\t\t<string>Alternate</string>",
+    "\t\t\t<key>LSItemContentTypes</key>",
+    "\t\t\t<array>",
+    "\t\t\t\t<string>public.zip-archive</string>",
+    "\t\t\t\t<string>public.xml</string>",
+    "\t\t\t\t<string>com.garmin.fit</string>",
+    "\t\t\t\t<string>com.topografix.gpx</string>",
+    "\t\t\t\t<string>com.garmin.tcx</string>",
+    "\t\t\t</array>",
+    "\t\t</dict>",
+    "\t</array>",
+    "\t<key>UTImportedTypeDeclarations</key>",
+    "\t<array>",
+    "\t\t<dict>",
+    "\t\t\t<key>UTTypeIdentifier</key>",
+    "\t\t\t<string>com.garmin.fit</string>",
+    "\t\t\t<key>UTTypeDescription</key>",
+    "\t\t\t<string>가민 FIT 기록</string>",
+    "\t\t\t<key>UTTypeConformsTo</key>",
+    "\t\t\t<array><string>public.data</string></array>",
+    "\t\t\t<key>UTTypeTagSpecification</key>",
+    "\t\t\t<dict>",
+    "\t\t\t\t<key>public.filename-extension</key>",
+    "\t\t\t\t<array><string>fit</string></array>",
+    "\t\t\t</dict>",
+    "\t\t</dict>",
+    "\t\t<dict>",
+    "\t\t\t<key>UTTypeIdentifier</key>",
+    "\t\t\t<string>com.topografix.gpx</string>",
+    "\t\t\t<key>UTTypeDescription</key>",
+    "\t\t\t<string>GPX 기록</string>",
+    "\t\t\t<key>UTTypeConformsTo</key>",
+    "\t\t\t<array><string>public.xml</string><string>public.text</string></array>",
+    "\t\t\t<key>UTTypeTagSpecification</key>",
+    "\t\t\t<dict>",
+    "\t\t\t\t<key>public.filename-extension</key>",
+    "\t\t\t\t<array><string>gpx</string></array>",
+    "\t\t\t</dict>",
+    "\t\t</dict>",
+    "\t\t<dict>",
+    "\t\t\t<key>UTTypeIdentifier</key>",
+    "\t\t\t<string>com.garmin.tcx</string>",
+    "\t\t\t<key>UTTypeDescription</key>",
+    "\t\t\t<string>TCX 기록</string>",
+    "\t\t\t<key>UTTypeConformsTo</key>",
+    "\t\t\t<array><string>public.xml</string><string>public.text</string></array>",
+    "\t\t\t<key>UTTypeTagSpecification</key>",
+    "\t\t\t<dict>",
+    "\t\t\t\t<key>public.filename-extension</key>",
+    "\t\t\t\t<array><string>tcx</string></array>",
+    "\t\t\t</dict>",
+    "\t\t</dict>",
+    "\t</array>",
+  ].join("\n");
+  xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, docTypes + "\n</dict>\n</plist>\n");
+  added++;
+}
+
 fs.writeFileSync(plist, xml);
 console.log(`아이폰 권한 설명 문구를 넣었어요 (새로 추가 ${added}개, 나머지는 최신 문구로 바꿨어요).`);
