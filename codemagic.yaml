@@ -30,26 +30,19 @@ workflows:
           npx cap add ios
           node patch-ios.js
           npx cap sync ios
-      - name: 코드 서명 (진단)
+      - name: 코드 서명 — 인증서 키 생성 + 인증서·프로파일 생성 후 적용
         script: |
           keychain initialize
-          app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --create > /tmp/fetch.log 2>&1 || true
-          keychain add-certificates > /tmp/kc.log 2>&1 || true
-          xcode-project use-profiles > /tmp/up.log 2>&1 || true
-          echo "@@@@@ RESULT START @@@@@"
-          echo "[1 profiles folder]"
-          ls -1 "$HOME/Library/MobileDevice/Provisioning Profiles" 2>/dev/null || echo "NONE"
-          echo "[2 bundle id in project]"
-          grep -m1 PRODUCT_BUNDLE_IDENTIFIER native/ios/App/App.xcodeproj/project.pbxproj | tr -d ' ' || echo "NONE"
-          echo "[3 fetch result tail]"
-          tail -6 /tmp/fetch.log
-          echo "[4 keychain certs]"
-          tail -3 /tmp/kc.log
-          echo "[5 use-profiles - App target lines]"
-          grep -iE "com.zonetraining|target 'App'|target: App|Using profile|Found [0-9]|No profiles|does not have" /tmp/up.log | head -12
-          echo "@@@@@ RESULT END @@@@@"
-          echo "(진단용으로 여기서 일부러 멈춰요 — 위 RESULT 부분을 복사해 주세요)"
-          exit 1
+          # 배포 인증서를 새로 만들려면 '인증서 개인키'가 필요해요. CI에서 하나 생성해요.
+          openssl genrsa -out /tmp/cert_key.pem 2048
+          # 인증서 + 프로비저닝 프로파일을 (없으면) 생성하고 내려받아요.
+          app-store-connect fetch-signing-files "com.zonetraining.app" \
+            --type IOS_APP_STORE \
+            --certificate-key @file:/tmp/cert_key.pem \
+            --create
+          # 내려받은 인증서를 빌드 키체인에 넣고, 프로파일을 Xcode 프로젝트에 적용해요.
+          keychain add-certificates
+          xcode-project use-profiles
       - name: IPA 빌드
         script: |
           cd native/ios/App
