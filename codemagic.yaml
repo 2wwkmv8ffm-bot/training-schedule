@@ -30,25 +30,13 @@ workflows:
           npx cap add ios
           node patch-ios.js
           npx cap sync ios
-      - name: 코드 서명 (결과 확인)
+      - name: 코드 서명 — 인증서·프로파일 생성 후 적용
         script: |
           keychain initialize
           openssl genrsa -out /tmp/cert_key.pem 2048
-          set +e
-          app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --certificate-key @file:/tmp/cert_key.pem --create 2>&1 | tee /tmp/fetch.log
-          fcode=${PIPESTATUS[0]}
-          keychain add-certificates 2>&1 | tee /tmp/kc.log
-          xcode-project use-profiles 2>&1 | tee /tmp/up.log
-          echo "@@@@@ SIGN RESULT START @@@@@"
-          echo "[fetch exit code] $fcode"
-          echo "[fetch tail]"
-          tail -8 /tmp/fetch.log
-          echo "[profiles on disk]"
-          ls -1 "$HOME/Library/MobileDevice/Provisioning Profiles" 2>/dev/null || echo NONE
-          echo "[use-profiles App lines]"
-          grep -iE "com.zonetraining|target .App|Using|Found [0-9]|No profiles|Completed" /tmp/up.log | head -12
-          echo "@@@@@ SIGN RESULT END @@@@@"
-          exit 1
+          app-store-connect fetch-signing-files "com.zonetraining.app" --type IOS_APP_STORE --certificate-key @file:/tmp/cert_key.pem --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: IPA 빌드
         script: |
           cd native/ios/App
