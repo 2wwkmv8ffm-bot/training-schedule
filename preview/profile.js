@@ -731,21 +731,12 @@
   const pickIdx = (vs, p) => { const k = (p || profile || {}).planPick; const i = vs.findIndex((v) => v.key === k); return i < 0 ? 0 : i; };
   function makeVariants(p) {
     const chosen = E.PHIL[p.philosophy] ? p.philosophy : "polarized";
-    const t = p.tests || {};
-    const tested = !!(num(t.lthrRun) || num(t.ftp20) || num(t.ftp) || t.css400 || t.run5k || t.run10k);
     const base = E.buildPlan(p);
-    let rec = chosen, why;
-    if (chosen === "norwegian" && (base.availHours < 5 || !tested)) {
-      rec = "polarized";
-      why = "노르웨이 방식은 역치를 정확히 알고 주 5시간 이상 훈련할 때 효과가 커요. 지금 조건에서는 80/20이 더 안전하고 효과적이라 추천해요.";
-    } else {
-      why = {
-        polarized: "쉬운 날·힘든 날을 확실히 나눠서, 시간 대비 효과가 가장 검증된 방식이에요.",
-        norwegian: "역치 기준점이 있고 시간이 충분해서, 역치 바로 아래 볼륨으로 빠르게 성장할 수 있어요.",
-        maf: "직접 고른 방식이에요. 부상 없이 기초 체력을 만드는 데 집중해요.",
-      }[chosen];
-    }
-    const other = rec === chosen ? (chosen === "polarized" ? "norwegian" : "polarized") : chosen;
+    // 추천(A안)은 항상 폴라리제드 80:20 — 시간 대비 효과가 가장 검증되고 안전한 방식이에요.
+    const rec = "polarized";
+    const why = "쉬운 날·힘든 날을 확실히 나눠서, 시간 대비 효과가 가장 검증된 방식이에요.";
+    // B안 = 사용자가 고른 다른 방식 (폴라리제드를 골랐으면 노르웨이를 대안으로 보여줘요)
+    const other = chosen === "polarized" ? "norwegian" : chosen;
     const mk = (ph) => (ph === chosen ? base : E.buildPlan(Object.assign({}, p, { philosophy: ph })));
     return [
       { key: rec, plan: mk(rec), rec: true, why },
@@ -763,12 +754,19 @@
     const w = vWeek(v), q = w.sessions.filter((s) => s.lvl >= 3 && s.type !== "Test" && s.type !== "Long");
     return { low: w.lowPct, q: q.length, dbl: w.sessions.filter((s) => s.type === "Double" || /더블/.test(s.tag || "")).length, min: w.total, keys: [...new Set(q.map((s) => s.name || s.tag))] };
   }
+  // 방식별 한 줄 특징 — A안·B안이 항상 다르게 읽히도록 '방식' 기준으로 설명해요
+  const PHIL_TAG = {
+    polarized: "쉬운 날·힘든 날을 확실히 나눠요 (고강도 주 2회, 중간 강도는 적게)",
+    norwegian: "역치 바로 아래 볼륨을 많이 쌓아요 (고강도 비중 ↑, 나머지는 진짜 쉽게)",
+    maf: "심박 상한 아래로만 — 유산소 기초 중심 (고강도 없음)",
+  };
   function vCompare() {
     if (variants.length < 2) return "";
     const [a, b] = variants.map(vStats);
-    const line = (n, s) => `<b>${n}</b> 핵심 훈련: ${esc(s.keys.slice(0, 4).join(" · ") || "쉬운 훈련 위주")}`;
-    return `<div class="note" style="margin:8px 0 0;font-size:13px;line-height:1.7">🔍 두 안의 차이 (${weekIdx + 1}주차 기준)<br>${line("A안", a)}<br>${line("B안", b)}<br>
-      강도 비율: A안 ${vTarget(variants[0])}:${100 - vTarget(variants[0])} vs B안 ${vTarget(variants[1])}:${100 - vTarget(variants[1])} · 질 훈련: A안 주 ${a.q}회 vs B안 주 ${b.q}회</div>`;
+    const line = (n, v) => `<b>${n} · ${esc(E.PHIL[v.key].name)}</b><br><span class="hint">${esc(PHIL_TAG[v.key] || E.PHIL[v.key].desc)}</span>`;
+    const t0 = vTarget(variants[0]), t1 = vTarget(variants[1]);
+    return `<div class="note" style="margin:8px 0 0;font-size:13px;line-height:1.7">🔍 두 안의 차이 (${weekIdx + 1}주차 기준)<br>${line("A안", variants[0])}<br>${line("B안", variants[1])}<br>
+      강도 비율: A안 ${t0}:${100 - t0} vs B안 ${t1}:${100 - t1} · 질 훈련: A안 주 ${a.q}회 vs B안 주 ${b.q}회</div>`;
   }
   // ---------- 🎯 목표 먼저: 어떤 대회 · 어떤 거리 · 목표 기록 · 현재 최고기록 ----------
   const PR_KEY = { "5K": "run.5km", "10K": "run.10km", half: "run.하프마라톤", full: "run.마라톤" };
