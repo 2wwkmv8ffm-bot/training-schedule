@@ -127,7 +127,24 @@ if (!/<key>CFBundleDocumentTypes<\/key>/.test(xml)) {
 }
 
 // 🚀 iOS 26/27 필수: UIScene 생명주기 선언 (없으면 최신 iOS에서 실행 즉시 크래시)
-// 창은 코드에서 직접 만들므로 UISceneStoryboardFile은 넣지 않아요. (SceneDelegate는 AppDelegate.swift에 추가)
+// 창·루트 화면은 메인 스토리보드로 UIKit이 자동 생성 (기존 심사통과 빌드와 동일 구성 → 안전).
+// 스토리보드 이름은 추측하지 않고 실제 파일을 찾아서 써요.
+let mainStoryboard = "Main";
+try {
+  const appDir = path.join(__dirname, "ios", "App", "App");
+  const found = [];
+  (function scan(d) {
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      const st = fs.statSync(p);
+      if (st.isDirectory()) scan(p);
+      else if (f.endsWith(".storyboard")) found.push(f.replace(/\.storyboard$/, ""));
+    }
+  })(appDir);
+  const main = found.find((n) => !/launch/i.test(n));
+  if (main) mainStoryboard = main;
+  console.log(`메인 스토리보드: ${mainStoryboard} (발견: ${found.join(", ") || "없음"})`);
+} catch (e) { console.warn("스토리보드 감지 실패, 기본값 Main 사용:", e.message); }
 if (!/<key>UIApplicationSceneManifest<\/key>/.test(xml)) {
   const sceneManifest = [
     "\t<key>UIApplicationSceneManifest</key>",
@@ -143,6 +160,8 @@ if (!/<key>UIApplicationSceneManifest<\/key>/.test(xml)) {
     "\t\t\t\t\t<string>Default Configuration</string>",
     "\t\t\t\t\t<key>UISceneDelegateClassName</key>",
     "\t\t\t\t\t<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>",
+    "\t\t\t\t\t<key>UISceneStoryboardFile</key>",
+    "\t\t\t\t\t<string>" + mainStoryboard + "</string>",
     "\t\t\t\t</dict>",
     "\t\t\t</array>",
     "\t\t</dict>",
@@ -220,23 +239,13 @@ try {
       const scene = [
         "",
         "// 🚀 iOS 26/27 필수: UIScene 생명주기 채택 (없으면 실행 즉시 크래시)",
-        "extension AppDelegate {",
-        "  func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {",
-        "    let config = UISceneConfiguration(name: \"Default Configuration\", sessionRole: connectingSceneSession.role)",
-        "    config.delegateClass = SceneDelegate.self",
-        "    return config",
-        "  }",
-        "}",
-        "",
+        "// 창과 루트 화면(CAPBridgeViewController)은 Info.plist의 UISceneStoryboardFile(Main)로",
+        "// UIKit이 자동 생성해요 — 기존(심사 통과) 빌드와 동일한 화면 구성이라 안전해요.",
         "class SceneDelegate: UIResponder, UIWindowSceneDelegate {",
         "  var window: UIWindow?",
         "  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
-        "    guard let windowScene = scene as? UIWindowScene else { return }",
-        "    let window = UIWindow(windowScene: windowScene)",
-        "    window.rootViewController = CAPBridgeViewController()",
-        "    self.window = window",
+        "    // UIKit이 만든 창을 AppDelegate와 공유 (일부 플러그인이 delegate.window를 참조)",
         "    (UIApplication.shared.delegate as? AppDelegate)?.window = window",
-        "    window.makeKeyAndVisible()",
         "    // 공유로 들어온 파일/링크를 Capacitor로 전달 (③ 기록 가져오기)",
         "    if let url = connectionOptions.urlContexts.first?.url {",
         "      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])",
