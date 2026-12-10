@@ -274,3 +274,24 @@ try {
     console.log("AppDelegate.swift를 못 찾아 건너뛰었어요.");
   }
 } catch (e) { console.warn("SceneDelegate 추가는 건너뛰었어요:", e.message); }
+
+// 🎨 진짜 ZONE 앱 아이콘 넣기 (매 빌드마다 새로 생성되는 iOS 프로젝트는 기본 placeholder라서)
+// 저장소 루트의 app-icon-1024.png(1024x1024, 투명 없음)를 단일 아이콘으로 넣어요 (Xcode가 각 크기 자동 생성).
+try {
+  const iconSrc = path.join(__dirname, "..", "app-icon-1024.png");
+  const xcassets = path.join(__dirname, "ios", "App", "App", "Assets.xcassets");
+  const iconSet = path.join(xcassets, "AppIcon.appiconset");
+  if (fs.existsSync(iconSrc) && fs.existsSync(xcassets)) {
+    if (fs.existsSync(iconSet)) fs.rmSync(iconSet, { recursive: true, force: true });
+    fs.mkdirSync(iconSet, { recursive: true });
+    fs.copyFileSync(iconSrc, path.join(iconSet, "AppIcon-512@2x.png"));
+    const contents = {
+      images: [{ filename: "AppIcon-512@2x.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
+      info: { author: "xcode", version: 1 },
+    };
+    fs.writeFileSync(path.join(iconSet, "Contents.json"), JSON.stringify(contents, null, 2));
+    console.log("ZONE 앱 아이콘을 넣었어요 (app-icon-1024.png).");
+  } else {
+    console.log("아이콘 원본이나 Assets.xcassets를 못 찾아 아이콘은 건너뛰었어요.");
+  }
+} catch (e) { console.warn("앱 아이콘 설정은 건너뛰었어요:", e.message); }
