@@ -126,6 +126,32 @@ if (!/<key>CFBundleDocumentTypes<\/key>/.test(xml)) {
   added++;
 }
 
+// 🚀 iOS 26/27 필수: UIScene 생명주기 선언 (없으면 최신 iOS에서 실행 즉시 크래시)
+// 창은 코드에서 직접 만들므로 UISceneStoryboardFile은 넣지 않아요. (SceneDelegate는 AppDelegate.swift에 추가)
+if (!/<key>UIApplicationSceneManifest<\/key>/.test(xml)) {
+  const sceneManifest = [
+    "\t<key>UIApplicationSceneManifest</key>",
+    "\t<dict>",
+    "\t\t<key>UIApplicationSupportsMultipleScenes</key>",
+    "\t\t<false/>",
+    "\t\t<key>UISceneConfigurations</key>",
+    "\t\t<dict>",
+    "\t\t\t<key>UIWindowSceneSessionRoleApplication</key>",
+    "\t\t\t<array>",
+    "\t\t\t\t<dict>",
+    "\t\t\t\t\t<key>UISceneConfigurationName</key>",
+    "\t\t\t\t\t<string>Default Configuration</string>",
+    "\t\t\t\t\t<key>UISceneDelegateClassName</key>",
+    "\t\t\t\t\t<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>",
+    "\t\t\t\t</dict>",
+    "\t\t\t</array>",
+    "\t\t</dict>",
+    "\t</dict>",
+  ].join("\n");
+  xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, sceneManifest + "\n</dict>\n</plist>\n");
+  added++;
+}
+
 fs.writeFileSync(plist, xml);
 console.log(`아이폰 권한 설명 문구를 넣었어요 (새로 추가 ${added}개, 나머지는 최신 문구로 바꿨어요).`);
 
@@ -181,3 +207,61 @@ try {
     console.log("Podfile을 못 찾아 건너뛰었어요.");
   }
 } catch (e) { console.warn("Pods 최소버전 설정은 건너뛰었어요:", e.message); }
+
+// 🚀 iOS 26/27 필수: SceneDelegate를 AppDelegate.swift에 추가 (별도 파일 등록 없이 바로 컴파일됨)
+// - 창을 코드로 만들고 CAPBridgeViewController를 띄워요 (기존 동작 유지)
+// - 공유로 들어온 파일/링크(③)를 Capacitor로 전달해요 (appUrlOpen 이 계속 작동)
+try {
+  const appDelegate = path.join(__dirname, "ios", "App", "App", "AppDelegate.swift");
+  if (fs.existsSync(appDelegate)) {
+    let ad = fs.readFileSync(appDelegate, "utf8");
+    if (!/class SceneDelegate/.test(ad)) {
+      if (!/import Capacitor/.test(ad)) ad = ad.replace(/import UIKit/, "import UIKit\nimport Capacitor");
+      const scene = [
+        "",
+        "// 🚀 iOS 26/27 필수: UIScene 생명주기 채택 (없으면 실행 즉시 크래시)",
+        "extension AppDelegate {",
+        "  func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {",
+        "    let config = UISceneConfiguration(name: \"Default Configuration\", sessionRole: connectingSceneSession.role)",
+        "    config.delegateClass = SceneDelegate.self",
+        "    return config",
+        "  }",
+        "}",
+        "",
+        "class SceneDelegate: UIResponder, UIWindowSceneDelegate {",
+        "  var window: UIWindow?",
+        "  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
+        "    guard let windowScene = scene as? UIWindowScene else { return }",
+        "    let window = UIWindow(windowScene: windowScene)",
+        "    window.rootViewController = CAPBridgeViewController()",
+        "    self.window = window",
+        "    (UIApplication.shared.delegate as? AppDelegate)?.window = window",
+        "    window.makeKeyAndVisible()",
+        "    // 공유로 들어온 파일/링크를 Capacitor로 전달 (③ 기록 가져오기)",
+        "    if let url = connectionOptions.urlContexts.first?.url {",
+        "      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])",
+        "    }",
+        "    if let activity = connectionOptions.userActivities.first {",
+        "      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: activity, restorationHandler: { _ in })",
+        "    }",
+        "  }",
+        "  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {",
+        "    guard let url = URLContexts.first?.url else { return }",
+        "    _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])",
+        "  }",
+        "  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {",
+        "    _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })",
+        "  }",
+        "}",
+        "",
+      ].join("\n");
+      ad = ad.replace(/\s*$/, "\n") + scene;
+      fs.writeFileSync(appDelegate, ad);
+      console.log("UIScene 생명주기(SceneDelegate)를 AppDelegate.swift에 추가했어요.");
+    } else {
+      console.log("SceneDelegate가 이미 있어 그대로 뒀어요.");
+    }
+  } else {
+    console.log("AppDelegate.swift를 못 찾아 건너뛰었어요.");
+  }
+} catch (e) { console.warn("SceneDelegate 추가는 건너뛰었어요:", e.message); }
