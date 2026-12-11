@@ -17,6 +17,7 @@
   const MAX_PHOTOS = 6;
   let scope = "all"; // 커뮤니티에 들어오면 항상 🌏 전체부터
   let feed = [], maps = [];
+  let noticeP = null; // 📢 운영자가 '공지'로 올린 글 하나 (피드 맨 위에 고정)
   const fr = { accepted: [], incoming: [], outgoing: [], names: {} };
 
   const me = () => TS.auth && TS.auth.user && TS.auth.user.id;
@@ -201,6 +202,14 @@
   // 🙈 신고가 10명 이상 쌓인 글은 운영자가 확인할 때까지 자동으로 숨겨요 (글쓴이·운영자에게는 보여요)
   const hiddenP = new Set();
   async function loadHidden() { try { const { data, error } = await db.from("hidden_posts").select("post_id"); if (error) return; hiddenP.clear(); (data || []).forEach((r) => hiddenP.add(String(r.post_id))); } catch (e) { /* 표 없음 */ } }
+  // 📢 지금 '공지'로 올라온 글 하나 (가장 최근 것) — 피드 맨 위에 보여 줘요
+  async function loadNotice() {
+    try {
+      const { data, error } = await db.from("posts").select(SEL).not("notice_at", "is", null).order("notice_at", { ascending: false }).limit(1);
+      if (error) { noticeP = null; return; } // 서버 설정(SQL) 전이면 조용히 넘어가요
+      noticeP = (data && data[0]) ? clean([data])[0] : null;
+    } catch (e) { noticeP = null; }
+  }
   async function loadBlocks() {
     if (!blockOk || !me()) return;
     const { data, error } = await db.from("user_blocks").select("blocked").eq("blocker", me());
@@ -218,6 +227,7 @@
       <div class="as-list">
         ${mineP ? "" : `<button type="button" class="as-row danger" data-m="rep">🚩 신고하기<span>›</span></button>
         <button type="button" class="as-row danger" data-m="block">🚫 이 사람 차단</button>`}
+        ${owner ? `<button type="button" class="as-row" data-m="notice">📢 (운영자) ${noticeP && String(noticeP.id) === String(postId) ? "공지 내리기" : "공지로 올리기"}</button>` : ""}
         ${owner ? '<button type="button" class="as-row danger" data-m="adel">🛡️ (운영자) 이 글 지우기</button>' : ""}
         ${owner && !mineP ? `<button type="button" class="as-row danger" data-m="ban">🛡️ (운영자) ${banned.has(uid) ? "이 회원 정지 풀기" : "이 회원 이용 정지"}</button>` : ""}
         <button type="button" class="as-row" data-m="x">취소</button>
@@ -250,6 +260,14 @@
       };
       const bn = d.querySelector('[data-m="ban"]');
       if (bn) bn.onclick = async () => { d.close(); await TS.setBan(uid, !banned.has(uid)); };
+      const nt = d.querySelector('[data-m="notice"]');
+      if (nt) nt.onclick = async () => {
+        const on = !(noticeP && String(noticeP.id) === String(postId)); // 지금 공지가 아니면 올리기, 맞으면 내리기
+        if (!await TS.ask(on ? "이 글을 커뮤니티 맨 위 '📢 공지'로 올릴까요? (공지는 하나만 떠요 — 전에 올린 공지는 자동으로 내려가요)" : "공지를 내릴까요? 글은 그대로 남아요.", on ? "공지로 올리기" : "공지 내리기")) return;
+        const { data, error } = await db.rpc("zone_set_notice", { pid: postId, on_flag: on });
+        if (error || !data) { msg(error && /function|schema cache/i.test(error.message || "") ? "지금은 공지를 바꿀 수 없어요 (서버 설정을 확인해 주세요)." : "바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+        d.close(); toast(on ? "📢 공지로 올렸어요" : "공지를 내렸어요"); render();
+      };
       const ad = d.querySelector('[data-m="adel"]');
       if (ad) ad.onclick = async () => {
         if (!await TS.ask("운영자 권한으로 이 글을 지울까요?", "삭제")) return;
@@ -577,6 +595,7 @@
       q,
       db.from("posts").select(SEL).in("user_id", circle).gte("created_at", new Date(Date.now() - 864e5).toISOString()).order("created_at", { ascending: true }).limit(60),
       db.from("posts").select("user_id,members!posts_user_id_fkey(nickname,avatar_url),activities(sport,distance_m,duration_s,started_at,source)").in("user_id", circle).not("activity_id", "is", null).gte("created_at", monday().toISOString()).limit(200),
+      loadNotice(), // 📢 공지 글 하나 (피드 맨 위)
     ]);
     feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
     if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
@@ -606,6 +625,7 @@
     stories.forEach((p) => { (byUser[p.user_id] = byUser[p.user_id] || []).push(p); });
     const ring = Object.keys(byUser).sort((a, b) => (a === me() ? -1 : b === me() ? 1 : 0));
     const grid = scope === "hot" || scope === "saved";
+    const list = noticeP ? feed.filter((p) => String(p.id) !== String(noticeP.id)) : feed; // 공지 글은 아래 목록에서 빼요 (위에 한 번만)
     box.innerHTML = `
       <div class="com-top"><button type="button" class="pill" id="comFriends" title="친구 추가">➕ 친구${nIn ? ` <span class="zb z5">${nIn}</span>` : ""}</button><button type="button" class="pill" id="comMe" title="내 프로필·사진">🖼️ 내 사진</button><button type="button" class="pill" id="comBell">🔔 알림${notif.unread ? ` <span class="zb z5">${notif.unread}</span>` : ""}</button></div>
       <div class="story-bar">
@@ -621,11 +641,23 @@
       ${board.length && scope === "friends" && !tag ? `<details class="card board" open><summary><b>🏆 이번 주 친구 랭킹</b> <span class="hint">운동 시간 기준 · 월요일부터</span></summary>
         ${board.map((o, i) => `<div class="bd-row${o.id === me() ? " me" : ""}" data-prof="${esc(o.id)}"><span class="bd-n">${["🥇", "🥈", "🥉"][i] || i + 1}</span>${avatar(o.m, 30)}<b>${esc(o.id === me() ? "나" : o.m.nickname || "?")}</b>${badge(o.id)}<span class="hint">${o.n}회 · ${o.km.toFixed(1)}km</span><b class="num" style="margin-left:auto">${fmtDur(o.sec)}</b></div>`).join("")}</details>` : ""}
       ${err ? `<div class="note">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>` : ""}
-      ${!feed.length ? `<div class="card" style="text-align:center"><p class="hint">${scope === "saved" ? "저장한 글이 없어요. 글 오른쪽 아래 🔖를 누르면 여기에 모여요." : scope === "hot" ? "이 기간에 인기 글이 아직 없어요." : scope === "friends"
-        ? (fr.accepted.length ? "친구들의 글이 아직 없어요." : "아직 친구가 없어요. 친구를 추가하거나 🌏 전체를 눌러 보세요.") : "아직 올라온 글이 없어요. 첫 글을 올려 보세요!"}</p></div>`
-        : grid ? `<div class="ex-grid">${feed.map((p) => gridCell(p)).join("")}</div>` : feed.map(card).join("")}
+      ${noticeBanner()}
+      ${!list.length ? (noticeP ? "" : `<div class="card" style="text-align:center"><p class="hint">${scope === "saved" ? "저장한 글이 없어요. 글 오른쪽 아래 🔖를 누르면 여기에 모여요." : scope === "hot" ? "이 기간에 인기 글이 아직 없어요." : scope === "friends"
+        ? (fr.accepted.length ? "친구들의 글이 아직 없어요." : "아직 친구가 없어요. 친구를 추가하거나 🌏 전체를 눌러 보세요.") : "아직 올라온 글이 없어요. 첫 글을 올려 보세요!"}</p></div>`)
+        : grid ? `<div class="ex-grid">${list.map((p) => gridCell(p)).join("")}</div>` : list.map(card).join("")}
       <p class="hint">운동 지도에는 출발·도착 근처 200m가 가려진 경로만 보여요 (나 → 공개 설정).</p>`;
     bindFeed(box);
+  }
+  function noticeBanner() {
+    if (!noticeP) return "";
+    const m = noticeP.members || {};
+    const txt = String(noticeP.body || "").replace(/\s+/g, " ").trim();
+    const snip = txt ? esc(txt.slice(0, 90)) + (txt.length > 90 ? "…" : "") : "📷 사진 공지 — 눌러서 보기";
+    const pic = Array.isArray(noticeP.media) && noticeP.media[0];
+    return `<button type="button" class="notice-card" data-open="${esc(noticeP.id)}">
+      ${pic ? `<span class="nt-thumb">${isVidPath(pic) ? "▶" : `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />`}</span>` : ""}
+      <span class="nt-main"><span class="nt-hd">📢 공지<span class="nt-by">${esc(m.nickname || "운영자")}</span></span><span class="nt-bd">${snip}</span></span>
+      <span class="nt-go">›</span></button>`;
   }
   function gridCell(p) {
     const ph = Array.isArray(p.media) && p.media[0], a = p.activities, n = (p.post_likes || []).length;

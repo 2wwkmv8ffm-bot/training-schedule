@@ -116,3 +116,6 @@ begin
 end $$;
 revoke all on function public.zone_cancel_meetup(bigint) from public, anon;
 grant execute on function public.zone_cancel_meetup(bigint) to authenticated;
+
+-- 6) 정원이 '처음' 찬 순간을 한 번만 기록 — 그때 신청자에게만 '자리 확정' 메일을 보내요 (메일 함수가 이 칸을 찍어요)
+alter table public.meetups add column if not exists filled_mailed_at timestamptz;

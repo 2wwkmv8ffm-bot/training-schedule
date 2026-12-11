@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
     return reply({ ok: true, sent: 2 });
   }
 
-  // 🎉 가입 선물: 새 회원이 '모임 이용권'을 받으면 환영 + 이용권 안내 메일 (회원 본인 트리거 · 쿠폰마다 한 번)
+  // 🎉 가입 선물: 새 회원이 '모임 멤버십 체험'을 받으면 선착순 안내 메일 (회원 본인 트리거 · 쿠폰마다 한 번)
   if (action === "welcome") {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: who } = await SB.auth.getUser(token);
@@ -173,12 +173,12 @@ Deno.serve(async (req) => {
     if (!email) return reply({ ok: false, reason: "no email" });
     const { data: wm } = await SB.from("members").select("nickname").eq("id", who.user.id).maybeSingle();
     const nick = wm?.nickname || "회원";
-    const mail: Mail = { to: email, subject: "[ZONE] 🎉 가입 환영 · 모임 이용권 1장을 받았어요",
-      title: `🎉 ${nick}님, ZONE에 오신 걸 환영해요!`,
-      lead: "가입 선물로 전 국가대표 코치와 함께하는 모임 이용권 1장을 드렸어요.\n앱에서 다음 모임 일정을 보고, 원하는 날에 쓰시면 돼요.",
-      box: [["받은 선물", "모임 이용권 1장 (0원)"], ["쓰는 방법", "앱 → 나 → 🎟️ 가입 선물 → 모임 골라서 쓰기"]],
-      list: ["ZONE에서 할 수 있는 것", ["매일 코치가 짜 주는 맞춤 훈련", "GPS 운동 기록 · 심박 존 분석", "친구들과 커뮤니티 · 랭킹"]],
-      button: "ZONE 앱 열기", foot: "모임 일정이 정해지면 이메일로 알려 드려요." };
+    const mail: Mail = { to: email, subject: "[ZONE] ⏳ 모임 멤버십 체험 선물 · 자리는 선착순 12명이에요",
+      title: `⏳ ${nick}님, 모임 자리가 12개뿐이에요`,
+      lead: "가입 선물로 모임 멤버십 체험을 드렸어요.\n전 국가대표와 2시간 오프라인 모임인데, 한 번에 12명만 받아요.\n공고가 뜨면 먼저 신청한 분이 자리를 가져가요.",
+      box: [["선물", "모임 멤버십 체험 1회 (0원)"], ["정원", "선착순 12명"], ["사용 기한", "받은 날부터 6개월 안에"], ["지금 할 일", "앱에서 다음 모임 확인 · 알림 켜기"]],
+      list: ["자리를 놓치지 않으려면", ["앱 알림을 켜 두세요", "공고가 뜨면 바로 신청하세요", "그날 못 가면 '신청 취소'로 다음 모임에 다시 쓸 수 있어요 (6개월 안)"]],
+      button: "다음 모임 보러 가기", foot: "유료 멤버는 정원과 상관없이 참여할 수 있어요. · ZONE · 수영 · 자전거 · 달리기 · 철인3종 맞춤 훈련" };
     try {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       const r = render(mail); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: email, subject: mail.subject, text: r.text, html: r.html });
@@ -186,7 +186,50 @@ Deno.serve(async (req) => {
     return reply({ ok: true, sent: 1 });
   }
 
-  // 📅 모임 공지: 운영자가 모임 일정을 올리면 '이용권 보유자(상태 불문) + 유효 멤버십 회원'에게 안내 메일
+  // ✅ 정원 마감 · 자리 확정: 어떤 모임이 꽉 차면 '그 모임 신청자에게만' 한 번 메일을 보내요
+  //    앱이 신청 직후에 불러요. 서버가 (1) 정말 꽉 찼는지 (2) 아직 안 보냈는지를 다시 확인하고, 처음 꽉 찬 순간에만 보내요.
+  if (action === "meetupFull") {
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: who } = await SB.auth.getUser(token);
+    if (!who?.user) return reply({ ok: false, reason: "login" }, 401);
+    if (!id) return reply({ ok: false, reason: "bad body" }, 400);
+    const { data: mt } = await SB.from("meetups").select("*").eq("id", id).maybeSingle();
+    if (!mt) return reply({ ok: false, reason: "no meetup" });
+    if (mt.filled_mailed_at) return reply({ ok: true, sent: 0, skipped: "already" });
+    // 꽉 찼는지 서버에서 다시 세요 — meet: 선물(무료) 신청이 정원만큼 / private: 전체 신청이 정원만큼
+    const cap = mt.cap != null ? mt.cap : (mt.kind === "private" ? 4 : 12);
+    const { data: sgs } = await SB.from("meetup_signups").select("user_id, paid").eq("meetup_id", id);
+    const signups = (sgs || []) as { user_id: string; paid: boolean }[];
+    const capCnt = mt.kind === "private" ? signups.length : signups.filter((s) => !s.paid).length;
+    if (capCnt < cap) return reply({ ok: true, sent: 0, skipped: "not full" });
+    // 딱 한 번만: 지금 '보냄' 표시를 찍어요 (동시에 여러 번 불려도 한 번만 성공해요)
+    const { data: claimed } = await SB.from("meetups").update({ filled_mailed_at: new Date().toISOString() }).eq("id", id).is("filled_mailed_at", null).select("id");
+    if (!claimed || !claimed.length) return reply({ ok: true, sent: 0, skipped: "already" });
+    const kindName = mt.kind === "private" ? "프라이빗 코칭" : "모임";
+    const when = new Date(mt.starts_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" });
+    const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
+    let sent = 0;
+    for (const s of signups) {
+      try {
+        const { data: u } = await SB.auth.admin.getUserById(s.user_id);
+        const email = u?.user?.email; if (!email) continue;
+        const { data: m } = await SB.from("members").select("nickname").eq("id", s.user_id).maybeSingle();
+        const nick = m?.nickname || "회원";
+        const mail: Mail = { to: email, subject: `[ZONE] ✅ 자리 확정 · ${kindName} ${mt.place}`,
+          title: `✅ ${nick}님, 자리가 확정됐어요!`,
+          lead: `정원이 다 찼어요. ${nick}님은 이 ${kindName}에 확정됐어요.\n아래 일정으로 만나요. 혹시 못 가게 되면 앱에서 '신청 취소'를 눌러 주세요.\n(모임 멤버십 체험으로 신청했다면, 취소하면 6개월 안에 다른 모임에 다시 쓸 수 있어요.)`,
+          box: [["날짜 · 시간", when], ["장소", mt.place], ...(mt.plan ? [["할 운동", mt.plan] as [string, string]] : [])],
+          button: "앱에서 내 신청 보기", foot: "이 메일은 이 모임에 신청하신 분께만 보내 드려요." };
+        const r = render(mail);
+        await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: email, subject: mail.subject, text: r.text, html: r.html });
+        await SB.from("email_log").insert({ who: s.user_id });
+        sent++;
+      } catch { /* 한 명 실패해도 나머지 계속 */ }
+    }
+    return reply({ ok: true, sent, total: signups.length });
+  }
+
+  // 📅 (더 이상 앱에서 부르지 않아요) 예전 '전체 공지 메일' — 지금은 공고를 앱에 올리고, 정원이 차면 신청자에게만 메일 (위 meetupFull)
   if (action === "meetup") {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: who } = await SB.auth.getUser(token);
@@ -219,9 +262,9 @@ Deno.serve(async (req) => {
         const nick = m?.nickname || "회원";
         const mail: Mail = { to: email, subject: `[ZONE] 📅 다음 모임 일정 안내 · ${mt.place}`,
           title: `📅 ${nick}님, 다음 모임 일정이 나왔어요`,
-          lead: "아래 일정으로 모임이 열려요.\n모임 이용권이 있으면 앱에서 이 모임에 쓰시고, 멤버십 회원이면 그냥 오시면 돼요.",
+          lead: "아래 일정으로 모임이 열려요.\n모임 멤버십 체험이 있으면 앱에서 이 모임에 쓰시고, 멤버십 회원이면 그냥 오시면 돼요.",
           box: [["날짜 · 시간", when], ["장소", mt.place], ...(mt.plan ? [["할 운동", mt.plan] as [string, string]] : [])],
-          button: "앱에서 모임 보기", foot: "이 안내는 모임 이용권을 가졌거나 멤버십 회원이신 분께 보내 드려요." };
+          button: "앱에서 모임 보기", foot: "이 안내는 모임 멤버십 체험을 가졌거나 멤버십 회원이신 분께 보내 드려요." };
         const r = render(mail);
         await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: email, subject: mail.subject, text: r.text, html: r.html });
         await SB.from("email_log").insert({ who: uid });
