@@ -74,7 +74,7 @@
       db.from("memberships").select("*").eq("user_id", uid).maybeSingle(),
       db.from("membership_requests").select("id,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
       db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(),
-      db.from("meetups").select("*").gt("starts_at", new Date().toISOString()).order("starts_at").limit(3),
+      db.rpc("zone_upcoming_meetups"),
     ]);
     if (r1.error) { st.loaded = false; return; } // 서버 설정(SQL) 전
     st.total = (r1.data || []).length;
@@ -129,15 +129,29 @@
     // 🎟️ 가입 선물 모임 이용권(launch) — 멤버십 쿠폰과 따로, 멤버십 카드 맨 위에 보여 줘요
     const launchUsable = st.coupons.filter((c) => c.status === "approved" && c.source === "launch");
     const launchUsed = st.coupons.filter((c) => c.status === "used" && c.source === "launch" && recent(c));
-    const meetHtml = (m) => `<div class="tk-next"><div>📅 ${esc(when(m.starts_at))}</div><div>📍 ${esc(m.place)}</div>${m.plan ? `<div>🏃 ${esc(m.plan)}</div>` : ""}</div>`;
-    const ticketHtml = launchUsable.length || launchUsed.length ? `<div class="tk-box">
-        ${launchUsable.map((c) => `<div class="spread"><b class="tk-title">🎟️ 가입 선물 · 모임 이용권 1장</b><span class="hint">0원</span></div>
-          ${st.meetups && st.meetups.length ? `<div class="hint" style="margin-top:8px">다음 모임 계획 — 보고 맞으면 쓰세요</div>
-            ${st.meetups.map((m) => `${meetHtml(m)}<button type="button" class="primary" style="width:100%;margin-top:8px" data-useticket="${c.id}" data-mid="${m.id}">이 모임에 이용권 쓰기</button>`).join("")}
-            <p class="hint" style="margin:8px 0 0;text-align:center">안 맞으면 다음 모임에 써도 돼요</p>`
-          : `<p class="hint" style="margin:8px 0 0">다음 모임 일정이 정해지면 여기에 떠요. 날짜 · 장소를 보고 쓸지 정하시면 돼요.</p>`}`).join("")}
-        ${launchUsed.map((c) => `<div class="spread"><b class="tk-title">🎟️ 모임 이용권 · 신청했어요</b><span class="hint">✔ 사용함</span></div>
-          ${st.usedMeets[c.meetup_id] ? meetHtml(st.usedMeets[c.meetup_id]) : '<p class="hint" style="margin:6px 0 0">가까운 모임 일정을 이메일로 안내해 드려요.</p>'}`).join("")}</div>` : "";
+    const member = isMember();
+    const privateMember = member && st.plan === "private";
+    const hasGift = launchUsable.length > 0;
+    const meetLines = (m) => `<div>📅 ${esc(when(m.starts_at))}</div><div>📍 ${esc(m.place)}</div>${m.plan ? `<div>🏃 ${esc(m.plan)}</div>` : ""}`;
+    const kindName = (m) => (m.kind === "private" ? "👑 프라이빗 코칭" : "🤝 모임");
+    const seatLabel = (m) => (m.kind === "private"
+      ? `${(m.free_cnt || 0) + (m.paid_cnt || 0)}/${m.cap}명`
+      : `${m.free_cnt || 0}/${m.cap}명${m.paid_cnt ? ` · 유료 ${m.paid_cnt}명` : ""}`);
+    const meetFull = (m) => (m.kind === "private" ? (m.free_cnt || 0) + (m.paid_cnt || 0) >= m.cap : (m.free_cnt || 0) >= m.cap);
+    const meetRow = (m) => {
+      let act;
+      if (m.mine) act = `<div class="spread" style="margin-top:8px"><b class="hint" style="color:#15803d">✔ 신청했어요</b><button type="button" class="pill" data-cancelmeet="${m.id}">신청 취소</button></div>`;
+      else if (m.kind === "private") act = meetFull(m) ? `<button type="button" class="pill" style="width:100%;margin-top:8px" disabled>정원 마감 (${m.cap}명)</button>` : `<button type="button" class="primary" style="width:100%;margin-top:8px" data-signmeet="${m.id}">이 프라이빗 신청</button>`;
+      else if (member) act = `<button type="button" class="primary" style="width:100%;margin-top:8px" data-signmeet="${m.id}">이 모임 신청</button>`;
+      else act = meetFull(m) ? `<button type="button" class="pill" style="width:100%;margin-top:8px" disabled>정원 마감 (${m.cap}/${m.cap}) · 유료는 참여 가능</button>` : `<button type="button" class="primary" style="width:100%;margin-top:8px" data-signmeet="${m.id}">이 모임에 이용권 쓰기</button>`;
+      return `<div class="tk-next"><div class="spread"><b>${kindName(m)}</b><span class="hint">신청 ${seatLabel(m)}</span></div>${meetLines(m)}${act}</div>`;
+    };
+    const visMeets = (st.meetups || []).filter((m) => (m.kind === "private" ? privateMember : member || hasGift));
+    const giftHdr = hasGift ? `<div class="spread"><b class="tk-title">🎟️ 가입 선물 · 모임 이용권 1장</b><span class="hint">0원</span></div><p class="hint" style="margin:6px 0 0">아래 모임에서 선착순 12명 안에 신청하세요.</p>` : "";
+    const usedHdr = launchUsed.map((c) => `<div class="spread"><b class="tk-title">🎟️ 모임 이용권 · 신청했어요</b><span class="hint">✔ 사용함</span></div>${st.usedMeets[c.meetup_id] ? `<div class="tk-next">${meetLines(st.usedMeets[c.meetup_id])}</div>` : ""}`).join("");
+    const ticketHtml = hasGift || launchUsed.length || visMeets.length
+      ? `<div class="tk-box">${giftHdr}${usedHdr}${visMeets.length ? `<div class="hint" style="margin-top:10px">📅 다음 모임 — 보고 신청하세요</div>${visMeets.map(meetRow).join("")}` : hasGift ? `<p class="hint" style="margin:8px 0 0">다음 모임 일정이 정해지면 여기에 떠요. 날짜 · 장소를 보고 신청하시면 돼요.</p>` : ""}</div>`
+      : "";
     const msLine = isMember() ? `<b style="color:#15803d">${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중 · ${daysLeft()}일 남음</b> <span class="hint">(${esc(st.endsOn)}까지)</span>`
       : st.req && st.req.status === "new" ? `<b style="color:#b45309">신청 완료 · 이메일로 안내드려요</b>` : `<span class="hint">앱이 짜 주는 훈련에 <b style="color:var(--text)">전 국가대표</b>의 코칭이 더해져요</span>`;
     const tierHtml = (k) => { const t = TIERS[k]; return `<div class="tier tier-${k}">${t.badge ? `<span class="tier-badge">${t.badge}</span>` : ""}
@@ -202,15 +216,26 @@
       if (TS.notifyOwner) TS.notifyOwner("[ZONE] 쿠폰 사용 · 멤버십 시작", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 끝나는날: data, 안내: "모임 · 피드백 일정을 이메일로 안내해 주세요" });
       await load(); if (rerender) rerender();
     }; });
-    // 🎟️ 모임 이용권 쓰기 — 다음 모임 일정을 보고, 고른 모임에 한 번 써요 (멤버십 날짜는 늘지 않아요)
-    document.querySelectorAll("[data-useticket]").forEach((b) => { b.onclick = async () => {
-      const m = (st.meetups || []).find((x) => x.id === +b.dataset.mid); if (!m) return;
-      if (!await TS.ask(`이 모임에 이용권을 쓸까요?\n\n📅 ${when(m.starts_at)}\n📍 ${m.place}${m.plan ? `\n🏃 ${m.plan}` : ""}\n\n이용권은 한 번만 쓸 수 있어요.`, "이용권 쓰기", "취소")) return;
+    // 📅 모임 · 프라이빗 신청 (유료 멤버는 정원과 상관없이 / 선물 이용권은 선착순)
+    document.querySelectorAll("[data-signmeet]").forEach((b) => { b.onclick = async () => {
+      const m = (st.meetups || []).find((x) => x.id === +b.dataset.signmeet); if (!m) return;
+      const label = m.kind === "private" ? "프라이빗" : "모임";
+      if (!await TS.ask(`이 ${label}에 신청할까요?\n\n📅 ${when(m.starts_at)}\n📍 ${m.place}${m.plan ? `\n🏃 ${m.plan}` : ""}`, "신청하기", "취소")) return;
       b.disabled = true;
-      const { data, error } = await db.rpc("zone_use_meetup_ticket", { cid: +b.dataset.useticket, mid: m.id });
-      if (error || !data) { b.disabled = false; alert("신청하지 못했어요. 모임이 이미 시작됐거나 잠시 문제가 있어요. 다시 시도해 주세요."); return; }
-      if (TS.notifyOwner) TS.notifyOwner("[ZONE] 모임 이용권 사용", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 이메일: (TS.auth.user && TS.auth.user.email) || "", 모임: `${when(m.starts_at)} · ${m.place}`, 안내: "앱 → 나 → 운영자 · 다음 모임 일정에서 참석자 확인" });
-      toast("🎟️ 모임 참여를 신청했어요! 그날 만나요.");
+      const { data, error } = await db.rpc("zone_signup_meetup", { mid: m.id });
+      const MSG = { paid: "🎉 신청했어요! 그날 만나요.", free: "🎟️ 선물 이용권으로 신청했어요! 그날 만나요.", already: "이미 신청했어요.", full: "정원이 찼어요. 유료 멤버십이면 참여할 수 있어요.", noticket: "쓸 수 있는 모임 이용권이 없어요.", noprivate: "프라이빗 코칭 멤버만 신청할 수 있어요.", closed: "이미 시작했거나 없는 모임이에요.", login: "로그인이 필요해요." };
+      if (error) { b.disabled = false; alert("신청하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      if (data === "paid" || data === "free") {
+        toast(MSG[data]);
+        if (TS.notifyOwner) TS.notifyOwner("[ZONE] 모임 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 이메일: (TS.auth.user && TS.auth.user.email) || "", 종류: label, 모임: `${when(m.starts_at)} · ${m.place}`, 방식: data === "paid" ? "유료 멤버" : "선물 이용권", 안내: "앱 → 나 → 운영자 · 다음 모임 일정에서 신청자 확인" });
+      } else { b.disabled = false; alert(MSG[data] || "신청하지 못했어요."); }
+      await load(); if (rerender) rerender();
+    }; });
+    document.querySelectorAll("[data-cancelmeet]").forEach((b) => { b.onclick = async () => {
+      if (!await TS.ask("이 모임 신청을 취소할까요?", "신청 취소", "닫기")) return;
+      const { data, error } = await db.rpc("zone_cancel_meetup", { mid: +b.dataset.cancelmeet });
+      if (error || !data) { alert("취소하지 못했어요. 이미 시작한 모임은 취소할 수 없어요."); return; }
+      toast("신청을 취소했어요.");
       await load(); if (rerender) rerender();
     }; });
   }
@@ -381,36 +406,41 @@
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
     const { data, error } = await db.from("meetups").select("*").gt("starts_at", since).order("starts_at", { ascending: false }).limit(30);
     const rows = data || [];
-    const { data: cps } = rows.length ? await db.from("coupons").select("user_id,meetup_id").in("meetup_id", rows.map((r) => r.id)) : { data: [] };
+    const { data: cps } = rows.length ? await db.from("meetup_signups").select("user_id,meetup_id,paid").in("meetup_id", rows.map((r) => r.id)) : { data: [] };
     const nm = await names([...new Set((cps || []).map((c) => c.user_id))]);
     const past = (r) => new Date(r.starts_at) < new Date();
     d.innerHTML = `<div class="wide-hd"><b>📅 다음 모임 일정</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">${error ? '<div class="note">서버 설정이 아직이에요. 수파베이스 SQL Editor에서 <b>schema_meetups.sql</b>을 한 번 실행해 주세요.</div>' : `
-        <div class="hint" style="margin:0 0 6px">👀 이용권 가진 회원에게는 이렇게 보여요</div>
-        <div class="tk-box" style="margin:0 0 14px"><div class="spread"><b class="tk-title">🎟️ 가입 선물 · 모임 이용권 1장</b><span class="hint">0원</span></div>
-          ${(st.meetups || []).length ? `<div class="hint" style="margin-top:8px">다음 모임 계획 — 보고 맞으면 쓰세요</div>${st.meetups.map((m) => `<div class="tk-next"><div>📅 ${esc(when(m.starts_at))}</div><div>📍 ${esc(m.place)}</div>${m.plan ? `<div>🏃 ${esc(m.plan)}</div>` : ""}</div><button type="button" class="primary" style="width:100%;margin-top:8px" disabled>이 모임에 이용권 쓰기</button>`).join("")}`
-            : '<p class="hint" style="margin:8px 0 0">다음 모임 일정이 정해지면 여기에 떠요. 날짜 · 장소를 보고 쓸지 정하시면 돼요.</p>'}</div>
+        <div class="hint" style="margin:0 0 6px">👀 회원에게는 이렇게 보여요 (신청 자리 수와 함께)</div>
+        <div class="tk-box" style="margin:0 0 14px">${(st.meetups || []).length ? st.meetups.map((m) => `<div class="tk-next"><div class="spread"><b>${m.kind === "private" ? "👑 프라이빗 코칭" : "🤝 모임"}</b><span class="hint">신청 ${m.kind === "private" ? `${(m.free_cnt || 0) + (m.paid_cnt || 0)}/${m.cap}명` : `${m.free_cnt || 0}/${m.cap}명${m.paid_cnt ? ` · 유료 ${m.paid_cnt}명` : ""}`}</span></div><div>📅 ${esc(when(m.starts_at))}</div><div>📍 ${esc(m.place)}</div>${m.plan ? `<div>🏃 ${esc(m.plan)}</div>` : ""}</div>`).join("") : '<p class="hint" style="margin:8px 0 0">아직 올린 공고가 없어요. 아래에서 올려 보세요.</p>'}</div>
         <form id="meetForm" class="ms-form card" style="margin:0 0 12px">
-          <p class="hint" style="margin:0">여기 적은 일정이 이용권을 가진 회원에게 보여요. 회원이 보고 쓸지 정해요.</p>
+          <p class="hint" style="margin:0">여기 올린 공고가 회원에게 보여요. 종류에 따라 신청 대상과 정원이 달라요.</p>
+          <label>종류<select id="mtKind"><option value="meet">🤝 모임 (선물 이용권 · 유료 멤버 · 정원 12)</option><option value="private">👑 프라이빗 코칭 (프라이빗 멤버만 · 정원 4)</option></select></label>
           <label>날짜 · 시간<input id="mtWhen" type="datetime-local" required /></label>
           <label>장소<input id="mtPlace" maxlength="60" required placeholder="예: 수원 탄천종합운동장" /></label>
           <label>할 운동 <span class="hint">(선택)</span><input id="mtPlan" maxlength="120" placeholder="예: 달리기 자세 교정 + 인터벌" /></label>
-          <button type="submit" class="primary" style="width:100%">일정 올리기</button></form>
-        ${rows.length ? rows.map((r) => { const who = (cps || []).filter((c) => c.meetup_id === r.id); return `<div class="card rep-card${past(r) ? " done" : ""}">
-          <div class="spread"><b>📅 ${esc(when(r.starts_at))}</b><span class="hint">${past(r) ? "지난 모임" : `이용권 ${who.length}명`}</span></div>
+          <label>정원 <span class="hint">(선착순 · 종류를 고르면 자동으로 채워져요)</span><input id="mtCap" type="number" min="1" max="100" required inputmode="numeric" value="12" /></label>
+          <button type="submit" class="primary" style="width:100%">공고 올리기</button></form>
+        ${rows.length ? rows.map((r) => { const who = (cps || []).filter((c) => c.meetup_id === r.id); const fr = who.filter((c) => !c.paid).length, pd = who.filter((c) => c.paid).length; const kn = r.kind === "private" ? "👑 프라이빗" : "🤝 모임"; const cap = r.cap != null ? r.cap : (r.kind === "private" ? 4 : 12); return `<div class="card rep-card${past(r) ? " done" : ""}">
+          <div class="spread"><b>${kn} · ${esc(when(r.starts_at))}</b><span class="hint">${past(r) ? "지난 모임" : `신청 ${r.kind === "private" ? who.length : fr}/${cap}명${pd && r.kind !== "private" ? ` · 유료 ${pd}명` : ""}`}</span></div>
           <div style="margin:4px 0">📍 ${esc(r.place)}${r.plan ? `<br>🏃 ${esc(r.plan)}` : ""}</div>
-          ${who.length ? `<details style="margin:6px 0"><summary class="hint">신청한 ${who.length}명 보기</summary><div class="hint" style="line-height:1.8">${who.map((c) => `${esc(nm[c.user_id] || "?")}${tag(c.user_id)}`).join("<br>")}</div></details>` : ""}
-          ${past(r) ? "" : `<button type="button" class="pill" data-delmeet="${r.id}">일정 지우기</button>`}</div>`; }).join("") : '<div class="note">아직 올린 모임 일정이 없어요.</div>'}`}</div>`;
+          ${who.length ? `<details style="margin:6px 0"><summary class="hint">신청한 ${who.length}명 보기</summary><div class="hint" style="line-height:1.8">${who.map((c) => `${esc(nm[c.user_id] || "?")}${tag(c.user_id)}${c.paid ? " · 유료" : " · 선물"}`).join("<br>")}</div></details>` : ""}
+          ${past(r) ? "" : `<button type="button" class="pill" data-delmeet="${r.id}">공고 지우기</button>`}</div>`; }).join("") : '<div class="note">아직 올린 공고가 없어요.</div>'}`}</div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
+    if ($("mtKind")) $("mtKind").onchange = () => { if ($("mtCap")) $("mtCap").value = $("mtKind").value === "private" ? 4 : 12; };
     const f = d.querySelector("#meetForm");
     if (f) f.onsubmit = async (e) => {
       e.preventDefault();
       const v = $("mtWhen").value, at = new Date(v);
       if (!v || isNaN(at) || at < new Date()) { alert("앞으로 있을 날짜 · 시간을 골라 주세요."); return; }
+      const kind = ($("mtKind") && $("mtKind").value) === "private" ? "private" : "meet";
+      const cap = Math.min(100, Math.max(1, Math.round(+(($("mtCap") && $("mtCap").value)) || (kind === "private" ? 4 : 12))));
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
-      const { data: mt, error: e2 } = await db.from("meetups").insert({ starts_at: at.toISOString(), place: $("mtPlace").value.trim(), plan: $("mtPlan").value.trim() }).select("id").single();
+      const base = { starts_at: at.toISOString(), place: $("mtPlace").value.trim(), plan: $("mtPlan").value.trim() };
+      let { data: mt, error: e2 } = await db.from("meetups").insert({ ...base, kind, cap }).select("id").single();
+      if (e2 && /kind|cap|column/.test(e2.message || "")) ({ data: mt, error: e2 } = await db.from("meetups").insert(base).select("id").single()); // 서버 설정(SQL) 전
       if (e2 || !mt) { btn.disabled = false; alert("올리지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      toast("📅 모임 일정을 올렸어요");
+      toast("📅 공고를 올렸어요");
       // 📧 이용권 보유자 · 멤버십 회원에게 공지 메일 (운영자가 확인 후 한 번만)
       if (await TS.ask("이용권 가진 회원과 멤버십 회원에게 이 모임 일정을 이메일로 공지할까요? (한 번만 보내세요)", "공지 보내기", "안 보냄")) {
         const rr = await db.functions.invoke(MAIL_FN, { body: { action: "meetup", id: mt.id } }).catch(() => ({ error: true }));

@@ -959,6 +959,32 @@
     const chips = [];
     const N = (x) => +String(x).replace(/,/g, ""); // "4,450" 같은 쉼표 숫자도 읽어요
     if (/÷|m당|km당/.test(body)) return { label, body, chips }; // 계산식·설명 줄 (예: (400m − 200m) ÷ 2 = 100m당 CSS)에는 거리 칸을 안 붙여요
+    // ⓪ 메인 반복 세트는 '한 번 거리 × 횟수'와 '총거리'를 또렷하게 보여줘요 (예: 550m × 10회 · 5.5km) — 쉬는 시간은 칩에 안 넣어요
+    if (label === "메인" && !/총\s*\d/.test(body)) {
+      const fmt = (v, u) => (u === "km" ? `${Math.round(v * 10) / 10}km` : v >= 1000 ? `${(v / 1000).toFixed(1)}km` : `${Math.round(v)}m`);
+      const tr = /(\d+)\s*번\s*반복/.exec(body), trd = /올리고\s*(\d+(?:\.\d+)?)\s?(km|m)\s*달리기/.exec(body); // 🏠 트레드밀 언덕: "N번 반복 … Mm 달리기"
+      const far = /(\d+(?:\.\d+)?)\s?(km|m)\s*빠르게[^/]*\/[^×]*조깅\s*×\s*(\d+)\s*회/.exec(body);               // 파틀렉: "A 빠르게 / B 조깅 × R회" → 빠른 구간 합
+      const rm = /(\d+(?:\.\d+)?)\s?(km|m)\s*×\s*(\d+)\s*회/.exec(body);                                       // 보통 인터벌: "Nm × R회"
+      let rD = 0, rU = null, rR = 0;
+      if (tr && trd) { rD = +trd[1]; rU = trd[2]; rR = +tr[1]; }
+      else if (far) { rD = +far[1]; rU = far[2]; rR = +far[3]; }
+      else if (rm && !/\+/.test(body.split(" — ")[0].replace(/\([^)]*\)/g, ""))) { rD = +rm[1]; rU = rm[2]; rR = +rm[3]; } // 괄호 속 페이스 메모의 '+'는 무시
+      if (rR >= 2) {
+        chips.push(`${rU === "km" ? rD : rD.toLocaleString()}${rU} × ${rR}회`); // 몇 개 하는지
+        chips.push(fmt(rD * rR, rU));                                           // 총거리
+        return { label, body, chips };
+      }
+      const lad = /\(([^)]*)\)\s*×\s*(\d+)\s*세트/.exec(body); // 사다리: "(200m + 400m + 600m) × 3세트"
+      if (lad) {
+        const ds = [...lad[1].matchAll(/(\d+(?:\.\d+)?)\s?(km|m)\b/g)];
+        if (ds.length >= 2) {
+          let sum = 0; ds.forEach((x) => { sum += +x[1] * (x[2] === "km" ? 1000 : 1); });
+          chips.push(`× ${lad[2]}세트`);
+          chips.push(fmt(sum * +lad[2], "m"));
+          return { label, body, chips };
+        }
+      }
+    }
     // ① 글에 '총 ○m'·'=○m'·합계가 적혀 있으면 그 숫자가 정답이에요 (예: 드릴 … (총 400m) · 사다리 … (=2000m × 1))
     const totM = /(?:총\s*|\(=\s*)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(km|m)\b(?!당)/.exec(body) || (label === "합계" ? /^(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(km|m)\b/.exec(body.trim()) : null);
     // ② "워밍업 400m + 빠르게 50m × 2"처럼 '+'로 이어진 줄은 모두 더해요
@@ -992,12 +1018,136 @@
     }
     return { label, body, chips };
   }
+  // 📖 어려운 용어 짧은 뜻 (드릴 동작은 그 자리에서, 페이스 글자는 맨 아래 범례로)
+  const DRILL_GLOSS = {
+    "A스킵": "무릎 번갈아 높이 들며 가볍게", "B스킵": "무릎 들었다 앞으로 차 내리기",
+    "하이니": "제자리서 빨리 뛰며 무릎 올리기", "버트킥": "뒤꿈치로 엉덩이 차기",
+    "카리오카": "옆으로 다리 교차하며 가기", "바운딩": "크게 튕기듯 멀리 뛰며 가기",
+    "스트라이드": "짧고 시원하게 가속 (전력 아님)", "스핀업": "페달을 점점 빠르게 돌리기",
+  };
+  const PACE_GLOSS = { E: "쉬움·대화 가능", M: "마라톤 목표 속도", T: "역치 (20~30분 버틸 강도)", I: "최대산소 (3~5분 전력 느낌)", R: "짧고 빠른 전력" };
+  // 종류 이름: '메인'만 봐선 뭘 하는지 몰라서, 글을 보고 종류를 붙여줘요
+  function kindName(label, body) {
+    if (/^워밍업/.test(label)) return "🟢 워밍업";
+    if (/^쿨다운/.test(label)) return "🟢 쿨다운";
+    if (/^이지/.test(label)) return "🟢 이지 조깅";
+    if (/^드릴/.test(label)) return "🔵 드릴 · 준비운동";
+    if (/^보강/.test(label)) return "💪 보강 운동";
+    if (/^마무리/.test(label)) return "⚡ 마무리";
+    if (/^(전환|T2)/.test(label)) return "🔁 전환 (T2)";
+    if (/^합계/.test(label)) return "🧮 합계";
+    if (/^(팁|야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급)/.test(label)) return "💡 참고";
+    if (/^(오전|오후|자전거|달리기|수영|추가|A\)|B\))/.test(label)) return esc(label);
+    if (/^메인/.test(label)) {
+      const b = body;
+      if (/언덕|오르막/.test(b)) return "🟣 메인 · 언덕 반복";
+      if (/빠르게[^]*\/[^]*조깅|파틀렉/.test(b)) return "🟣 메인 · 파틀렉";
+      if (/점점 빠르게|빌드/.test(b)) return "🟣 메인 · 점점 빠르게";
+      if (/지속주/.test(b)) return "🟣 메인 · 지속주";
+      if (/스윗스팟/.test(b)) return "🟣 메인 · 스윗스팟";
+      if (/큰 기어/.test(b)) return "🟣 메인 · 근력 인터벌";
+      if (/× \d+\s*회|× \d+\s*세트|번 반복/.test(b)) {
+        if (/I 페이스/.test(b)) return "🟣 메인 · 인터벌 (I)";
+        if (/R 페이스/.test(b)) return "🟣 메인 · 반복 (R)";
+        if (/T 페이스|템포|역치/.test(b)) return "🟣 메인 · 템포 (T)";
+        return "🟣 메인 · 반복";
+      }
+      if (/아주 천천히|쉬운 강도|회복/.test(b)) return "🟣 메인 · 쉬운 러닝";
+      if (/Z2/.test(b)) return "🟣 메인 · Z2 지구력";
+      if (/Z3|템포/.test(b)) return "🟣 메인 · 템포";
+      return "🟣 메인";
+    }
+    return esc(label);
+  }
+  // 괄호·대괄호 '안'의 구분자는 건드리지 않고 '밖'에서만 나눠요 (예: "[앞 3개 → 마지막]" 안 쪼갬)
+  function splitTop(s, sep) {
+    const out = []; let depth = 0, buf = "";
+    for (let i = 0; i < s.length; i++) { const c = s[i];
+      if (c === "(" || c === "[") depth++; else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
+      if (depth === 0 && s.startsWith(sep, i)) { out.push(buf); buf = ""; i += sep.length - 1; continue; }
+      buf += c; }
+    out.push(buf); return out;
+  }
+  // 긴 한 줄을 뜻 안 바꾸고 여러 줄로만 쪼개요 (못 알아보면 통째로 둬요)
+  function stepLines(label, body) {
+    const out = [];
+    const push = (t, text, extra) => { const s = String(text == null ? "" : text).trim(); if (s) out.push(Object.assign({ t, text: s }, extra)); };
+    // 꼬리 메모(📖/💪/이번 주/사이 회복 합계 등)를 떼되, ①로 시작하는 '단계' 조각은 본문에 남겨요
+    const parts = splitTop(body, " — "); const headParts = [parts[0]]; const tails = [];
+    for (let i = 1; i < parts.length; i++) { const p = parts[i].trim(); if (/^[①-⑩]/.test(p)) headParts.push(parts[i]); else tails.push(p); }
+    const head = headParts.join(" — ");
+    const isNote = (t) => /^(📖|💪)/.test(t);
+    const pushTails = () => tails.forEach((tl) => push(isNote(tl) ? "link" : "tip", tl));
+
+    // --- 드릴·보강: 동작을 불릿으로 ---
+    if (/^(드릴|보강)/.test(label)) {
+      const notes = [], content = [];
+      splitTop(body, " — ").forEach((ch, i) => { ch = ch.trim(); if (i > 0 && (isNote(ch) || /^이번 주/.test(ch))) notes.push(ch); else content.push(ch); });
+      let moves = content;
+      if (content.length >= 2) { push("head", content[0]); moves = content.slice(1); } // 첫 조각이 설명(분·휴식 등)이면 머리로
+      const blob = moves.join(" · ");
+      splitTop(blob, " · ").forEach((mv) => splitTop(mv, " → ").forEach((b) => push("li", b)));
+      notes.forEach((tl) => push(isNote(tl) ? "link" : "tip", tl));
+      return out;
+    }
+
+    // --- 단계형(①②/화살표) ---
+    const paceArrow = /[EMTIR]\s*→\s*[EMTIR]/.test(head) || /점점 빠르게|빌드/.test(head);
+    const segs = splitTop(head, " → ");
+    if (!paceArrow && (segs.length > 1 || /[①-⑩]/.test(head))) {
+      segs.forEach((sg, i) => {
+        sg = sg.trim();
+        if (i === 0 && / — /.test(sg) && /[①-⑩]/.test(splitTop(sg, " — ").slice(1).join(" — "))) { const dd = splitTop(sg, " — "); push("head", dd[0]); sg = dd.slice(1).join(" — ").trim(); }
+        else if (i === 0 && !/^[①-⑩]/.test(sg)) { push("head", sg); return; }
+        const nm = sg.match(/^([①②③④⑤⑥⑦⑧⑨⑩])\s*(.+)$/);
+        if (nm) return push("num", nm[2], { n: "①②③④⑤⑥⑦⑧⑨⑩".indexOf(nm[1]) + 1 });
+        if (/^다시/.test(sg)) return push("loop", sg);
+        push("plain", sg);
+      });
+      pushTails(); return out;
+    }
+
+    // --- 일반 한 줄: ', 사이' · ' / ' 에서만 부드럽게 줄바꿈 (괄호 안은 그대로) ---
+    let work = head, rest = null; const si = splitTop(head, ", 사이 ");
+    if (si.length >= 2) { work = si[0]; rest = "사이 " + si.slice(1).join(", 사이 "); }
+    const sl = splitTop(work, " / ");
+    if (sl.length === 2) { push("plain", sl[0]); push("sub", sl[1]); } else push("plain", work);
+    if (rest) push("sub", rest);
+    pushTails(); return out;
+  }
+  // 용어 뜻을 글자 그대로 둔 채 뒤에 작게 붙여요 (한 스텝에서 용어마다 한 번만)
+  function withGloss(text, seen) {
+    let html = esc(text);
+    Object.keys(DRILL_GLOSS).forEach((term) => {
+      if (!seen.has(term) && text.indexOf(term) >= 0) { seen.add(term); html += ` <span class="gl">— ${esc(DRILL_GLOSS[term])}</span>`; }
+    });
+    return html;
+  }
   function stepTable(steps) {
-    return `<div class="steps">${steps.map((x) => {
+    const paceUsed = new Set();
+    const html = steps.map((x) => {
       const p = stepParts(x);
-      const cls = /워밍업/.test(p.label) ? "wu" : /쿨다운/.test(p.label) ? "cd" : /드릴|스컬링/.test(p.label) ? "dr" : /이지|팁/.test(p.label) ? "ez" : "main";
-      return `<div class="step ${cls}"><span class="st-l">${esc(p.label)}</span><span class="st-b">${esc(p.body)}</span><span class="st-c">${p.chips.map((c) => `<b>${esc(c)}</b>`).join("")}</span></div>`;
-    }).join("")}</div>`;
+      const cls = /워밍업/.test(p.label) ? "wu" : /쿨다운/.test(p.label) ? "cd" : /드릴|스컬링/.test(p.label) ? "dr" : /이지|팁|야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급/.test(p.label) ? "ez" : "main";
+      "EMTIR".split("").forEach((L) => { if (new RegExp(`(^|[^A-Za-z])${L} 페이스`).test(p.body)) paceUsed.add(L); });
+      // 배지: 반복이면 '총거리'만 (몇 회는 본문에 보여요)
+      let badge = p.chips.slice();
+      if (badge.length === 2 && /×/.test(badge[0]) && !/×/.test(badge[1])) badge = [badge[1]];
+      const lines = stepLines(p.label, p.body);
+      const seen = new Set();
+      const body = lines.map((ln) => {
+        if (ln.t === "head") return `<div class="l-head">${withGloss(ln.text, seen)}</div>`;
+        if (ln.t === "num") return `<div class="l-num"><span class="l-no">${ln.n}</span><div>${withGloss(ln.text, seen)}</div></div>`;
+        if (ln.t === "loop") return `<div class="l-loop">↻ ${esc(ln.text.replace(/^다시\s*/, "다시 "))}</div>`;
+        if (ln.t === "li") return `<div class="l-li">${withGloss(ln.text, seen)}</div>`;
+        if (ln.t === "sub") return `<div class="l-sub">${withGloss(ln.text, seen)}</div>`;
+        if (ln.t === "tip") return `<div class="l-tip">${esc(ln.text)}</div>`;
+        if (ln.t === "link") return `<div class="l-tip">${esc(ln.text)}</div>`;
+        return `<div class="l-plain">${withGloss(ln.text, seen)}</div>`;
+      }).join("");
+      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}</div><div class="st2-b">${body}</div></div>`;
+    }).join("");
+    const legend = [...paceUsed].map((L) => `<b>${L}</b> ${esc(PACE_GLOSS[L])}`).join(" · ");
+    return `<div class="steps2">${html}${legend ? `<div class="st2-legend">ℹ️ 페이스 — ${legend}</div>` : ""}</div>`;
   }
   TS.stepTable = stepTable;
   TS.openLevel = () => openLevel();

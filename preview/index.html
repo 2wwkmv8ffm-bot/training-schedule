@@ -553,6 +553,29 @@
     .lv-row > b { font-size: 18px; text-align: center; color: var(--accent); } .lv-row.me { outline: 2px solid var(--accent); }
     .step .st-c { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
     .step .st-c b { font-size: 12px; background: var(--panel); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+    /* 🟢 읽기 쉬운 구성(stepTable) — 종류 이름 + 단계별 줄 */
+    .steps2 { display: grid; gap: 6px; }
+    .st2 { border-radius: 12px; background: var(--panel2); padding: 9px 11px; }
+    .st2.main { background: rgba(124,58,237,.12); }
+    .st2.dr { background: var(--accent-soft); }
+    .st2-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .st2-n { font-weight: 800; font-size: 13px; word-break: keep-all; color: var(--muted); }
+    .st2.main .st2-n { color: #7c3aed; }
+    .st2.dr .st2-n { color: var(--accent); }
+    .st2.ez .st2-n { color: #16a34a; }
+    .st2-c { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .st2-c b { font-size: 12px; font-weight: 800; background: var(--panel); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+    .st2-b { font-size: 13.5px; line-height: 1.5; }
+    .st2-b .l-head { font-weight: 700; margin-bottom: 2px; }
+    .st2-b .l-plain { padding: 1px 0; }
+    .st2-b .l-sub { padding: 1px 0 1px 10px; color: var(--muted); }
+    .st2-b .l-num { display: flex; gap: 8px; padding: 2px 0; }
+    .st2-b .l-num .l-no { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .st2-b .l-loop { color: var(--accent); font-weight: 700; font-size: 12.5px; padding: 3px 0 0 25px; }
+    .st2-b .l-li { position: relative; padding: 2px 0 2px 15px; } .st2-b .l-li::before { content: "·"; position: absolute; left: 4px; font-weight: 800; }
+    .st2-b .l-tip { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
+    .st2-b .gl { color: var(--muted); font-size: 12px; }
+    .st2-legend { color: var(--muted); font-size: 12px; padding: 2px 2px 0; line-height: 1.6; } .st2-legend b { color: var(--text); }
     ul.tg { margin: 2px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
     details.why { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
     details.why summary { cursor: pointer; font-size: 13px; color: var(--accent); font-weight: 700; }
@@ -1531,7 +1554,7 @@
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612091610"></script>
   <script src="engine.js?v=202612111300"></script>
-  <script src="profile.js?v=202612091610"></script>
+  <script src="profile.js?v=202612111045"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
   <script src="hub.js?v=202612091610"></script>
