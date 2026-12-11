@@ -654,10 +654,10 @@
     const txt = String(noticeP.body || "").replace(/\s+/g, " ").trim();
     const snip = txt ? esc(txt.slice(0, 90)) + (txt.length > 90 ? "…" : "") : "📷 사진 공지 — 눌러서 보기";
     const pic = Array.isArray(noticeP.media) && noticeP.media[0];
-    return `<button type="button" class="notice-card" data-open="${esc(noticeP.id)}">
-      ${pic ? `<span class="nt-thumb">${isVidPath(pic) ? "▶" : `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />`}</span>` : ""}
+    return `<button type="button" class="notice-card" data-notice="1">
+      ${pic ? `<span class="nt-thumb">${isVidPath(pic) ? "▶" : `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />`}</span>` : "<span class=\"nt-thumb\">📢</span>"}
       <span class="nt-main"><span class="nt-hd">📢 공지<span class="nt-by">${esc(m.nickname || "운영자")}</span></span><span class="nt-bd">${snip}</span></span>
-      <span class="nt-go">›</span></button>`;
+      <span class="nt-go">📅 신청 ›</span></button>`;
   }
   function gridCell(p) {
     const ph = Array.isArray(p.media) && p.media[0], a = p.activities, n = (p.post_likes || []).length;
@@ -677,6 +677,8 @@
     $("comBell").onclick = openNotifs;
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
+    // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
+    box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = () => { if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
     drawMaps(box);
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
       const el = box.querySelector(`[data-share="${CSS.escape(deepPost)}"]`);
