@@ -1381,6 +1381,10 @@
     const km = (v) => `${round1(v)}km`, mm = (v) => `${Math.round(v / 50) * 50}m`;
     const pace = (k) => (R && R[k] ? ` (${fmt(Array.isArray(R[k]) ? R[k][0] : R[k])}/km)` : "");
     const reps = (tot, want, lo = 2, hi = 12) => { const n = clamp(Math.round(tot / want), lo, hi); return [n, tot / n]; };
+    // 🧢 한 세션 질(고강도) 거리 상한 (km) — 한 번에 너무 많이 넣지 않게 (다니엘스 권장 범위: I는 주간 10km라 한 번엔 더 적게)
+    const RUN_HI_CAP = { T_tempo: 8, T_cruise: 8, Nor: 8, Double: 8, Fartlek: 6, Hills: 6, I: 6, R: 4 };
+    // 자전거도 세션별 질훈련 상한 (km) — VO2 6분×12(72분) 같은 과한 세션을 막아요 (레이스·브릭은 그대로)
+    const BIKE_HI_CAP = { Tempo: 30, SS: 30, Thr: 20, VO2: 13, Ana: 6, Force: 24, Nor: 20, Double: 20 };
     const steps = [], txt = [];
     const ez = (x0, tot, h, wuMax, cdMax, wuTxt, cdTxt, extraTxt) => { // 쉬운 거리 = 워밍업 + (추가 쉬운 구간) + 쿨다운
       const e = Math.max(0, tot - h), wu = Math.min(wuMax, e * 0.5), ex0 = e - wu - Math.min(cdMax, e - wu);
@@ -1399,15 +1403,15 @@
       if (/^I$/.test(ty)) {
         const want = [1, 0.8, 1.2, 0.6][k % 4]; const [n, r] = reps(h, want, 2, 12); return `${Math.round(r * 10) * 100}m × ${n}회 I 페이스${pace("I")}, 사이 ${["달린 시간만큼", "달린 시간의 80%만큼", "2분 30초"][Math.floor(k / 4) % 3]} 조깅`;
       }
-      if (/^R$/.test(ty)) { const want = [0.4, 0.2, 0.3, 0.25][(k + Math.floor(k / 5)) % 4], rest = ["같은 거리 천천히 조깅", "달린 거리만큼 걷기·조깅 섞어서", "200m 조깅", "완전 회복될 때까지 걷기"][Math.floor(k / 3) % 4]; if (k % 4 === 3 && h >= 2) { return `(200m + 400m + 600m) × ${Math.round(h / 1.2)}세트 R 페이스${pace("R")}, 사이 ${rest}`; } const [n, r] = reps(h, want, 3, 20); return `${Math.round(r * 20) * 50}m × ${n}회 R 페이스${pace("R")}, 사이 ${rest}${n >= 12 ? ` (${Math.ceil(n / 8)}세트로 나눠서, 세트 사이 3분)` : ""}`; }
+      if (/^R$/.test(ty)) { const want = [0.4, 0.2, 0.3, 0.25][(k + Math.floor(k / 5)) % 4], rest = ["같은 거리 천천히 조깅", "달린 거리만큼 걷기·조깅 섞어서", "200m 조깅", "완전 회복될 때까지 걷기"][Math.floor(k / 3) % 4]; if (k % 4 === 3 && h >= 2) { return `(200m + 400m + 600m) × ${Math.round(h / 1.2)}세트 R 페이스${pace("R")}, 사이 ${rest}`; } const [n, r] = reps(h, want, 3, 12); return `${Math.round(r * 20) * 50}m × ${n}회 R 페이스${pace("R")}, 사이 ${rest}${n >= 10 ? ` (${Math.ceil(n / 6)}세트로 나눠서, 세트 사이 3분)` : ""}`; }
       if (/^M_/.test(ty)) return [`M 페이스 ${km(h)} 지속${pace("M")}`, `M 페이스 ${km(h / 2)} × 2회${pace("M")}, 사이 1km E 조깅`, `M 페이스 ${km(h)} — 마지막 1km는 조금 빠르게${pace("M")}`][k % 3];
-      if (ty === "Fartlek") { const want = [1, 0.5, 1.5, 0.8][k % 4]; const [n, r] = reps(h, want, 3, 14); return `${km(r)} 빠르게(${r >= 1.2 ? "하프" : r >= 0.8 ? "10K" : "5K"} 느낌) / ${r >= 1 ? "500m" : "300m"} 조깅 × ${n}회`; }
+      if (ty === "Fartlek") { const want = [1, 0.5, 1.5, 0.8][k % 4]; const [n, r] = reps(h, want, 3, 10); return `${km(r)} 빠르게(${r >= 1.2 ? "하프" : r >= 0.8 ? "10K" : "5K"} 느낌) / ${r >= 1 ? "500m" : "300m"} 조깅 × ${n}회`; }
       if (ty === "Hills") { // 언덕도 블록마다 길이·구성이 바뀌어요
         const kind = (k + Math.floor(k / 5) * 2) % 6, sc = [1, 0.8, 1.25][Math.floor(k / 11) % 3], gr = ["경사 4~6%", "경사 6~8%", "경사 8~10%"][Math.floor(k / 13) % 3], back = ["걸어서", "조깅으로", "천천히 조깅으로"][Math.floor(k / 7) % 3];
         if (kind === 5) { const [n, r] = reps(h, 0.5 * sc, 3, 12); return `오르막 ${Math.round(r * 20) * 50}m 일정한 힘으로 × ${n}회 (${gr}) — 홀수 번은 RPE 7, 짝수 번은 마지막 100m만 RPE 8로 끌어올리기, ${back} 내려오며 회복`; }
         if (kind === 4) { const [n, r] = reps(h, 0.6 * sc, 3, 12); return `오르막 ${Math.round(r * 20) * 50}m + 꼭대기에서 평지 100m 이어서 빠르게 × ${n}회 (RPE 7, ${gr}), ${back} 내려오며 회복`; }
-        const [n, r] = reps(h, [0.2, 0.4, 0.8, 0.3][kind] * sc, 4, kind === 0 ? 24 : 16), rr = Math.round(r * 20) * 50;
-        return `${["짧은 언덕 스프린트", "오르막", "긴 언덕", "오르막"][kind]} ${rr}m × ${n}회 (RPE ${rr <= 250 ? "8" : rr <= 500 ? "7–8" : "7"}, ${gr})${n >= 12 ? ` = ${Math.ceil(n / 8)}세트로 나눠서, 세트 사이 3분 조깅` : ""}, ${back} 내려오며 회복`;
+        const [n, r] = reps(h, [0.2, 0.4, 0.8, 0.3][kind] * sc, 4, kind === 0 ? 12 : 10), rr = Math.round(r * 20) * 50;
+        return `${["짧은 언덕 스프린트", "오르막", "긴 언덕", "오르막"][kind]} ${rr}m × ${n}회 (RPE ${rr <= 250 ? "8" : rr <= 500 ? "7–8" : "7"}, ${gr})${n >= 10 ? ` = ${Math.ceil(n / 6)}세트로 나눠서, 세트 사이 3분 조깅` : ""}, ${back} 내려오며 회복`;
       }
       if (ty === "Nor" || ty === "Double") { // 역치 바로 아래(노르웨이): 주에 여러 번이라 구성 8가지 × 휴식 4가지로 돌려요
         const kind = (k + Math.floor(k / 6)) % 8, rs = ["30초", "45초", "1분", "90초"][Math.floor(k / 3) % 4];
@@ -1417,7 +1421,7 @@
         if (kind === 1) return `${h >= 6 ? 2 : 1.5}km × ${n(h >= 6 ? 2 : 1.5)}회 (${tp}), 사이 ${rs} 조깅`;
         if (kind === 2 && h >= 6) return `3km × ${n(3)}회 (${tp}), 사이 ${rs} 조깅`;
         if (kind === 3 || kind === 2) { const m = [6, 8, 10][Math.floor(k / 8) % 3], perKm = R ? (R.T + 4) / 60 : 4.5; return `${m}분 × ${Math.max(2, Math.round((h * perKm) / m))}회 (${tp}), 사이 ${rs} 조깅`; }
-        if (kind === 4) return `400m × ${Math.min(25, n(0.4))}회 (${tp} — 짧고 많이, 리듬 유지), 사이 30초 서서 쉬기`;
+        if (kind === 4) return `400m × ${Math.min(12, n(0.4))}회 (${tp} — 짧고 많이, 리듬 유지), 사이 30초 서서 쉬기`;
         if (kind === 5) return h >= 6 ? `1.6km × ${n(1.6)}회 (${tp}), 사이 ${rs} 조깅` : `1.2km × ${n(1.2)}회 (${tp}), 사이 ${rs} 조깅`; // (피라미드는 쓰지 않아요 — 같은 거리 반복이 페이스 익히기에 좋아요)
         if (kind === 6) return `(2km + 1km) × ${Math.max(1, Math.round(h / 3))}세트 (${tp}), 사이 ${rs} 조깅`;
         return `800m × ${n(0.8)}회 (${tp}), 사이 ${rs} 조깅`;
@@ -1456,11 +1460,11 @@
       hiSum = hb / 30 + hr / 12; tot = (D.bike || 0) / 27 + (D.run || 0) / 11; // 시간 비율 추정
       txt.push(hb ? `자전거 고강도 ${km(hb)}` : "", hr ? `달리기 고강도 ${km(hr)}` : "");
     } else if (disc === "run" && H.run != null) {
-      const h = H.run, e = ez("run", D.run, h, 3, 2, (v) => `워밍업: E 페이스 ${km(v)} + 스트라이드 20초 × 4`, (v) => `쿨다운: E 페이스 ${km(v)}`, (v) => `E 페이스 ${km(v)} (쉬운 강도)`);
+      const h = Math.min(H.run, RUN_HI_CAP[type] || Infinity), e = ez("run", D.run, h, 3, 2, (v) => `워밍업: E 페이스 ${km(v)} + 스트라이드 20초 × 4`, (v) => `쿨다운: E 페이스 ${km(v)}`, (v) => `E 페이스 ${km(v)} (쉬운 강도)`);
       steps.push(e.pre, runMain(h, type), ...e.post);
       hiSum = h; tot = D.run; txt.push(`고강도 ${km(h)} · 저강도 ${km(D.run - h)}`);
     } else if (disc === "bike" && H.bike != null) {
-      const h = H.bike, e = ez("bike", D.bike, h, 10, 6, (v) => `워밍업: Z1–Z2 ${km(v)} (마지막에 1분 빠르게 × 3)`, (v) => `쿨다운: Z1 ${km(v)}`, (v) => `Z2 지구력 ${km(v)}${B ? ` (${Math.round(B.ftp * 0.56)}–${Math.round(B.ftp * 0.75)}W)` : ""}`);
+      const h = Math.min(H.bike, BIKE_HI_CAP[type] || Infinity), e = ez("bike", D.bike, h, 10, 6, (v) => `워밍업: Z1–Z2 ${km(v)} (마지막에 1분 빠르게 × 3)`, (v) => `쿨다운: Z1 ${km(v)}`, (v) => `Z2 지구력 ${km(v)}${B ? ` (${Math.round(B.ftp * 0.56)}–${Math.round(B.ftp * 0.75)}W)` : ""}`);
       steps.push(e.pre, bikeMain(h, type), ...e.post);
       hiSum = h; tot = D.bike; txt.push(`고강도 ${km(h)} · 저강도 ${km(D.bike - h)}`);
     } else if (disc === "swim" && H.swim != null) {
