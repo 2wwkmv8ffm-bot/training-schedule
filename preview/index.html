@@ -1079,14 +1079,15 @@
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; }
 
     /* 홈 맨 위: ZONE 아래에 문진표 · 심박 존 · 레벨 기준표를 같은 폭 3칸으로 (오와 열) */
-    #tab-home > .top { flex-wrap: wrap; row-gap: 10px; }
+    #tab-home > .top { flex-wrap: wrap; row-gap: 10px; padding-top: 6px; } /* 스크롤해서 상단바가 고정될 때 위 공백을 줄여 시계 바로 아래에 붙여요 */
     #tab-home .home-tools { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
     #tab-home .home-tools .pill { min-height: 38px; padding: 8px 4px; font-size: 13px; text-align: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 12px; }
     body.guest #tab-home .home-tools { display: none; }
 
     /* 이번 주 스케줄 띠 (Date Range): 오늘은 파란 동그라미, 고른 날은 옅은 파랑 */
-    .wd { border: 0; background: var(--panel2); transition: background-color .2s, transform .32s var(--ease-spring); }
+    .wd { border: 0; background: var(--panel2); transition: background-color .2s, transform .32s var(--ease-spring); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } /* 길게 눌러도 '복사' 선택(파란 하이라이트)이 안 뜨게 */
     .wd.today, .wd.sel { border: 0; }
+    .wd.sel { -webkit-user-select: none; user-select: none; } /* '선택한 날' 버튼이 복사 유틸(.sel) 때문에 글자 선택되던 것 막기 (파란 복사 하이라이트 제거) */
     .wd .wdt { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-variant-numeric: tabular-nums; transition: background-color .2s, color .2s; }
     .wd.today .wdt { background: var(--accent); color: #fff; }
     .wd.sel { background: var(--accent-soft); }
