@@ -1227,7 +1227,7 @@
   const ALT = {
     run: { Steady: ["Steady", "Fartlek", "Hills"], T_cruise: ["T_cruise", "T_tempo", "Nor"], T_tempo: ["T_tempo", "T_cruise", "Nor"], I: ["I", "I", "Hills"], R: ["R", "R", "Fartlek"] },
     bike: { Tempo: ["Tempo", "Force"], Force: ["Force", "Tempo"], SS: ["SS", "Tempo", "SS"], Thr: ["Thr", "SS", "Thr"], VO2: ["VO2", "Ana", "VO2"] },
-    swim: { CSS_long: ["CSS_long", "CSS"], CSS: ["CSS", "CSS", "Nor"], VO2: ["VO2", "Speed"] },
+    swim: { CSS_long: ["CSS_long", "CSS"], CSS: ["CSS", "CSS", "VO2"], VO2: ["VO2", "Speed"] },
   };
   function rotateKeys(keys, wi, phil) {
     if (phil === "norwegian" || phil === "maf") return keys;
@@ -1918,7 +1918,7 @@
           hu.slice(1).forEach((u) => { u.p = [x, easyT]; if (!u.s) plan[u.d] = u.p; });
           hu = [hu[0]];
         }
-        if (cntX >= 4 && cntX <= 5) {
+        if ((cntX >= 4 && cntX <= 5) || (x === "swim" && phil === "polarized" && cntX >= 2 && cntX <= 3)) { // 폴라라이즈 수영 주 2~3회: 빡센 세션 1 + 대쉬(리듬) 1
           const d0 = hu[0].d;
           const cand = units.filter((u) => u !== hu[0] && u.p[0] === x && u.p[1] !== "Rec" && sessDist[u.k] && sessDist[u.k][x] >= { swim: 1000, run: 4, bike: 15 }[x] && EASY.includes(u.p[1]) && u.k !== longKey && !RD[u.d]) // 너무 짧은 날엔 마무리를 안 붙여요 // 리듬 날은 거의 쉬운 훈련이라 '가볍게' 날에도 넣어요
             .sort((a, b) => (Math.abs(b.d - d0) >= 2) - (Math.abs(a.d - d0) >= 2) || sessDist[a.k][x] - sessDist[b.k][x])[0];
