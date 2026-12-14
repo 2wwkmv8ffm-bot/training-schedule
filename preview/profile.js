@@ -1159,7 +1159,7 @@
         if (ln.t === "link") return `<div class="l-tip">${esc(ln.text)}</div>`;
         return `<div class="l-plain">${withGloss(ln.text, seen)}</div>`;
       }).join("");
-      const zbadge = cls === "main" ? stepZoneBadge(p.body, /^메인/.test(p.label) ? fallbackLvl : 0) : ""; // fallback(세션 존)은 '메인' 단계에만 — 마무리/보강엔 X
+      const zbadge = /^메인/.test(p.label) ? stepZoneBadge(p.body, fallbackLvl) : ""; // 심박 배지는 '메인' 단계에만 (마무리·보강·드릴·리듬 등 제외)
       return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}</div>${zbadge ? `<div class="st2-zrow" style="margin:0 0 5px">${zbadge}</div>` : ""}<div class="st2-b">${body}</div></div>`;
     }).join("");
     const legend = [...paceUsed].map((L) => `<b>${L}</b> ${esc(PACE_GLOSS[L])}`).join(" · ");
