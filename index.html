@@ -782,6 +782,16 @@
     .cm-more { display: block; padding: 2px 14px; color: var(--muted); font-size: 13.5px; }
     .post-time { font-size: 12px; margin-top: 2px; }
     .emo-row { display: flex; gap: 4px; } .emo-row button { border: 0; background: var(--panel2); border-radius: 10px; font-size: 20px; padding: 4px 8px; }
+    /* 📢 커뮤니티 공지 (피드 맨 위) */
+    .notice-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin: 0 0 12px; padding: 12px 12px; border: 0; border-radius: 14px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; cursor: pointer; }
+    .notice-card .nt-thumb { flex: none; width: 46px; height: 46px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 16px; }
+    .notice-card .nt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .notice-card .nt-main { flex: 1; min-width: 0; }
+    .notice-card .nt-hd { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; color: var(--accent); }
+    .notice-card .nt-by { color: var(--muted); font-weight: 700; }
+    .notice-card .nt-bd { margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .notice-card .nt-go { flex: none; background: var(--accent); color: #fff; font-size: 12.5px; font-weight: 800; border-radius: 20px; padding: 7px 11px; white-space: nowrap; }
+    .ms-notice { white-space: pre-wrap; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: var(--text); margin-bottom: 4px; }
     .ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 12px; }
     .ex-cell { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: linear-gradient(135deg, #1d4ed8, #7c3aed); color: #fff; }
     .ex-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1069,14 +1079,15 @@
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; }
 
     /* 홈 맨 위: ZONE 아래에 문진표 · 심박 존 · 레벨 기준표를 같은 폭 3칸으로 (오와 열) */
-    #tab-home > .top { flex-wrap: wrap; row-gap: 10px; }
+    #tab-home > .top { flex-wrap: wrap; row-gap: 10px; padding-top: 6px; } /* 스크롤해서 상단바가 고정될 때 위 공백을 줄여 시계 바로 아래에 붙여요 */
     #tab-home .home-tools { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
     #tab-home .home-tools .pill { min-height: 38px; padding: 8px 4px; font-size: 13px; text-align: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 12px; }
     body.guest #tab-home .home-tools { display: none; }
 
     /* 이번 주 스케줄 띠 (Date Range): 오늘은 파란 동그라미, 고른 날은 옅은 파랑 */
-    .wd { border: 0; background: var(--panel2); transition: background-color .2s, transform .32s var(--ease-spring); }
+    .wd { border: 0; background: var(--panel2); transition: background-color .2s, transform .32s var(--ease-spring); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } /* 길게 눌러도 '복사' 선택(파란 하이라이트)이 안 뜨게 */
     .wd.today, .wd.sel { border: 0; }
+    .wd.sel { -webkit-user-select: none; user-select: none; } /* '선택한 날' 버튼이 복사 유틸(.sel) 때문에 글자 선택되던 것 막기 (파란 복사 하이라이트 제거) */
     .wd .wdt { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-variant-numeric: tabular-nums; transition: background-color .2s, color .2s; }
     .wd.today .wdt { background: var(--accent); color: #fff; }
     .wd.sel { background: var(--accent-soft); }
@@ -1553,14 +1564,14 @@
   <script src="config.js?v=202612091610"></script>
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612091610"></script>
-  <script src="engine.js?v=202612111300"></script>
-  <script src="profile.js?v=202612111045"></script>
+  <script src="engine.js?v=202612141200"></script>
+  <script src="profile.js?v=202612141200"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
   <script src="hub.js?v=202612091610"></script>
   <script src="auth.js?v=202612091610"></script>
-  <script src="community.js?v=202612091610"></script>
-  <script src="invite.js?v=202612111200"></script>
+  <script src="community.js?v=202612111425"></script>
+  <script src="invite.js?v=202612111425"></script>
   <script src="coach.js?v=202612091610"></script>
   <script src="predict.js?v=202612091610"></script>
   <script src="feedback.js?v=202612091610"></script>

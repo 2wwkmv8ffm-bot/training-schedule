@@ -680,6 +680,8 @@
     mob: ["고관절 90/90 스트레칭", "폼롤러 종아리·허벅지 각 1분", "햄스트링 스트레칭", "흉추 회전", "발목 가동성 (무릎 벽 대기)"],
   };
   const rot = (arr, k, n) => Array.from({ length: Math.min(n, arr.length) }, (_, i) => arr[(k + i) % arr.length]); // 겹치지 않게 연속으로
+  // 보강 표기: "3×12"(세트×개수) → "12개 × 3세트" (개수·시간이 앞, 세트가 뒤 — 보기 편하게)
+  const flipSets = (t) => t.replace(/(\d+)×(\d+)(초|m)?(\([^)]*\))?/g, (_, s, r, u, suf) => `${r}${u || "개"} × ${s}세트${suf || ""}`);
   function addStrength(sessions, wk, sk) {
     if (["race"].includes(wk.key)) return null;
     const light = wk.recovery || ["taper", "trans"].includes(wk.key) || (wk.comeback && wk.comeback.easy);
@@ -698,7 +700,7 @@
       else if (sk === "swim") txt = `보강: 드라이랜드 보강(물 밖 근력) 20분 — ${rot(STR.swim, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")}`;
       else if (base) txt = `보강: 근력 만들기 20~25분 — ${rot(STR.leg, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")} (마지막 2회가 힘든 무게·속도로)`;
       else txt = `보강: 파워 유지 15~20분 — ${rot(STR.pow, k + j, 1).concat(rot(STR.leg, k + j, 2), rot(STR.core, k + j, 2)).map((x) => x.replace(" 3×", " 2×")).join(" · ")} (세트 수는 줄이고 빠르게)`;
-      s.steps = [...(s.steps || []), txt];
+      s.steps = [...(s.steps || []), flipSets(txt)];
     });
     return pick.length ? `💪 보강 운동 주 ${pick.length}회 (${pick.map((s) => "월화수목금토일"[s.day]).join("·")}) — ${light ? "이번 주는 가볍게 코어·가동성만" : base ? "기초기라 근력을 만드는 시기예요. 부상 예방과 달리기·페달링 효율에 도움이 돼요" : `${wk.phase.name} 시기라 무게보다 빠른 동작으로 파워를 유지해요`}. 쉬운 훈련 뒤에 바로 하세요.` : null;
   }
@@ -1206,7 +1208,8 @@
     }
     if (sk === "bike") {
       const g = { crit: ["VO2", "Ana"], road: ["Thr", "VO2"], tt: ["Thr", "SS"], gran: ["SS", "Race"] }[k];
-      return ({ prep: ["Tempo"], base1: ["Force", "Tempo"], base2: ["Tempo", "Force"], base3: ["SS", "Force"], build1: ["Thr", "VO2"], build2: g, peak: [g[0]] }[phase] || ["Tempo"]).map((x) => ["bike", x]);
+      const b1 = { crit: ["VO2", "Thr"], road: ["Thr", "VO2"], tt: ["Thr", "SS"], gran: ["SS", "Thr"] }[k] || ["Thr", "VO2"]; // 종목별 강화1 (TT·그란폰도는 역치·스윗스팟 지속, 크리테리움은 VO2)
+      return ({ prep: ["Tempo"], base1: ["Force", "Tempo"], base2: ["Tempo", "Force"], base3: ["SS", "Force"], build1: b1, build2: g, peak: [g[0]] }[phase] || ["Tempo"]).map((x) => ["bike", x]);
     }
     if (sk === "swim") {
       const g = { sprint: ["Speed", "VO2"], middle: ["VO2", "CSS"], distance: ["CSS_long", "CSS"], ow: ["OW", "CSS_long"] }[k];
@@ -1218,16 +1221,16 @@
       base1: [["bike", "Force"], ["run", "Steady"], ["swim", "CSS"]],
       base2: [["bike", "Tempo"], ["swim", "CSS"], ["run", "Hills"]],
       base3: [["bike", "SS"], ["run", "T_cruise"], ["swim", "CSS"]],
-      build1: shortTri ? [["bike", "Thr"], ["run", "I"], ["swim", "CSS"]] : k === "half" ? [["bike", "SS"], ["run", "T_tempo"], ["swim", "CSS_long"]] : [["bike", "Race"], ["run", "T_cruise"], ["swim", "CSS_long"]],
-      build2: shortTri ? [["bike", "Race"], ["run", "I"], ["swim", "CSS"]] : k === "half" ? [["bike", "Race"], ["run", "T_tempo"], ["swim", "CSS_long"]] : [["bike", "Race"], ["run", "M_mid"], ["swim", "CSS_long"]],
-      peak: [["bike", "Race"], ["run", "T_cruise"], ["swim", "CSS"]],
+      build1: [["bike", shortTri ? "Thr" : k === "half" ? "SS" : "Race"], ["run", { sprint: "I", olympic: "T_cruise", half: "T_tempo", full: "T_cruise" }[k]], ["swim", { sprint: "VO2", olympic: "CSS", half: "CSS_long", full: "CSS_long" }[k]]],
+      build2: [["bike", "Race"], ["run", { sprint: "I", olympic: "I", half: "T_tempo", full: "M_mid" }[k]], ["swim", { sprint: "VO2", olympic: "VO2", half: "CSS_long", full: "OW" }[k]]],
+      peak: [["bike", "Race"], ["run", { sprint: "I", olympic: "T_cruise", half: "T_cruise", full: "T_cruise" }[k]], ["swim", { sprint: "VO2", olympic: "CSS", half: "CSS_long", full: "OW" }[k]]],
     }[phase] || [["bike", "Tempo"]];
   }
   // 같은 시기 안에서도 주마다 핵심 훈련을 바꿔요 (같은 목적의 다른 훈련으로 돌려가며)
   const ALT = {
-    run: { Steady: ["Steady", "Fartlek", "Hills"], T_cruise: ["T_cruise", "T_tempo", "Nor"], T_tempo: ["T_tempo", "T_cruise", "Nor"], I: ["I", "I", "Hills"], R: ["R", "R", "Fartlek"] },
+    run: { Steady: ["Steady", "Fartlek", "Hills"], T_cruise: ["T_cruise", "T_tempo", "T_cruise"], T_tempo: ["T_tempo", "T_cruise", "T_tempo"], I: ["I", "I", "Hills"], R: ["R", "R", "Fartlek"] },
     bike: { Tempo: ["Tempo", "Force"], Force: ["Force", "Tempo"], SS: ["SS", "Tempo", "SS"], Thr: ["Thr", "SS", "Thr"], VO2: ["VO2", "Ana", "VO2"] },
-    swim: { CSS_long: ["CSS_long", "CSS"], CSS: ["CSS", "CSS", "Nor"], VO2: ["VO2", "Speed"] },
+    swim: { CSS_long: ["CSS_long", "CSS"], CSS: ["CSS", "CSS", "VO2"], VO2: ["VO2", "Speed"] },
   };
   function rotateKeys(keys, wi, phil) {
     if (phil === "norwegian" || phil === "maf") return keys;
@@ -1524,12 +1527,15 @@
     const hardN = Math.min(cbw ? Math.min(want, cbw.easy ? 0 : 1) : want, candX.length);
     const hard = marked.slice(0, hardN);
     const adjOK = tri || phil === "norwegian"; // 강한 훈련은 이틀 연속 안 넣어요 (철인3종은 다른 종목끼리, 노르웨이는 역치 바로 아래라 허용)
-    for (const gap of adjOK ? [2, 1] : [2]) for (const d of candX) {
+    // 🗓️ 그 주 첫 훈련일엔 강한 세션을 몰지 않아요 — 앞에 쉬운 날을 두고 그 다음에 강도 (덜 부담스럽게). 첫 날을 후보 맨 뒤로 보내 '필요할 때만' 강도로 써요. (사용자가 '강하게'로 찍은 날은 그대로)
+    const firstTr = days.length ? Math.min(...days) : null;
+    const candPick = [...candX].sort((a, b) => (a === firstTr ? 1 : 0) - (b === firstTr ? 1 : 0));
+    for (const gap of adjOK ? [2, 1] : [2]) for (const d of candPick) {
       if (hard.length >= hardN) break;
       if (hard.includes(d)) continue;
       if (hard.every((h) => Math.abs(h - d) >= gap) && (longDay == null || Math.abs(longDay - d) >= gap)) hard.push(d);
     }
-    if (adjOK) for (const d of candX) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
+    if (adjOK) for (const d of candPick) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
     hard.sort((a, b) => a - b);
 
     // 훈련 다양성: 달력 주 번호(aw) + 겹칠 때 바꾸는 salt로 매주·매 4주 블록이 다르게
@@ -1907,7 +1913,7 @@
         if (!hu.length) { // 이 종목에 질 훈련이 없으면 쉬운 날 하나를 질 훈련으로
           const e = units.filter((u) => u.p[0] === x && sessDist[u.k] && sessDist[u.k][x] && EASY.includes(u.p[1]) && u.k !== longKey && pref(u.d) !== "easy" && (!RD[u.d] || (RD[u.d].kind === "taper" && RD[u.d].to >= 3)))
             .sort((a, b) => sessDist[b.k][x] - sessDist[a.k][x])[0];
-          if (e) { e.p = [x, fb[x] || "Tempo"]; if (!e.s) plan[e.d] = e.p; hu = [e]; }
+          if (e) { const kt = x === "swim" ? keys.find((k) => k[0] === "swim") : null; e.p = [x, (kt && kt[1]) || fb[x] || "Tempo"]; if (!e.s) plan[e.d] = e.p; hu = [e]; } // 수영 승격은 목표 거리별 타입(keysFor)을 따름 — 철인 수영이 거리 무관 CSS로만 나오던 문제
         }
         if (!hu.length) { ratioScore += 5; return; }
         // 📅 주 운동 횟수별 구성 (모든 종목): 3번 = 쉬운 날 2 + 강도 1 · 4번 = 쉬운 날 2 + 강도 1 + 리듬 1 · 5번 = 쉬운 날 3 + 강도 1 + 리듬 1
@@ -1918,7 +1924,7 @@
           hu.slice(1).forEach((u) => { u.p = [x, easyT]; if (!u.s) plan[u.d] = u.p; });
           hu = [hu[0]];
         }
-        if (cntX >= 4 && cntX <= 5) {
+        if ((cntX >= 4 && cntX <= 5) || (x === "swim" && phil === "polarized" && cntX >= 2 && cntX <= 3)) { // 폴라라이즈 수영 주 2~3회: 빡센 세션 1 + 대쉬(리듬) 1
           const d0 = hu[0].d;
           const cand = units.filter((u) => u !== hu[0] && u.p[0] === x && u.p[1] !== "Rec" && sessDist[u.k] && sessDist[u.k][x] >= { swim: 1000, run: 4, bike: 15 }[x] && EASY.includes(u.p[1]) && u.k !== longKey && !RD[u.d]) // 너무 짧은 날엔 마무리를 안 붙여요 // 리듬 날은 거의 쉬운 훈련이라 '가볍게' 날에도 넣어요
             .sort((a, b) => (Math.abs(b.d - d0) >= 2) - (Math.abs(a.d - d0) >= 2) || sessDist[a.k][x] - sessDist[b.k][x])[0];
