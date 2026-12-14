@@ -680,6 +680,8 @@
     mob: ["고관절 90/90 스트레칭", "폼롤러 종아리·허벅지 각 1분", "햄스트링 스트레칭", "흉추 회전", "발목 가동성 (무릎 벽 대기)"],
   };
   const rot = (arr, k, n) => Array.from({ length: Math.min(n, arr.length) }, (_, i) => arr[(k + i) % arr.length]); // 겹치지 않게 연속으로
+  // 보강 표기: "3×12"(세트×개수) → "12개 × 3세트" (개수·시간이 앞, 세트가 뒤 — 보기 편하게)
+  const flipSets = (t) => t.replace(/(\d+)×(\d+)(초|m)?(\([^)]*\))?/g, (_, s, r, u, suf) => `${r}${u || "개"} × ${s}세트${suf || ""}`);
   function addStrength(sessions, wk, sk) {
     if (["race"].includes(wk.key)) return null;
     const light = wk.recovery || ["taper", "trans"].includes(wk.key) || (wk.comeback && wk.comeback.easy);
@@ -698,7 +700,7 @@
       else if (sk === "swim") txt = `보강: 드라이랜드 보강(물 밖 근력) 20분 — ${rot(STR.swim, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")}`;
       else if (base) txt = `보강: 근력 만들기 20~25분 — ${rot(STR.leg, k + j, 3).concat(rot(STR.core, k + j, 2)).join(" · ")} (마지막 2회가 힘든 무게·속도로)`;
       else txt = `보강: 파워 유지 15~20분 — ${rot(STR.pow, k + j, 1).concat(rot(STR.leg, k + j, 2), rot(STR.core, k + j, 2)).map((x) => x.replace(" 3×", " 2×")).join(" · ")} (세트 수는 줄이고 빠르게)`;
-      s.steps = [...(s.steps || []), txt];
+      s.steps = [...(s.steps || []), flipSets(txt)];
     });
     return pick.length ? `💪 보강 운동 주 ${pick.length}회 (${pick.map((s) => "월화수목금토일"[s.day]).join("·")}) — ${light ? "이번 주는 가볍게 코어·가동성만" : base ? "기초기라 근력을 만드는 시기예요. 부상 예방과 달리기·페달링 효율에 도움이 돼요" : `${wk.phase.name} 시기라 무게보다 빠른 동작으로 파워를 유지해요`}. 쉬운 훈련 뒤에 바로 하세요.` : null;
   }
@@ -1525,12 +1527,15 @@
     const hardN = Math.min(cbw ? Math.min(want, cbw.easy ? 0 : 1) : want, candX.length);
     const hard = marked.slice(0, hardN);
     const adjOK = tri || phil === "norwegian"; // 강한 훈련은 이틀 연속 안 넣어요 (철인3종은 다른 종목끼리, 노르웨이는 역치 바로 아래라 허용)
-    for (const gap of adjOK ? [2, 1] : [2]) for (const d of candX) {
+    // 🗓️ 그 주 첫 훈련일엔 강한 세션을 몰지 않아요 — 앞에 쉬운 날을 두고 그 다음에 강도 (덜 부담스럽게). 첫 날을 후보 맨 뒤로 보내 '필요할 때만' 강도로 써요. (사용자가 '강하게'로 찍은 날은 그대로)
+    const firstTr = days.length ? Math.min(...days) : null;
+    const candPick = [...candX].sort((a, b) => (a === firstTr ? 1 : 0) - (b === firstTr ? 1 : 0));
+    for (const gap of adjOK ? [2, 1] : [2]) for (const d of candPick) {
       if (hard.length >= hardN) break;
       if (hard.includes(d)) continue;
       if (hard.every((h) => Math.abs(h - d) >= gap) && (longDay == null || Math.abs(longDay - d) >= gap)) hard.push(d);
     }
-    if (adjOK) for (const d of candX) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
+    if (adjOK) for (const d of candPick) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
     hard.sort((a, b) => a - b);
 
     // 훈련 다양성: 달력 주 번호(aw) + 겹칠 때 바꾸는 salt로 매주·매 4주 블록이 다르게

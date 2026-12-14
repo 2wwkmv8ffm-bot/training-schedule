@@ -1123,6 +1123,20 @@
     });
     return html;
   }
+  // ❤️ 스텝(메인 등)에 목표 심박%·RPE 배지 — 존 표시(z4~z5 등)를 읽어서
+  function stepZoneBadge(body) {
+    const ZL = window.ZONE && window.ZONE.list; if (!ZL) return "";
+    const re = /z\s*([1-5])(?:\s*[~\-]\s*z?\s*([1-5]))?/gi; let m, best = null;
+    while ((m = re.exec(body))) { const lo = Math.min(+m[1], +(m[2] || m[1])), hi = Math.max(+m[1], +(m[2] || m[1])); if (!best || hi > best.hi || (hi === best.hi && lo < best.lo)) best = { lo, hi }; }
+    if (!best) return "";
+    const a = ZL[best.lo - 1], b = ZL[best.hi - 1];
+    const MH = window.ZONE.maxHr && window.ZONE.maxHr();
+    const pct = `${a.pct[0]}~${b.pct[1]}%`;
+    const rpe = `${a.rpe.split(/[–-]/)[0]}–${b.rpe.split(/[–-]/).pop()}`;
+    const bpm = MH && MH.v ? ` · ${Math.round((MH.v * a.pct[0]) / 100)}~${Math.round((MH.v * b.pct[1]) / 100)}bpm` : "";
+    const col = b.color === "#eab308" ? "#a16207" : b.color;
+    return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700;white-space:nowrap">❤️ 최대심박 ${pct}${bpm} · RPE ${rpe}</span>`;
+  }
   function stepTable(steps) {
     const paceUsed = new Set();
     const html = steps.map((x) => {
@@ -1144,7 +1158,8 @@
         if (ln.t === "link") return `<div class="l-tip">${esc(ln.text)}</div>`;
         return `<div class="l-plain">${withGloss(ln.text, seen)}</div>`;
       }).join("");
-      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}</div><div class="st2-b">${body}</div></div>`;
+      const zbadge = cls === "main" ? stepZoneBadge(p.body) : "";
+      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}${zbadge}</div><div class="st2-b">${body}</div></div>`;
     }).join("");
     const legend = [...paceUsed].map((L) => `<b>${L}</b> ${esc(PACE_GLOSS[L])}`).join(" · ");
     return `<div class="steps2">${html}${legend ? `<div class="st2-legend">ℹ️ 페이스 — ${legend}</div>` : ""}</div>`;
