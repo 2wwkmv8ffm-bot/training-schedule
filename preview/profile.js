@@ -1136,7 +1136,7 @@
     const rpe = `${a.rpe.split(/[–-]/)[0]}–${b.rpe.split(/[–-]/).pop()}`;
     const bpm = MH && MH.v ? ` · ${Math.round((MH.v * a.pct[0]) / 100)}~${Math.round((MH.v * b.pct[1]) / 100)}bpm` : "";
     const col = b.color === "#eab308" ? "#a16207" : b.color;
-    return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700;white-space:nowrap">❤️ 최대심박 ${pct}${bpm} · RPE ${rpe}</span>`;
+    return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700">❤️ 최대심박 ${pct}${bpm} · RPE ${rpe}</span>`;
   }
   function stepTable(steps, fallbackLvl) {
     const paceUsed = new Set();
@@ -1160,7 +1160,7 @@
         return `<div class="l-plain">${withGloss(ln.text, seen)}</div>`;
       }).join("");
       const zbadge = cls === "main" ? stepZoneBadge(p.body, /^메인/.test(p.label) ? fallbackLvl : 0) : ""; // fallback(세션 존)은 '메인' 단계에만 — 마무리/보강엔 X
-      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}${zbadge}</div><div class="st2-b">${body}</div></div>`;
+      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}</div>${zbadge ? `<div class="st2-zrow" style="margin:0 0 5px">${zbadge}</div>` : ""}<div class="st2-b">${body}</div></div>`;
     }).join("");
     const legend = [...paceUsed].map((L) => `<b>${L}</b> ${esc(PACE_GLOSS[L])}`).join(" · ");
     return `<div class="steps2">${html}${legend ? `<div class="st2-legend">ℹ️ 페이스 — ${legend}</div>` : ""}</div>`;
