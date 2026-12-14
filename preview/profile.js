@@ -1124,10 +1124,11 @@
     return html;
   }
   // ❤️ 스텝(메인 등)에 목표 심박%·RPE 배지 — 존 표시(z4~z5 등)를 읽어서
-  function stepZoneBadge(body) {
+  function stepZoneBadge(body, fallbackLvl) {
     const ZL = window.ZONE && window.ZONE.list; if (!ZL) return "";
     const re = /z\s*([1-5])(?:\s*[~\-]\s*z?\s*([1-5]))?/gi; let m, best = null;
     while ((m = re.exec(body))) { const lo = Math.min(+m[1], +(m[2] || m[1])), hi = Math.max(+m[1], +(m[2] || m[1])); if (!best || hi > best.hi || (hi === best.hi && lo < best.lo)) best = { lo, hi }; }
+    if (!best && fallbackLvl >= 1 && fallbackLvl <= 5) best = { lo: fallbackLvl, hi: fallbackLvl }; // 본문에 존 표시가 없으면 세션 전체 존으로
     if (!best) return "";
     const a = ZL[best.lo - 1], b = ZL[best.hi - 1];
     const MH = window.ZONE.maxHr && window.ZONE.maxHr();
@@ -1137,7 +1138,7 @@
     const col = b.color === "#eab308" ? "#a16207" : b.color;
     return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700;white-space:nowrap">❤️ 최대심박 ${pct}${bpm} · RPE ${rpe}</span>`;
   }
-  function stepTable(steps) {
+  function stepTable(steps, fallbackLvl) {
     const paceUsed = new Set();
     const html = steps.map((x) => {
       const p = stepParts(x);
@@ -1158,7 +1159,7 @@
         if (ln.t === "link") return `<div class="l-tip">${esc(ln.text)}</div>`;
         return `<div class="l-plain">${withGloss(ln.text, seen)}</div>`;
       }).join("");
-      const zbadge = cls === "main" ? stepZoneBadge(p.body) : "";
+      const zbadge = cls === "main" ? stepZoneBadge(p.body, /^메인/.test(p.label) ? fallbackLvl : 0) : ""; // fallback(세션 존)은 '메인' 단계에만 — 마무리/보강엔 X
       return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}${zbadge}</div><div class="st2-b">${body}</div></div>`;
     }).join("");
     const legend = [...paceUsed].map((L) => `<b>${L}</b> ${esc(PACE_GLOSS[L])}`).join(" · ");
@@ -1180,10 +1181,10 @@
       </div>
       ${window.ZONE && s.type !== "Race" ? window.ZONE.guideLine(s.lvl) : ""}
       ${s.hiText && window.ZONE ? window.ZONE.mixBar(s.hiText, "이 훈련 강도 구성") : ""}
-      <div class="lbl">구성</div>${stepTable(s.steps)}
+      <div class="lbl">구성</div>${stepTable(s.steps, s.lvl)}
       ${s.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${s.disc === "brick" ? "bike" : s.disc}" data-focus="${esc(s.drill || "")}">📖 드릴 가이드${s.drill ? ` · 이번 주 '${esc(s.drill)}'` : ""}</button>` : ""}
       ${s.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
-      ${s.alt ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.name)}</b> <span class="hint">— ${esc(s.recWhy || "이번 시기 목적에 가장 잘 맞아요")}</span></div><details><summary>🔁 대안: <b>${esc(s.alt.name)}</b> <span class="hint">— ${esc(s.alt.why)}</span></summary>${stepTable(s.alt.steps)}<div class="txt" style="margin-top:6px">${esc(s.alt.point || "")}</div></details></div>` : ""}
+      ${s.alt ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.name)}</b> <span class="hint">— ${esc(s.recWhy || "이번 시기 목적에 가장 잘 맞아요")}</span></div><details><summary>🔁 대안: <b>${esc(s.alt.name)}</b> <span class="hint">— ${esc(s.alt.why)}</span></summary>${stepTable(s.alt.steps, s.alt.lvl || s.lvl)}<div class="txt" style="margin-top:6px">${esc(s.alt.point || "")}</div></details></div>` : ""}
       ${s.targets.length ? `<div class="lbl">강도 목표</div><ul class="tg">${s.targets.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <details class="why"><summary>설명 보기 — 포인트 · 효과</summary>
         <div class="lbl">훈련 포인트</div><div class="txt">${esc(s.point)}</div>
