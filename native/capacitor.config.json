@@ -3,7 +3,7 @@
   "appName": "ZONE",
   "webDir": "www",
   "server": {
-    "url": "https://2wwkmv8ffm-bot.github.io/training-schedule/",
+    "url": "https://2wwkmv8ffm-bot.github.io/training-schedule/?b=20261214",
     "cleartext": false
   },
   "android": {
