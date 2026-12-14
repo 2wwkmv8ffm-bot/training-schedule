@@ -390,7 +390,7 @@
           const dbl = draft.days.filter((d) => isTwice((draft.dayOpts || {})[d] || {}));
           return `<h3 class="mt">하루에 2번 운동하는 날이 있나요? <span class="hint">(두 번째 운동 추가)</span></h3>
           <div class="chips grid7">${draft.days.map((d) => `<button type="button" class="chip${dbl.includes(d) ? " on" : ""}" data-dbl="${d}">${DAY[d]}</button>`).join("")}</div>
-          <p class="hint" style="margin-bottom:0">${dbl.length ? `👉 주 ${draft.days.length}일 · 총 <b>${draft.days.length + dbl.length}회</b> 운동 (${dbl.map((d) => DAY[d]).join(", ")}요일은 2번). 각 운동의 <b>시간대(새벽·오전·오후·야간)</b>·시간·종목은 아래 '요일별 설정'에서 정해요.` : "없으면 넘어가세요. 고른 요일은 하루 2번 훈련으로 짜드려요."}</p>`;
+          <p class="hint" style="margin-bottom:0">${dbl.length ? `👉 주 ${draft.days.length}일 · 총 <b>${draft.days.length + dbl.length}회</b> 운동 (${dbl.map((d) => DAY[d]).join(", ")}요일은 2번). 각 운동의 <b>시간대(새벽·오전·오후·야간)</b>·시간·종목은 아래 '요일별 설정'에서 정해요.` : "없으면 넘어가세요 — 고른 요일은 하루 한 번으로 짜드려요."}</p>`;
         })() : ""}
       </div>
       <div class="card"><div class="fields">${field("일주일에 운동할 수 있는 시간", "weeklyHours", "시간", "예: 6")}</div>
