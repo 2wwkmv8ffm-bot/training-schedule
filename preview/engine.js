@@ -1206,7 +1206,8 @@
     }
     if (sk === "bike") {
       const g = { crit: ["VO2", "Ana"], road: ["Thr", "VO2"], tt: ["Thr", "SS"], gran: ["SS", "Race"] }[k];
-      return ({ prep: ["Tempo"], base1: ["Force", "Tempo"], base2: ["Tempo", "Force"], base3: ["SS", "Force"], build1: ["Thr", "VO2"], build2: g, peak: [g[0]] }[phase] || ["Tempo"]).map((x) => ["bike", x]);
+      const b1 = { crit: ["VO2", "Thr"], road: ["Thr", "VO2"], tt: ["Thr", "SS"], gran: ["SS", "Thr"] }[k] || ["Thr", "VO2"]; // 종목별 강화1 (TT·그란폰도는 역치·스윗스팟 지속, 크리테리움은 VO2)
+      return ({ prep: ["Tempo"], base1: ["Force", "Tempo"], base2: ["Tempo", "Force"], base3: ["SS", "Force"], build1: b1, build2: g, peak: [g[0]] }[phase] || ["Tempo"]).map((x) => ["bike", x]);
     }
     if (sk === "swim") {
       const g = { sprint: ["Speed", "VO2"], middle: ["VO2", "CSS"], distance: ["CSS_long", "CSS"], ow: ["OW", "CSS_long"] }[k];
@@ -1218,14 +1219,14 @@
       base1: [["bike", "Force"], ["run", "Steady"], ["swim", "CSS"]],
       base2: [["bike", "Tempo"], ["swim", "CSS"], ["run", "Hills"]],
       base3: [["bike", "SS"], ["run", "T_cruise"], ["swim", "CSS"]],
-      build1: shortTri ? [["bike", "Thr"], ["run", "I"], ["swim", "CSS"]] : k === "half" ? [["bike", "SS"], ["run", "T_tempo"], ["swim", "CSS_long"]] : [["bike", "Race"], ["run", "T_cruise"], ["swim", "CSS_long"]],
-      build2: shortTri ? [["bike", "Race"], ["run", "I"], ["swim", "CSS"]] : k === "half" ? [["bike", "Race"], ["run", "T_tempo"], ["swim", "CSS_long"]] : [["bike", "Race"], ["run", "M_mid"], ["swim", "CSS_long"]],
-      peak: [["bike", "Race"], ["run", "T_cruise"], ["swim", "CSS"]],
+      build1: [["bike", shortTri ? "Thr" : k === "half" ? "SS" : "Race"], ["run", { sprint: "I", olympic: "T_cruise", half: "T_tempo", full: "T_cruise" }[k]], ["swim", { sprint: "VO2", olympic: "CSS", half: "CSS_long", full: "CSS_long" }[k]]],
+      build2: [["bike", "Race"], ["run", { sprint: "I", olympic: "I", half: "T_tempo", full: "M_mid" }[k]], ["swim", { sprint: "VO2", olympic: "VO2", half: "CSS_long", full: "OW" }[k]]],
+      peak: [["bike", "Race"], ["run", { sprint: "I", olympic: "T_cruise", half: "T_cruise", full: "T_cruise" }[k]], ["swim", { sprint: "VO2", olympic: "CSS", half: "CSS_long", full: "OW" }[k]]],
     }[phase] || [["bike", "Tempo"]];
   }
   // 같은 시기 안에서도 주마다 핵심 훈련을 바꿔요 (같은 목적의 다른 훈련으로 돌려가며)
   const ALT = {
-    run: { Steady: ["Steady", "Fartlek", "Hills"], T_cruise: ["T_cruise", "T_tempo", "Nor"], T_tempo: ["T_tempo", "T_cruise", "Nor"], I: ["I", "I", "Hills"], R: ["R", "R", "Fartlek"] },
+    run: { Steady: ["Steady", "Fartlek", "Hills"], T_cruise: ["T_cruise", "T_tempo", "T_cruise"], T_tempo: ["T_tempo", "T_cruise", "T_tempo"], I: ["I", "I", "Hills"], R: ["R", "R", "Fartlek"] },
     bike: { Tempo: ["Tempo", "Force"], Force: ["Force", "Tempo"], SS: ["SS", "Tempo", "SS"], Thr: ["Thr", "SS", "Thr"], VO2: ["VO2", "Ana", "VO2"] },
     swim: { CSS_long: ["CSS_long", "CSS"], CSS: ["CSS", "CSS", "VO2"], VO2: ["VO2", "Speed"] },
   };
@@ -1907,7 +1908,7 @@
         if (!hu.length) { // 이 종목에 질 훈련이 없으면 쉬운 날 하나를 질 훈련으로
           const e = units.filter((u) => u.p[0] === x && sessDist[u.k] && sessDist[u.k][x] && EASY.includes(u.p[1]) && u.k !== longKey && pref(u.d) !== "easy" && (!RD[u.d] || (RD[u.d].kind === "taper" && RD[u.d].to >= 3)))
             .sort((a, b) => sessDist[b.k][x] - sessDist[a.k][x])[0];
-          if (e) { e.p = [x, fb[x] || "Tempo"]; if (!e.s) plan[e.d] = e.p; hu = [e]; }
+          if (e) { const kt = x === "swim" ? keys.find((k) => k[0] === "swim") : null; e.p = [x, (kt && kt[1]) || fb[x] || "Tempo"]; if (!e.s) plan[e.d] = e.p; hu = [e]; } // 수영 승격은 목표 거리별 타입(keysFor)을 따름 — 철인 수영이 거리 무관 CSS로만 나오던 문제
         }
         if (!hu.length) { ratioScore += 5; return; }
         // 📅 주 운동 횟수별 구성 (모든 종목): 3번 = 쉬운 날 2 + 강도 1 · 4번 = 쉬운 날 2 + 강도 1 + 리듬 1 · 5번 = 쉬운 날 3 + 강도 1 + 리듬 1
