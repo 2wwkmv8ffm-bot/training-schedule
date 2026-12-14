@@ -1136,7 +1136,7 @@
     const rpe = `${a.rpe.split(/[–-]/)[0]}~${b.rpe.split(/[–-]/).pop()}`;
     const bpm = MH && MH.v ? ` · ${Math.round((MH.v * a.pct[0]) / 100)}~${Math.round((MH.v * b.pct[1]) / 100)}bpm` : "";
     const col = b.color === "#eab308" ? "#a16207" : b.color;
-    return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700">❤️ 최대심박 ${pct}${bpm} · 운동 자각도 ${rpe}</span>`;
+    return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700">최대심박 ${pct}${bpm} · 운동 자각도 ${rpe}</span>`;
   }
   function stepTable(steps, fallbackLvl) {
     const paceUsed = new Set();
