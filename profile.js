@@ -1129,7 +1129,14 @@
     const re = /z\s*([1-5])(?:\s*[~\-]\s*z?\s*([1-5]))?/gi; let m, best = null;
     while ((m = re.exec(body))) { const lo = Math.min(+m[1], +(m[2] || m[1])), hi = Math.max(+m[1], +(m[2] || m[1])); if (!best || hi > best.hi || (hi === best.hi && lo < best.lo)) best = { lo, hi }; }
     if (!best && fallbackLvl >= 1 && fallbackLvl <= 5) best = { lo: fallbackLvl, hi: fallbackLvl }; // 본문에 존 표시가 없으면 세션 전체 존으로
-    if (!best) return "";
+    if (!best) { // 세션 lvl이 없거나 이상한(아주 큰 롱런 등) 경우에도 메인에 배지가 보이게: 본문 목표 페이스로 존 추정
+      const bd = String(body);
+      const dl = /I 페이스|VO2|인터벌|전력/.test(bd) ? 5 : /R 페이스/.test(bd) ? 5
+        : /T 페이스|템포|역치|크루즈/.test(bd) ? 4
+        : /M 페이스|마라톤 페이스|지속주|점점 빠르게|레이스 페이스/.test(bd) ? 3
+        : 2; // 기본은 쉬운(Z2)
+      best = { lo: dl, hi: dl };
+    }
     const a = ZL[best.lo - 1], b = ZL[best.hi - 1];
     const MH = window.ZONE.maxHr && window.ZONE.maxHr();
     const pct = `${a.pct[0]}~${b.pct[1]}%`;
