@@ -1377,14 +1377,14 @@
       --line: #2b3240;
       --line2: #3a4252;
       --hover: #3a4252;
-      --accent: #3d7bff;         /* 블루 포인트 (Planfit) */
-      --accent2: #6fa0ff;
-      --accent-soft: rgba(61, 123, 255, .16);
-      --accent-ink: #7aa7ff;     /* 다크에서 블루 글자색(밝게) */
+      --accent: #3b82f6;         /* 블루 포인트 (시안 Planfit blue) */
+      --accent2: #38bdf8;
+      --accent-soft: rgba(59, 130, 246, .16);
+      --accent-ink: #60a5fa;     /* 다크에서 블루 글자색(밝게) */
       --shadow: rgba(0, 0, 0, .55);
-      --done: #3d7bff;
+      --done: #3b82f6;
       --danger: #ff6b6f;
-      --today: rgba(61, 123, 255, .10);
+      --today: rgba(59, 130, 246, .10);
       --toast-bg: #f3f6fb;       /* 다크에선 토스트를 밝게 (반전) */
       --toast-fg: #1a2027;
     }
@@ -1526,6 +1526,53 @@
     .t-item.done .chk { background: var(--accent); border-color: var(--accent); color: #ffffff; }
     .t-item.done .body h4 { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line2); }
     .t-rest { text-align: center; color: var(--faint); font-size: 13px; padding: 12px; border: 1px dashed var(--line2); border-radius: 16px; }
+
+    /* ═══════════ 👤 프로필(나) — ZONE 리디자인 시안(Planfit) ═══════════ */
+    #tab-me .me-topbar { display: flex; justify-content: flex-end; padding: 2px 0 0; }
+    .me-gear { width: 38px; height: 38px; border-radius: 12px; border: 0; background: var(--panel2); color: var(--text); display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line2); }
+    .me-gear svg { width: 20px; height: 20px; }
+    .me-head { text-align: center; padding: 6px 0 2px; }
+    .me-head .me-av { width: 86px; height: 86px; border-radius: 50%; margin: 0 auto 12px; background: var(--panel2); display: grid; place-items: center; font-size: 34px; border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--accent); overflow: hidden; cursor: pointer; position: relative; padding: 0; }
+    .me-head .me-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .me-head .me-av .cam { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; box-shadow: 0 0 0 3px var(--bg); }
+    .me-head h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+    .me-head .lvl { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+    .me-social { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 2px; }
+    .me-social .s { text-align: center; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 4px 0; }
+    .me-social .s + .s { border-left: 1px solid var(--line); }
+    .me-social .s b { display: block; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .me-social .s span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .me-edit { display: block; width: 100%; margin-top: 14px; border: 0; border-radius: 13px; background: var(--panel2); color: var(--text); font: inherit; font-weight: 800; font-size: 14px; padding: 12px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line2); }
+    #tab-me .me-statcard { margin-top: 14px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
+    .me-stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .me-stats .s { text-align: center; } .me-stats .s + .s { border-left: 1px solid var(--line); }
+    .me-stats .s .v { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; } .me-stats .s .v span { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 1px; }
+    .me-stats .s .k { font-size: 11.5px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+    #tab-me .section-title { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 12px; }
+    #tab-me .section-title h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+    #tab-me .section-title .allbtn { font-size: 13px; color: var(--muted); font-weight: 600; background: none; border: 0; cursor: pointer; }
+    .me-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .me-badge { aspect-ratio: 1; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; grid-template-rows: 1fr auto; padding: 10px 6px; text-align: center; }
+    .me-badge .e { font-size: 26px; } .me-badge .l { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+    .me-badge.locked { opacity: .4; }
+    .me-reclist { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 4px 16px; }
+    .me-reclist .rec { display: flex; align-items: center; gap: 12px; padding: 13px 2px; border-bottom: 1px solid var(--line); }
+    .me-reclist .rec:last-child { border-bottom: 0; }
+    .me-reclist .rec .rdist { font-weight: 800; font-size: 14px; width: 44px; flex: none; }
+    .me-reclist .rec .rt { flex: 1; } .me-reclist .rec .rt .num { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; } .me-reclist .rec .rt small { color: var(--muted); font-size: 12px; display: block; }
+    .me-predict { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; border: 0; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-weight: 800; font-size: 14.5px; padding: 15px; cursor: pointer; text-align: left; }
+    .me-predict .chev { margin-left: auto; font-size: 18px; }
+    .me-menu { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .me-menu button { display: flex; align-items: center; gap: 13px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--text); padding: 15px 16px; cursor: pointer; text-align: left; width: 100%; }
+    .me-menu button + button { border-top: 1px solid var(--line); }
+    .me-menu .mi { font-size: 18px; width: 22px; text-align: center; flex: none; }
+    .me-menu .chev { margin-left: auto; color: var(--faint); font-size: 18px; }
+    .me-menu .pro { color: var(--accent-ink); font-weight: 800; }
+    /* 앱 설정 바텀시트 (⚙️) */
+    #appsetDlg .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 2px; }
+    #appsetDlg .set-grp { background: var(--panel2); border-radius: 14px; padding: 2px 14px; margin-bottom: 14px; }
+    #appsetDlg .set-grp .set-row + .set-row { border-top: 1px solid var(--line); }
+    #appsetDlg h4 { margin: 2px 2px 8px; font-size: 12.5px; font-weight: 800; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -1734,11 +1781,11 @@
   <script src="profile.js?v=202612151620"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
-  <script src="hub.js?v=202612172359"></script>
+  <script src="hub.js?v=202612180030"></script>
   <script src="auth.js?v=202612172200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612172300"></script>
+  <script src="community.js?v=202612180030"></script>
   <script src="invite.js?v=202612111425"></script>
   <script src="notices.js?v=202612172200"></script>
   <script src="coach.js?v=202612091610"></script>

@@ -1369,7 +1369,21 @@
     });
   }
 
-  TS.community = { render, toAll: () => { reviewOk = false; if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, s, b, sc) => { if (sc) scope = sc; feed = f; stories = s; board = b; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
+  // 👤 내 프로필(나) 화면의 게시물·팔로워·팔로잉 숫자 — 없거나 못 불러오면 ok:false
+  async function myCounts() {
+    const uid = me();
+    const out = { posts: 0, followers: 0, following: 0, ok: false };
+    if (!uid) return out;
+    try {
+      const { count: pc, error: pe } = await db.from("posts").select("id", { count: "exact", head: true }).eq("user_id", uid);
+      if (!pe) out.posts = pc || 0;
+      const { count: fer, error: e1 } = await db.from("follows").select("follower", { count: "exact", head: true }).eq("followee", uid);
+      const { count: fing, error: e2 } = await db.from("follows").select("followee", { count: "exact", head: true }).eq("follower", uid);
+      if (!e1 && !e2) { out.followers = fer || 0; out.following = fing || 0; out.ok = true; } // follows 테이블(schema_follow.sql) 있을 때만
+    } catch (e) { /* 오프라인·스키마 전 */ }
+    return out;
+  }
+  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toAll: () => { reviewOk = false; if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, s, b, sc) => { if (sc) scope = sc; feed = f; stories = s; board = b; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
   window.addEventListener("ts:auth", () => {
     // (공유 링크로 들어와도 앱은 항상 홈에서 시작해요. 커뮤니티 탭을 열면 그 글로 이동해요)
     if (document.getElementById("tab-community").classList.contains("show")) render();

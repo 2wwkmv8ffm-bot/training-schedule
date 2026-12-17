@@ -941,92 +941,205 @@
     const badgeHtml = badgeList.slice(0, 6).map((x) => x[0]).join("") + (badgeList.length > 6 ? `<div class="badges-more" style="display:none">${badgeList.slice(6).map((x) => x[0]).join("")}</div>` : "");
     const earned = BADGES.filter((b) => { const [c, g] = b.p(s); return c >= g; }).length;
 
+    // 이번 달 운동 수·시간 (mKm는 위에서 계산됨) · 배지 4개 · 개인기록 줄 — ZONE 리디자인 시안(Planfit) 프로필
+    const monStart = new Date(now.getFullYear(), now.getMonth(), 1), monEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const monActs = inRange(acts, monStart, monEnd), mCount = monActs.length, mSec = sum(monActs, (a) => a.duration_s || 0);
+    const badge4 = BADGES.map((b) => { const [c, g] = b.p(s); return { icon: b.icon, name: b.name, desc: b.desc, ok: c >= g, r: g ? c / g : 0 }; }).sort((a, b) => (b.ok - a.ok) || (b.r - a.r)).slice(0, 4);
+    const recTiles = appPR.map((x) => ({ d: x.label, t: fmtDur(x.sec), s: "앱 기록", m: "🥇" })).concat(myPR.map(([k, r]) => ({ d: prLabel(k), t: r.pr, s: r.year ? `목표 ${r.year}` : "내 기록", m: "" })));
     $("meBody").innerHTML = `
-      <div class="card" style="text-align:center">
-        <button type="button" class="avatar avatar-btn" id="meAvatar" style="margin:0 auto 6px" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport ? TS.SPORTS[p.sport].icon : "🏁")}<span class="cam">📷</span></button>
+      <div class="me-topbar"><button type="button" class="me-gear" id="meGear" aria-label="앱 설정 · 설치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></button></div>
+      <div class="me-head">
+        <button type="button" class="me-av" id="meAvatar" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport && TS.SPORTS[p.sport] ? TS.SPORTS[p.sport].icon : "🏁")}<span class="cam">📷</span></button>
         <input type="file" id="meAvCam" accept="image/*" capture="user" hidden /><input type="file" id="meAvAlb" accept="image/*" hidden />
         <div class="chips" id="meAvPick" hidden style="justify-content:center;margin:6px 0"><button type="button" class="pill" data-avp="meAvCam">📷 카메라로 찍기</button><button type="button" class="pill" data-avp="meAvAlb">🖼️ 앨범에서 고르기</button></div>
-        ${avatarSrc() ? `<div><button type="button" class="link" id="meAvatarDel">사진 삭제</button></div>` : ""}
-        <b style="font-size:20px">${TS.auth && TS.auth.member ? `${esc(TS.auth.member.nickname)}<span class="ntag">#${TS.tagNo ? TS.tagNo(TS.auth.member.id) : ""}</span>` : esc((p && p.nickname) || "나")}${TS.isOwner && TS.auth && TS.auth.user && TS.isOwner(TS.auth.user.id) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE</span>' : ""}</b>
-        <div class="hint">${p && p.sport ? `${p.sport} 선수` : "종목을 골라주세요"}</div>
-        <div class="mt"><span class="lvl">Lv.${lv.n} ${lv.name}</span></div>
-        <div class="progress mt"><i style="width:${lv.pct}%"></i></div>
-        <button type="button" class="pill mt" id="meLvTable">🏅 레벨 기준표 보기</button>
-        <div class="hint" style="margin-top:6px">${lv.next ? `다음 레벨(${lv.next[1]})까지 ${(lv.next[0] - s.total).toFixed(1)}km` : "최고 레벨이에요!"}</div>
-        <div class="trio">
-          <div><b class="num">${s.total.toFixed(1)}</b><span>총 km</span></div>
-          <div><b class="num">${s.count}</b><span>활동</span></div>
-          <div><b class="num">${fmtDur(sum(acts, (a) => a.duration_s || 0))}</b><span>총 시간</span></div>
+        ${avatarSrc() ? `<div style="margin:-4px 0 8px"><button type="button" class="link" id="meAvatarDel">사진 삭제</button></div>` : ""}
+        <h2>${TS.auth && TS.auth.member ? `${esc(TS.auth.member.nickname)}` : esc((p && p.nickname) || "나")}${TS.isOwner && TS.auth && TS.auth.user && TS.isOwner(TS.auth.user.id) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE</span>' : ""}</h2>
+        <span class="lvl">🚀 레벨 ${lv.n} · ${esc(lv.name)}</span>
+      </div>
+      <div class="me-social">
+        <button type="button" class="s" id="meSocPosts"><b id="meSocP">–</b><span>게시물</span></button>
+        <button type="button" class="s" id="meSocFollowers"><b id="meSocFer">–</b><span>팔로워</span></button>
+        <button type="button" class="s" id="meSocFollowing"><b id="meSocFing">–</b><span>팔로잉</span></button>
+      </div>
+      <button type="button" class="me-edit" id="meEdit">프로필 편집</button>
+      <div class="me-statcard">
+        <div class="me-stats">
+          <div class="s"><div class="v num">${s.total < 10000 ? s.total.toLocaleString("en-US", { maximumFractionDigits: 0 }) : Math.round(s.total).toLocaleString("en-US")}<span>km</span></div><div class="k">총 거리</div></div>
+          <div class="s"><div class="v num">${s.count}</div><div class="k">총 훈련</div></div>
+          <div class="s"><div class="v num">${st.cur}<span>일</span></div><div class="k">연속 기록</div></div>
         </div>
       </div>
-
-      <div class="card"><h3>🏆 챌린지</h3>
-        <div class="spread"><span>이번 달 ${mTarget}km</span><span class="hint">${mKm.toFixed(1)}km</span></div>
-        <div class="progress" style="margin:6px 0 14px"><i style="width:${Math.min(100, (mKm / mTarget) * 100)}%"></i></div>
-        <div class="spread"><span>이번 주 계획 완수</span><span class="hint">${done}/${ws.length}</span></div>
-        <div class="progress" style="margin:6px 0 14px"><i style="width:${ws.length ? (done / ws.length) * 100 : 0}%"></i></div>
-        <div class="spread"><span>🔥 연속 훈련</span><b class="num" style="font-size:24px">${st.cur}일 <span class="hint">(최고 ${st.max}일)</span></b></div>
+      <div class="section-title"><h3>배지</h3><button type="button" class="allbtn" id="meBadgeAll">전체 (${earned}/${BADGES.length}) ›</button></div>
+      <div class="me-badges">${badge4.map((x) => `<div class="me-badge${x.ok ? "" : " locked"}" title="${esc(x.desc || x.name)}"><div class="e">${x.icon}</div><div class="l">${esc(x.name)}</div></div>`).join("")}</div>
+      <div class="section-title"><h3>개인 기록</h3></div>
+      ${recTiles.length ? `<div class="card me-reclist">${recTiles.map((r) => `<div class="rec"><div class="rdist">${esc(r.d)}</div><div class="rt"><div class="num">${esc(r.t)}</div><small>${esc(r.s)}</small></div><span>${r.m}</span></div>`).join("")}</div>` : `<div class="t-rest">아직 기록이 없어요. 문진표에서 최고 기록을 적거나 달리기를 기록해 보세요.</div>`}
+      <div class="section-title"><h3>활동 통계</h3><button type="button" class="allbtn" id="meActAll">전체 ›</button></div>
+      <div class="me-statcard">
+        <div class="me-stats">
+          <div class="s"><div class="v num">${mCount}</div><div class="k">이번 달 운동</div></div>
+          <div class="s"><div class="v num">${mKm.toFixed(0)}<span>km</span></div><div class="k">이번 달 거리</div></div>
+          <div class="s"><div class="v num">${Math.round(mSec / 3600)}<span>h</span></div><div class="k">이번 달 시간</div></div>
+        </div>
       </div>
-
-      ${(() => { // ⏱ 개인 최고 기록 — 배지처럼 작은 칸 3줄, 6개만 먼저
-        const tiles = appPR.map((x) => `<div class="pr-tile"><span class="pl">${esc(x.label)}</span><b>${fmtDur(x.sec)}</b><small>앱 기록</small></div>`)
-          .concat(myPR.map(([k, r]) => `<div class="pr-tile"><span class="pl">${esc(prLabel(k))}</span><b>${esc(r.pr)}</b><small>${r.year ? `목표 ${esc(r.year)}` : "내 기록"}</small></div>`));
-        return `<div class="card"><div class="spread"><h3 style="margin:0">⏱ 개인 최고 기록</h3><span class="hint">${tiles.length ? tiles.length + "개" : ""}</span></div>
-          ${tiles.length ? `<div class="pr-grid mt">${tiles.slice(0, 6).join("")}<div class="pr-more" style="display:none">${tiles.slice(6).join("")}</div></div>
-          ${tiles.length > 6 ? `<button type="button" class="pill" id="mePrMore" style="width:100%;margin-top:10px">▼ 나머지 기록 ${tiles.length - 6}개 보기</button>` : ""}`
-          : '<p class="hint">아직 기록이 없어요. 설정에서 최고 기록을 적거나 달리기를 기록해 보세요.</p>'}</div>`;
-      })()}
-
-      <div class="card"><div class="spread"><h3 style="margin:0">🎖 배지</h3><span class="hint">${earned}/${BADGES.length}</span></div>
-        <div class="badges mt">${badgeHtml}</div>
-        <button type="button" class="pill" id="meBadgeAll" style="width:100%;margin-top:10px">🎖 내 배지 모두 보기</button></div>
-
-      ${TS.invite ? TS.invite.cardsHtml() : ""}
-      ${accountCard()}
-      <div class="card"><h3>⭐ 자주 쓰는 것</h3>
-        <div class="set-row"><span>🔤 설명 수준 <span class="hint">(초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</span></span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
-        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
-        <div class="set-row"><span>📋 자동 훈련 계획</span><button type="button" class="pill" id="mePlan">보기</button></div>
-        <div class="set-row"><span>❤️ 심박 존 가이드 (최대심박 계산기)</span><button type="button" class="pill" data-zguide="0">열기</button></div>
+      <button type="button" class="me-predict" data-predict="1">🔮 내 훈련으로 대회 기록 예측하기 <span class="chev">›</span></button>
+      <div class="section-title"><h3>🏃 내 훈련 설정</h3></div>
+      <div class="me-menu">
+        <button type="button" id="meSurvey"><span class="mi">📋</span>문진표 · 프로필 수정<span class="chev">›</span></button>
+        <button type="button" id="meGoal"><span class="mi">🎯</span>목표 대회 · 기록<span class="chev">›</span></button>
+        <button type="button" id="meLvTable"><span class="mi">🏅</span>레벨 기준표<span class="chev">›</span></button>
+        <button type="button" data-zguide="0"><span class="mi">❤️</span>심박 존 가이드<span class="chev">›</span></button>
       </div>
-      <div class="card"><h3>🏃 내 훈련 설정</h3>
-        <div class="set-row"><span>프로필 · 종목 · 기록 · 대회</span><button type="button" class="pill" id="meEdit">수정</button></div>
-        <div class="set-row"><span>🎯 목표 대회·기록</span><button type="button" class="pill" id="meGoal">바꾸기</button></div>
-        <div class="set-row"><span>🔮 대회 기록 예측</span><button type="button" class="pill" data-predict="1">보기</button></div>
-        ${p && TS.discsOf && TS.discsOf(p.sport).includes("bike") ? `<div class="set-row"><span>🚴 자전거</span><span class="mini-seg">${[["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).bike || "outdoor") === k ? " on" : ""}" data-mebenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
-        ${p && TS.discsOf && TS.discsOf(p.sport).includes("run") ? `<div class="set-row"><span>🏃 달리기</span><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-merenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
-        <div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div>
+      <div class="section-title"><h3>📖 배우기 · 기록</h3></div>
+      <div class="me-menu">
+        ${TS.coach ? `<button type="button" id="meCoach"><span class="mi">🧑‍🏫</span>AI 코치 — 컨디션 맞춤 · 질문<span class="chev">›</span></button>` : ""}
+        <button type="button" data-drills="swim"><span class="mi">📖</span>드릴 가이드 (수영·자전거·달리기)<span class="chev">›</span></button>
+        <button type="button" data-drills="str"><span class="mi">💪</span>보강 가이드 (맨몸 · 서킷)<span class="chev">›</span></button>
+        <button type="button" id="meJournal"><span class="mi">📝</span>훈련 일지 (컨디션 · 일기)<span class="chev">›</span></button>
+        <button type="button" id="meExplain"><span class="mi">🔤</span>설명 수준 (쉬운 말 · 전문 용어)<span class="chev">›</span></button>
       </div>
-      <div class="card"><h3>📖 배우기 · 기록</h3>
-        <div class="set-row"><span>📖 드릴 가이드 (수영·자전거·달리기)</span><button type="button" class="pill" data-drills="swim">보기</button></div>
-        <div class="set-row"><span>💪 보강 가이드 (맨몸 · 서킷)</span><button type="button" class="pill" data-drills="str">보기</button></div>
-        <div class="set-row"><span>📝 훈련 일지 (컨디션·운동 기록·일기)</span><button type="button" class="pill" id="meJournal">모아보기</button></div>
-        <div class="set-row"><span>기록 중 음성 안내</span><button type="button" class="pill" id="meVoice">${voiceOn() ? "켜짐 🔊" : "꺼짐 🔇"}</button></div>
+      <div class="section-title"><h3>⚙️ 앱 · 계정</h3></div>
+      <div class="me-menu">
+        <button type="button" id="meDevice"><span class="mi">⌚</span>기기 · 센서 연결<span class="chev">›</span></button>
+        <button type="button" id="meNoti"><span class="mi">🔔</span>알림 설정<span class="chev">›</span></button>
+        ${TS.invite ? `<button type="button" id="mePremium"><span class="mi">👑</span><span class="pro">친구 초대 · 멤버십</span><span class="chev">›</span></button>` : ""}
+        <button type="button" id="meAppset"><span class="mi">⚙️</span>앱 설정 · 설치 · 차단 목록<span class="chev">›</span></button>
+        <button type="button" id="meLogout"><span class="mi">🚪</span>로그아웃<span class="chev">›</span></button>
       </div>
-      <div class="card"><h3>⚙️ 앱 · 계정</h3>
-        <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
-        <div class="set-row"><span>🔍 두 손가락 확대·축소</span>${(() => { const z = window.ZONE_ZOOM && window.ZONE_ZOOM.get(); return `<button type="button" class="sw${z ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z ? "ON" : "OFF"}</b></button>`; })()}</div>
-        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
-        <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
-        ${TS.auth && TS.auth.user ? `<div class="set-row"><span class="hint">회원 탈퇴 — 계정과 모든 기록·글·일지가 지워져요</span><button type="button" class="link" id="acDel" style="color:#dc2626">회원 탈퇴</button></div>` : ""}
-      </div>
-      <div id="fbBox"></div>
-      <p class="hint" style="text-align:center;margin:16px 0 4px"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
-    bindAccount();
-    if (TS.invite) TS.invite.bind(renderMe);
+      <p class="hint" style="text-align:center;margin:18px 0 4px"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
     bindAvatar();
+    if ($("meGear")) $("meGear").onclick = () => openAppset();
+    if ($("meEdit")) $("meEdit").onclick = () => TS.openWizard(1);
+    if ($("meSurvey")) $("meSurvey").onclick = () => TS.openWizard(1);
+    if ($("meGoal")) $("meGoal").onclick = () => TS.openGoal(() => TS.openPlan(true));
+    if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();
+    if ($("meActAll")) $("meActAll").onclick = () => TS.showTab("activity");
+    if ($("meCoach")) $("meCoach").onclick = () => TS.coach && TS.coach.openChat();
+    if ($("meJournal")) $("meJournal").onclick = () => TS.journal && TS.journal.openList();
+    if ($("meExplain")) $("meExplain").onclick = () => openExplainSheet();
+    if ($("meDevice")) $("meDevice").onclick = () => openDevices();
+    if ($("meNoti")) $("meNoti").onclick = () => openNotiSheet();
+    if ($("mePremium")) $("mePremium").onclick = () => openInvite();
+    if ($("meAppset")) $("meAppset").onclick = () => openAppset();
+    if ($("meLogout")) $("meLogout").onclick = () => TS.auth && TS.auth.signOut();
+    ["meSocPosts", "meSocFollowers", "meSocFollowing"].forEach((id) => { if ($(id)) $(id).onclick = () => TS.community && TS.community.openMyProfile && TS.community.openMyProfile(); });
+    (async () => { // 게시물·팔로워·팔로잉 숫자 채우기 (follows 스키마 없거나 오프라인이면 그대로 –)
+      try {
+        if (!(TS.community && TS.community.myCounts)) return;
+        const c = await TS.community.myCounts();
+        if ($("meSocP")) $("meSocP").textContent = c.posts;
+        if (c.ok) { if ($("meSocFer")) $("meSocFer").textContent = c.followers; if ($("meSocFing")) $("meSocFing").textContent = c.following; }
+      } catch (e) { /* 무시 */ }
+    })();
+  }
+  // ---------- 👤 '나' 탭 설정 바텀시트들 (ZONE 리디자인 시안: ⚙️ gear·메뉴에서 열려요) ----------
+  function meSheet(id, title, inner) {
+    let d = $(id);
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "sheet-dlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+    d.innerHTML = `<div style="padding:16px;max-height:88vh;overflow:auto;display:grid;gap:12px">
+      <div class="spread" style="position:sticky;top:-16px;background:var(--panel);padding:8px 0;margin:-8px 0 0;z-index:2"><b style="font-size:17px">${title}</b><button type="button" class="link" data-x="1" aria-label="닫기" style="font-size:22px">✕</button></div>
+      ${inner}</div>`;
+    d.querySelector("[data-x]").onclick = () => d.close();
+    if (!d.open) d.showModal();
+    return d;
+  }
+  function openAppset() {
+    const p = TS.getProfile ? TS.getProfile() : null;
+    const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get();
+    const envRow = (disc, label, opts) => (p && TS.discsOf && TS.discsOf(p.sport).includes(disc)) ? `<div class="set-row"><span>${label}</span><span class="mini-seg">${opts.map(([k, l]) => `<button type="button" class="${((p.env || {})[disc] || "outdoor") === k ? " on" : ""}" data-envset="${disc}:${k}">${l}</button>`).join("")}</span></div>` : "";
+    meSheet("appsetDlg", "⚙️ 앱 설정", `
+      ${accountCard()}
+      <div class="card"><h3>📲 앱 · 화면</h3>
+        <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
+        <div class="set-row"><span>🔍 두 손가락 확대·축소</span><button type="button" class="sw${z0 ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z0 ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z0 ? "ON" : "OFF"}</b></button></div>
+        <div class="set-row"><span>🔊 기록 중 음성 안내</span><button type="button" class="pill" id="meVoice">${voiceOn() ? "켜짐 🔊" : "꺼짐 🔇"}</button></div>
+        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
+        <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
+      </div>
+      ${envRow("bike", "🚴 자전거", [["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]]) || envRow("run", "🏃 달리기", [["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]]) ? `<div class="card"><h3>🏃 훈련 환경</h3>${envRow("bike", "🚴 자전거", [["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]])}${envRow("run", "🏃 달리기", [["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]])}<div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div></div>` : ""}
+      <div class="card"><h3>🚫 차단 · 건의</h3>
+        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
+        <div id="fbBox"></div>
+      </div>
+      ${TS.auth && TS.auth.user ? `<div class="card"><h3 style="color:#dc2626">회원 탈퇴</h3><div class="set-row" style="border-top:0"><span class="hint">계정과 모든 기록·글·일지가 지워져요. 되돌릴 수 없어요.</span><button type="button" class="link" id="acDel" style="color:#dc2626">회원 탈퇴</button></div></div>` : ""}
+      <p class="hint" style="text-align:center;margin:4px 0"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></p>`);
+    bindAccount();
     if (TS.feedback) TS.feedback.mount($("fbBox"));
     if ($("meRate")) $("meRate").onclick = () => TS.rateApp();
-    if ($("meJournal")) $("meJournal").onclick = () => TS.journal && TS.journal.openList();
-    $("meEdit").onclick = () => TS.openWizard(1);
-    $("mePlan").onclick = () => TS.openPlan();
-    if ($("meGoal")) $("meGoal").onclick = () => TS.openGoal(() => TS.openPlan(true));
-    document.querySelectorAll("[data-mebenv]").forEach((b) => { b.onclick = async () => { await TS.setBikeEnv(b.dataset.mebenv); renderMe(); }; });
-    document.querySelectorAll("[data-merenv]").forEach((b) => { b.onclick = async () => { await TS.setBikeEnv(b.dataset.merenv, "run"); renderMe(); }; });
-    $("meVoice").onclick = () => {
-      try { localStorage.setItem("training.voice", voiceOn() ? "off" : "on"); } catch (e) { /* 무시 */ }
-      renderMe();
+    if ($("meVoice")) $("meVoice").onclick = () => { try { localStorage.setItem("training.voice", voiceOn() ? "off" : "on"); } catch (e) { /* 무시 */ } openAppset(); };
+    document.querySelectorAll("[data-envset]").forEach((b) => { b.onclick = async () => { const [disc, v] = b.dataset.envset.split(":"); await TS.setBikeEnv(v, disc === "bike" ? undefined : disc); openAppset(); }; });
+    if ($("resetQ")) $("resetQ").onclick = () => { const d = $("appsetDlg"); if (d) d.close(); TS.openWizard(0); };
+    if ($("meZoom")) $("meZoom").onclick = async () => {
+      const z = window.ZONE_ZOOM; if (!z) return;
+      const next = !z.get(); z.set(next);
+      if (await TS.ask(next ? "두 손가락 확대·축소를 켰어요. 바로 쓰려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?" : "두 손가락 확대·축소를 껐어요. 바로 적용하려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?", "새로고침", "나중에")) location.reload();
+      else openAppset();
     };
+    if ($("meBlocks")) $("meBlocks").onclick = async () => {
+      if (!TS.blocks) return;
+      const list = await TS.blocks.list();
+      if (!list.length) { alert("차단한 사람이 없어요."); return; }
+      for (const b of list) { if (await TS.ask(`${b.nickname} 님 차단을 풀까요?`, "차단 풀기", "그대로")) await TS.blocks.unblock(b.id); }
+    };
+  }
+  function openDevices() {
+    const H = TS.HR, hasHealth = TS.health && TS.health.available();
+    meSheet("meDevDlg", "⌚ 기기 · 센서 연결", `
+      <div class="card"><h3>❤️ 심박 센서 (블루투스)</h3>
+        <p class="hint" style="margin:0 0 10px">가슴 벨트·암밴드·시계의 심박을 운동 기록에 함께 저장해요. 시계는 <b>설정 → 센서 및 액세서리(또는 심박) → 심박 전송</b>을 켠 뒤 연결하세요.</p>
+        <div id="devBle"></div>
+      </div>
+      ${hasHealth ? `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0 0 10px">아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth" style="padding:12px">🍎 애플 건강에서 가져오기</button></div>` : `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0">아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p></div>`}`);
+    const paintBle = () => {
+      const box = $("devBle"); if (!box) return;
+      if (!H) { box.innerHTML = `<p class="hint" style="margin:0">이 기기에서는 블루투스 심박 센서를 쓸 수 없어요 (앱 또는 크롬에서 지원).</p>`; return; }
+      const on = H.status === "on", cur = H.current && H.current();
+      box.innerHTML = on
+        ? `<div class="set-row" style="border-top:0"><span>✅ 연결됨 — ${esc(H.name || "심박 센서")}${cur ? ` · ${cur}bpm` : ""}</span><button type="button" class="pill" id="devBleOff">연결 끊기</button></div>`
+        : `<button type="button" class="primary" id="devBleOn" style="padding:12px;width:100%">🔗 심박 센서 연결하기</button>`;
+      if ($("devBleOn")) $("devBleOn").onclick = () => TS.HR.connect().catch(() => {});
+      if ($("devBleOff")) $("devBleOff").onclick = () => TS.HR.disconnect();
+    };
+    paintBle();
+    if (H && H.on) H.on(paintBle);
+    if ($("devHealth")) $("devHealth").onclick = async () => {
+      const btn = $("devHealth"); btn.disabled = true; btn.textContent = "가져오는 중…";
+      try {
+        if (TS.health.requestAuth) await TS.health.requestAuth();
+        const r = await TS.health.importRecent();
+        btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기";
+        if (r && r.error) { alert(r.error); return; }
+        alert(r && r.ok ? `애플 건강에서 ${r.ok}개를 가져왔어요${r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뛰었어요)` : ""}.` : "새로 가져올 기록이 없어요.");
+        if (r && r.ok) renderMe();
+      } catch (e) { btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기"; alert("가져오지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+    };
+  }
+  function openNotiSheet() {
+    const A = TS.auth || {}, on = !(A.member && A.member.notify_on === false);
+    const canPush = !!(TS.push && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    meSheet("meNotiDlg", "🔔 알림 설정", `
+      <div class="card">
+        <div class="set-row" style="border-top:0"><span>❤️ 좋아요 · 💬 댓글 알림</span><button type="button" class="sw${on ? " on" : ""}" id="ntToggle" role="switch" aria-checked="${on ? "true" : "false"}"><i></i><b>${on ? "ON" : "OFF"}</b></button></div>
+        ${canPush ? `<div class="set-row"><span>📲 휴대폰 푸시 알림 받기</span><button type="button" class="pill" id="ntPush">켜기</button></div>` : `<div class="set-row"><span class="hint">📲 휴대폰 푸시 알림은 설치한 앱에서 받을 수 있어요.</span></div>`}
+      </div>
+      <p class="hint" style="margin:0">알림을 꺼 두면 서버에서 알림을 아예 만들지 않아요.</p>`);
+    if ($("ntToggle")) $("ntToggle").onclick = async () => {
+      if (!A.user) { alert("로그인하면 알림을 설정할 수 있어요."); return; }
+      const next = !(A.member && A.member.notify_on !== false);
+      const { data, error } = await db.from("members").update({ notify_on: next }).eq("id", A.user.id).select().single();
+      if (error) { alert(/notify_on|column/i.test(error.message) ? "지금은 알림 설정을 바꿀 수 없어요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      A.member = data; openNotiSheet();
+    };
+    if ($("ntPush")) $("ntPush").onclick = async () => { try { await TS.push.enable(); $("ntPush").textContent = "✅ 켰어요"; } catch (e) { alert("푸시 알림을 켜지 못했어요."); } };
+  }
+  function openExplainSheet() {
+    meSheet("meExpDlg", "🔤 설명 수준", `
+      <div class="card"><p class="hint" style="margin:0 0 12px">훈련 안내와 용어를 얼마나 쉽게 설명할지 골라요. (초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</p>
+      <div style="display:flex;justify-content:center">${TS.explain ? TS.explain.pickerHtml() : "설명 수준 기능을 불러오지 못했어요."}</div></div>`);
+  }
+  function openInvite() {
+    if (!TS.invite) return;
+    meSheet("meInvDlg", "👑 친구 초대 · 멤버십", `<div id="invBox">${TS.invite.cardsHtml()}</div>`);
+    if (TS.invite.bind) TS.invite.bind(openInvite);
   }
   // ---------- 프로필 사진 ----------
   // 로그인 + SQL 실행 시: Supabase에 저장(커뮤니티에도 보여요) / 아니면 이 기기에만 저장
