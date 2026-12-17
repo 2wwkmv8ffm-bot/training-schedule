@@ -1364,6 +1364,131 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+
+    /* ═══════════ 🌲 딥 그린 다크 (ZONE 리디자인 시안 적용) ═══════════
+       맨 끝이라 위의 모든 토큰·규칙을 이겨요. 로그인/동의/공지와 같은 딥 그린 계열 단일 다크 테마.
+       원칙: 하드코딩된 흰 표면을 전부 토큰으로 덮어서 '흰 판'이 남지 않게 (안 깨지게). */
+    :root {
+      color-scheme: dark;
+      --bg: #0e1613;             /* 화면 바탕: 아주 어두운 딥 그린 블랙 */
+      --panel: #16211d;          /* 카드 */
+      --panel2: #1e2c27;         /* 카드 안 칸 · 입력 · 버튼 바탕 */
+      --card: #16211d;           /* var(--card, #fff) 폴백을 쓰던 요소용 */
+      --lift: #26352f;           /* 선택된 세그 · 떠오른 표면 */
+      --text: #e8efeb;
+      --muted: #9fb4ab;
+      --faint: #6f847b;
+      --line: #24332d;
+      --line2: #2d3f38;
+      --hover: #26352f;
+      --accent: #10b981;         /* 에메랄드 — 로그인과 동일 */
+      --accent2: #34d399;
+      --accent-soft: rgba(52, 211, 153, .14);
+      --accent-ink: #6ee7b7;     /* 어두운 soft 배경 위 글자 (밝은 에메랄드) */
+      --shadow: rgba(0, 0, 0, .5);
+      --done: #34d399;
+      --danger: #fb7185;
+      --today: rgba(52, 211, 153, .08);
+      --toast-bg: #e8efeb;       /* 다크에선 토스트를 밝게 (반전) */
+      --toast-fg: #0e1613;
+    }
+    html { background: var(--bg); }
+    body { background:
+      radial-gradient(130% 85% at 50% -5%, rgba(52, 211, 153, .10), rgba(52, 211, 153, 0) 55%),
+      linear-gradient(180deg, #16211d 0%, #121a17 58%, #0e1613 100%);
+      background-attachment: fixed; color: var(--text); }
+    body::before, .top { background: #16211d; }   /* 상단 안전영역 띠 */
+
+    /* ── 흰 표면 → 토큰 (다크에서 흰 판이 남지 않게) ── */
+    dialog, dialog.act-sheet, dialog.cm-sheet { background: var(--panel); color: var(--text); }
+    .cm-sheet .emo-row, .cm-sheet .cmt-form { background: var(--panel); }
+    .coach-guide .sg { background: var(--panel); }
+    .tk-next { background: var(--panel2); }
+    .cbadge { background: var(--panel); }
+    dialog input, dialog select, dialog textarea,
+    .do-f select { background: var(--panel2); color: var(--text); }
+    input:focus, select:focus, textarea:focus { background: var(--panel2); }
+    .avatar-btn { border-color: var(--panel); }
+    .avatar-btn .cam { background: var(--panel2); }
+    .sw { background: var(--panel2); }             /* 토글 OFF 트랙 (노브 i 는 흰색 유지) */
+
+    /* ── 선택된 세그 알약: 떠오른 표면 + 에메랄드 글자 ── */
+    .seg-pill { background: var(--lift); }
+    .seg button.on, .mini-seg button.on, .tk-tabs button.on { background: var(--lift); color: var(--accent2); }
+
+    /* ── 떠 있는 하단 바 · 고정 버튼 줄: 어두운 반투명 유리 ── */
+    .tabbar { background: rgba(22, 33, 29, .82); box-shadow: 0 0 0 1px var(--line), 0 12px 34px rgba(0, 0, 0, .5); }
+    .ov-foot { background: rgba(22, 33, 29, .9); }
+
+    /* ── var(--text)를 어두운 칩 배경으로 쓰던 요소 → 다크에선 밝게 반전/강조 ── */
+    .toast, .hold-hint, .back-fab { background: var(--toast-bg); color: var(--toast-fg); }
+    button.white { background: var(--accent); border-color: var(--accent); color: #05271c; }
+
+    /* ── 파란 포인트 잔재 → 에메랄드 (코치 라벨 · 배지) ── */
+    .obadge { background: linear-gradient(135deg, #10b981, #0ea5a0); }
+    .fbadge { background: var(--accent); color: #05271c; }
+    .cg-h { color: var(--accent2); }
+    .cg-h span { background: var(--accent); color: #05271c; }
+
+    /* ═══════════ 🏠 홈 — ZONE 리디자인 시안 레이아웃 ═══════════ */
+    #homeBody .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 6px 0 2px; }
+    #homeBody .home-head .eyebrow { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 0 2px; }
+    #homeBody .home-head h1 { margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
+    .streak-chip { flex: none; margin-top: 4px; display: inline-flex; align-items: center; gap: 5px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: 14px; padding: 7px 13px; border-radius: 999px; }
+
+    .week-strip { display: flex; gap: 6px; margin: 16px 0 2px; }
+    .week-strip .d { flex: 1; display: grid; justify-items: center; gap: 7px; border: 0; background: none; cursor: pointer; padding: 9px 0; border-radius: 14px; color: var(--text); }
+    .week-strip .d .dow { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .week-strip .d .dd { font-size: 13px; font-weight: 700; }
+    .week-strip .d .ic { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line2); }
+    .week-strip .d .ic.two { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 12px; }
+    .week-strip .d .ic.two i { font-style: normal; line-height: 1; }
+    .week-strip .d.done .ic { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .week-strip .d.rest .ic { background: transparent; box-shadow: inset 0 0 0 1px var(--line); opacity: .55; }
+    .week-strip .d.rest .dow, .week-strip .d.rest .dd { color: var(--faint); }
+    .week-strip .d.sel { background: var(--panel); }
+    .week-strip .d.today { background: var(--accent-soft); }
+    .week-strip .d.today .ic { box-shadow: inset 0 0 0 2px var(--accent); }
+    .week-strip .d.today .dd { color: var(--accent-ink); font-weight: 800; }
+
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 10px; }
+    .section-title h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+    .section-title a { font-size: 13px; color: var(--muted); text-decoration: none; font-weight: 600; cursor: pointer; }
+
+    .hero-train { background: linear-gradient(158deg, #203029, #141e1a); color: #fff; border-radius: 24px; padding: 20px; position: relative; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 16px 40px -18px rgba(0,0,0,.7); }
+    .hero-train .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #05271c; background: var(--accent); padding: 5px 11px; border-radius: 999px; }
+    .hero-train h3 { margin: 14px 0 2px; font-size: 23px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+    .hero-train .sub { color: rgba(255,255,255,.72); font-size: 14px; margin: 0; }
+    .hero-stats { display: flex; gap: 18px; margin-top: 18px; }
+    .hero-stats .hs { display: flex; flex-direction: column; gap: 3px; }
+    .hero-stats .hs .v { font-size: 24px; color: #fff; }
+    .hero-stats .hs .v span { font-size: 14px; color: rgba(255,255,255,.7); font-family: "Noto Sans KR"; font-weight: 600; margin-left: 2px; }
+    .hero-stats .hs .k { font-size: 11.5px; color: rgba(255,255,255,.6); font-weight: 600; }
+    .zone-badge { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; }
+    .start-btn { margin-top: 16px; width: 100%; border: 0; border-radius: 16px; padding: 15px; font: inherit; font-weight: 800; font-size: 16px; background: var(--accent); color: #05271c; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .hero-train.rest { background: var(--panel); color: var(--muted); text-align: center; }
+    .hero-train.rest h3 { color: var(--text); }
+
+    .quick-acts { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10px; }
+    .quick-acts .qa { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; border: 0; border-radius: 16px; background: var(--panel); color: var(--text); font: inherit; font-weight: 700; font-size: 14px; padding: 14px; cursor: pointer; text-align: left; }
+    .quick-acts .qa .qe { font-size: 18px; line-height: 1; }
+    .quick-acts .qa.main { background: var(--accent-soft); color: var(--accent-ink); }
+
+    .week-prog { display: flex; align-items: center; gap: 16px; }
+    .ring-p { width: 72px; height: 72px; border-radius: 50%; flex: none; background: radial-gradient(closest-side, var(--panel) 70%, transparent 71%), conic-gradient(var(--accent) calc(var(--p, 60) * 1%), var(--panel2) 0); display: grid; place-items: center; }
+    .ring-p b { font-size: 20px; color: var(--text); } .ring-p b small { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .week-prog .wp-text h4 { margin: 0 0 3px; font-size: 16px; font-weight: 700; }
+    .week-prog .wp-text p { margin: 0; font-size: 13px; }
+    .mini-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mini { background: var(--panel); border-radius: 18px; padding: 14px; text-align: left; }
+    .mini .v { font-size: 22px; color: var(--text); } .mini .v span { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 1px; }
+    .mini .k { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+
+    .race { display: flex; align-items: center; gap: 14px; }
+    .race .dcnt { background: var(--accent-soft); color: var(--accent-ink); border-radius: 16px; padding: 10px 14px; text-align: center; flex: none; min-width: 64px; }
+    .race .dcnt .num { font-size: 24px; } .race .dcnt small { display: block; font-size: 11px; font-weight: 700; }
+    .race .rc { flex: 1; min-width: 0; } .race .rc h4 { margin: 0 0 3px; font-size: 16px; font-weight: 700; } .race .rc p { margin: 0; font-size: 13px; }
+    .race-xtra { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; }
   </style>
 </head>
 <body>
@@ -1568,7 +1693,7 @@
   <script src="profile.js?v=202612151620"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
-  <script src="hub.js?v=202612171200"></script>
+  <script src="hub.js?v=202612172300"></script>
   <script src="auth.js?v=202612172200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>

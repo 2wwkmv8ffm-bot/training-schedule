@@ -484,9 +484,59 @@
     const dayTitle = homeDay === todayIso ? "오늘의 훈련" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAY[(sd.getDay() + 6) % 7]}요일 훈련`;
     const todayHtml = list.length ? list.map((s) => sessHtml(s, homeDay === todayIso)).join("") : `<p class="hint" style="margin:0">${plan.length ? "이날은 쉬는 날이에요. 푹 쉬세요 😴" : "이번 주 계획이 아직 없어요."}</p>`;
 
+    // 🏠 리디자인 시안(ZONE) 레이아웃용 데이터
+    const heroS = list.find((s) => !s.completed) || list[0] || null;
+    const extraS = list.filter((s) => s !== heroS);
+    const curStreak = (() => { try { return streaks().cur; } catch (e) { return 0; } })();
+    const totMin = sum(wk, (a) => Math.round((a.duration_s || 0) / 60));
+    const stripHtml = DAY.map((dn, i) => {
+      const d = addDays(mon, i), dIso = iso(d);
+      const ss = plan.filter((s) => s.date === dIso);
+      const isToday = dIso === todayIso;
+      const allDone = ss.length && ss.every((s) => s.completed);
+      const state = isToday ? "today" : (!ss.length ? "rest" : (allDone || d < today0 ? "done" : "plan"));
+      const sel = dIso === homeDay && !isToday ? " sel" : "";
+      const ics = ss.slice(0, 2).map((s) => CAT_ICON[s.category] || "•");
+      const ic = !ss.length ? '<span class="ic">😴</span>'
+        : ics.length > 1 ? `<span class="ic two"><i>${ics[0]}</i><i>${ics[1]}</i></span>`
+        : `<span class="ic">${ics[0]}</span>`;
+      return `<button type="button" class="d ${state}${sel}" data-hday="${dIso}"><span class="dow">${dn}</span>${ic}<span class="dd">${d.getDate()}</span></button>`;
+    }).join("");
+
+    const heroCard = heroS ? (() => {
+      const n = parseNotes(heroS);
+      const icon = CAT_ICON[heroS.category] || "•";
+      const stats = [];
+      if (n.dist) stats.push(`<div class="hs"><div class="v num">${esc(n.dist)}</div><div class="k">목표 거리</div></div>`);
+      if (heroS.duration_min) stats.push(`<div class="hs"><div class="v num">${heroS.duration_min}<span>분</span></div><div class="k">예상 시간</div></div>`);
+      if (n.z) stats.push(`<div class="hs"><div class="v num">Z${n.z}</div><div class="k">목표 강도</div></div>`);
+      const sub = [n.dist ? esc(n.dist) : "", n.z ? "존 " + n.z : "", n.tag ? esc(n.tag) : ""].filter(Boolean).join(" · ");
+      return `<div class="hero-train">
+        ${n.rpe ? `<span class="zone-badge">RPE <b>${esc(n.rpe)}</b></span>` : ""}
+        <span class="tag">${icon} ${esc(heroS.category || "훈련")} · 메인</span>
+        <h3>${esc(heroS.title)}</h3>
+        ${sub ? `<p class="sub">${sub}</p>` : ""}
+        ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
+        ${heroS.completed ? `<button class="start-btn" disabled style="opacity:.65;cursor:default">오늘 훈련 완료 ✓</button>`
+          : `<button type="button" class="start-btn" data-start="${esc(heroS.id)}">▶ ${heroS.category === "수영" ? "오늘 훈련 기록하기" : "오늘 훈련 시작"}</button>`}
+      </div>`;
+    })() : `<div class="hero-train rest"><h3>${plan.length ? "쉬는 날이에요 😴" : "이번 주 계획이 없어요"}</h3>
+        <p class="sub" style="margin-top:6px">${plan.length ? "회복도 훈련의 일부예요. 푹 쉬세요." : "아래 버튼으로 이번 주 계획을 만들어 보세요."}</p>
+        ${plan.length ? "" : '<button type="button" class="start-btn" id="hMakePlan2">📋 이번 주 계획 만들기</button>'}</div>`;
+
+    const raceList = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
+    const raceCard = raceList.length
+      ? `<div class="card">${raceList.slice(0, 4).map(([r, i], idx) => { const dd = Math.round((new Date(r.date + "T00:00:00") - today0) / 864e5); return `<div class="race"${idx ? ' style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"' : ""}>
+          <div class="dcnt"><div class="num">${dd}</div><small>${dd === 0 ? "오늘" : "D-DAY"}</small></div>
+          <div class="rc"><h4>${esc(r.name || "대회")}</h4><p class="muted">${[esc(r.event || ""), r.date ? esc(r.date.slice(5).replace("-", "/")) : "", dd <= 14 && dd > 0 ? "조정기" : ""].filter(Boolean).join(" · ")}</p></div>
+          <button type="button" class="link" data-racerm="${i}" aria-label="삭제" style="color:var(--muted);background:none;border:0;font-size:16px;cursor:pointer">✕</button></div>`; }).join("")}</div>`
+      : `<div class="card"><p class="hint" style="margin:0">올해 나가는 대회를 추가하면, 대회 날짜에 맞춰 조정기·회복까지 스케줄을 짜 드려요.</p></div>`;
+
     const homeHtml = `
-      <div style="margin-bottom:14px"><div class="eyebrow">${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY[(now.getDay() + 6) % 7]}요일</div>
-        <h1 class="big">${name}${greet}</h1></div>
+      <div class="home-head"><div><p class="eyebrow">${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY[(now.getDay() + 6) % 7]}요일</p>
+        <h1>${name}${greet}</h1></div>
+        ${curStreak > 0 ? `<span class="streak-chip">🔥 ${curStreak}</span>` : ""}</div>
+
       ${p && p.detail === "quick" ? `<div class="card detail-nudge"><b>📋 계획을 더 정확하게 만들어 볼까요?</b>
         <p class="hint" style="margin:6px 0 10px">지금은 '빨리 끝내기'로 만든 기본 계획이에요. 자세히 작성하면 내 기록·주간 거리·대회에 맞춰 <b>더욱 디테일한 연습 스케줄</b>을 짜 드려요.</p>
         <button type="button" class="primary" data-detail-go="1" style="width:100%">자세히 작성하기 (약 5분) ›</button></div>` : ""}
@@ -495,52 +545,49 @@
         const dd = Math.round((new Date(race.date + "T00:00:00") - today0) / 864e5);
         const a = TS.E.prepAdvice(race, dd, TS.E.sportKey ? TS.E.sportKey(p.sport) : "run");
         if (!a || dd < 1) return "";
-        // 첫 화면을 가리지 않게 2줄 요약 + 눌러서 자세히
         return `<details class="card prep-home"><summary><div class="spread"><b>🏁 ${esc(race.name || "대회")} D-${dd}</b><span class="zb" style="background:#ef4444">${esc(a.stage)}</span></div>
           <div class="hint" style="margin-top:2px">대회 준비기간(조정기)이에요 — 양은 줄이고 컨디션을 끌어올려요. <u>코치 안내 ${a.lines.length}가지 보기</u></div></summary>
           <ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
       })()}
 
-      <div class="card">
-        <div class="spread"><div class="eyebrow" style="margin:0">📅 이번 주 스케줄</div>
-          <span class="hint">${plan.length ? `${plan.length}회 · ${Math.floor(planMin / 60)}시간${planMin % 60 ? ` ${planMin % 60}분` : ""} · 완료 ${doneN}` : ""}</span></div>
-        ${plan.length ? `<div class="progress" style="margin:8px 0 10px"><i style="width:${(doneN / plan.length) * 100}%"></i></div>` : ""}
-        <div class="wstrip">${strip}</div>
-        ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:12px;border-radius:12px">📋 이번 주 훈련 계획 만들기</button>`}
-      </div>
+      <div class="week-strip">${stripHtml}</div>
+      ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px">📋 이번 주 훈련 계획 만들기</button>`}
 
-      <div class="card"><div class="spread"><div class="eyebrow" style="margin:0">${dayTitle}</div>
-        <span></span></div>${todayHtml}</div>
+      <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
+      ${heroCard}
+      ${extraS.length ? `<div class="card" style="margin-top:10px">${extraS.map((s) => sessHtml(s, homeDay === todayIso)).join("")}</div>` : ""}
       ${TS.journal ? TS.journal.dayCard(homeDay, true) : ""}
 
-      ${(() => { // 🏁 내 대회 + 대회 추가
-        const all = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
-        const PC = { A: "#ef4444", B: "#f97316", C: "#94a3b8" };
-        return `<div class="card race-card"><div class="spread"><div class="eyebrow" style="margin:0">🏁 내 대회</div>
-            <button type="button" class="primary pill" data-raceadd="1">+ 대회 추가</button></div>
-          ${all.length ? all.slice(0, 5).map(([r, i]) => { const dd = Math.round((new Date(r.date + "T00:00:00") - today0) / 864e5); return `<div class="race-item${dd <= 14 ? " soon" : ""}">
-              <div><b>${esc(r.name || "대회")}</b> <span class="zb" style="background:${PC[r.priority] || PC.B}">${esc(r.priority || "B")}</span><br><span class="hint">${esc(r.event || "")} · ${esc(r.date.slice(5).replace("-", "/"))}${dd <= 14 && dd > 0 ? " · 조정기" : ""}</span></div>
-              <div style="display:flex;align-items:center;gap:8px"><b class="num rdd">${dd === 0 ? "D-DAY" : `D-${dd}`}</b><button type="button" class="link" data-racerm="${i}" aria-label="삭제">✕</button></div></div>`; }).join("")
-            : `<p class="hint" style="margin:8px 0 0">올해 나가는 대회를 추가하면, 대회 날짜에 맞춰 조정기·회복까지 스케줄을 짜 드려요.</p>`}</div>`;
-      })()}
-      ${TS.coach ? `<div class="card coach-card"><div class="spread" style="align-items:flex-start;gap:10px">
+      <div class="section-title"><h3>운동 시작 · 기록</h3></div>
+      <div class="quick-acts">
+        <button type="button" class="qa main" data-qa="track"><span class="qe">▶</span>운동 시작</button>
+        <button type="button" class="qa" data-qa="manual"><span class="qe">＋</span>직접 기록</button>
+        <button type="button" class="qa" data-qa="import"><span class="qe">⌚</span>시계 기록</button>
+      </div>
+
+      <div class="section-title"><h3>이번 주</h3><a data-goplan="1">계획 보기 ›</a></div>
+      <div class="card"><div class="week-prog">
+        <div class="ring-p" style="--p:${plan.length ? Math.round((doneN / plan.length) * 100) : 0}"><b class="num">${doneN}<small>/${plan.length}</small></b></div>
+        <div class="wp-text"><h4>${plan.length ? (doneN >= plan.length ? "이번 주 완료! 🎉" : "잘하고 있어요!") : "계획을 만들어 볼까요?"}</h4>
+          <p class="muted">${plan.length ? `이번 주 ${plan.length}회 중 ${doneN}회 완료 · 남은 ${plan.length - doneN}회` : "주간 계획이 아직 없어요"}</p></div>
+      </div></div>
+      <div class="mini-row">
+        <div class="mini"><div class="v num">${wkKm >= 100 ? wkKm.toFixed(0) : wkKm.toFixed(1)}<span>km</span></div><div class="k">이번 주 거리</div></div>
+        <div class="mini"><div class="v num">${Math.floor(totMin / 60)}<span>:${String(totMin % 60).padStart(2, "0")}</span></div><div class="k">총 훈련시간</div></div>
+        <div class="mini"><div class="v num">${mKm >= 100 ? mKm.toFixed(0) : mKm.toFixed(1)}<span>km</span></div><div class="k">이번 달 거리</div></div>
+      </div>
+
+      ${TS.coach ? `<div class="card coach-card" style="margin-top:18px"><div class="spread" style="align-items:flex-start;gap:10px">
           <div><div class="eyebrow" style="margin:0 0 2px">🧑‍🏫 코치</div><span class="hint">컨디션·시간에 맞춰 ${homeDay === todayIso ? "오늘" : "이날"} 훈련을 조정하거나, 궁금한 걸 물어보세요</span></div></div>
         <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primary" data-coach="adjust" style="flex:1;padding:12px;border-radius:12px">${list.some((s) => !s.completed) ? "컨디션 맞춤" : "훈련 짜 주기"}</button>
           <button type="button" data-coach="chat" style="flex:1;padding:12px;border-radius:12px">💬 질문하기</button></div></div>` : ""}
 
-      ${TS.isRecording && TS.isRecording() ? `<button type="button" class="primary" id="hGo" style="width:100%;padding:14px;font-size:15px;border-radius:14px;margin-bottom:12px">⏺ 기록 중 — 돌아가기</button>` : ""}
+      ${TS.isRecording && TS.isRecording() ? `<button type="button" class="primary" id="hGo" style="width:100%;padding:14px;font-size:15px;border-radius:14px;margin:12px 0">⏺ 기록 중 — 돌아가기</button>` : ""}
 
-      ${weekGoalCard(p, wk, wkKm, target, perDay)}
+      <div class="section-title"><h3>다가오는 대회</h3><a data-raceadd="1">+ 추가</a></div>
+      ${raceCard}
 
-      <div class="card">
-        <div class="spread"><div class="eyebrow">이번 달 챌린지 · ${mTarget}km</div><span class="hint">${left}일 남음</span></div>
-        <div class="spread" style="margin:6px 0 10px"><b class="num" style="font-size:34px">${mKm.toFixed(1)}km</b>
-          <span class="hint">${mKm >= mTarget ? "달성! 🎉" : `${(mTarget - mKm).toFixed(1)}km 남음`}</span></div>
-        <div class="progress"><i style="width:${Math.min(100, (mKm / mTarget) * 100)}%"></i></div>
-      </div>
-
-
-      ${acts[0] ? `<div class="eyebrow mt">최근 활동</div>${actCard(acts[0])}` : ""}
+      ${acts[0] ? `<div class="section-title"><h3>최근 활동</h3></div>${actCard(acts[0])}` : ""}
     `;
     const homeKey = (TS.explain ? TS.explain.mode() : "") + homeHtml; // 초보용·고급용을 바꾸면 다시 그려요
     if (homeKey === homeLast && $("homeBody").firstElementChild) return; // 똑같으면 그대로 둬요
@@ -548,7 +595,12 @@
     $("homeBody").innerHTML = homeHtml;
     if ($("hGo")) $("hGo").onclick = () => TS.openTracker();
     if ($("hMakePlan")) $("hMakePlan").onclick = () => TS.openPlan();
+    if ($("hMakePlan2")) $("hMakePlan2").onclick = () => TS.openPlan();
     if ($("hToPlan")) $("hToPlan").onclick = () => showTab("plan");
+    $("homeBody").querySelectorAll("[data-qa]").forEach((b) => {
+      b.onclick = () => { const k = b.dataset.qa; if (k === "track") TS.openTracker(); else if (k === "manual") TS.openManual(); else if (k === "import") { const ib = document.getElementById("importBtn"); if (ib) ib.click(); } };
+    });
+    $("homeBody").querySelectorAll("[data-goplan]").forEach((b) => { b.onclick = () => showTab("plan"); });
     if (TS.journal) TS.journal.bind($("homeBody"));
     $("homeBody").querySelectorAll("[data-raceadd]").forEach((b) => { b.onclick = () => TS.openRaceAdd(); });
     $("homeBody").querySelectorAll("[data-racerm]").forEach((b) => { b.onclick = () => TS.removeRace(+b.dataset.racerm); });
