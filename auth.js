@@ -359,22 +359,23 @@
   function ensureConsentCss() {
     if (document.getElementById("zone-consent-css")) return;
     const s = document.createElement("style"); s.id = "zone-consent-css";
-    s.textContent = "#consentOv{position:fixed;inset:0;z-index:100000;display:none;overflow:auto;background:var(--bg,#fff);padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}"
+    s.textContent = "#consentOv{position:fixed;inset:0;z-index:100000;display:none;overflow:auto;color-scheme:dark;color:#e8efeb;background:radial-gradient(130% 55% at 50% -5%,rgba(52,211,153,.13),rgba(52,211,153,0) 55%),linear-gradient(180deg,#1a2723 0%,#141d1a 60%,#101715 100%);padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}"
       + "#consentOv.show{display:block}"
+      + "#consentOv input[type=checkbox]{accent-color:#34d399}"
       + "#consentOv .consent-card{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}"
-      + "#consentOv h2{margin:6px 0 0;font-size:20px;font-weight:800;letter-spacing:-.01em}"
-      + "#consentOv .c-all{display:flex;align-items:center;gap:10px;padding:14px;border-radius:13px;background:var(--surface2,rgba(0,0,0,.05));font-size:15px;cursor:pointer}"
+      + "#consentOv h2{margin:6px 0 0;font-size:20px;font-weight:800;letter-spacing:-.01em;color:#fff}"
+      + "#consentOv .c-all{display:flex;align-items:center;gap:10px;padding:14px;border-radius:13px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.28);font-size:15px;font-weight:700;color:#eafff6;cursor:pointer}"
       + "#consentOv .c-list{display:flex;flex-direction:column;gap:2px}"
-      + "#consentOv .check{display:flex;align-items:flex-start;gap:10px;padding:11px 4px;font-size:14px;line-height:1.5;cursor:pointer;border-top:1px solid var(--line,rgba(0,0,0,.08))}"
+      + "#consentOv .check{display:flex;align-items:flex-start;gap:10px;padding:12px 4px;font-size:14px;line-height:1.5;color:#cdd8d2;cursor:pointer;border-top:1px solid rgba(255,255,255,.08)}"
       + "#consentOv .check input{margin-top:2px;flex:none;width:18px;height:18px}"
-      + "#consentOv .check a{color:inherit;text-decoration:underline}"
-      + "#consentOv .c-req{color:var(--accent,#2563eb);font-weight:700}#consentOv .c-opt{color:var(--muted,#6b7280);font-weight:700}"
-      + "#consentOv .c-hint{color:var(--muted,#9aa0a6);font-size:12.5px}"
-      + "#consentOv .c-med{font-size:12.5px;line-height:1.55;color:var(--muted,#6b7280);background:var(--surface2,rgba(0,0,0,.05));border-radius:12px;padding:12px 14px}"
-      + "#consentOv .primary{padding:14px;border:0;border-radius:13px;background:var(--accent,#2563eb);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}"
-      + "#consentOv .primary[disabled]{opacity:.5;cursor:default}"
-      + "#consentOv .link{background:none;border:0;color:var(--muted,#9aa0a6);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}"
-      + "#consentOv .warn{color:#dc2626;font-size:13px;margin:0;min-height:1em;white-space:pre-line}";
+      + "#consentOv .check a{color:#9ad9bf;text-decoration:underline}"
+      + "#consentOv .c-req{color:#4ade80;font-weight:700}#consentOv .c-opt{color:#8fa39a;font-weight:700}"
+      + "#consentOv .c-hint{color:#80948a;font-size:12.5px}"
+      + "#consentOv .c-med{font-size:12.5px;line-height:1.55;color:#a9bbb2;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.18);border-radius:12px;padding:12px 14px}"
+      + "#consentOv .primary{padding:14px;border:0;border-radius:13px;background:linear-gradient(100deg,#10b981,#059669);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px -10px rgba(16,185,129,.6)}"
+      + "#consentOv .primary[disabled]{opacity:.45;cursor:default;box-shadow:none}"
+      + "#consentOv .link{background:none;border:0;color:#80948a;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}"
+      + "#consentOv .warn{color:#ff6b6b;font-size:13px;margin:0;min-height:1em;white-space:pre-line}";
     document.head.appendChild(s);
   }
   function hideConsent() { if (consentEl) consentEl.classList.remove("show"); document.body.style.overflow = ""; }
