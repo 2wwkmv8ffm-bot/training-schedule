@@ -275,21 +275,25 @@
   function ensureLandingCss() {
     if (document.getElementById("zone-landing-css")) return;
     const s = document.createElement("style"); s.id = "zone-landing-css";
-    s.textContent = "#authOv.zl-on{background:#0b0f14}"
-      + "#authBody .zl{min-height:76vh;max-width:420px;margin:0 auto;display:flex;flex-direction:column;color:#e9edf2}"
-      + "#authBody .zl-hero{margin-top:auto;display:flex;flex-direction:column;gap:12px}"
-      + "#authBody .zl-brand{display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:22px;letter-spacing:.02em;color:#fff}"
-      + "#authBody .zl-brand img{border-radius:8px}"
+    s.textContent = "#authOv.zl-on{background:radial-gradient(130% 85% at 50% -5%,rgba(52,211,153,.15),rgba(52,211,153,0) 55%),linear-gradient(180deg,#0e1614 0%,#0b100f 58%,#080c0b 100%)}"
+      + "#authBody .zl{min-height:76vh;max-width:420px;margin:0 auto;display:flex;flex-direction:column;color:#e8efeb}"
+      + "#authBody .zl-hero{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:12px}"
+      + "#authBody .zl-brand{display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:23px;letter-spacing:.02em;color:#fff}"
+      + "#authBody .zl-brand img{width:30px;height:30px;border-radius:8px}"
+      + "#authBody .zl-brand .nm{background:linear-gradient(100deg,#6ee7b7,#34d399 55%,#10b981);-webkit-background-clip:text;background-clip:text;color:transparent}"
+      + "#authBody .zl-eyebrow{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:#4ade80;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.28);padding:5px 11px;border-radius:999px}"
       + "#authBody .zl-h{margin:0;font-size:30px;line-height:1.24;font-weight:800;letter-spacing:-.02em;color:#fff;text-wrap:balance}"
-      + "#authBody .zl-sub{margin:0;font-size:15px;line-height:1.55;color:#aab2bd}"
-      + "#authBody .zl-btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}"
-      + "#authBody .zl-tip{align-self:center;position:relative;background:#2b333d;color:#dfe5ec;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;margin-bottom:3px}"
-      + "#authBody .zl-tip::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#2b333d;border-bottom:0}"
-      + "#authBody .zl-note{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e9edf2;margin:14px 0 0}"
-      + "#authBody .zl-terms{margin:14px 0 0;text-align:center;font-size:11.5px;color:#7c8794;line-height:1.5}"
-      + "#authBody .zl-terms a{color:#aab2bd;text-decoration:underline}"
-      + "#authBody .zl-msg{margin:8px 0 0;text-align:center}"
-      + "#authBody .zl-install{align-self:center;margin-top:14px;background:none;border:0;color:#8b95a1;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}";
+      + "#authBody .zl-h .zl-g{background:linear-gradient(100deg,#6ee7b7,#34d399 58%,#2dd4bf);-webkit-background-clip:text;background-clip:text;color:transparent}"
+      + "#authBody .zl-sub{margin:0;font-size:15px;line-height:1.55;color:#9fb4ab}"
+      + "#authBody .zl-btns{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:24px}"
+      + "#authBody .zl-tip{align-self:center;position:relative;background:rgba(52,211,153,.14);color:#c4f3df;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(52,211,153,.32);margin-bottom:4px}"
+      + "#authBody .zl-tip::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:rgba(52,211,153,.5);border-bottom:0}"
+      + "#authBody .zl-div{align-self:stretch;height:1px;margin:18px 0 0;background:linear-gradient(90deg,transparent,rgba(52,211,153,.4),transparent)}"
+      + "#authBody .zl-note{align-self:stretch;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.22);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e8efeb;margin:14px 0 0}"
+      + "#authBody .zl-terms{align-self:stretch;margin:12px 0 0;text-align:center;font-size:11.5px;color:#80948a;line-height:1.5}"
+      + "#authBody .zl-terms a{color:#9ad9bf;text-decoration:underline}"
+      + "#authBody .zl-msg{align-self:stretch;margin:8px 0 0;text-align:center}"
+      + "#authBody .zl-install{align-self:center;margin-top:12px;background:none;border:0;color:#80948a;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}";
     document.head.appendChild(s);
   }
   let socialBusy = false;
@@ -443,12 +447,14 @@
     $("authBody").innerHTML = `
       <div class="zl">
         <div class="zl-hero">
-          <div class="zl-brand"><img src="icon-192.png?v=3" width="30" height="30" alt="" />ZONE</div>
-          <h1 class="zl-h">기록에 딱 맞춘<br>AI 훈련 코치,<br>이제 운동 고민 끝</h1>
+          <div class="zl-brand"><img src="icon-192.png?v=3" width="30" height="30" alt="" /><span class="nm">ZONE</span></div>
+          <span class="zl-eyebrow">AI 지구력 코치</span>
+          <h1 class="zl-h">기록에 딱 맞춘<br><span class="zl-g">AI 훈련 코치</span>,<br>이제 운동 고민 끝</h1>
           <p class="zl-sub">1분 만에 수영·자전거·러닝 계획을 받고,<br>고민 없이 바로 훈련하세요.</p>
         </div>
         ${why ? `<div class="zl-note">${esc(why)}</div>` : ""}
         <div class="zl-btns">${btns}</div>
+        <div class="zl-div"></div>
         <p class="zl-terms">로그인하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 간주돼요.</p>
         <p class="zl-msg warn" id="auMsg"></p>
         <button type="button" class="zl-install" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">📲 휴대폰에 앱으로 설치하는 법</button>
