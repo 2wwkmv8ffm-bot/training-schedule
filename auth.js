@@ -275,7 +275,7 @@
   function ensureLandingCss() {
     if (document.getElementById("zone-landing-css")) return;
     const s = document.createElement("style"); s.id = "zone-landing-css";
-    s.textContent = "#authOv.zl-on{background:radial-gradient(130% 85% at 50% -5%,rgba(52,211,153,.15),rgba(52,211,153,0) 55%),linear-gradient(180deg,#0e1614 0%,#0b100f 58%,#080c0b 100%)}"
+    s.textContent = "#authOv.zl-on{background:radial-gradient(130% 85% at 50% -5%,rgba(52,211,153,.16),rgba(52,211,153,0) 55%),linear-gradient(180deg,#1a2723 0%,#141d1a 58%,#101715 100%)}"
       + "#authBody .zl{min-height:76vh;max-width:420px;margin:0 auto;display:flex;flex-direction:column;color:#e8efeb}"
       + "#authBody .zl-hero{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:12px}"
       + "#authBody .zl-brand{display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:23px;letter-spacing:.02em;color:#fff}"
@@ -447,7 +447,7 @@
     $("authBody").innerHTML = `
       <div class="zl">
         <div class="zl-hero">
-          <div class="zl-brand"><img src="icon-192.png?v=3" width="30" height="30" alt="" /><span class="nm">ZONE</span></div>
+          <div class="zl-brand"><span class="nm">ZONE</span></div>
           <span class="zl-eyebrow">AI 지구력 코치</span>
           <h1 class="zl-h">기록에 딱 맞춘<br><span class="zl-g">AI 훈련 코치</span>,<br>이제 운동 고민 끝</h1>
           <p class="zl-sub">1분 만에 수영·자전거·러닝 계획을 받고,<br>고민 없이 바로 훈련하세요.</p>
