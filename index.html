@@ -1502,6 +1502,34 @@
     .more-item:active { background: var(--panel2); }
     .more-item .mi-e { font-size: 18px; width: 24px; text-align: center; flex: none; }
     .more-item .mi-chev { margin-left: auto; color: var(--faint); font-size: 18px; }
+
+    /* ═══════════ 📅 계획 주간 — ZONE 리디자인 시안 ═══════════ */
+    #tab-plan .plan-cta { margin-bottom: 10px; }
+    .wk-sum { padding: 16px; }
+    .wk-top { display: flex; align-items: flex-start; justify-content: space-between; }
+    .wk-top b { font-size: 15px; font-weight: 800; }
+    .wk-top span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+    .wk-pct { font-size: 22px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; text-align: right; }
+    .wk-pct small { display: block; font-size: 10.5px; font-weight: 700; color: var(--faint); margin-top: 3px; }
+    .wk-bar { height: 8px; border-radius: 6px; background: var(--panel2); margin: 13px 0 14px; overflow: hidden; }
+    .wk-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .wk-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .wk-chips span { font-size: 12.5px; font-weight: 700; color: var(--muted); background: var(--panel2); border-radius: 999px; padding: 6px 11px; }
+    .day-group { margin-top: 18px; }
+    .day-label { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 8px; }
+    .day-label .dow { font-weight: 800; font-size: 15px; }
+    .day-label .date { font-size: 12.5px; color: var(--muted); }
+    .day-label.today .dow { color: var(--accent); }
+    .t-item { display: flex; align-items: center; gap: 13px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; margin-bottom: 9px; background: var(--panel); cursor: pointer; }
+    .t-item .bar { width: 4px; align-self: stretch; border-radius: 4px; flex: none; }
+    .t-item .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; flex: none; }
+    .t-item .body { flex: 1; min-width: 0; }
+    .t-item .body h4 { margin: 0 0 2px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t-item .body p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .t-item .chk { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line2); flex: none; display: grid; place-items: center; color: transparent; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .t-item.done .chk { background: var(--accent); border-color: var(--accent); color: #05271c; }
+    .t-item.done .body h4 { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line2); }
+    .t-rest { text-align: center; color: var(--faint); font-size: 13px; padding: 12px; border: 1px dashed var(--line2); border-radius: 16px; }
   </style>
 </head>
 <body>
@@ -1707,7 +1735,7 @@
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612091610"></script>
   <script src="zones.js?v=202612091610"></script>
-  <script src="app.js?v=202612091610"></script>
+  <script src="app.js?v=202612172300"></script>
   <script src="engine.js?v=202612141520"></script>
   <script src="profile.js?v=202612151620"></script>
   <script src="garmin.js?v=202612091610"></script>

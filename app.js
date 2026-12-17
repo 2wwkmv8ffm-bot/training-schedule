@@ -257,44 +257,66 @@
   function render() {
     document.querySelectorAll("#viewSeg [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
     renderRaceBanner();
-    { // 📅 월간은 캘린더를 먼저, 이번 달 훈련·완료·총 시간은 캘린더 아래로 (주간은 위에)
+    { // 📅 월간은 캘린더 먼저 + 아래 요약. 주간은 시안 wk-sum 카드로 대체하니 기존 요약 띠는 숨겨요.
       const sum = document.querySelector("#tab-plan .summary"), wk = $("week"), rb = $("raceBanner");
-      if (sum && wk && rb) { if (view === "month") wk.after(sum); else rb.before(sum); }
+      if (sum && wk && rb) { if (view === "month") { wk.after(sum); sum.style.display = ""; } else { rb.before(sum); sum.style.display = "none"; } }
     }
     if (view === "month") { renderMonth(); return; }
     const end = addDays(weekStart, 6);
     $("range").textContent = `${weekStart.getFullYear()}. ${label(weekStart)} – ${label(end)}`;
 
     const todayIso = iso(new Date());
-    const cats = sportCats();
-    const visible = sessions.slice(); void cats; // 홈과 똑같이: 종목을 바꿔도 달력의 일정은 모두 보여요
+    const visible = sessions.slice(); // 홈과 똑같이: 종목을 바꿔도 달력의 일정은 모두 보여요
     const week = $("week");
-    week.className = "week";
-    week.innerHTML = "";
+    week.className = "week-list";
 
+    // 종목별 막대·칸 색 (시안: 자전거 주황 · 수영 청록 · 러닝 보라 · 브릭 분홍)
+    const SPCOL = { 러닝: "#8b5cf6", 사이클: "#f59e0b", 수영: "#06b6d4", 브릭: "#e0457b", 근력: "#f43f5e", 유연성: "#2ed6a0", 휴식: "#9aa6b4", 기타: "#9aa6b4" };
+    const tItem = (s) => {
+      const z = zoneOf(s);
+      const col = SPCOL[s.category] || "#9aa6b4";
+      const distLine = (s.notes || "").split("\n").find((l) => l.startsWith("목표: 권장 거리 "));
+      const dist = distLine ? distLine.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : "";
+      const det = [z ? "존 " + z : "", dist, s.duration_min ? s.duration_min + "분" : ""].filter(Boolean).join(" · ");
+      return `<div class="t-item${s.completed ? " done" : ""}" data-id="${s.id}">
+        <div class="bar" style="background:${col}"></div>
+        <div class="ic" style="background:${col}22">${SICON[s.category] || "•"}</div>
+        <div class="body"><h4>${escapeHtml(s.title)}</h4><p>${escapeHtml(det || s.category || "")}</p></div>
+        <div class="chk" data-done="${s.id}">✓</div>
+      </div>`;
+    };
+    let groups = "", restDays = 0;
     for (let i = 0; i < 7; i++) {
-      const d = addDays(weekStart, i);
-      const dIso = iso(d);
-      const col = document.createElement("section");
-      const RC = raceCtx(), rc = RC.raceOn[dIso], tp = !rc && RC.taperOn[dIso];
-      col.className = "day" + (dIso === todayIso ? " today" : "") + (rc ? " race" : tp ? " taper" : "");
-      const cls = i === 6 ? "sun" : i === 5 ? "sat" : "";
-      col.innerHTML = `<div class="day-head"><span class="${cls}">${DAYS[i]} ${label(d)}${rc ? ` <b class="rtag">🏁 ${escapeHtml(rc.name || "대회")} D-DAY</b>` : tp ? ` <b class="ttag">조정기 D-${tp.k}</b>` : ""}</span><span class="dh-btns"><button type="button" class="jn-b" title="일지" data-jn="${dIso}">${TS.journal && TS.journal.mark(dIso) ? TS.journal.mark(dIso) : "📝"}</button><button title="이 날에 추가">+</button></span></div><div class="items"></div>`;
-      col.querySelector("button[title=\"이 날에 추가\"]").onclick = () => openForm(null, dIso);
-      if (TS.journal) TS.journal.bind(col);
-
-      const list = col.querySelector(".items");
+      const d = addDays(weekStart, i), dIso = iso(d);
       const items = visible.filter((s) => s.date === dIso);
-      if (!items.length) list.innerHTML = `<div class="empty">일정 없음</div>`;
-      for (const s of items) list.appendChild(itemEl(s));
-      week.appendChild(col);
+      const isT = dIso === todayIso;
+      if (!items.length) restDays++;
+      groups += `<div class="day-group">
+        <div class="day-label${isT ? " today" : ""}"><span class="dow">${DAYS[i]}${isT ? " · 오늘" : ""}</span><span class="date">${d.getMonth() + 1}/${d.getDate()}</span></div>
+        ${items.length ? items.map(tItem).join("") : '<div class="t-rest">😴 휴식일 · 완전 회복</div>'}
+      </div>`;
     }
-
-    const done = visible.filter((s) => s.completed);
-    $("sCount").nextElementSibling.textContent = "이번 주 훈련";
-    $("sCount").textContent = visible.length;
-    $("sDone").textContent = done.length;
-    $("sMin").textContent = visible.reduce((a, s) => a + (s.duration_min || 0), 0) + "분";
+    const done = visible.filter((s) => s.completed).length;
+    const total = visible.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const totMin = visible.reduce((a, s) => a + (s.duration_min || 0), 0);
+    const byCat = {};
+    visible.forEach((s) => { byCat[s.category] = (byCat[s.category] || 0) + 1; });
+    const chips = Object.keys(byCat).map((c) => `<span>${SICON[c] || "•"} ${escapeHtml(c)} ${byCat[c]}</span>`).join("") + (restDays ? `<span>😴 휴식 ${restDays}</span>` : "");
+    week.innerHTML = `<div class="card wk-sum">
+        <div class="wk-top"><div><b>이번 주</b><span>${total}세션 · 총 ${Math.floor(totMin / 60)}시간${totMin % 60 ? " " + (totMin % 60) + "분" : ""}</span></div>
+          <div class="wk-pct">${pct}%<small>${done}/${total} 완료</small></div></div>
+        <div class="wk-bar"><i style="width:${pct}%"></i></div>
+        ${chips ? `<div class="wk-chips">${chips}</div>` : ""}
+      </div>${groups}`;
+    week.querySelectorAll(".t-item").forEach((el) => {
+      el.onclick = (e) => { if (e.target.closest("[data-done]")) return; const s = sessions.find((x) => String(x.id) === el.dataset.id); if (s) (TS.sessHtml ? openView(s) : openForm(s)); };
+    });
+    week.querySelectorAll("[data-done]").forEach((c) => {
+      c.onclick = (e) => { e.stopPropagation(); const s = sessions.find((x) => String(x.id) === c.dataset.done); if (s) toggleDone(s); };
+    });
+    if (TS.journal) TS.journal.bind(week);
+    $("sCount").textContent = total; $("sDone").textContent = done; $("sMin").textContent = totMin + "분";
   }
 
   // 월간 캘린더: 한 달을 칸으로, 날짜를 누르면 아래에 그날 훈련이 보여요
