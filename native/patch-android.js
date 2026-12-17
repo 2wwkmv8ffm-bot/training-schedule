@@ -45,6 +45,25 @@ if (!xml.includes("application/gpx+xml")) {
   else console.log("⚠️ 런처 intent-filter를 못 찾아 파일연결은 건너뛰었어요 (빌드엔 지장 없어요).");
 }
 
+// 🔗 소셜 로그인 복귀용 딥링크 스킴 (com.zonetraining.app://login-callback)
+// 구글·카카오·애플 로그인을 시스템 브라우저로 한 뒤, 이 스킴으로 앱에 돌아와 로그인을 마무리해요.
+// (Supabase Auth → URL Configuration → Redirect URLs 에도 com.zonetraining.app://login-callback 를 넣어야 해요)
+if (!xml.includes('android:scheme="com.zonetraining.app"')) {
+  const oauthFilter = [
+    "",
+    "            <intent-filter>",
+    '                <action android:name="android.intent.action.VIEW" />',
+    '                <category android:name="android.intent.category.DEFAULT" />',
+    '                <category android:name="android.intent.category.BROWSABLE" />',
+    '                <data android:scheme="com.zonetraining.app" />',
+    "            </intent-filter>",
+  ].join("\n");
+  const before = xml;
+  xml = xml.replace(/(<category android:name="android\.intent\.category\.LAUNCHER"\s*\/>\s*<\/intent-filter>)/, "$1" + oauthFilter);
+  if (xml !== before) { fs.writeFileSync(manifest, xml); console.log("소셜 로그인 복귀용 딥링크 스킴(com.zonetraining.app)을 넣었어요."); }
+  else console.log("⚠️ 런처 intent-filter를 못 찾아 로그인 딥링크는 건너뛰었어요 (빌드엔 지장 없어요).");
+}
+
 const strings = path.join(__dirname, "android", "app", "src", "main", "res", "values", "strings.xml");
 if (fs.existsSync(strings)) {
   let s = fs.readFileSync(strings, "utf8");

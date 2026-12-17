@@ -171,6 +171,28 @@ if (!/<key>UIApplicationSceneManifest<\/key>/.test(xml)) {
   added++;
 }
 
+// 🔗 소셜 로그인 복귀용 커스텀 URL 스킴 (com.zonetraining.app://login-callback)
+// 구글·카카오·애플 로그인을 시스템 브라우저로 한 뒤, 이 스킴으로 앱에 돌아와 로그인을 마무리해요.
+// (Supabase Auth → URL Configuration → Redirect URLs 에도 com.zonetraining.app://login-callback 를 넣어야 해요)
+if (!/<key>CFBundleURLTypes<\/key>/.test(xml)) {
+  const urlTypes = [
+    "\t<key>CFBundleURLTypes</key>",
+    "\t<array>",
+    "\t\t<dict>",
+    "\t\t\t<key>CFBundleURLName</key>",
+    "\t\t\t<string>com.zonetraining.app</string>",
+    "\t\t\t<key>CFBundleURLSchemes</key>",
+    "\t\t\t<array>",
+    "\t\t\t\t<string>com.zonetraining.app</string>",
+    "\t\t\t</array>",
+    "\t\t</dict>",
+    "\t</array>",
+  ].join("\n");
+  xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, urlTypes + "\n</dict>\n</plist>\n");
+  added++;
+  console.log("소셜 로그인 복귀용 URL 스킴(com.zonetraining.app)을 넣었어요.");
+}
+
 fs.writeFileSync(plist, xml);
 console.log(`아이폰 권한 설명 문구를 넣었어요 (새로 추가 ${added}개, 나머지는 최신 문구로 바꿨어요).`);
 
