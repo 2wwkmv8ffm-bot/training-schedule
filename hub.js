@@ -95,7 +95,11 @@
   }
   if (TS.HR) TS.HR.on(() => { if ($("bleBox")) { $("bleBox").innerHTML = bleHtml(); bindBle(); } });
   if ($("importBtn")) $("importBtn").onclick = () => {
-    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 시계 기록 파일 가져오기</h2>
+    const healthCta = (TS.health && TS.health.available()) ? `<button type="button" class="primary" id="impHealth" style="padding:13px">🍎 애플 건강에서 가져오기</button>
+      <p class="hint" style="margin:0">건강앱의 달리기·자전거·수영 기록을 바로 가져와요 (아이폰 전용).</p>
+      <div class="note" style="margin:0;text-align:center">— 또는 파일로 가져오기 —</div>` : "";
+    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 시계 기록 가져오기</h2>
+      ${healthCta}
       <p class="hint" style="margin:0">가민·코로스·순토 등 시계 기록을 파일(FIT · GPX · TCX · ZIP)로 내보내서 가져와요.</p>
       <div class="note" style="margin:0">
         <b>1.</b> PC나 휴대폰 브라우저에서 <b>connect.garmin.com</b> 로그인<br>
@@ -108,6 +112,14 @@
     $("importDlg").showModal();
     $("impCancel").onclick = () => $("importDlg").close();
     $("impPick").onclick = () => $("importFile").click();
+    if ($("impHealth")) $("impHealth").onclick = async () => {
+      const btn = $("impHealth"); btn.disabled = true; btn.textContent = "🍎 건강 기록 읽는 중…";
+      const r = await TS.health.importRecent(90);
+      if (r && r.error) { btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기"; alert(r.error); return; }
+      $("importDlg").close();
+      if (TS.showTab) TS.showTab("activity");
+      alert(r && r.ok ? `애플 건강에서 ${r.ok}개를 가져왔어요${r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뛰었어요)` : ""}.` : (r && r.skipped ? "새로 가져올 기록이 없어요 (이미 다 있어요)." : "가져올 운동 기록이 없어요."));
+    };
   };
   async function processImportFiles(files) {
     if (!files || !files.length) return;
