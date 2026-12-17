@@ -151,6 +151,7 @@
     if (A.user && $("authOv").classList.contains("show") && !/newpw/.test(mode)) close(); // 로그인되면 로그인 화면 닫기
     if (changed && A.user) blankGuard();
     if (changed && A.user) signupNotice();
+    if (A.user && needsConsent()) showConsent(); // 로그인했는데 아직 동의 안 했으면 동의 화면
   }
 
   // ---------- 화면 ----------
@@ -301,6 +302,84 @@
     try { P.App.addListener("appUrlOpen", (d) => oauthReturn(d && d.url)); } catch (e) { /* 무시 */ }
     try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) oauthReturn(r.url); }).catch(() => {}); } catch (e) { /* 무시 */ }
   })();
+
+  // ───────── 동의 화면 (약관·개인정보·건강·위치·마케팅 + 의학 면책) ─────────
+  // 로그인 후 한 번만, 필수 항목에 동의해야 앱을 쓸 수 있어요. 동의 내용은 계정(user_metadata.consent)에 저장돼요.
+  // 건강(민감정보)은 필수(앱의 핵심이 운동·건강 기록), 위치·마케팅은 선택이에요.
+  const CONSENT_V = 1;
+  function consentData() { try { return (A.user && A.user.user_metadata && A.user.user_metadata.consent) || null; } catch (e) { return null; } }
+  function needsConsent() { const c = consentData(); return !!A.user && !(c && c.v >= CONSENT_V && c.age && c.terms && c.privacy && c.health); }
+  let consentEl = null;
+  function ensureConsentCss() {
+    if (document.getElementById("zone-consent-css")) return;
+    const s = document.createElement("style"); s.id = "zone-consent-css";
+    s.textContent = "#consentOv{position:fixed;inset:0;z-index:100000;display:none;overflow:auto;background:var(--bg,#fff);padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}"
+      + "#consentOv.show{display:block}"
+      + "#consentOv .consent-card{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}"
+      + "#consentOv h2{margin:6px 0 0;font-size:20px;font-weight:800;letter-spacing:-.01em}"
+      + "#consentOv .c-all{display:flex;align-items:center;gap:10px;padding:14px;border-radius:13px;background:var(--surface2,rgba(0,0,0,.05));font-size:15px;cursor:pointer}"
+      + "#consentOv .c-list{display:flex;flex-direction:column;gap:2px}"
+      + "#consentOv .check{display:flex;align-items:flex-start;gap:10px;padding:11px 4px;font-size:14px;line-height:1.5;cursor:pointer;border-top:1px solid var(--line,rgba(0,0,0,.08))}"
+      + "#consentOv .check input{margin-top:2px;flex:none;width:18px;height:18px}"
+      + "#consentOv .check a{color:inherit;text-decoration:underline}"
+      + "#consentOv .c-req{color:var(--accent,#2563eb);font-weight:700}#consentOv .c-opt{color:var(--muted,#6b7280);font-weight:700}"
+      + "#consentOv .c-hint{color:var(--muted,#9aa0a6);font-size:12.5px}"
+      + "#consentOv .c-med{font-size:12.5px;line-height:1.55;color:var(--muted,#6b7280);background:var(--surface2,rgba(0,0,0,.05));border-radius:12px;padding:12px 14px}"
+      + "#consentOv .primary{padding:14px;border:0;border-radius:13px;background:var(--accent,#2563eb);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}"
+      + "#consentOv .primary[disabled]{opacity:.5;cursor:default}"
+      + "#consentOv .link{background:none;border:0;color:var(--muted,#9aa0a6);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}"
+      + "#consentOv .warn{color:#dc2626;font-size:13px;margin:0;min-height:1em;white-space:pre-line}";
+    document.head.appendChild(s);
+  }
+  function hideConsent() { if (consentEl) consentEl.classList.remove("show"); document.body.style.overflow = ""; }
+  function showConsent() {
+    if (!A.user || !needsConsent()) return;
+    if (consentEl && consentEl.classList.contains("show")) return;
+    ensureConsentCss();
+    if (!consentEl) { consentEl = document.createElement("div"); consentEl.id = "consentOv"; document.body.appendChild(consentEl); }
+    const row = (k, req, label, hint) => `<label class="check"><input type="checkbox" data-c="${k}"${req ? ' data-req="1"' : ""} />
+      <span><span class="${req ? "c-req" : "c-opt"}">[${req ? "필수" : "선택"}]</span> ${label}${hint ? ` <span class="c-hint">${hint}</span>` : ""}</span></label>`;
+    consentEl.innerHTML = `<div class="consent-card">
+      <h2>시작하기 전에 동의가 필요해요</h2>
+      <p class="c-hint">ZONE은 운동·건강 기록으로 나에게 맞는 훈련 계획을 만들어요. 아래 항목을 확인하고 동의해 주세요.</p>
+      <label class="c-all"><input type="checkbox" id="cAll" /> <b>전체 동의</b> <span class="c-hint">(선택 항목 포함)</span></label>
+      <div class="c-list">
+        ${row("age", true, "만 14세 이상이에요")}
+        ${row("terms", true, '<a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의')}
+        ${row("privacy", true, '<a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의')}
+        ${row("health", true, "건강정보(민감정보) 처리에 동의", "운동·심박·체중 등 — 훈련 계획 계산에 사용")}
+        ${row("location", false, "위치정보 이용에 동의", "GPS로 거리·페이스·경로 기록 (기기에서 따로 허용)")}
+        ${row("marketing", false, "마케팅·이벤트 정보 수신에 동의")}
+      </div>
+      <div class="c-med">⚕️ <b>의학적 안내</b> — ZONE의 계획·조언은 참고용이며 의학적 진단·치료를 대신하지 않아요. 운동 중 통증·어지럼증 등 이상이 있으면 즉시 멈추고 전문가와 상의하세요. 지병이 있거나 오랜만에 운동을 시작한다면 시작 전 의사와 상담하세요.</div>
+      <button type="button" class="primary" id="cOk" disabled>동의하고 시작</button>
+      <div style="text-align:center"><button type="button" class="link" id="cOut">동의하지 않고 로그아웃</button></div>
+      <p class="warn" id="cMsg"></p></div>`;
+    consentEl.classList.add("show");
+    document.body.style.overflow = "hidden";
+    const reqs = [...consentEl.querySelectorAll('[data-c][data-req="1"]')];
+    const all = [...consentEl.querySelectorAll("[data-c]")];
+    const cAll = consentEl.querySelector("#cAll"), cOk = consentEl.querySelector("#cOk");
+    const sync = () => { cOk.disabled = !reqs.every((c) => c.checked); cAll.checked = all.every((c) => c.checked); };
+    all.forEach((c) => { c.onchange = sync; });
+    cAll.onchange = () => { all.forEach((c) => { c.checked = cAll.checked; }); sync(); };
+    cOk.onclick = async () => {
+      cOk.disabled = true;
+      const get = (k) => !!consentEl.querySelector(`[data-c="${k}"]`).checked;
+      const payload = { v: CONSENT_V, at: new Date().toISOString(), age: get("age"), terms: get("terms"), privacy: get("privacy"), health: get("health"), location: get("location"), marketing: get("marketing") };
+      try {
+        const { error } = await db.auth.updateUser({ data: { consent: payload } });
+        if (error) throw error;
+        if (A.user) A.user.user_metadata = Object.assign({}, A.user.user_metadata, { consent: payload });
+        hideConsent();
+      } catch (err) {
+        const m = consentEl.querySelector("#cMsg"); if (m) m.textContent = korAuthErr((err && err.message) || String(err));
+        cOk.disabled = false;
+      }
+    };
+    consentEl.querySelector("#cOut").onclick = async () => { try { await db.auth.signOut(); } catch (e) { /* 무시 */ } hideConsent(); };
+  }
+  TS.auth.needsConsent = needsConsent; TS.auth.showConsent = showConsent;
 
   function render(why = "") {
     if (mode === "reset" || mode === "find" || mode === "newpw") { renderHelp(why); return; }
