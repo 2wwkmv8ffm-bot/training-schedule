@@ -43,7 +43,10 @@
     if (data) { A.member = data; return; }
     const own = (() => { try { return localStorage.getItem("training.profileOwner") || ""; } catch (e) { return ""; } })();
     const p = TS.getProfile && (!own || own === A.user.id) ? TS.getProfile() : null; // 다른 계정의 프로필 이름은 쓰지 않아요
-    const nick = (A.user.user_metadata && A.user.user_metadata.nickname) || (p && p.nickname) || A.user.email.split("@")[0];
+    // 닉네임: 저장된 닉 → 프로필 → 소셜 제공자가 준 이름 → 이메일 앞부분 → (이메일 없는 소셜도 있어서) 임시 이름
+    const md = A.user.user_metadata || {};
+    const nick = md.nickname || (p && p.nickname) || md.name || md.full_name || md.user_name || md.preferred_username
+      || (A.user.email ? A.user.email.split("@")[0] : "") || ("러너" + String(A.user.id || "").replace(/\D/g, "").slice(0, 4));
     const { data: made } = await db.from("members").insert({ id: A.user.id, nickname: nick.slice(0, 20), sport: p && p.sport }).select().single();
     A.member = made || null;
   }
@@ -145,6 +148,7 @@
     if (changed && u && wipeIfOtherAccount(u.id)) return;
     await loadMember();
     await loadPlan().catch(() => {});
+    if (changed && A.user) applySavedRef(); // 소셜 가입이면 저장해 둔 추천인 코드를 계정에 붙여요
     A.ready = true;
     if (changed) await TS.setUser(A.user);
     window.dispatchEvent(new Event("ts:auth"));
@@ -243,13 +247,50 @@
       + "#authBody .social-terms a{color:inherit;text-decoration:underline}";
     document.head.appendChild(s);
   }
-  function socialButtonsHtml() {
-    const apple = isIOS() ? `<button type="button" class="lbtn apple" data-oauth="apple"><span class="bi">${SVG.apple}</span>Apple로 계속하기</button>` : "";
-    return `<div class="login-btns">${apple}
-      <button type="button" class="lbtn kakao" data-oauth="kakao"><span class="bi">${SVG.kakao}</span>카카오로 계속하기</button>
-      <button type="button" class="lbtn google" data-oauth="google"><span class="bi">${SVG.google}</span>Google로 계속하기</button></div>
-      <p class="social-terms">소셜 계정으로 계속하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하게 돼요.</p>
-      <div class="login-or"><span>또는 이메일로</span></div>`;
+  // 📌 마지막으로 로그인한 방법을 기억해 뒀다가 다음에 맨 위에 보여 줘요 (실수로 계정을 두 개 만드는 걸 막아요)
+  const LAST_PROV = "zone.lastProvider";
+  const lastProvider = () => { try { return localStorage.getItem(LAST_PROV) || ""; } catch (e) { return ""; } };
+  const setLastProvider = (p) => { try { localStorage.setItem(LAST_PROV, p); } catch (e) { /* 무시 */ } };
+  // 쓸 수 있는 소셜 로그인 목록 (애플은 아이폰·아이패드에서만)
+  function socialProviders() {
+    const list = [{ id: "kakao", label: "카카오로 계속하기", cls: "kakao", svg: SVG.kakao }];
+    if (isIOS()) list.push({ id: "apple", label: "Apple로 계속하기", cls: "apple", svg: SVG.apple });
+    list.push({ id: "google", label: "Google로 계속하기", cls: "google", svg: SVG.google });
+    return list;
+  }
+  // 🎁 소셜 가입(이메일 가입을 없앴어요)이면, 초대 링크로 저장해 둔 추천인 코드를 처음 로그인할 때 계정에 붙여요
+  async function applySavedRef() {
+    try {
+      const u = A.user; if (!u) return;
+      const code = TS.invite && TS.invite.savedRef ? TS.invite.savedRef() : "";
+      if (!code) return;
+      if (u.user_metadata && u.user_metadata.ref) { try { localStorage.removeItem("zone.refCode"); } catch (e) { /* 무시 */ } return; }
+      if (!u.created_at || Date.now() - new Date(u.created_at) > 10 * 60 * 1000) return; // 가입 직후(처음 로그인)에만
+      await db.auth.updateUser({ data: { ref: code } });
+      if (u.user_metadata) u.user_metadata.ref = code;
+      try { localStorage.removeItem("zone.refCode"); } catch (e) { /* 무시 */ }
+    } catch (e) { /* 무시 */ }
+  }
+  // 어두운 히어로 + 소셜 버튼(참고 디자인) 전용 스타일 — 로그인 전 화면에만 적용돼요
+  function ensureLandingCss() {
+    if (document.getElementById("zone-landing-css")) return;
+    const s = document.createElement("style"); s.id = "zone-landing-css";
+    s.textContent = "#authOv.zl-on{background:#0b0f14}"
+      + "#authBody .zl{min-height:76vh;max-width:420px;margin:0 auto;display:flex;flex-direction:column;color:#e9edf2}"
+      + "#authBody .zl-hero{margin-top:auto;display:flex;flex-direction:column;gap:12px}"
+      + "#authBody .zl-brand{display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:22px;letter-spacing:.02em;color:#fff}"
+      + "#authBody .zl-brand img{border-radius:8px}"
+      + "#authBody .zl-h{margin:0;font-size:30px;line-height:1.24;font-weight:800;letter-spacing:-.02em;color:#fff;text-wrap:balance}"
+      + "#authBody .zl-sub{margin:0;font-size:15px;line-height:1.55;color:#aab2bd}"
+      + "#authBody .zl-btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}"
+      + "#authBody .zl-tip{align-self:center;position:relative;background:#2b333d;color:#dfe5ec;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:999px;margin-bottom:3px}"
+      + "#authBody .zl-tip::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:#2b333d;border-bottom:0}"
+      + "#authBody .zl-note{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#e9edf2;margin:14px 0 0}"
+      + "#authBody .zl-terms{margin:14px 0 0;text-align:center;font-size:11.5px;color:#7c8794;line-height:1.5}"
+      + "#authBody .zl-terms a{color:#aab2bd;text-decoration:underline}"
+      + "#authBody .zl-msg{margin:8px 0 0;text-align:center}"
+      + "#authBody .zl-install{align-self:center;margin-top:14px;background:none;border:0;color:#8b95a1;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}";
+    document.head.appendChild(s);
   }
   let socialBusy = false;
   async function socialLogin(provider) {
@@ -260,7 +301,8 @@
     try {
       if (msg) { msg.style.color = ""; msg.textContent = ""; }
       socialBusy = true; btns.forEach((b) => { b.disabled = true; });
-      rememberChoice($("auForm") || { keep: { checked: true } }); // 소셜도 '로그인 상태 유지' 설정을 따라요
+      setLastProvider(provider); // 다음에 '마지막 방법'으로 맨 위에 보여 주려고 기억해 둬요
+      rememberChoice($("auForm") || { keep: { checked: true } }); // 소셜 전용이라 로그인 상태 유지는 기본 ON
       if (isNative()) {
         const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: DEEP_LINK, skipBrowserRedirect: true } });
         if (error) throw error;
@@ -383,55 +425,40 @@
 
   function render(why = "") {
     if (mode === "reset" || mode === "find" || mode === "newpw") { renderHelp(why); return; }
+    renderLanding(why);
+  }
+  // 🚪 소셜 전용 로그인(랜딩) 화면 — 이메일·비밀번호 입력은 없어요. 구글·카카오·애플 하나로 가입과 로그인을 같이 해요.
+  //    (이메일 가입을 없앴어요 → 가입 확인 메일·비밀번호 찾기 같은 번거로움이 사라졌어요)
+  function renderLanding(why = "") {
+    ensureSocialCss(); ensureLandingCss();
+    $("authOv").classList.add("zl-on");
+    const provs = socialProviders();
+    const last = lastProvider();
+    const ordered = (last && provs.some((p) => p.id === last))
+      ? [provs.find((p) => p.id === last)].concat(provs.filter((p) => p.id !== last)) : provs;
+    const btns = ordered.map((p) => {
+      const tip = (last && p.id === last) ? `<div class="zl-tip">마지막으로 로그인한 방법이에요</div>` : "";
+      return `${tip}<button type="button" class="lbtn ${p.cls}" data-oauth="${p.id}"><span class="bi">${p.svg}</span>${esc(p.label)}</button>`;
+    }).join("");
     $("authBody").innerHTML = `
-      ${!A.user ? `<div style="text-align:center;margin:8px 0 14px"><img src="icon-192.png?v=3" width="64" height="64" alt="ZONE" style="border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.12)" />
-        <div style="font-size:15px;font-weight:700;margin-top:8px">내 기록에 맞춘 수영·자전거·러닝·철인3종 훈련</div>
-        <div class="hint" style="margin-top:4px">⏱️ 가입하는 데 5분도 안 걸려요</div>
-        <button type="button" class="link zone-install" style="font-size:13px" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">📲 휴대폰에 앱으로 설치하는 법</button></div>` : ""}
-      <div class="wz-top"><h2 style="margin:0;flex:1">${mode === "login" ? "로그인" : "회원가입"}</h2>
-        ${A.user ? '<button type="button" class="pill" data-home="1">🏠 홈</button><button type="button" id="auClose" class="wide-x" aria-label="닫기">✕</button>' : ""}</div>
-      ${why ? `<div class="note" style="margin:0 0 12px">${esc(why)}</div>` : ""}
-      <div class="seg"><button type="button" data-mode="login" class="${mode === "login" ? "on" : ""}">로그인</button>
-        <button type="button" data-mode="signup" class="${mode === "signup" ? "on" : ""}">회원가입</button></div>
-      ${socialButtonsHtml()}
-      <form id="auForm" class="card" style="display:grid;gap:12px">
-        ${mode === "signup" ? `<label>닉네임 (커뮤니티에 보여요)<input name="nick" maxlength="20" required placeholder="예: 찬욱" /></label>` : ""}
-        ${mode === "signup" ? `<label>추천인 코드 <span class="hint">(선택 · 초대해 준 친구의 코드)</span><span class="ref-row"><input name="ref" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="예: Z3F2A9C41" value="${esc(TS.invite && TS.invite.savedRef ? TS.invite.savedRef() : "")}" /><button type="button" class="pill" id="refPaste">📋 붙여넣기</button></span></label>` : ""}
-        <label>이메일<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" required /></label>
-        <div class="mail-chips" role="group" aria-label="이메일 주소 빨리 쓰기">${MAIL_DOMAINS.map((d) => `<button type="button" class="pill" data-dom="${d}">@${d}</button>`).join("")}<button type="button" class="pill" data-dom="">직접 입력</button></div>
-        <label>비밀번호 ${mode === "signup" ? "(8자 이상 · 영문과 숫자 섞기)" : ""}<input name="pw" type="password" minlength="${mode === "signup" ? 8 : 6}" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" required /></label>
-        ${mode === "signup" ? `<label>비밀번호 한 번 더<input name="pw2" type="password" minlength="8" autocomplete="new-password" required /></label>` : ""}
-        <label class="check" style="font-size:14px"><input type="checkbox" name="keep" ${keepOn() ? "checked" : ""} /> 로그인 상태 유지 <span class="hint">(다음에 앱을 켜면 바로 들어와요)</span></label>
-        ${mode === "signup" ? `<label class="check" style="font-size:13px;line-height:1.5"><input type="checkbox" name="agree" required /> 만 14세 이상이며, <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의해요 (필수)</label>` : ""}
-        <button type="submit" class="primary" style="padding:13px">${mode === "login" ? "로그인" : "가입하기"}</button>
-        <p class="warn" id="auMsg" style="margin:0"></p>
-        ${mode === "login" ? `<div style="text-align:center;font-size:13px"><button type="button" class="link" data-mode="reset">비밀번호 찾기</button> · <button type="button" class="link" data-mode="find">이메일 찾기</button></div>` : ""}
-      </form>
-      <p class="hint">로그인하면 내 활동이 계정에 저장되고, 커뮤니티에서 친구 기록을 보고 좋아요·댓글을 남길 수 있어요. 기록의 공개 범위(전체·친구만·나만)는 직접 정해요.</p>`;
-    ensureSocialCss();
-    if ($("auClose")) $("auClose").onclick = close;
-    $("authBody").querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => { mode = b.dataset.mode; render(why); }; });
+      <div class="zl">
+        <div class="zl-hero">
+          <div class="zl-brand"><img src="icon-192.png?v=3" width="30" height="30" alt="" />ZONE</div>
+          <h1 class="zl-h">기록에 딱 맞춘<br>AI 훈련 코치,<br>이제 운동 고민 끝</h1>
+          <p class="zl-sub">1분 만에 수영·자전거·러닝 계획을 받고,<br>고민 없이 바로 훈련하세요.</p>
+        </div>
+        ${why ? `<div class="zl-note">${esc(why)}</div>` : ""}
+        <div class="zl-btns">${btns}</div>
+        <p class="zl-terms">로그인하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 간주돼요.</p>
+        <p class="zl-msg warn" id="auMsg"></p>
+        <button type="button" class="zl-install" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">📲 휴대폰에 앱으로 설치하는 법</button>
+      </div>`;
     $("authBody").querySelectorAll("[data-oauth]").forEach((b) => { b.onclick = () => socialLogin(b.dataset.oauth); });
-    $("auForm").onsubmit = submit;
-    bindMailChips($("auForm"));
-    // 🎁 추천인 코드: 초대 페이지에서 복사해 둔 코드를 칸을 누르거나 [붙여넣기]로 바로 넣어요
-    const refIn = $("auForm").querySelector("[name=ref]");
-    if (refIn) {
-      const pasteRef = async (loud) => {
-        let t = "";
-        try { t = await navigator.clipboard.readText(); } catch (e) { /* 휴대폰이 막으면 직접 입력 */ }
-        const c = TS.invite ? TS.invite.cleanCode((t.match(/Z?[0-9A-Fa-f]{8}/) || [""])[0]) : "";
-        if (c && TS.invite.codeOk(c)) { refIn.value = c; return; }
-        if (loud) $("auMsg").textContent = "복사한 추천인 코드가 없어요. 친구에게 받은 코드를 직접 적어 주세요.";
-      };
-      refIn.addEventListener("focus", () => { if (!refIn.value.trim()) pasteRef(false); }, { once: true });
-      if ($("refPaste")) $("refPaste").onclick = () => pasteRef(true);
-    }
-    addEyes();
   }
   function toastMsg(t) { const m = $("auMsg"); if (m) { m.style.color = "var(--text)"; m.textContent = t; } }
   // 🔑 비밀번호 찾기 · 이메일 찾기 · 새 비밀번호 정하기
   function renderHelp(why = "") {
+    $("authOv").classList.remove("zl-on"); // 도움 화면(비밀번호 재설정 등)은 밝은 기본 테마로
     const title = { reset: "비밀번호 찾기", find: "이메일 찾기", newpw: "새 비밀번호 정하기" }[mode];
     const body = mode === "reset"
       ? `<p class="hint" style="margin:0">가입한 이메일을 넣으면 비밀번호를 새로 정하는 링크를 보내 드려요.</p>
