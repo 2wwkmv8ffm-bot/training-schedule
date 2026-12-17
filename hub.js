@@ -75,7 +75,17 @@
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
-  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+  // 📳 탭 이동 햅틱 — 네이티브 앱은 Capacitor Haptics(선택감), 그 외엔 진동 폴백
+  //    (iOS Safari 미리보기엔 진동이 없어 조용히 넘어가요. 실제 앱은 네이티브 햅틱으로 동작)
+  function tapHaptic() {
+    try {
+      const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
+      if (H) { if (H.selectionChanged) H.selectionChanged(); else if (H.impact) H.impact({ style: "LIGHT" }); return; }
+    } catch (e) { /* 무시 */ }
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* 무시 */ }
+  }
+  TS.tapHaptic = tapHaptic;
+  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => { if (b.dataset.tab !== current) tapHaptic(); showTab(b.dataset.tab); }; });
   $("manualBtn").onclick = () => TS.openManual();
 
   // ---------- ⌚ 가민 기록 가져오기 (FIT · GPX · TCX · ZIP) ----------

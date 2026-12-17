@@ -151,7 +151,7 @@
     .com-scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0 8px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
     .com-scope button { margin: 0; padding: 9px 4px; font-size: 13.5px; font-weight: 700; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; white-space: nowrap; }
     .com-scope button.on { background: var(--panel2); color: var(--text); font-weight: 800; box-shadow: 0 1px 4px var(--shadow); }
-    .com-w.full { display: block; width: 100%; margin: 0 0 12px; padding: 12px; background: var(--accent); color: #05271c; border: 0; border-radius: 14px; font-weight: 800; font-size: 14.5px; }
+    .com-w.full { display: block; width: 100%; margin: 0 0 12px; padding: 12px; background: var(--accent); color: #ffffff; border: 0; border-radius: 14px; font-weight: 800; font-size: 14.5px; }
     .hot-p { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 8px; padding: 3px; }
     .hot-p button { padding: 6px 0; font-size: 12.5px; }
     .hot-champ { display: grid; gap: 4px; padding: 10px 12px; }
@@ -1361,31 +1361,31 @@
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
 
-    /* ═══════════ 🌙 ZONE 리디자인 시안 다크 (그대로) ═══════════
-       시안의 실제 팔레트: 차콜 그레이 배경 + 민트(#2ed6a0) 포인트. (배경을 초록으로 칠하지 않아요)
+    /* ═══════════ 🌙 ZONE 리디자인 — Planfit 다크 + 블루 ═══════════
+       팔레트: 차콜 그레이 배경 + 블루(#3d7bff) 포인트. (Planfit처럼 다크+블루로 결정)
        맨 끝이라 위의 모든 토큰·규칙을 이겨요. 하드코딩된 흰 표면은 전부 토큰으로 덮어서 안 깨지게. */
     :root {
       color-scheme: dark;
-      --bg: #2a2f3a;             /* 화면 바탕: 차콜 그레이 (시안 --app-bg) */
-      --panel: #363d4b;          /* 카드 (시안 --surface) */
-      --panel2: #434b5b;         /* 카드 안 칸 · 입력 · 버튼 (시안 --surface2) */
-      --card: #363d4b;           /* var(--card, #fff) 폴백용 */
-      --lift: #2a2f3a;           /* 선택된 세그 (시안: 바탕색으로 한 단계 어둡게) */
-      --text: #f2f5fa;           /* 시안 --ink */
-      --muted: #a4aec0;          /* 시안 --sub */
-      --faint: #747f90;
-      --line: #3b4250;
-      --line2: #4b5465;
-      --hover: #4b5465;
-      --accent: #2ed6a0;         /* 민트 (시안 Planfit 포인트) */
-      --accent2: #5fe6bf;
-      --accent-soft: rgba(46, 214, 160, .14);
-      --accent-ink: #2ed6a0;     /* 다크에선 민트 자체가 글자색 */
-      --shadow: rgba(0, 0, 0, .5);
-      --done: #2ed6a0;
+      --bg: #12151c;             /* 화면 바탕: 더 깊은 차콜 (Planfit 다크) */
+      --panel: #1c212b;          /* 카드 */
+      --panel2: #262c38;         /* 카드 안 칸 · 입력 · 버튼 */
+      --card: #1c212b;           /* var(--card, #fff) 폴백용 */
+      --lift: #12151c;           /* 선택된 세그 바탕 */
+      --text: #f3f6fb;           /* 본문 글자 */
+      --muted: #9aa5b8;          /* 보조 글자 */
+      --faint: #6b7688;
+      --line: #2b3240;
+      --line2: #3a4252;
+      --hover: #3a4252;
+      --accent: #3d7bff;         /* 블루 포인트 (Planfit) */
+      --accent2: #6fa0ff;
+      --accent-soft: rgba(61, 123, 255, .16);
+      --accent-ink: #7aa7ff;     /* 다크에서 블루 글자색(밝게) */
+      --shadow: rgba(0, 0, 0, .55);
+      --done: #3d7bff;
       --danger: #ff6b6f;
-      --today: rgba(46, 214, 160, .08);
-      --toast-bg: #f2f5fa;       /* 다크에선 토스트를 밝게 (반전) */
+      --today: rgba(61, 123, 255, .10);
+      --toast-bg: #f3f6fb;       /* 다크에선 토스트를 밝게 (반전) */
       --toast-fg: #1a2027;
     }
     html { background: var(--bg); }
@@ -1415,13 +1415,13 @@
 
     /* ── var(--text)를 어두운 칩 배경으로 쓰던 요소 → 다크에선 밝게 반전 ── */
     .toast, .hold-hint, .back-fab { background: var(--toast-bg); color: var(--toast-fg); }
-    button.white { background: var(--accent); border-color: var(--accent); color: #05271c; }
+    button.white { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 
     /* ── 파란 포인트 잔재 → 민트 (코치 라벨 · 배지) ── */
-    .obadge { background: linear-gradient(135deg, #2ed6a0, #22c3a6); }
-    .fbadge { background: var(--accent); color: #05271c; }
+    .obadge { background: linear-gradient(135deg, #3d7bff, #2563eb); }
+    .fbadge { background: var(--accent); color: #ffffff; }
     .cg-h { color: var(--accent2); }
-    .cg-h span { background: var(--accent); color: #05271c; }
+    .cg-h span { background: var(--accent); color: #ffffff; }
 
     /* ═══════════ 🏠 홈 — ZONE 리디자인 시안 레이아웃 ═══════════ */
     #homeBody .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 6px 0 2px; }
@@ -1449,7 +1449,7 @@
     .section-title a { font-size: 13px; color: var(--muted); text-decoration: none; font-weight: 600; cursor: pointer; }
 
     .hero-train { background: linear-gradient(158deg, #3d4656, #2b313d); color: #fff; border-radius: 24px; padding: 20px; position: relative; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 40px -18px rgba(0,0,0,.65); }
-    .hero-train .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #05271c; background: var(--accent); padding: 5px 11px; border-radius: 999px; }
+    .hero-train .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #ffffff; background: var(--accent); padding: 5px 11px; border-radius: 999px; }
     .hero-train h3 { margin: 14px 0 2px; font-size: 23px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
     .hero-train .sub { color: rgba(255,255,255,.72); font-size: 14px; margin: 0; }
     .hero-stats { display: flex; gap: 18px; margin-top: 18px; }
@@ -1458,7 +1458,7 @@
     .hero-stats .hs .v span { font-size: 14px; color: rgba(255,255,255,.7); font-family: "Noto Sans KR"; font-weight: 600; margin-left: 2px; }
     .hero-stats .hs .k { font-size: 11.5px; color: rgba(255,255,255,.6); font-weight: 600; }
     .zone-badge { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.14); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px; }
-    .start-btn { margin-top: 16px; width: 100%; border: 0; border-radius: 16px; padding: 15px; font: inherit; font-weight: 800; font-size: 16px; background: var(--accent); color: #05271c; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .start-btn { margin-top: 16px; width: 100%; border: 0; border-radius: 16px; padding: 15px; font: inherit; font-weight: 800; font-size: 16px; background: var(--accent); color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .hero-train.rest { background: var(--panel); color: var(--muted); text-align: center; }
     .hero-train.rest h3 { color: var(--text); }
 
@@ -1523,7 +1523,7 @@
     .t-item .body h4 { margin: 0 0 2px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .t-item .body p { margin: 0; font-size: 12.5px; color: var(--muted); }
     .t-item .chk { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line2); flex: none; display: grid; place-items: center; color: transparent; font-size: 13px; font-weight: 800; cursor: pointer; }
-    .t-item.done .chk { background: var(--accent); border-color: var(--accent); color: #05271c; }
+    .t-item.done .chk { background: var(--accent); border-color: var(--accent); color: #ffffff; }
     .t-item.done .body h4 { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line2); }
     .t-rest { text-align: center; color: var(--faint); font-size: 13px; padding: 12px; border: 1px dashed var(--line2); border-radius: 16px; }
   </style>
@@ -1601,9 +1601,6 @@
     </button>
     <button data-tab="plan" aria-label="계획">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>계획</span>
-    </button>
-    <button data-tab="activity" aria-label="활동">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V12M10 20V6M16 20v-9M22 20H2"/></svg><span>활동</span>
     </button>
     <button data-tab="community" aria-label="커뮤니티">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5M15 14.6c2.8-.4 5.4 1.2 6.3 4.4"/></svg><span>커뮤니티</span>
@@ -1692,6 +1689,7 @@
   <dialog id="importDlg"><div style="padding:18px;display:grid;gap:12px" id="importBody"></div></dialog>
   <dialog id="moreDlg" class="act-sheet"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
     <div class="more-grab"></div>
+    <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.showTab && TS.showTab('activity')"><span class="mi-e">📊</span>내 활동 기록<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" data-zguide="0" onclick="this.closest('dialog').close()"><span class="mi-e">❤️</span>심박 존 가이드<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openLevel && TS.openLevel()"><span class="mi-e">🏅</span>레벨 기준표<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openWizard && TS.openWizard(1)"><span class="mi-e">📋</span>문진표 다시 작성<span class="mi-chev">›</span></button>
@@ -1736,7 +1734,7 @@
   <script src="profile.js?v=202612151620"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
-  <script src="hub.js?v=202612172300"></script>
+  <script src="hub.js?v=202612172359"></script>
   <script src="auth.js?v=202612172200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
