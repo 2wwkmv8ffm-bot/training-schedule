@@ -207,6 +207,101 @@
     return hit ? "욕설·성적 표현·혐오 표현·도박·불법 광고가 들어 있어서 올릴 수 없어요. 내용을 고쳐 주세요." : null;
   };
   const backUrl = () => location.origin + location.pathname; // 메일 링크를 누르면 이 앱으로 돌아와요
+
+  // ───────── 소셜 로그인 (구글 · 카카오 · 애플) ─────────
+  // 웹(PWA·모바일 브라우저): 제공자로 이동했다가 이 앱으로 돌아오면 detectSessionInUrl이 자동 로그인.
+  // 앱(네이티브): 시스템 브라우저로 열고, 딥링크(DEEP_LINK)로 돌아오면 oauthReturn()에서 세션 마무리.
+  //   ⚠️ 앱에서 쓰려면 ① Supabase Auth → URL Configuration → Redirect URLs 에 DEEP_LINK 추가,
+  //      ② iOS CFBundleURLTypes / Android intent-filter 에 커스텀 스킴(com.zonetraining.app) 등록(native/patch-*.js),
+  //      ③ 실제 기기 테스트 가 필요해요. (웹은 추가 설정 없이 바로 동작)
+  const DEEP_LINK = "com.zonetraining.app://login-callback";
+  const cap = () => window.Capacitor;
+  const isNative = () => { try { return !!(cap() && cap().isNativePlatform && cap().isNativePlatform()); } catch (e) { return false; } };
+  const platform = () => { try { return (cap() && cap().getPlatform && cap().getPlatform()) || "web"; } catch (e) { return "web"; } };
+  // 🍎 애플 로그인은 아이폰·아이패드에서만 보여요 (안드로이드·기타 웹은 구글·카카오·이메일만)
+  const isIOS = () => platform() === "ios" || (!isNative() && (/ip(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
+  const SVG = {
+    apple: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.04c-.03-2.6 2.12-3.84 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.02-3.35 1.01-4.25 2.57-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.88 2.65 3.22 2.6 1.29-.05 1.78-.83 3.34-.83 1.56 0 2 .83 3.37.81 1.39-.02 2.27-1.27 3.12-2.53.98-1.46 1.39-2.86 1.41-2.93-.03-.01-2.7-1.04-2.73-4.11M14.6 4.76c.71-.86 1.19-2.06 1.06-3.26-1.02.04-2.26.68-2.99 1.54-.66.76-1.23 1.98-1.08 3.15 1.14.09 2.3-.58 3.01-1.43"/></svg>',
+    kakao: '<svg viewBox="0 0 24 24" fill="#000000" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>',
+    google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+  };
+  function ensureSocialCss() {
+    if (document.getElementById("zone-social-css")) return;
+    const s = document.createElement("style"); s.id = "zone-social-css";
+    s.textContent = "#authBody .login-btns{display:flex;flex-direction:column;gap:10px;margin:2px 0 6px}"
+      + "#authBody .lbtn{position:relative;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:700;padding:14px 46px;min-height:50px;cursor:pointer;width:100%}"
+      + "#authBody .lbtn .bi{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;display:grid;place-items:center}"
+      + "#authBody .lbtn .bi svg{width:20px;height:20px;display:block}"
+      + "#authBody .lbtn.apple{background:#fff;color:#000;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}"
+      + "#authBody .lbtn.kakao{background:#FEE500;color:rgba(0,0,0,.85)}"
+      + "#authBody .lbtn.google{background:#131314;color:#E3E3E3;box-shadow:inset 0 0 0 1px #8E918F}"
+      + "#authBody .lbtn:active{transform:translateY(1px)}#authBody .lbtn[disabled]{opacity:.6;cursor:default}"
+      + "#authBody .login-or{display:flex;align-items:center;gap:12px;margin:8px 2px 2px;color:var(--muted,#9aa0a6);font-size:12px}"
+      + "#authBody .login-or::before,#authBody .login-or::after{content:'';flex:1;height:1px;background:var(--line,rgba(0,0,0,.12))}"
+      + "#authBody .social-terms{text-align:center;color:var(--muted,#9aa0a6);font-size:11.5px;line-height:1.5;margin:0 0 4px}"
+      + "#authBody .social-terms a{color:inherit;text-decoration:underline}";
+    document.head.appendChild(s);
+  }
+  function socialButtonsHtml() {
+    const apple = isIOS() ? `<button type="button" class="lbtn apple" data-oauth="apple"><span class="bi">${SVG.apple}</span>Apple로 계속하기</button>` : "";
+    return `<div class="login-btns">${apple}
+      <button type="button" class="lbtn kakao" data-oauth="kakao"><span class="bi">${SVG.kakao}</span>카카오로 계속하기</button>
+      <button type="button" class="lbtn google" data-oauth="google"><span class="bi">${SVG.google}</span>Google로 계속하기</button></div>
+      <p class="social-terms">소셜 계정으로 계속하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하게 돼요.</p>
+      <div class="login-or"><span>또는 이메일로</span></div>`;
+  }
+  let socialBusy = false;
+  async function socialLogin(provider) {
+    if (socialBusy) return;
+    const msg = $("auMsg");
+    const setErr = (t) => { if (msg) { msg.style.color = ""; msg.style.whiteSpace = "pre-line"; msg.textContent = t; } };
+    const btns = $("authBody").querySelectorAll("[data-oauth]");
+    try {
+      if (msg) { msg.style.color = ""; msg.textContent = ""; }
+      socialBusy = true; btns.forEach((b) => { b.disabled = true; });
+      rememberChoice($("auForm") || { keep: { checked: true } }); // 소셜도 '로그인 상태 유지' 설정을 따라요
+      if (isNative()) {
+        const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: DEEP_LINK, skipBrowserRedirect: true } });
+        if (error) throw error;
+        const P = cap() && cap().Plugins;
+        if (data && data.url) {
+          if (P && P.Browser && P.Browser.open) await P.Browser.open({ url: data.url });
+          else window.open(data.url, "_system");
+        }
+        // 돌아오기(세션 처리)는 아래 oauthReturn() — appUrlOpen 리스너에서
+      } else {
+        const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: backUrl() } });
+        if (error) throw error;
+        // 제공자 페이지로 이동 → 돌아오면 detectSessionInUrl이 자동 로그인
+      }
+    } catch (err) {
+      setErr(korAuthErr((err && err.message) || String(err)));
+    } finally {
+      socialBusy = false; btns.forEach((b) => { b.disabled = false; });
+    }
+  }
+  // 🔗 소셜 로그인 후 앱으로 돌아오기 (네이티브) — 딥링크의 토큰(암시적) 또는 코드(PKCE)로 로그인 마무리
+  async function oauthReturn(url) {
+    try {
+      if (!url || typeof url !== "string") return;
+      if (url.indexOf("login-callback") < 0 && url.indexOf("access_token=") < 0 && url.indexOf("code=") < 0) return;
+      const hash = url.includes("#") ? url.slice(url.indexOf("#") + 1) : "";
+      const query = url.includes("?") ? url.slice(url.indexOf("?") + 1).split("#")[0] : "";
+      const hp = new URLSearchParams(hash), qp = new URLSearchParams(query);
+      const at = hp.get("access_token"), rt = hp.get("refresh_token"), code = qp.get("code") || hp.get("code");
+      if (at && rt) await db.auth.setSession({ access_token: at, refresh_token: rt });
+      else if (code) await db.auth.exchangeCodeForSession(code);
+      else return;
+      try { const P = cap() && cap().Plugins; if (P && P.Browser && P.Browser.close) await P.Browser.close(); } catch (e) { /* 무시 */ }
+    } catch (e) { try { console.warn("[ZONE] oauthReturn", e); } catch (x) { /* 무시 */ } }
+  }
+  (function listenOAuthReturn() {
+    const P = cap() && cap().Plugins;
+    if (!P || !P.App) return;
+    try { P.App.addListener("appUrlOpen", (d) => oauthReturn(d && d.url)); } catch (e) { /* 무시 */ }
+    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) oauthReturn(r.url); }).catch(() => {}); } catch (e) { /* 무시 */ }
+  })();
+
   function render(why = "") {
     if (mode === "reset" || mode === "find" || mode === "newpw") { renderHelp(why); return; }
     $("authBody").innerHTML = `
@@ -219,6 +314,7 @@
       ${why ? `<div class="note" style="margin:0 0 12px">${esc(why)}</div>` : ""}
       <div class="seg"><button type="button" data-mode="login" class="${mode === "login" ? "on" : ""}">로그인</button>
         <button type="button" data-mode="signup" class="${mode === "signup" ? "on" : ""}">회원가입</button></div>
+      ${socialButtonsHtml()}
       <form id="auForm" class="card" style="display:grid;gap:12px">
         ${mode === "signup" ? `<label>닉네임 (커뮤니티에 보여요)<input name="nick" maxlength="20" required placeholder="예: 찬욱" /></label>` : ""}
         ${mode === "signup" ? `<label>추천인 코드 <span class="hint">(선택 · 초대해 준 친구의 코드)</span><span class="ref-row"><input name="ref" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="예: Z3F2A9C41" value="${esc(TS.invite && TS.invite.savedRef ? TS.invite.savedRef() : "")}" /><button type="button" class="pill" id="refPaste">📋 붙여넣기</button></span></label>` : ""}
@@ -233,8 +329,10 @@
         ${mode === "login" ? `<div style="text-align:center;font-size:13px"><button type="button" class="link" data-mode="reset">비밀번호 찾기</button> · <button type="button" class="link" data-mode="find">이메일 찾기</button></div>` : ""}
       </form>
       <p class="hint">로그인하면 내 활동이 계정에 저장되고, 커뮤니티에서 친구 기록을 보고 좋아요·댓글을 남길 수 있어요. 기록의 공개 범위(전체·친구만·나만)는 직접 정해요.</p>`;
+    ensureSocialCss();
     if ($("auClose")) $("auClose").onclick = close;
     $("authBody").querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => { mode = b.dataset.mode; render(why); }; });
+    $("authBody").querySelectorAll("[data-oauth]").forEach((b) => { b.onclick = () => socialLogin(b.dataset.oauth); });
     $("auForm").onsubmit = submit;
     bindMailChips($("auForm"));
     // 🎁 추천인 코드: 초대 페이지에서 복사해 둔 코드를 칸을 누르거나 [붙여넣기]로 바로 넣어요
