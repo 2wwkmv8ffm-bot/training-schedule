@@ -39,6 +39,12 @@ if (!/<key>UIBackgroundModes<\/key>/.test(xml)) {
   xml = xml.replace(/(<key>UIBackgroundModes<\/key>\s*<array>)/, "$1\n\t\t<string>location</string>");
   added++;
 }
+// 📣 푸시 알림(원격)도 백그라운드 모드에 추가 (@capacitor/push-notifications)
+// ⚠️ 이것만으로는 안 돼요: Xcode에서 'Push Notifications' capability 켜기 + GoogleService-Info.plist/APNs 키 필요
+if (/<key>UIBackgroundModes<\/key>/.test(xml) && !/<string>remote-notification<\/string>/.test(xml)) {
+  xml = xml.replace(/(<key>UIBackgroundModes<\/key>\s*<array>)/, "$1\n\t\t<string>remote-notification</string>");
+  added++;
+}
 
 // 🇰🇷 앱 기본 언어: 한국어 (권한 창 버튼도 한국어로)
 if (!/<key>CFBundleDevelopmentRegion<\/key>\s*<string>ko<\/string>/.test(xml)) {
