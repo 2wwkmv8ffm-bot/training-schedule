@@ -147,15 +147,11 @@
     .tag-grid .chip { margin: 0; padding: 6px 4px; font-size: 12.5px; border-radius: 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .com-top { display: flex; justify-content: flex-end; gap: 6px; margin: 0 0 6px; }
     .com-top .pill { margin: 0; padding: 6px 10px; font-size: 12.5px; border-radius: 999px; }
-    .com-bar { display: flex; gap: 8px; margin: 4px 0 10px; align-items: stretch; position: relative; }
-    .scope-pick { flex: 1; position: relative; }
-    .scope-pick > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; height: 100%; box-sizing: border-box; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 800; font-size: 14px; cursor: pointer; }
-    .scope-pick > summary::-webkit-details-marker { display: none; }
-    .scope-pick[open] > summary i { transform: rotate(180deg); }
-    .scope-menu { position: absolute; left: 0; width: calc(100vw - 32px); max-width: 420px; box-sizing: border-box; top: calc(100% + 4px); z-index: 20; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(15,23,42,.18); }
-    .scope-menu button { margin: 0; padding: 12px 6px; font-size: 14px; border-radius: 10px; white-space: nowrap; }
-    .scope-menu button.on { background: var(--accent-soft); color: var(--accent); font-weight: 800; border-color: var(--accent); }
-    .com-bar .com-w { flex: none; margin: 0; padding: 0 14px; background: var(--accent); color: #fff; border: 0; border-radius: 12px; font-weight: 800; font-size: 13.5px; }
+    /* 커뮤니티 범위 탭 — ZONE 리디자인 시안(세그먼트) */
+    .com-scope { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 4px 0 8px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
+    .com-scope button { margin: 0; padding: 9px 4px; font-size: 13.5px; font-weight: 700; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .com-scope button.on { background: var(--panel2); color: var(--text); font-weight: 800; box-shadow: 0 1px 4px var(--shadow); }
+    .com-w.full { display: block; width: 100%; margin: 0 0 12px; padding: 12px; background: var(--accent); color: #05271c; border: 0; border-radius: 14px; font-weight: 800; font-size: 14.5px; }
     .hot-p { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0 0 8px; padding: 3px; }
     .hot-p button { padding: 6px 0; font-size: 12.5px; }
     .hot-champ { display: grid; gap: 4px; padding: 10px 12px; }
@@ -1744,7 +1740,7 @@
   <script src="auth.js?v=202612172200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612111425"></script>
+  <script src="community.js?v=202612172300"></script>
   <script src="invite.js?v=202612111425"></script>
   <script src="notices.js?v=202612172200"></script>
   <script src="coach.js?v=202612091610"></script>
