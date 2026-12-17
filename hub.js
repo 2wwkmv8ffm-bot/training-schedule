@@ -566,7 +566,6 @@
       <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
       ${heroCard}
       ${extraS.length ? `<div class="card" style="margin-top:10px">${extraS.map((s) => sessHtml(s, homeDay === todayIso)).join("")}</div>` : ""}
-      ${TS.journal ? TS.journal.dayCard(homeDay, true) : ""}
 
       <div class="section-title"><h3>운동 시작 · 기록</h3></div>
       <div class="quick-acts">

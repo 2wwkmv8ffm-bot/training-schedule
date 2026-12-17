@@ -1366,26 +1366,27 @@
        맨 끝이라 위의 모든 토큰·규칙을 이겨요. 하드코딩된 흰 표면은 전부 토큰으로 덮어서 안 깨지게. */
     :root {
       color-scheme: dark;
-      --bg: #12151c;             /* 화면 바탕: 더 깊은 차콜 (Planfit 다크) */
-      --panel: #1c212b;          /* 카드 */
-      --panel2: #262c38;         /* 카드 안 칸 · 입력 · 버튼 */
-      --card: #1c212b;           /* var(--card, #fff) 폴백용 */
-      --lift: #12151c;           /* 선택된 세그 바탕 */
-      --text: #f3f6fb;           /* 본문 글자 */
-      --muted: #9aa5b8;          /* 보조 글자 */
-      --faint: #6b7688;
-      --line: #2b3240;
-      --line2: #3a4252;
-      --hover: #3a4252;
-      --accent: #3b82f6;         /* 블루 포인트 (시안 Planfit blue) */
+      /* 🎨 ZONE 리디자인 시안(다크+블루)과 '똑같은' 색 토큰 — app-bg #2a2f3a / surface #363d4b / surface2 #434b5b */
+      --bg: #2a2f3a;             /* 화면 바탕 (시안 --app-bg) */
+      --panel: #363d4b;          /* 카드 (시안 --surface) */
+      --panel2: #434b5b;         /* 카드 안 칸 · 입력 · 버튼 (시안 --surface2) */
+      --card: #363d4b;           /* var(--card, #fff) 폴백용 */
+      --lift: #2a2f3a;           /* 선택된 세그 바탕 = app-bg */
+      --text: #f2f5fa;           /* 본문 글자 (시안 --ink) */
+      --muted: #a4aec0;          /* 보조 글자 (시안 --sub) */
+      --faint: #747f90;          /* (시안 --faint) */
+      --line: #3b4250;           /* (시안 --line) */
+      --line2: #4b5465;          /* (시안 --line2) */
+      --hover: #4b5465;
+      --accent: #3b82f6;         /* 블루 포인트 (시안 blue) */
       --accent2: #38bdf8;
-      --accent-soft: rgba(59, 130, 246, .16);
-      --accent-ink: #60a5fa;     /* 다크에서 블루 글자색(밝게) */
-      --shadow: rgba(0, 0, 0, .55);
+      --accent-soft: rgba(59, 130, 246, .14);
+      --accent-ink: #3b82f6;     /* 다크에서 accent-ink = accent (시안) */
+      --shadow: rgba(0, 0, 0, .5);
       --done: #3b82f6;
       --danger: #ff6b6f;
-      --today: rgba(59, 130, 246, .10);
-      --toast-bg: #f3f6fb;       /* 다크에선 토스트를 밝게 (반전) */
+      --today: rgba(59, 130, 246, .12);
+      --toast-bg: #f2f5fa;       /* 다크에선 토스트를 밝게 (반전) */
       --toast-fg: #1a2027;
     }
     html { background: var(--bg); }
@@ -1781,7 +1782,7 @@
   <script src="profile.js?v=202612151620"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
-  <script src="hub.js?v=202612180030"></script>
+  <script src="hub.js?v=202612181200"></script>
   <script src="auth.js?v=202612172200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
