@@ -561,6 +561,12 @@
         <h3>${esc(heroS.title)}</h3>
         ${sub ? `<p class="sub">${sub}</p>` : ""}
         ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
+        ${(n.point || (n.steps && n.steps.length) || (n.alt && n.alt.name)) ? `<details class="hero-detail"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
+          ${n.point ? `<p class="hd-point">${esc(n.point)}</p>` : ""}
+          ${n.steps && n.steps.length ? `<ol class="hd-steps">${n.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+          ${n.hiText ? `<p class="hd-sub">강도 구간: ${esc(n.hiText)}</p>` : ""}
+          ${n.alt && n.alt.name ? `<p class="hd-sub">대안: <b>${esc(n.alt.name)}</b>${n.alt.why ? ` — ${esc(n.alt.why)}` : ""}</p>` : ""}
+        </details>` : ""}
         ${heroS.completed ? `<button class="start-btn" disabled style="opacity:.65;cursor:default">오늘 훈련 완료 ✓</button>`
           : `<button type="button" class="start-btn" data-start="${esc(heroS.id)}">▶ ${heroS.category === "수영" ? "오늘 훈련 기록하기" : "오늘 훈련 시작"}</button>`}
       </div>`;
@@ -595,7 +601,7 @@
       })()}
 
       <div class="week-strip">${stripHtml}</div>
-      <button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px">${ICO.plan}${plan.length ? "자동 훈련 계획 보기 · 수정" : "자동 훈련 계획 만들기"}</button>
+      ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px">${ICO.plan}자동 훈련 계획 만들기</button>`}
 
       <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
       ${heroCard}
