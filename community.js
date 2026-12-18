@@ -621,32 +621,43 @@
   // 화면 그리기 (데이터와 분리 — 미리보기·테스트에도 써요)
   function paint(box, err) {
     const nIn = fr.incoming.length;
-    const byUser = {};
-    stories.forEach((p) => { (byUser[p.user_id] = byUser[p.user_id] || []).push(p); });
-    const ring = Object.keys(byUser).sort((a, b) => (a === me() ? -1 : b === me() ? 1 : 0));
-    const grid = scope === "hot" || scope === "saved";
-    const list = noticeP ? feed.filter((p) => String(p.id) !== String(noticeP.id)) : feed; // 공지 글은 아래 목록에서 빼요 (위에 한 번만)
+    // 시안: 팔로잉 / 인기 / 클럽 3탭. 저장·전체 등 과거 값은 팔로잉으로 취급해요
+    const tab = scope === "hot" ? "hot" : scope === "club" ? "club" : "follow";
+    const list = noticeP ? feed.filter((p) => String(p.id) !== String(noticeP.id)) : feed; // 공지 글은 아래 목록에서 한 번만
+    let panel;
+    if (tab === "club") panel = clubPanel();
+    else if (tab === "hot") panel = list.length ? `<div class="pf-grid">${list.map((p) => gridCell(p)).join("")}</div>` : emptyCom("hot");
+    else panel = noticeBanner() + (list.length ? list.map(card).join("") : emptyCom("follow"));
     box.innerHTML = `
-      <div class="com-top"><button type="button" class="pill" id="comFriends" title="친구 추가">➕ 친구${nIn ? ` <span class="zb z5">${nIn}</span>` : ""}</button><button type="button" class="pill" id="comMe" title="내 프로필·사진">🖼️ 내 사진</button><button type="button" class="pill" id="comBell">🔔 알림${notif.unread ? ` <span class="zb z5">${notif.unread}</span>` : ""}</button></div>
-      <div class="story-bar">
-        <button type="button" class="story me" id="comStoryAdd"><span class="ring add">${avatar(TS.auth && TS.auth.member, 66)}<i>＋</i></span><b>내 스토리</b></button>
-        ${ring.map((u) => { const m = byUser[u][0].members || {}; return `<button type="button" class="story" data-story="${esc(u)}"><span class="ring">${avatar(m, 66)}</span><b>${esc(u === me() ? "나" : m.nickname || "?")}</b></button>`; }).join("")}
+      <header class="com-hd">
+        <h2>커뮤니티</h2>
+        <div class="com-ic">
+          <button type="button" id="comFriends" aria-label="친구 찾기">${IC_FRIEND}${nIn ? `<span class="zb z5">${nIn}</span>` : ""}</button>
+          <button type="button" id="comBell" aria-label="알림">${IC_BELL}${notif.unread ? '<span class="ndot"></span>' : ""}</button>
+          <button type="button" id="comWrite" aria-label="올리기">${IC_PLUS}</button>
+        </div>
+      </header>
+      <div class="com-tabs" id="comTabs">
+        <button type="button" data-ct="follow" class="${tab === "follow" ? "on" : ""}">팔로잉</button>
+        <button type="button" data-ct="hot" class="${tab === "hot" ? "on" : ""}">인기</button>
+        <button type="button" data-ct="club" class="${tab === "club" ? "on" : ""}">클럽</button>
       </div>
-      <div class="com-scope">${[["all", "🌏 전체"], ["friends", "👟 친구"], ["hot", "🔥 인기"]].map(([k, l]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}">${l}</button>`).join("")}</div>
-      <button type="button" id="comWrite" class="com-w full">✍️ 사진·글 올리기</button>
-      ${scope === "hot" && !tag ? `<div class="seg hot-p">${HOT_P.map(([k, l]) => `<button type="button" data-hotp="${k}" class="${hotP === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        <p class="hint" style="margin:4px 2px 8px">오늘 = 오늘 0시부터 · 주간 = 이번 주 월요일부터 · 월간 = 이번 달 1일부터 <br>👑 1등은 전체 공개 글 중에서 정해요 (자기 좋아요 · 누를 때 가입 7일 안 된 계정 좋아요는 안 세요)</p>${hotFb ? `<div class="note">이 기간에 올라온 글이 아직 없어서, 최근 인기 글을 보여 드려요.</div>` : ""}<div class="card hot-champ"><b>👑 좋아요 1등</b>${HOT_P.map(([k, l]) => { const p = champs && champs[k], m = (p && p.members) || {}; return `<button type="button" class="hc-row" ${p ? `data-open="${esc(p.id)}"` : "disabled"}><span class="hc-k">${WIN_ICON[k]} ${l}</span>${p ? `${avatar(m, 26)}<b>${esc(p.user_id === me() ? "나" : m.nickname || "?")}</b><span class="hc-n">❤️ ${champN(k, p)}</span>` : '<span class="hint">아직 없어요</span>'}</button>`; }).join("")}</div>
-        <details class="card wbox"><summary><b>🏅 내 1등 배지</b> <span class="hint">1등 하면 받아요</span></summary><div class="wb-grid">${winBadges()}</div></details>` : ""}
-      ${tag ? `<div class="tag-bar"><b>#${esc(tag)}</b><span class="hint">태그가 달린 글</span><button type="button" class="link" id="comTagX">✕ 태그 해제</button></div>` : ""}
-      ${board.length && scope === "friends" && !tag ? `<details class="card board" open><summary><b>🏆 이번 주 친구 랭킹</b> <span class="hint">운동 시간 기준 · 월요일부터</span></summary>
-        ${board.map((o, i) => `<div class="bd-row${o.id === me() ? " me" : ""}" data-prof="${esc(o.id)}"><span class="bd-n">${["🥇", "🥈", "🥉"][i] || i + 1}</span>${avatar(o.m, 30)}<b>${esc(o.id === me() ? "나" : o.m.nickname || "?")}</b>${badge(o.id)}<span class="hint">${o.n}회 · ${o.km.toFixed(1)}km</span><b class="num" style="margin-left:auto">${fmtDur(o.sec)}</b></div>`).join("")}</details>` : ""}
-      ${err ? `<div class="note">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>` : ""}
-      ${noticeBanner()}
-      ${!list.length ? (noticeP ? "" : `<div class="card" style="text-align:center"><p class="hint">${scope === "saved" ? "저장한 글이 없어요. 글 오른쪽 아래 🔖를 누르면 여기에 모여요." : scope === "hot" ? "이 기간에 인기 글이 아직 없어요." : scope === "friends"
-        ? (fr.accepted.length ? "친구들의 글이 아직 없어요." : "아직 친구가 없어요. 친구를 추가하거나 🌏 전체를 눌러 보세요.") : "아직 올라온 글이 없어요. 첫 글을 올려 보세요!"}</p></div>`)
-        : grid ? `<div class="ex-grid">${list.map((p) => gridCell(p)).join("")}</div>` : list.map(card).join("")}
-      <p class="hint">운동 지도에는 출발·도착 근처 200m가 가려진 경로만 보여요 (나 → 공개 설정).</p>`;
+      ${err ? '<div class="note" style="margin:12px 16px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
+      <div class="ct-panel">${panel}</div>`;
     bindFeed(box);
+  }
+  // 시안 헤더 아이콘 (친구 찾기 · 알림 · 올리기)
+  const IC_FRIEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.3 20c.7-3.3 3-5 5.7-5 1 0 2 .2 2.8.7"/><circle cx="17" cy="16" r="3"/><path d="m21.5 20.5-1.9-1.9"/></svg>';
+  const IC_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  const IC_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
+  function emptyCom(sc) {
+    const msg = sc === "hot" ? "아직 인기 글이 없어요." : (fr.accepted.length || fol.following.size) ? "팔로잉한 사람의 글이 아직 없어요." : "아직 팔로우한 사람이 없어요. 위 아이콘으로 친구를 찾아보세요.";
+    return `<div style="text-align:center;color:var(--sub);padding:48px 24px;font-size:14px;line-height:1.6">${msg}</div>`;
+  }
+  // 클럽 (시안 그대로 — 기능은 곧 열려요)
+  function clubPanel() {
+    const clubs = [["🏃", "한강 새벽런 크루", "멤버 1,284명 · 이번 주 활동 312회"], ["🏊", "철인3종 입문방", "멤버 642명 · 이번 주 활동 98회"], ["🚴", "주말 라이딩 모임", "멤버 907명 · 이번 주 활동 156회"]];
+    return clubs.map(([e, n, d]) => `<div class="club-card"><div class="ci">${e}</div><div class="cb"><h4>${n}</h4><p>${d}</p></div><button type="button" class="cj" data-club>가입</button></div>`).join("");
   }
   function noticeBanner() {
     if (!noticeP) return "";
@@ -661,20 +672,26 @@
   }
   function gridCell(p) {
     const ph = Array.isArray(p.media) && p.media[0], a = p.activities, n = (p.post_likes || []).length;
-    return `<button type="button" class="ex-cell" data-open="${esc(p.id)}">${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">▶</span>` : `<img src="${esc(pubUrl(ph))}" alt="" loading="lazy" />`)
-      : `<span class="ex-txt">${a ? `${SP[a.sport] ? SP[a.sport].icon : ""}<b>${dist(a)}</b>` : esc((p.body || "").slice(0, 40))}</span>`}
-      ${Array.isArray(p.media) && p.media.length > 1 ? '<i class="ex-multi">❐</i>' : ""}${n ? `<i class="ex-like">❤️ ${n}</i>` : ""}</button>`;
+    const nCmt = (p.post_comments && p.post_comments[0] && p.post_comments[0].count) || 0;
+    const multi = Array.isArray(p.media) && p.media.length > 1;
+    const g = SPORT_GRAD[a ? a.sport : "_"] || SPORT_GRAD._;
+    const emo = a && SP[a.sport] ? SP[a.sport].icon : "🏅";
+    const title = a ? (a.title || (SP[a.sport] ? SP[a.sport].name : "운동")) : (p.body || "").slice(0, 24);
+    return `<button type="button" class="pf-cell" data-open="${esc(p.id)}">
+      <div class="ph"${ph ? "" : ` style="--g1:${g[0]};--g2:${g[1]}"`}>${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(pubUrl(ph))}" alt="" loading="lazy" />`) : emo}
+        <span class="wm">ZONE</span>${multi ? '<span class="multi">❐</span>' : ""}
+        ${a ? `<div class="ov"><span class="big">${dist(a)}</span> · ${fmtDur(a.duration_s)}</div>` : ""}</div>
+      <div class="tt">${esc(title)}</div>
+      <div class="rc"><span>👏 ${n}</span><span>💬 ${nCmt}</span></div>
+    </button>`;
   }
   function bindFeed(box) {
-    $("comWrite").onclick = () => openComposer("post");
-    $("comStoryAdd").onclick = () => openComposer("story");
-    box.querySelectorAll("[data-story]").forEach((b) => { b.onclick = () => openStory(b.dataset.story); });
-    box.querySelectorAll("[data-scope]").forEach((b) => { b.onclick = () => { scope = b.dataset.scope; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
-    if ($("comTagX")) $("comTagX").onclick = () => { tag = null; render(); };
-    box.querySelectorAll("[data-hotp]").forEach((b) => { b.onclick = () => { hotP = b.dataset.hotp; feed = []; render(); }; });
-    $("comFriends").onclick = openFriends;
-    $("comMe").onclick = () => openProfile(me());
-    $("comBell").onclick = openNotifs;
+    if ($("comWrite")) $("comWrite").onclick = () => openComposer("post");
+    // 시안 3탭: 팔로잉→friends, 인기→hot, 클럽→club
+    box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; scope = ct === "hot" ? "hot" : ct === "club" ? "club" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
+    if ($("comFriends")) $("comFriends").onclick = openFriends;
+    if ($("comBell")) $("comBell").onclick = openNotifs;
+    box.querySelectorAll("[data-club]").forEach((b) => { b.onclick = () => toast("클럽 기능은 곧 열려요 👀"); });
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
     // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
@@ -707,9 +724,9 @@
     root.querySelectorAll("[data-save]").forEach((b) => { b.onclick = () => toggleSave(b.dataset.save); });
     root.querySelectorAll("[data-tag]").forEach((b) => { b.onclick = (e) => { e.preventDefault(); closeOverlays(); tag = b.dataset.tag; if (scope === "saved") scope = "all"; render(); }; });
     root.querySelectorAll("[data-prof]").forEach((b) => { b.onclick = () => openProfile(b.dataset.prof); });
-    root.querySelectorAll("[data-follow]").forEach((b) => { b.onclick = async () => { b.disabled = true; await toggleFollow(b.dataset.follow); document.querySelectorAll(`[data-follow="${CSS.escape(b.dataset.follow)}"]`).forEach((x) => { x.textContent = fol.following.has(b.dataset.follow) ? "팔로잉" : "팔로우"; x.disabled = false; }); }; });
+    root.querySelectorAll("[data-follow]").forEach((b) => { b.onclick = async () => { b.disabled = true; await toggleFollow(b.dataset.follow); const on = fol.following.has(b.dataset.follow); document.querySelectorAll(`[data-follow="${CSS.escape(b.dataset.follow)}"]`).forEach((x) => { x.textContent = on ? "팔로잉" : "팔로우"; x.classList.toggle("on", on); x.disabled = false; }); }; });
     root.querySelectorAll(".car").forEach((c) => { // 사진 넘기기 점 표시
-      const dots = c.parentElement.querySelectorAll(".car-dots i");
+      const dots = c.parentElement.querySelectorAll(".car-dots i, .pf-dots i");
       const cnt = c.parentElement.querySelector(".car-n"), total = c.children.length;
       c.onscroll = () => { const k = Math.round(c.scrollLeft / Math.max(1, c.clientWidth)); dots.forEach((d, i) => d.classList.toggle("on", i === k)); if (cnt) cnt.textContent = `${k + 1}/${total}`; };
     });
@@ -989,6 +1006,19 @@
   // 해시태그는 원래 글에서 먼저 찾아요 — 예전엔 따옴표(')가 &#39; 로 바뀐 뒤 '#39'를 태그로 잘못 읽어서 글이 깨졌어요
   const withTags = (s) => String(s == null ? "" : s).split(/(#[0-9A-Za-zㄱ-ㅎ가-힣_]{1,30})/g)
     .map((x, i) => (i % 2 ? `<a href="#" class="htag" data-tag="${esc(x.slice(1))}">${esc(x)}</a>` : esc(x))).join("");
+  // 🎨 종목별 그라데이션 (사진 없는 운동 글의 배경)
+  const SPORT_GRAD = { run: ["#3b82f6", "#1e3a8a"], bike: ["#22c55e", "#15803d"], swim: ["#06b6d4", "#0e7490"], tri: ["#a855f7", "#6d28d9"], _: ["#3b82f6", "#1e3a8a"] };
+  const CICON = {
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21 4.3 13.3a5 5 0 0 1 7-7l.7.7.7-.7a5 5 0 0 1 7 7Z"/></svg>',
+  };
+  function statsOverlay(a) {
+    return `<div class="pf-stats">
+      <span class="st">${CICON.clock}<b>${fmtDur(a.duration_s)}</b></span>
+      <span class="st">${CICON.pin}<b>${dist(a)}</b></span>
+      ${a.avg_hr ? `<span class="st">${CICON.heart}<b>${a.avg_hr}</b><small>bpm</small></span>` : ""}</div>`;
+  }
   function card(p) {
     const m = p.members || {};
     const a = p.activities;
@@ -998,30 +1028,33 @@
     const mine = p.user_id === me();
     const photos = Array.isArray(p.media) ? p.media : [];
     const id = esc(p.id);
-    const sv = saved.has(String(p.id));
-    return `<article class="card post ig">
-      <div class="post-hd"><button type="button" class="link" data-prof="${esc(p.user_id)}" style="padding:0">${avatar(m, 36)}</button>
-        <div style="flex:1;min-width:0"><div class="nm-row"><button type="button" class="link nm" data-prof="${esc(p.user_id)}"><span class="nm-t">${esc(m.nickname || "알 수 없음")}</span></button>${badge(p.user_id)}${!mine && fol.ok && !fol.following.has(p.user_id) && !fr.accepted.includes(p.user_id) ? ` <button type="button" class="link fol-btn" data-follow="${esc(p.user_id)}">팔로우</button>` : ""}${mine ? ' <span class="hint">(나)</span>' : ""}</div>
-          <div class="hint nm-sub"><span class="ntag" style="margin:0">#${tagNo(p.user_id)}</span> · ${a && SP[a.sport] ? `${SP[a.sport].icon} ${SP[a.sport].name} · ` : ""}${VIS[p.visibility] || ""}</div></div>
-        <div class="post-act">${mine ?`<button type="button" class="link" data-pin="${id}">${pins.has(String(p.id)) ? "고정 해제" : "📌 고정"}</button> <button type="button" class="link" data-delpost="${id}">삭제</button>` : `${TS.isOwner && TS.isOwner(me()) ? `<button type="button" class="link" data-delpost="${id}" style="color:#dc2626" aria-label="관리자 삭제">🛡️</button>` : ""}<button type="button" class="link" data-more="${id}" data-uid="${esc(p.user_id)}" aria-label="신고·차단" style="font-size:18px;padding:0 6px">⋯</button>`}</div></div>
-      ${photos.length ? `<div class="car-wrap" data-dbl="${id}"><div class="car">${photos.map((ph) => mediaTag(ph)).join("")}</div>
-        ${photos.length > 1 ? `<div class="car-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div><span class="car-n">1/${photos.length}</span>` : ""}</div>` : ""}
-      ${a ? `<div class="post-act-card"${photos.length ? "" : ` data-dbl="${id}"`}><div class="post-title">${SP[a.sport] ? SP[a.sport].icon + " " : ""}${esc(a.title || "")}</div>
-        <div class="post-stats">
-          <div><span>거리</span><b class="num">${dist(a)}</b></div>
-          <div><span>${a.sport === "bike" || a.sport === "tri" ? "속도" : "페이스"}</span><b class="num">${speed(a)}</b></div>
-          <div><span>시간</span><b class="num">${fmtDur(a.duration_s)}</b></div>
-          ${a.avg_hr ? `<div><span>심박</span><b class="num">${a.avg_hr}</b></div>` : ""}</div>
-        ${a.route && a.route.length > 1 ? `<div class="post-map" data-map="${id}"></div>` : ""}</div>` : ""}
-      ${!photos.length && !a && p.body ? `<div class="txt-post" data-dbl="${id}">${withTags(p.body.slice(0, 200))}</div>` : ""}
-      <div class="post-act">
-        <button type="button" data-like="${id}" class="ic ic-svg${liked ? " on" : ""}" aria-label="좋아요">${liked ? ICON.heartOn : ICON.heart}</button>
-        <button type="button" data-cmt="${id}" class="ic ic-svg" aria-label="댓글">${ICON.cmt}</button>
-        <button type="button" data-share="${id}" class="ic ic-send" aria-label="보내기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M22 3 9.2 10.1M22 3l-6.6 18-3.2-8.9L3 9.4 22 3Z"/></svg></button></div>
-      <div class="post-likes" data-likes="${id}">${nLikes ? (p.user_id === me() ? `<button type="button" class="link" data-wholikes="${id}">좋아요 <b>${nLikes}</b>개 · 누가 눌렀는지 보기</button>` : `좋아요 <b>${nLikes}</b>개`) : "가장 먼저 좋아요를 눌러 보세요"}</div>
-      ${p.body && (photos.length || a) ? `<div class="post-body"><button type="button" class="link nm" data-prof="${esc(p.user_id)}">${esc(m.nickname || "")}</button> ${withTags(p.body)}</div>` : ""}
-      ${nCmt ? `<button type="button" class="link cm-more" data-cmt="${id}">댓글 <span>${nCmt}</span>개 모두 보기</button>` : ""}
-      <div class="hint post-time">${ago(p.created_at)}</div>
+    const following = fol.following.has(p.user_id);
+    const showFollow = !mine && fol.ok && !following && !fr.accepted.includes(p.user_id);
+    const g = SPORT_GRAD[a ? a.sport : "_"] || SPORT_GRAD._;
+    const sportEmoji = a && SP[a.sport] ? SP[a.sport].icon : "🏅";
+    const hasPhoto = photos.length > 0;
+    const showMedia = hasPhoto || !!a;
+    const cap = p.body ? withTags(p.body) : "";
+    return `<article class="pf-post" data-share="${id}">
+      <div class="pf-hd">
+        <button type="button" class="av" data-prof="${esc(p.user_id)}">${avatar(m, 42)}</button>
+        <button type="button" class="pf-who" data-prof="${esc(p.user_id)}"><b>${esc(m.nickname || "알 수 없음")}${mine ? " (나)" : ""}</b><span>${ago(p.created_at)}${a && SP[a.sport] ? ` · ${SP[a.sport].icon} ${SP[a.sport].name}` : ""} · ${VIS[p.visibility] || ""}</span></button>
+        ${showFollow ? `<button type="button" class="pf-follow${following ? " on" : ""}" data-follow="${esc(p.user_id)}">${following ? "팔로잉" : "팔로우"}</button>` : ""}
+        <button type="button" class="pf-more" data-more="${id}" data-uid="${esc(p.user_id)}" aria-label="더보기">⋯</button>
+      </div>
+      ${cap ? `<div class="pf-cap">${cap}</div>` : ""}
+      ${showMedia ? `<div class="pf-photo" data-dbl="${id}">
+        <div class="car">${hasPhoto ? photos.map((ph) => `<div class="slide">${mediaTag(ph)}</div>`).join("") : `<div class="slide grad" style="--g1:${g[0]};--g2:${g[1]}">${sportEmoji}</div>`}</div>
+        <div class="wm">ZONE</div>
+        ${a ? statsOverlay(a) : ""}
+        ${hasPhoto && photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}
+        <div class="heart-pop">👏</div>
+        ${a && a.route && a.route.length > 1 ? `<div class="post-map" data-map="${id}" style="position:absolute;inset:auto 0 0 0;height:0;overflow:hidden"></div>` : ""}
+      </div>` : ""}
+      <div class="pf-foot">
+        <button type="button" class="clap${liked ? " on" : ""}" data-like="${id}"><span class="ic">👏</span> <b class="clapN">${nLikes}</b> 박수</button>
+        <button type="button" class="cmt" data-cmt="${id}">💬 <b>${nCmt || ""}</b> 댓글</button>
+      </div>
       <div class="post-cmts" id="cm-${id}" hidden></div>
     </article>`;
   }
@@ -1062,7 +1095,15 @@
   }
   function paintLike(id, p) {
     const on = (p.post_likes || []).some((l) => l.user_id === me()), n = (p.post_likes || []).length;
-    document.querySelectorAll(`[data-like="${CSS.escape(String(id))}"]`).forEach((b) => { b.classList.toggle("on", on); if (b.classList.contains("ic-svg")) b.innerHTML = on ? ICON.heartOn : ICON.heart; else b.textContent = on ? "❤️" : "🤍"; if (on) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } });
+    document.querySelectorAll(`[data-like="${CSS.escape(String(id))}"]`).forEach((b) => {
+      b.classList.toggle("on", on);
+      const clapN = b.querySelector(".clapN"); // 시안 박수 버튼: 숫자만 바꾸고 👏 아이콘은 유지
+      if (clapN) { clapN.textContent = n; }
+      else if (b.classList.contains("ic-svg")) { b.innerHTML = on ? ICON.heartOn : ICON.heart; }
+      else { b.textContent = on ? "❤️" : "🤍"; }
+      const ic = b.querySelector(".ic") || b; // 👏 아이콘(없으면 버튼 자체)을 톡 튀게
+      if (on) { ic.classList.remove("pop"); void ic.offsetWidth; ic.classList.add("pop"); }
+    });
     document.querySelectorAll(`[data-likes="${CSS.escape(String(id))}"]`).forEach((el) => { el.innerHTML = n ? `좋아요 <b>${n}</b>개` : "가장 먼저 좋아요를 눌러 보세요"; });
   }
 
