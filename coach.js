@@ -4,6 +4,8 @@
 (function () {
   const TS = window.TS;
   const { db, iso, addDays, mondayOf, escapeHtml: esc } = TS;
+  const ICO = TS.ICO || {}; // 무채색 라인 아이콘 (hub.js에서 먼저 등록돼요)
+  const ico = (k) => (ICO[k] ? `<span class="cg-ic">${ICO[k]}</span>` : "");
   const HIST_KEY = "zone.coachChat";
   const FEEL = ["💪 더 강하게 하고 싶어요", "😀 좋아요", "🙂 보통", "😮‍💨 피곤해요", "🦵 근육통", "😴 잠을 못 잤어요", "🤒 몸이 안 좋아요"];
   let hist = [];
@@ -361,17 +363,17 @@
   }
   const SUGGEST = ["이번 주 평가해 주세요", "내 대회 기록 예측해 줘", "내 목표 현실적이야?", "오늘 내일 훈련 뭐야?", "내 레벨은?", "인터벌이랑 템포 차이", "카보로딩 어떻게 해?", "대회 당일 전략", "무릎이 살짝 아파요", "기록이 안 늘어요"];
   const SUGGEST_GROUPS = [
-    ["📅 내 훈련", "오늘·내일 할 훈련, 이번 주 평가, 레벨, 페이스", ["오늘 내일 훈련 뭐야?", "이번 주 남은 훈련 알려줘", "이번 주 평가해 주세요", "내 레벨은?", "오래 쉬다가 복귀하는데 어떻게 해요?", "내 페이스·존 알려주세요", "다음 핵심 훈련 페이스는?", "훈련을 놓쳤어요", "시간이 30분밖에 없어요", "기록이 안 늘어요", "이번 주 훈련 너무 많지 않아?"]],
-    ["🏁 대회 준비", "기록 예측, 목표 판단, 조정기, 당일 전략, 회복", ["내 대회 기록 예측해 줘", "하프 마라톤 몇 분 나올까?", "내 목표 현실적이야?", "대회 2주 전 조정기 뭐 해요?", "대회 전날 뭐 해요?", "대회 당일 전략", "레이스 페이스 어떻게 정해요?", "카보로딩 어떻게 해?", "대회 준비 어떻게 해요?", "대회 끝나고 언제 다시 달려요?"]],
-    ["🏃 훈련 이해", "인터벌·템포·롱런, 심박 존, 80/20, 보강", ["인터벌이랑 템포 차이", "역치가 뭐예요?", "VO2max 올리는 법", "롱런은 얼마나 길게?", "파틀렉이 뭐예요?", "심박 존이 뭐예요?", "왜 쉬운 날을 천천히 뛰어요?", "80/20이 뭐예요?", "스트라이드가 뭐예요?", "언덕 훈련 효과는?", "워밍업 어떻게 해요?", "보강 운동 뭐 해요?"]],
-    ["🩹 몸 관리", "통증·부상, 피로, 감기, 근육통, 회복", ["무릎이 살짝 아파요", "정강이가 아파요", "발바닥이 아파요", "아킬레스건이 아파요", "허리가 아파요", "근육통이 있어요", "피곤해요", "잠을 못 잤어요", "감기 기운이 있어요", "과훈련 증상", "회복은 어떻게 해요?", "옆구리가 아파요"]],
-    ["🍌 영양·생활", "먹는 것·보급·물, 체중, 신발, 날씨, 동기", ["달리기 전에 뭐 먹어요?", "보급은 언제 해요?", "물은 얼마나 마셔요?", "카페인 먹어도 돼요?", "체중 줄이고 싶어요", "러닝화 언제 바꿔요?", "카본화 신어도 돼요?", "더운 날 달리기", "미세먼지 심한 날", "하기 싫은 날은 어떻게 해요?", "40대인데 훈련 어떻게 해요?", "다른 운동이랑 같이 해도 돼요?"]],
-    ["🏊🚴 수영·자전거·철인", "수영 기술·CSS, FTP·케이던스, 브릭·바꿈터, 오픈워터", ["수영 호흡이 힘들어요", "수영 자세 팁", "CSS가 뭐예요?", "FTP 테스트 어떻게 해요?", "자전거 케이던스는?", "실내 로라 훈련", "브릭 훈련 어떻게 해요?", "바꿈터 연습", "오픈워터 팁", "웻슈트 팁", "러닝 자세 교정", "비 오는 날은요?"]],
+    [`${ico("plan")}내 훈련`, "오늘·내일 할 훈련, 이번 주 평가, 레벨, 페이스", ["오늘 내일 훈련 뭐야?", "이번 주 남은 훈련 알려줘", "이번 주 평가해 주세요", "내 레벨은?", "오래 쉬다가 복귀하는데 어떻게 해요?", "내 페이스·존 알려주세요", "다음 핵심 훈련 페이스는?", "훈련을 놓쳤어요", "시간이 30분밖에 없어요", "기록이 안 늘어요", "이번 주 훈련 너무 많지 않아?"]],
+    [`${ico("flag")}대회 준비`, "기록 예측, 목표 판단, 조정기, 당일 전략, 회복", ["내 대회 기록 예측해 줘", "하프 마라톤 몇 분 나올까?", "내 목표 현실적이야?", "대회 2주 전 조정기 뭐 해요?", "대회 전날 뭐 해요?", "대회 당일 전략", "레이스 페이스 어떻게 정해요?", "카보로딩 어떻게 해?", "대회 준비 어떻게 해요?", "대회 끝나고 언제 다시 달려요?"]],
+    [`${ico("run")}훈련 이해`, "인터벌·템포·롱런, 심박 존, 80/20, 보강", ["인터벌이랑 템포 차이", "역치가 뭐예요?", "VO2max 올리는 법", "롱런은 얼마나 길게?", "파틀렉이 뭐예요?", "심박 존이 뭐예요?", "왜 쉬운 날을 천천히 뛰어요?", "80/20이 뭐예요?", "스트라이드가 뭐예요?", "언덕 훈련 효과는?", "워밍업 어떻게 해요?", "보강 운동 뭐 해요?"]],
+    [`${ico("pill")}몸 관리`, "통증·부상, 피로, 감기, 근육통, 회복", ["무릎이 살짝 아파요", "정강이가 아파요", "발바닥이 아파요", "아킬레스건이 아파요", "허리가 아파요", "근육통이 있어요", "피곤해요", "잠을 못 잤어요", "감기 기운이 있어요", "과훈련 증상", "회복은 어떻게 해요?", "옆구리가 아파요"]],
+    [`${ico("nutrition")}영양·생활`, "먹는 것·보급·물, 체중, 신발, 날씨, 동기", ["달리기 전에 뭐 먹어요?", "보급은 언제 해요?", "물은 얼마나 마셔요?", "카페인 먹어도 돼요?", "체중 줄이고 싶어요", "러닝화 언제 바꿔요?", "카본화 신어도 돼요?", "더운 날 달리기", "미세먼지 심한 날", "하기 싫은 날은 어떻게 해요?", "40대인데 훈련 어떻게 해요?", "다른 운동이랑 같이 해도 돼요?"]],
+    [`${ico("multi")}수영·자전거·철인`, "수영 기술·CSS, FTP·케이던스, 브릭·바꿈터, 오픈워터", ["수영 호흡이 힘들어요", "수영 자세 팁", "CSS가 뭐예요?", "FTP 테스트 어떻게 해요?", "자전거 케이던스는?", "실내 로라 훈련", "브릭 훈련 어떻게 해요?", "바꿈터 연습", "오픈워터 팁", "웻슈트 팁", "러닝 자세 교정", "비 오는 날은요?"]],
   ];
   const QCOUNT = SUGGEST_GROUPS.reduce((a, g) => a + g[2].length, 0);
   function guideHtml(open) {
     return `<div class="coach-guide${open ? " open" : ""}">
-      <div class="cg-h">💡 이런 걸 물어보시면 바로 답해 드려요 <span>질문 ${QCOUNT}개 · 주제 ${MORE.length + TOPICS.length}가지</span></div>
+      <div class="cg-h">${ico("list")}이런 걸 물어보시면 바로 답해 드려요 <span>질문 ${QCOUNT}개 · 주제 ${MORE.length + TOPICS.length}가지</span></div>
       <p class="cg-sub">내 페이스·이번 주 계획·최근 기록·대회 일정을 보고 답해요. 아래 질문을 누르거나, 비슷하게 직접 써도 돼요.</p>
       ${SUGGEST_GROUPS.map(([g, sub, qs], gi) => `<details class="sg" ${open && gi === 0 ? "open" : ""}><summary><b>${g}</b> <span class="hint">${esc(sub)} · ${qs.length}</span></summary><div class="sg-q">${qs.map((s) => `<button type="button" class="pill" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></details>`).join("")}
       <details class="sg"><summary><b>🗂 답할 수 있는 주제 전체</b> <span class="hint">${MORE.length + TOPICS.length}가지</span></summary><div class="cg-topics">${[...MORE, ...TOPICS].map((t) => `<span>${esc(t.t)}</span>`).join("")}</div></details>
@@ -387,13 +389,13 @@
     "엘리트 무대에서 검증된 진짜 훈련법을 누구나 쉽고 재미있게 따라 할 수 있도록 담았습니다. 여러분이 운동의 진짜 재미와 기록 향상의 기쁨을 동시에 누리실 수 있도록 끝까지 함께하겠습니다.",
     "📷 인스타그램 **@zone_180km**",
   ];
-  const aboutHtml = () => `<details class="sg coach-about" open><summary><b>👤 코치 소개</b> <span class="hint">이 앱을 만든 사람</span></summary>
+  const aboutHtml = () => `<details class="sg coach-about" open><summary><b>${ico("user")}코치 소개</b> <span class="hint">이 앱을 만든 사람</span></summary>
     <div style="display:grid;gap:8px;padding:8px 2px;line-height:1.7;font-size:14px">${ABOUT.map((t) => `<p style="margin:0">${esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`).join("")}</div></details>`;
   // 💡 질문 목록 한눈에 보기: 화면을 가득 채워 모든 질문을 묶음별로 보여 주고, 누르면 바로 물어봐요
   function openQuestions(onPick) {
     let q = document.getElementById("qDlg");
     if (!q) { q = document.createElement("dialog"); q.id = "qDlg"; q.className = "wide-dlg"; document.body.appendChild(q); }
-    q.innerHTML = `<div class="wide-hd"><b>💡 질문 목록 한눈에 보기</b><span class="hint">질문 ${QCOUNT}개 · 누르면 바로 물어봐요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+    q.innerHTML = `<div class="wide-hd"><b>${ico("list")}질문 목록 한눈에 보기</b><span class="hint">질문 ${QCOUNT}개 · 누르면 바로 물어봐요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="wide-body">${SUGGEST_GROUPS.map(([g, sub, qs]) => `<section class="q-grp"><div class="q-h"><b>${g}</b> <span class="hint">${esc(sub)}</span></div>
         <div class="q-list">${qs.map((s) => `<button type="button" class="q-it" data-pick="${esc(s)}">${esc(s)}</button>`).join("")}</div></section>`).join("")}</div>`;
     q.querySelector(".wide-x").onclick = () => q.close();
@@ -407,17 +409,17 @@
     const draw = () => {
       d.innerHTML = `<div style="display:flex;flex-direction:column;height:min(80vh,640px)">
         <div class="coach-hd">
-          <div class="coach-title"><b>🧑‍🏫 코치에게 물어보기</b><button type="button" class="coach-x" data-c="x" aria-label="닫기">✕</button></div>
-          <div class="coach-tools"><button type="button" class="${showAbout ? "on" : ""}" data-c="about">👤 코치 소개</button><button type="button" data-c="guide">💡 질문 목록</button><button type="button" data-c="clear">🗑 대화 지우기</button></div>
+          <div class="coach-title"><b>${ico("coach")}코치에게 물어보기</b><button type="button" class="coach-x" data-c="x" aria-label="닫기">✕</button></div>
+          <div class="coach-tools"><button type="button" class="${showAbout ? "on" : ""}" data-c="about">${ico("user")}코치 소개</button><button type="button" data-c="guide">${ico("list")}질문 목록</button><button type="button" data-c="clear">${ico("trash")}대화 지우기</button></div>
         </div>
         <div id="coachLog" style="flex:1;overflow-y:auto;padding:12px 16px;display:grid;gap:10px;align-content:start">
           ${showAbout ? aboutHtml() : ""}
           ${guideHtml(false)}
           ${hist.map((m) => `<div class="cmsg ${m.role === "user" ? "me" : "ai"}">${esc(m.content)}</div>`).join("")}
-          ${hist.length ? `<button type="button" class="pill coach-again" data-c="again">🔄 질문 다시하기</button>` : ""}
+          ${hist.length ? `<button type="button" class="pill coach-again" data-c="again">${ico("again")}질문 다시하기</button>` : ""}
         </div>
         <form id="coachForm" style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)">
-          <button type="button" class="pill" data-c="guide2" title="질문 목록" aria-label="질문 목록" style="flex:none;padding:0 12px;font-size:18px">💡</button>
+          <button type="button" class="pill" data-c="guide2" title="질문 목록" aria-label="질문 목록" style="flex:none;padding:0 12px;display:inline-flex;align-items:center">${ico("list")}</button>
           <input id="coachIn" placeholder="예: 내일 인터벌 페이스는?" autocomplete="off" style="flex:1;min-width:0" />
           <button class="primary">보내기</button></form>
         <p class="hint" style="margin:0 12px 10px;font-size:11px">일반적인 코칭 기준의 자동 답변이에요. 통증이 계속되면 전문가 진료를 받으세요.</p>

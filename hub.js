@@ -7,6 +7,40 @@
   const SP = TS.ACT_SPORTS;
   const DAY = TS.DAYS;
 
+  // 🎨 무채색 라인 아이콘 (이모지 대신) — currentColor를 따라가서 테마에 맞아요
+  const _s = (d, o) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"${o || ""}>${d}</svg>`;
+  const ICO = {
+    plan: _s('<rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 3v3M16 3v3M4.5 9.5h15M9 14l2 2 4-4"/>'),
+    chart: _s('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+    heart: _s('<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z"/><path d="M3.5 12.5h4l1.5-3 2.5 6 2-4 1.2 2h5.3"/>'),
+    medal: _s('<circle cx="12" cy="14.5" r="5"/><path d="M12 12.5v4M10.2 14h3.6M8.5 3h7l-2.3 6M8.8 9 6.5 3"/>'),
+    clipboard: _s('<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/>'),
+    coach: _s('<path d="M20 14.5a3 3 0 0 1-3 3H9l-4 3v-3H6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8.5 9.5h7M8.5 12.5h4"/>'),
+    gear: _s('<circle cx="12" cy="12" r="3"/><path d="M19.4 13a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 13a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.1 1.9 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 9a2 2 0 1 1 0 4Z"/>'),
+    drill: _s('<path d="M5 5.5A2 2 0 0 1 7 4h11v13H7a2 2 0 0 0-2 2V5.5Z"/><path d="M5 19a2 2 0 0 1 2-2h11v3H7a2 2 0 0 1-2-2Z"/>'),
+    strength: _s('<path d="M6.5 9v6M4 10v4M17.5 9v6M20 10v4M8 12h8"/>'),
+    journal: _s('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17l3 3v12.5A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5Z"/><path d="M8 9h6M8 13h8M8 17h5"/>'),
+    abc: _s('<path d="M3 17 6 7l3 10M3.8 14h4.4M14 9.5a2 2 0 0 1 4 0c0 2-4 2.5-4 5h4M20.5 7v10"/>'),
+    watch: _s('<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7 8.5 3.5h7L15 7M9 17l-.5 3.5h7L15 17M12 10.5v2l1.3.8"/>'),
+    bell: _s('<path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5Z"/><path d="M13.5 19a2 2 0 0 1-3 0"/>'),
+    crown: _s('<path d="M4 17h16M4 17 3 7l5 4 4-6 4 6 5-4-1 10"/>'),
+    logout: _s('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 12h10M17 9l3 3-3 3"/>'),
+    target: _s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.3"/><circle cx="12" cy="12" r="1"/>'),
+    predict: _s('<path d="M4 16l5-5 3 3 7-7"/><path d="M15 7h4v4"/><path d="M6.5 4.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6L4.2 6.8l1.6-.7Z"/>'),
+    edit: _s('<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14.5 7.5l3 3"/>'),
+    list: _s('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+    user: _s('<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+    trash: _s('<path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6.5 7l1 12.5A1.5 1.5 0 0 0 9 21h6a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/>'),
+    flag: _s('<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'),
+    run: _s('<circle cx="14" cy="5" r="1.8"/><path d="M13 9.5 9.5 7 7 9.5m6 0 2.5 2 1 4.5m-3.5-6.5-1 4.5-3 3.5m4-8 3.5 1"/>'),
+    pill: _s('<rect x="3.5" y="8" width="17" height="8" rx="4"/><path d="M12 8v8"/>'),
+    nutrition: _s('<path d="M12 8c0-2.5 2-4.5 4.5-4.5C16.5 6 14.5 8 12 8Z"/><path d="M12 8c3.5 0 6 2.5 6 6s-2.5 6.5-6 6.5S6 18 6 14s2.5-6 6-6Z"/>'),
+    multi: _s('<circle cx="6.5" cy="12" r="3"/><circle cx="17.5" cy="12" r="3"/><path d="M9.5 12h5"/>'),
+    x: _s('<path d="M6 6l12 12M18 6 6 18"/>'),
+    again: _s('<path d="M4 11a8 8 0 0 1 14-5l2 2M20 13a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>'),
+  };
+  TS.ICO = ICO;
+
   let acts = [];
   let period = "week";
   let offset = 0;
@@ -561,7 +595,7 @@
       })()}
 
       <div class="week-strip">${stripHtml}</div>
-      ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px">📋 이번 주 훈련 계획 만들기</button>`}
+      <button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px">${ICO.plan}${plan.length ? "자동 훈련 계획 보기 · 수정" : "자동 훈련 계획 만들기"}</button>
 
       <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
       ${heroCard}
@@ -597,8 +631,6 @@
     if (homeKey === homeLast && $("homeBody").firstElementChild) return; // 똑같으면 그대로 둬요
     homeLast = homeKey;
     $("homeBody").innerHTML = homeHtml;
-    if ($("homeCoach")) $("homeCoach").onclick = () => { if (TS.coach) TS.coach.openChat(); };
-    if ($("homeCoach")) $("homeCoach").hidden = !TS.coach; // 코치 모듈 없으면 아이콘 숨김
     if ($("hGo")) $("hGo").onclick = () => TS.openTracker();
     if ($("hMakePlan")) $("hMakePlan").onclick = () => TS.openPlan();
     if ($("hMakePlan2")) $("hMakePlan2").onclick = () => TS.openPlan();
@@ -977,29 +1009,29 @@
           <div class="s"><div class="v num">${Math.round(mSec / 3600)}<span>h</span></div><div class="k">이번 달 시간</div></div>
         </div>
       </div>
-      <button type="button" class="me-predict" data-predict="1">🔮 내 훈련으로 대회 기록 예측하기 <span class="chev">›</span></button>
-      <div class="section-title"><h3>🏃 내 훈련 설정</h3></div>
+      <button type="button" class="me-predict" data-predict="1"><span class="mi">${ICO.predict}</span>내 훈련으로 대회 기록 예측하기 <span class="chev">›</span></button>
+      <div class="section-title"><h3>내 훈련 설정</h3></div>
       <div class="me-menu">
-        <button type="button" id="meSurvey"><span class="mi">📋</span>문진표 · 프로필 수정<span class="chev">›</span></button>
-        <button type="button" id="meGoal"><span class="mi">🎯</span>목표 대회 · 기록<span class="chev">›</span></button>
-        <button type="button" id="meLvTable"><span class="mi">🏅</span>레벨 기준표<span class="chev">›</span></button>
-        <button type="button" data-zguide="0"><span class="mi">❤️</span>심박 존 가이드<span class="chev">›</span></button>
+        <button type="button" id="meSurvey"><span class="mi">${ICO.clipboard}</span>문진표 · 프로필 수정<span class="chev">›</span></button>
+        <button type="button" id="meGoal"><span class="mi">${ICO.target}</span>목표 대회 · 기록<span class="chev">›</span></button>
+        <button type="button" id="meLvTable"><span class="mi">${ICO.medal}</span>레벨 기준표<span class="chev">›</span></button>
+        <button type="button" data-zguide="0"><span class="mi">${ICO.heart}</span>심박 존 가이드<span class="chev">›</span></button>
       </div>
-      <div class="section-title"><h3>📖 배우기 · 기록</h3></div>
+      <div class="section-title"><h3>배우기 · 기록</h3></div>
       <div class="me-menu">
-        ${TS.coach ? `<button type="button" id="meCoach"><span class="mi">🧑‍🏫</span>AI 코치 — 컨디션 맞춤 · 질문<span class="chev">›</span></button>` : ""}
-        <button type="button" data-drills="swim"><span class="mi">📖</span>드릴 가이드 (수영·자전거·달리기)<span class="chev">›</span></button>
-        <button type="button" data-drills="str"><span class="mi">💪</span>보강 가이드 (맨몸 · 서킷)<span class="chev">›</span></button>
-        <button type="button" id="meJournal"><span class="mi">📝</span>훈련 일지 (컨디션 · 일기)<span class="chev">›</span></button>
-        <button type="button" id="meExplain"><span class="mi">🔤</span>설명 수준 (쉬운 말 · 전문 용어)<span class="chev">›</span></button>
+        ${TS.coach ? `<button type="button" id="meCoach"><span class="mi">${ICO.coach}</span>AI 코치 — 컨디션 맞춤 · 질문<span class="chev">›</span></button>` : ""}
+        <button type="button" data-drills="swim"><span class="mi">${ICO.drill}</span>드릴 가이드 (수영·자전거·달리기)<span class="chev">›</span></button>
+        <button type="button" data-drills="str"><span class="mi">${ICO.strength}</span>보강 가이드 (맨몸 · 서킷)<span class="chev">›</span></button>
+        <button type="button" id="meJournal"><span class="mi">${ICO.journal}</span>훈련 일지 (컨디션 · 일기)<span class="chev">›</span></button>
+        <button type="button" id="meExplain"><span class="mi">${ICO.abc}</span>설명 수준 (쉬운 말 · 전문 용어)<span class="chev">›</span></button>
       </div>
-      <div class="section-title"><h3>⚙️ 앱 · 계정</h3></div>
+      <div class="section-title"><h3>앱 · 계정</h3></div>
       <div class="me-menu">
-        <button type="button" id="meDevice"><span class="mi">⌚</span>기기 · 센서 연결<span class="chev">›</span></button>
-        <button type="button" id="meNoti"><span class="mi">🔔</span>알림 설정<span class="chev">›</span></button>
-        ${TS.invite ? `<button type="button" id="mePremium"><span class="mi">👑</span><span class="pro">친구 초대 · 멤버십</span><span class="chev">›</span></button>` : ""}
-        <button type="button" id="meAppset"><span class="mi">⚙️</span>앱 설정 · 설치 · 차단 목록<span class="chev">›</span></button>
-        <button type="button" id="meLogout"><span class="mi">🚪</span>로그아웃<span class="chev">›</span></button>
+        <button type="button" id="meDevice"><span class="mi">${ICO.watch}</span>기기 · 센서 연결<span class="chev">›</span></button>
+        <button type="button" id="meNoti"><span class="mi">${ICO.bell}</span>알림 설정<span class="chev">›</span></button>
+        ${TS.invite ? `<button type="button" id="mePremium"><span class="mi">${ICO.crown}</span><span class="pro">친구 초대 · 멤버십</span><span class="chev">›</span></button>` : ""}
+        <button type="button" id="meAppset"><span class="mi">${ICO.gear}</span>앱 설정 · 설치 · 차단 목록<span class="chev">›</span></button>
+        <button type="button" id="meLogout"><span class="mi">${ICO.logout}</span>로그아웃<span class="chev">›</span></button>
       </div>
       <p class="hint" style="text-align:center;margin:18px 0 4px"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
     bindAvatar();
