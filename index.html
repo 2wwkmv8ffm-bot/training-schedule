@@ -1678,6 +1678,7 @@
         <div class="brand" data-home="1" style="cursor:pointer">Z<i>O</i>NE</div>
         <div class="home-ic2">
           <button class="hic sport" id="sportBtn" aria-label="종목 · 문진표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="1.6"/><path d="M12 9.5 8.5 7 6 9m6 .5 2.5 2 1 4m-3.5-6-1 4-3 3.5m4-7.5 3.5 1"/></svg></button>
+          <button type="button" class="hic" id="homeCoach" aria-label="코치에게 질문하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.3A8 8 0 0 1 3.5 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3Z"/><path d="M9 10.5h6M9 13.5h4"/></svg></button>
           <button type="button" class="hic" id="homeMore" aria-label="더보기" onclick="document.getElementById('moreDlg').showModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/><circle cx="14" cy="18" r="2"/></svg></button>
         </div>
       </header>
@@ -1961,6 +1962,22 @@
         if (fx) fx.classList.toggle("on", show);
       }
       document.addEventListener("scroll", onScroll, true);
+    })();
+    // ✕ 팝업 바깥(어두운 배경)을 탭하면 닫혀요 — 모바일엔 Esc가 없어서 모든 <dialog>에 공통으로 걸어요
+    (function () {
+      document.addEventListener("click", function (e) {
+        var d = e.target;
+        if (d && d.nodeName === "DIALOG" && d.open) { try { d.close(); } catch (_) { /* 무시 */ } }
+      }, true);
+      // 바텀시트 손잡이(grab)를 탭해도 닫혀요
+      document.addEventListener("click", function (e) {
+        var g = e.target;
+        if (!g || !g.classList) return;
+        if (g.classList.contains("more-grab") || g.classList.contains("cm-grab") || g.classList.contains("as-grab")) {
+          var dlg = g.closest("dialog"); if (dlg && dlg.open) { try { dlg.close(); } catch (_) { /* 무시 */ } }
+          var sheet = g.closest(".cm-sheet, .ov.show"); if (sheet) { if (sheet.close) { try { sheet.close(); } catch (_) {} } sheet.classList.remove("show"); }
+        }
+      }, true);
     })();
   </script>
   <script src="nav.js?v=202612091610"></script>

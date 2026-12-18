@@ -586,11 +586,6 @@
         <div class="mini"><div class="v num">${mKm >= 100 ? mKm.toFixed(0) : mKm.toFixed(1)}<span>km</span></div><div class="k">이번 달 거리</div></div>
       </div>
 
-      ${TS.coach ? `<div class="card coach-card" style="margin-top:18px"><div class="spread" style="align-items:flex-start;gap:10px">
-          <div><div class="eyebrow" style="margin:0 0 2px">🧑‍🏫 코치</div><span class="hint">컨디션·시간에 맞춰 ${homeDay === todayIso ? "오늘" : "이날"} 훈련을 조정하거나, 궁금한 걸 물어보세요</span></div></div>
-        <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primary" data-coach="adjust" style="flex:1;padding:12px;border-radius:12px">${list.some((s) => !s.completed) ? "컨디션 맞춤" : "훈련 짜 주기"}</button>
-          <button type="button" data-coach="chat" style="flex:1;padding:12px;border-radius:12px">💬 질문하기</button></div></div>` : ""}
-
       ${TS.isRecording && TS.isRecording() ? `<button type="button" class="primary" id="hGo" style="width:100%;padding:14px;font-size:15px;border-radius:14px;margin:12px 0">⏺ 기록 중 — 돌아가기</button>` : ""}
 
       <div class="section-title"><h3>다가오는 대회</h3><a data-raceadd="1">+ 추가</a></div>
@@ -602,6 +597,8 @@
     if (homeKey === homeLast && $("homeBody").firstElementChild) return; // 똑같으면 그대로 둬요
     homeLast = homeKey;
     $("homeBody").innerHTML = homeHtml;
+    if ($("homeCoach")) $("homeCoach").onclick = () => { if (TS.coach) TS.coach.openChat(); };
+    if ($("homeCoach")) $("homeCoach").hidden = !TS.coach; // 코치 모듈 없으면 아이콘 숨김
     if ($("hGo")) $("hGo").onclick = () => TS.openTracker();
     if ($("hMakePlan")) $("hMakePlan").onclick = () => TS.openPlan();
     if ($("hMakePlan2")) $("hMakePlan2").onclick = () => TS.openPlan();

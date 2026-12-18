@@ -218,13 +218,15 @@
   }
   const REASONS = ["스팸·광고", "욕설·괴롭힘", "음란·부적절한 사진", "개인정보 노출", "거짓 정보", "기타"];
   function openMore(postId, uid) {
-    let d = $("moreDlg");
-    if (!d) { d = document.createElement("dialog"); d.id = "moreDlg"; d.className = "act-sheet"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
+    // ⚠️ 홈의 #moreDlg와 겹치지 않게 커뮤니티 전용 id를 써요
+    let d = $("comMoreDlg");
+    if (!d) { d = document.createElement("dialog"); d.id = "comMoreDlg"; d.className = "act-sheet"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
     const owner = TS.isOwner && TS.isOwner(me());
     const mineP = uid === me();
     // 인스타처럼 아래에서 올라오는 짧은 메뉴: 첫 화면은 줄 몇 개, '신고하기'를 누르면 이유 목록으로 바뀌어요
     const main = () => `<div class="cm-grab"></div>
       <div class="as-list">
+        <button type="button" class="as-row" data-m="share">↗ 공유하기</button>
         ${mineP ? "" : `<button type="button" class="as-row danger" data-m="rep">🚩 신고하기<span>›</span></button>
         <button type="button" class="as-row danger" data-m="block">🚫 이 사람 차단</button>`}
         ${owner ? `<button type="button" class="as-row" data-m="notice">📢 (운영자) ${noticeP && String(noticeP.id) === String(postId) ? "공지 내리기" : "공지로 올리기"}</button>` : ""}
@@ -240,6 +242,7 @@
     const msg = (t) => { const m = d.querySelector("#moreMsg"); if (m) m.textContent = t; };
     const bind = () => {
       d.querySelectorAll('[data-m="x"]').forEach((b) => { b.onclick = () => d.close(); });
+      const sh = d.querySelector('[data-m="share"]'); if (sh) sh.onclick = () => { d.close(); const P = findPost(postId); if (P) openShare(P); };
       const rep = d.querySelector('[data-m="rep"]'); if (rep) rep.onclick = () => { d.innerHTML = reasons(); bind(); };
       const back = d.querySelector('[data-m="back"]'); if (back) back.onclick = () => { d.innerHTML = main(); bind(); };
       d.querySelectorAll("[data-rep]").forEach((b) => { b.onclick = async () => {
@@ -698,7 +701,7 @@
     box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = () => { if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
     drawMaps(box);
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
-      const el = box.querySelector(`[data-share="${CSS.escape(deepPost)}"]`);
+      const el = box.querySelector(`[data-postid="${CSS.escape(deepPost)}"]`);
       if (el) { const art = el.closest("article"); art.scrollIntoView({ block: "center" }); art.style.boxShadow = "0 0 0 3px var(--accent)"; }
       else if (findPost(deepPost)) openPost(deepPost);
       else { // 최근 글 목록에 없는 예전 글이면 그 글만 따로 불러와서 열어요
@@ -1035,7 +1038,7 @@
     const hasPhoto = photos.length > 0;
     const showMedia = hasPhoto || !!a;
     const cap = p.body ? withTags(p.body) : "";
-    return `<article class="pf-post" data-share="${id}">
+    return `<article class="pf-post" data-postid="${id}">
       <div class="pf-hd">
         <button type="button" class="av" data-prof="${esc(p.user_id)}">${avatar(m, 42)}</button>
         <button type="button" class="pf-who" data-prof="${esc(p.user_id)}"><b>${esc(m.nickname || "알 수 없음")}${mine ? " (나)" : ""}</b><span>${ago(p.created_at)}${a && SP[a.sport] ? ` · ${SP[a.sport].icon} ${SP[a.sport].name}` : ""} · ${VIS[p.visibility] || ""}</span></button>
