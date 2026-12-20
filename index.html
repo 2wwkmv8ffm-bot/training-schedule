@@ -1127,6 +1127,56 @@
     .wz-prog { height: 6px; background: var(--panel2); }
     .wz-prog span { background: var(--accent); border-radius: 99px; transition: width .6s var(--ease-spring); }
 
+    /* 📋 문진표 — ZONE 리디자인 시안(한 화면 = 질문 하나) */
+    #wizard .ov-inner { max-width: 520px; }
+    #wzBody { display: flex; flex-direction: column; min-height: 62vh; }
+    #wzBody > h2, .qhead h2 { margin: 2px 0 9px; font-size: 25px; font-weight: 900; letter-spacing: -.03em; line-height: 1.22; text-wrap: balance; }
+    #wzBody > .sub, .qsub { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 4px; }
+    .qsub b { color: var(--text); font-weight: 800; }
+    .qopts { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 24px; }
+    .qc { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; border: 1.5px solid transparent; background: var(--panel2); border-radius: 16px; padding: 17px; font: inherit; color: var(--text); cursor: pointer; box-shadow: inset 0 0 0 1px var(--line2); transition: border-color .12s, background-color .12s, transform .06s; }
+    .qc:active { transform: scale(.985); }
+    .qc.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: none; }
+    .qc-e { font-size: 24px; line-height: 1; flex: none; }
+    .qc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .qc-t { font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+    .qc-d { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+    .qc-badge { display: inline-block; margin-left: 7px; font-size: 10.5px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 6px; padding: 2px 7px; vertical-align: middle; position: relative; top: -1px; }
+    .qc-rec { display: none; font-size: 12.5px; font-weight: 700; color: var(--accent); margin-top: 3px; }
+    .qc.on .qc-rec { display: flex; align-items: center; gap: 5px; }
+    .qc.on .qc-rec::before { content: "🤖"; }
+    .qopts.cards .qc { align-items: flex-start; }
+    .qform { display: flex; flex-direction: column; gap: 13px; margin-top: 20px; }
+    .qf { display: flex; flex-direction: column; gap: 7px; }
+    .qf-l { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+    .qf-in { display: flex; align-items: center; gap: 8px; background: var(--panel2); border-radius: 14px; padding: 4px 15px; box-shadow: inset 0 0 0 1.5px var(--line2); }
+    .qf-in:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .qf-in input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 17px; font-weight: 700; padding: 13px 0; outline: none; }
+    .qf-in input::placeholder { color: var(--faint); font-weight: 600; }
+    .qf-u { color: var(--muted); font-size: 14px; font-weight: 700; flex: none; }
+    .qnote { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin: 14px 0 0; }
+    .qnote b { color: var(--text); }
+    #wzBody .chips { gap: 8px; }
+
+    /* ✨ 환영 (첫 실행) */
+    .wel { flex: 1; display: flex; flex-direction: column; position: relative; min-height: 62vh; }
+    .wel-glow { position: absolute; top: -70px; left: 50%; transform: translateX(-50%); width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent), transparent 68%); filter: blur(18px); pointer-events: none; z-index: 0; }
+    .wel-hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; min-height: 230px; position: relative; z-index: 1; }
+    .wel-mark { width: 104px; height: 104px; display: grid; place-items: center; filter: drop-shadow(0 14px 30px color-mix(in srgb, var(--accent) 45%, transparent)); animation: welPop .7s cubic-bezier(.2,.9,.3,1.2) both; }
+    @keyframes welPop { from { opacity: 0; transform: scale(.82) translateY(8px); } to { opacity: 1; transform: none; } }
+    .wel-logo { font-size: 46px; font-weight: 900; letter-spacing: -.04em; line-height: 1; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .wel-tag { margin: 0; color: var(--muted); font-size: 14.5px; font-weight: 600; line-height: 1.55; }
+    .wel-tag b { color: var(--text); font-weight: 800; }
+    .wel-feats { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 18px; position: relative; z-index: 1; }
+    .wel-feat { display: flex; align-items: center; gap: 13px; padding: 13px 4px; }
+    .wel-feat + .wel-feat { border-top: 1px solid var(--line); }
+    .wf-ic { width: 42px; height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+    .wf-ic svg { width: 21px; height: 21px; stroke: currentColor; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .wel-feat .wt { font-size: 14px; font-weight: 800; letter-spacing: -.01em; }
+    .wel-feat .wd { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-top: 1px; }
+    .wel-terms { text-align: center; color: var(--faint); font-size: 11.5px; line-height: 1.5; margin: 4px 0 0; position: relative; z-index: 1; }
+    .wel-terms b { color: var(--muted); font-weight: 700; }
+
     /* 코치 대화: 말풍선 (Streaming Reply 모양) */
     .cmsg { border-radius: 20px; padding: 10px 14px; }
     .cmsg.me { background: var(--accent); border-bottom-right-radius: 6px; }
@@ -1899,7 +1949,7 @@
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612172300"></script>
   <script src="engine.js?v=202612141520"></script>
-  <script src="profile.js?v=202612151620"></script>
+  <script src="profile.js?v=202612181730"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
   <script src="hub.js?v=202612182115"></script>

@@ -237,8 +237,9 @@
     draft.env = Object.assign({ swim: "indoor", bike: "outdoor", run: "outdoor" }, draft.env);
     draft.tests = draft.tests || {};
     draft.goal = draft.goal || { event: "", time: "" };
-    step = startStep;
-    quick = !profile; // 처음 한 번만 빠른 시작
+    // startStep>0 또는 종목을 받고 들어오면(종목 전환) 종목 질문 다음부터, 아니면 처음부터
+    if (sport || startStep > 0) { const qs = curList(), si = qs.findIndex((q) => q.id === "sport"); step = sport && si >= 0 ? Math.min(si + 1, qs.length - 1) : (si >= 0 ? si + 1 : 0); }
+    else step = 0;
     $("wizard").classList.add("show");
     document.body.style.overflow = "hidden";
     $("wzClose").style.visibility = profile ? "visible" : "hidden";
@@ -254,16 +255,43 @@
     return `<label>${label}<div class="unit"><input ${attrs} data-f="${path}" value="${esc(v)}" placeholder="${esc(ph)}" />${unit ? `<span>${unit}</span>` : ""}</div></label>`;
   }
 
-  function stepSport() {
-    const pick = profile ? "" : `<div class="card qpick"><b>문진표 작성 방법을 골라 주세요</b>
-      <div class="qpick-row">
-        <button type="button" class="qopt${quick ? " on" : ""}" data-qmode="quick"><span class="qt">⚡ 빨리 끝내기</span><span class="qm">약 1분 · 3장</span><span class="qd">종목·나이·요일만</span></button>
-        <button type="button" class="qopt${quick ? "" : " on"}" data-qmode="full"><span class="qt">📋 자세히 작성</span><span class="qm">약 5~7분 · 9장</span><span class="qd">기록·거리·대회까지</span></button>
+  // ── Planfit식 한 화면 = 질문 하나 (ZONE 리디자인 시안) ──
+  function qHead(title, sub) { return `<div class="qhead"><h2>${title}</h2>${sub ? `<p class="qsub">${sub}</p>` : ""}</div>`; }
+  function qcard(attr, emoji, title, desc, on, rec) {
+    return `<button type="button" class="qc${on ? " on" : ""}" ${attr}>${emoji ? `<span class="qc-e">${emoji}</span>` : ""}<span class="qc-main"><span class="qc-t">${title}</span>${desc ? `<span class="qc-d">${desc}</span>` : ""}${rec ? `<span class="qc-rec">${rec}</span>` : ""}</span></button>`;
+  }
+  function qfield(label, path, unit, ph, type) {
+    const v = getPath(draft, path), isTime = type === "time";
+    const attrs = isTime ? 'type="text" inputmode="decimal" data-time="1"' : `type="${type || "number"}" ${type === "text" ? "" : 'inputmode="decimal"'}`;
+    return `<label class="qf"><span class="qf-l">${label}</span><span class="qf-in"><input ${attrs} data-f="${path}" value="${esc(v)}" placeholder="${esc(ph)}" />${unit ? `<span class="qf-u">${unit}</span>` : ""}</span></label>`;
+  }
+
+  function qWelcome() {
+    return `<div class="wel"><div class="wel-glow"></div>
+      <div class="wel-hero">
+        <div class="wel-mark"><svg viewBox="0 0 104 104" width="104" height="104" fill="none" aria-hidden="true"><defs><linearGradient id="zgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle cx="52" cy="52" r="47" stroke="url(#zgw)" stroke-width="3" opacity=".22"/><circle cx="52" cy="52" r="36" stroke="url(#zgw)" stroke-width="3.5" opacity=".4"/><circle cx="52" cy="52" r="25" stroke="url(#zgw)" stroke-width="4" opacity=".65"/><circle cx="52" cy="52" r="9" fill="url(#zgw)"/></svg></div>
+        <div class="wel-logo">ZONE</div>
+        <p class="wel-tag">러닝 · 수영 · 자전거 · 철인3종<br><b>내 기록에 맞춘 단 하나의 훈련 계획</b></p>
       </div>
-      <p class="hint" style="margin:8px 0 0">💡 ${NUDGE}</p></div>`;
-    return `${pick}<h2>어떤 종목을 훈련하나요?</h2><p class="sub">종목에 맞춰 기록 칸과 훈련 계획이 만들어져요.</p>
-      <div class="sport-grid">${Object.entries(SPORTS).map(([n, s]) =>
-        `<button type="button" class="sport-card${draft.sport === n ? " selected" : ""}" data-sport="${n}"><span class="ico">${s.icon}</span><span class="nm">${n}</span><span class="ds">${s.desc}</span></button>`).join("")}</div>`;
+      <div class="wel-feats">
+        <div class="wel-feat"><span class="wf-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4M8 14h3"/></svg></span><div><div class="wt">요일·시간만 알려주면</div><div class="wd">이번 주 할 운동을 거리·페이스까지 짜 드려요</div></div></div>
+        <div class="wel-feat"><span class="wf-ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2 6 4 -14 2 8 2 -3h4"/></svg></span><div><div class="wt">내 심박·기록 기준</div><div class="wd">5개 강도 존으로 딱 맞는 강도를 알려줘요</div></div></div>
+        <div class="wel-feat"><span class="wf-ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 6.2a3 3 0 0 1 0 5.6M18 20a5.5 5.5 0 0 0 -3 -5"/></svg></span><div><div class="wt">함께 달리는 커뮤니티</div><div class="wd">친구 기록을 보고 좋아요·댓글로 응원해요</div></div></div>
+      </div>
+      <p class="wel-terms">계속하면 <b>만 14세 이상</b>이며 ZONE의 <b>이용약관</b>과 <b>개인정보처리방침</b>에 동의하는 것으로 봅니다.</p></div>`;
+  }
+  function qPurpose() {
+    const opts = [["대회", "🏁", "목표 대회 완주·기록", "마라톤·대회를 준비해요"], ["기록", "⚡", "기록 단축", "지금보다 더 빨라지고 싶어요"], ["건강", "💪", "체력·건강 유지", "꾸준히 운동하는 습관을 만들어요"], ["감량", "🔥", "체중 감량", "운동으로 살을 빼고 건강해져요"], ["입문", "🌱", "운동 입문", "러닝·수영을 이제 막 시작했어요"]];
+    return qHead("ZONE으로 무엇을 이루고 싶으세요?", "목적에 맞춰 훈련 방향과 추천이 달라져요.") + `<div class="qopts cards">${opts.map(([v, e, t, d]) => qcard(`data-purpose="${v}"`, e, t, d, draft.purpose === v)).join("")}</div>`;
+  }
+  function qSport() {
+    return qHead("어떤 종목을 훈련하시나요?", "종목에 맞춰 기록 칸과 훈련 계획이 만들어져요.") + `<div class="qopts cards">${Object.entries(SPORTS).map(([n, s]) => qcard(`data-sport="${n}"`, s.icon, n, s.desc, draft.sport === n)).join("")}</div>`;
+  }
+  function qTermLv() {
+    const m = (TS.explain && TS.explain.mode) ? TS.explain.mode() : "easy";
+    return qHead("용어를 어떻게 보여드릴까요?", "Z2·FTP·페이스 같은 운동 용어요. 나중에 바꿀 수 있어요.") + `<div class="qopts">` +
+      qcard(`data-explain="easy"`, "🐣", "쉬운 말 버전", "어려운 용어를 쉬운 말로 바꿔서 보여줄게요", m === "easy", "천천히 쉽게 안내해 드릴게요!") +
+      qcard(`data-explain="pro"`, "🎓", "전문 용어 버전", "Z2·FTP 그대로 — 누르면 정확한 뜻·기준을 알려줘요", m === "pro", "전문 용어로 바로 안내할게요!") + `</div>`;
   }
 
   function hrHintText() {
@@ -272,29 +300,22 @@
     if (age) return `나이로 추정한 최대심박 약 <b>${Math.round(208 - 0.7 * age)}bpm</b>, MAF 약 <b>${180 - age}</b>. 추정값은 틀릴 수 있어서, 다음 단계의 LTHR 테스트를 권해요.`;
     return "나이를 적으면 최대심박·MAF를 계산해 드려요.";
   }
-  function stepBody() {
-    if (quick) return `<h2>나에 대해 조금만</h2><p class="sub">심박 구간(얼마나 힘들게)을 계산하는 데 써요. 나머지는 나중에 적어도 돼요.</p>
-      <div class="card"><div class="fields">
-        ${field("이름(닉네임)", "nickname", "", "예: 찬욱", "text")}${field("나이", "age", "세", "예: 28")}
-      </div>
-      <div class="eyebrow mt" style="margin-bottom:6px">성별</div>
-      <div class="chips">${[["m", "남자"], ["f", "여자"]].map(([k, l]) => `<button type="button" class="chip${(draft.sex || "m") === k ? " on" : ""}" data-sex="${k}">${l}</button>`).join("")}</div>
-      <div class="eyebrow mt no-easy" style="margin-bottom:6px">운동 용어(Z2·FTP·페이스 같은 말)를 잘 아세요?</div>
-      ${TS.explain ? TS.explain.pickerHtml() : ""}
-      <p class="hint" style="margin:6px 0 0">🌱 <b>초보용</b>은 어려운 말을 쉬운 말로 바꿔 보여 줘요. 🏅 <b>고급용</b>은 용어 그대로, 누르면 정확한 뜻과 기준을 알려 줘요. 나중에 언제든 바꿀 수 있어요.</p></div>`;
-    return `<h2>신체 정보</h2><p class="sub">자전거 파워(몸무게 대비)와 심박 계산에 쓰여요.</p>
-      <div class="card"><div class="fields">
-        ${field("이름(닉네임)", "nickname", "", "예: 찬욱", "text")}
-        ${field("몸무게", "weight", "kg", "예: 68")}${field("키", "height", "cm", "예: 175")}${field("나이", "age", "세", "예: 28")}
-      </div>
-      <div class="eyebrow mt" style="margin-bottom:6px">성별 <span class="hint">(레벨 기준 기록이 달라요)</span></div>
-      <div class="chips">${[["m", "남자"], ["f", "여자"]].map(([k, l]) => `<button type="button" class="chip${(draft.sex || "m") === k ? " on" : ""}" data-sex="${k}">${l}</button>`).join("")}</div>
-      <div class="eyebrow mt no-easy" style="margin-bottom:6px">운동 용어(Z2·FTP·페이스 같은 말)를 잘 아세요?</div>
-      ${TS.explain ? TS.explain.pickerHtml() : ""}
-      <p class="hint" style="margin:6px 0 0">🌱 <b>초보용</b>: 어려운 말을 쉬운 말로 바꿔 보여 줘요. 🏅 <b>고급용</b>: 용어 그대로, 누르면 정확한 뜻과 기준을 알려 줘요.</p></div>
-      <div class="card"><h3>❤️ 심박 (알면)</h3><div class="fields">
-        ${field("최대심박", "maxHr", "bpm", "예: 192")}${field("안정시 심박", "restHr", "bpm", "예: 52")}
-      </div><div class="note" id="hrHint">${hrHintText()}</div></div>`;
+  function qAge() {
+    return qHead("나이가 어떻게 되시나요?", "심박·강도 구간을 계산하는 데 써요. 외부에 공개되지 않아요.") +
+      `<div class="qform">${qfield("닉네임", "nickname", "", "예: 찬욱", "text")}${qfield("나이", "age", "세", "예: 32")}</div><p class="qnote" id="hrHint">${hrHintText()}</p>`;
+  }
+  function qSex() {
+    if (!draft.sex) draft.sex = "m";
+    const opts = [["m", "👨", "남성"], ["f", "👩", "여성"]];
+    return qHead("성별이 어떻게 되시나요?", "레벨 기준 기록이 성별에 따라 달라요. 외부에 공개되지 않아요.") + `<div class="qopts">${opts.map(([k, e, l]) => qcard(`data-sex="${k}"`, e, l, "", draft.sex === k)).join("")}</div>`;
+  }
+  function qBody() {
+    return qHead("키와 몸무게를 알려주세요", "자전거 파워(몸무게 대비)와 운동량 추정에 써요. 모르면 비워도 돼요.") +
+      `<div class="qform">${qfield("키", "height", "cm", "예: 175")}${qfield("몸무게", "weight", "kg", "예: 68")}</div>`;
+  }
+  function qHr() {
+    return qHead("심박을 알고 계신가요?", "모르면 건너뛰어도 돼요 — 나이로 추정할게요.") +
+      `<div class="qform">${qfield("최대심박", "maxHr", "bpm", "예: 192")}${qfield("안정시 심박", "restHr", "bpm", "예: 52")}</div><p class="qnote" id="hrHint">${hrHintText()}</p>`;
   }
 
   function testPreview() {
@@ -379,43 +400,44 @@
       <p class="hint">'자동'으로 두면 80/20 원칙에 맞춰 강한 날과 쉬운 날을 띄워서 배치해요. 시간이 가장 많은 날이 롱 세션이 돼요.<br>
       하루 두 번이면 두 번째 운동은 쉬운 강도로 넣어요 (철인3종은 첫 운동과 다른 종목). 시간대(새벽·오전·오후·야간)를 '상관없음'으로 두면 알아서 배치해요.</p></div>`;
   }
-  function stepSchedule() {
+  function qFreq() {
     const n = draft.daysPerWeek;
-    return `<h2>훈련 일정</h2><p class="sub">운동할 수 있는 요일과 시간을 알려주세요. 계획은 이 시간에 맞춰 반복 횟수까지 계산돼요.</p>
-      <div class="card"><h3>일주일에 몇 번 운동하나요?</h3>
-        <div class="chips grid7">${[1, 2, 3, 4, 5, 6, 7].map((c) => `<button type="button" class="chip${c === n ? " on" : ""}" data-cnt="${c}">${c}회</button>`).join("")}</div>
-        <h3 class="mt">무슨 요일에 하나요? <span class="hint">${draft.days.length}/${n}개 선택</span></h3>
-        <div class="chips grid7">${DAY.map((d, i) => `<button type="button" class="chip${draft.days.includes(i) ? " on" : ""}" data-day="${i}">${d}</button>`).join("")}</div>
-        ${draft.days.length ? (() => {
-          const dbl = draft.days.filter((d) => isTwice((draft.dayOpts || {})[d] || {}));
-          return `<h3 class="mt">하루에 2번 운동하는 날이 있나요? <span class="hint">(두 번째 운동 추가)</span></h3>
-          <div class="chips grid7">${draft.days.map((d) => `<button type="button" class="chip${dbl.includes(d) ? " on" : ""}" data-dbl="${d}">${DAY[d]}</button>`).join("")}</div>
-          <p class="hint" style="margin-bottom:0">${dbl.length ? `👉 주 ${draft.days.length}일 · 총 <b>${draft.days.length + dbl.length}회</b> 운동 (${dbl.map((d) => DAY[d]).join(", ")}요일은 2번). 각 운동의 <b>시간대(새벽·오전·오후·야간)</b>·시간·종목은 아래 '요일별 설정'에서 정해요.` : "없으면 넘어가세요 — 고른 요일은 하루 한 번으로 짜드려요."}</p>`;
-        })() : ""}
-      </div>
-      <div class="card"><div class="fields">${field("일주일에 운동할 수 있는 시간", "weeklyHours", "시간", "예: 6")}</div>
-        <h3 class="mt">평소 1회 운동 시간</h3>
-        <div class="chips">${SESSION_MIN.map((m) => `<button type="button" class="chip${+draft.sessionMin === m ? " on" : ""}" data-smin="${m}">${minLabel(m)}</button>`).join("")}</div>
-        <div class="note" id="timeHint">${timeHint()}</div></div>
-      ${dayOptsCard()}
-      <div class="card"><h3>주로 어디서 훈련하나요?</h3>
-        ${discsOf(draft.sport).map((d) => `<div style="margin-bottom:12px"><div class="hint" style="margin-bottom:6px">${DISC[d].icon} ${DISC[d].name}</div>
-          <div class="chips">${ENV[d].map(([v, l]) => `<button type="button" class="chip${draft.env[d] === v ? " on" : ""}" data-env="${d}:${v}">${l}</button>`).join("")}</div></div>`).join("")}</div>
-      ${discsOf(draft.sport).includes("swim") ? `<div class="card"><h3>🏊 주 종목(영법)은 무엇인가요?</h3><p class="hint" style="margin-top:0">고른 영법에 맞는 드릴 6가지를 매번 넣어 드려요.</p>
-        <div class="chips">${[["free", "자유형"], ["back", "배영"], ["breast", "평영"], ["fly", "접영"], ["im", "개인혼영(IM)"]].map(([v, l]) => `<button type="button" class="chip${(draft.stroke || "free") === v ? " on" : ""}" data-stroke="${v}">${l}</button>`).join("")}</div></div>` : ""}`;
+    return qHead("일주일에 몇 번 운동하세요?", "운동할 수 있는 횟수에 맞춰 계획을 짜요.") + `<div class="chips grid7">${[1, 2, 3, 4, 5, 6, 7].map((c) => `<button type="button" class="chip${c === n ? " on" : ""}" data-cnt="${c}">${c}회</button>`).join("")}</div>`;
+  }
+  function qDays() {
+    const n = draft.daysPerWeek, dbl = draft.days.filter((d) => isTwice((draft.dayOpts || {})[d] || {}));
+    return qHead("무슨 요일에 하세요?", `고른 요일에 맞춰 운동을 배치해요. <b>${n}개</b> 골라주세요 <span class="hint">(${draft.days.length}/${n})</span>`) +
+      `<div class="chips grid7">${DAY.map((d, i) => `<button type="button" class="chip${draft.days.includes(i) ? " on" : ""}" data-day="${i}">${d}</button>`).join("")}</div>` +
+      (draft.days.length ? `<h3 class="mt">하루에 2번 운동하는 날 <span class="hint">(없으면 넘어가세요)</span></h3><div class="chips grid7">${draft.days.map((d) => `<button type="button" class="chip${dbl.includes(d) ? " on" : ""}" data-dbl="${d}">${DAY[d]}</button>`).join("")}</div>${dbl.length ? `<p class="qnote">👉 주 ${draft.days.length}일 · 총 <b>${draft.days.length + dbl.length}회</b> (${dbl.map((d) => DAY[d]).join(", ")}요일 2번). 시간대·종목은 '요일별 설정'에서 정해요.</p>` : ""}` : "");
+  }
+  function qDur() {
+    return qHead("한 번에 얼마나 운동하세요?", "평소 1회 운동 시간이에요.") +
+      `<div class="chips">${SESSION_MIN.map((m) => `<button type="button" class="chip${+draft.sessionMin === m ? " on" : ""}" data-smin="${m}">${minLabel(m)}</button>`).join("")}</div>` +
+      `<div class="qform mt">${qfield("일주일에 쓸 수 있는 시간", "weeklyHours", "시간", "예: 6")}</div><p class="qnote" id="timeHint">${timeHint()}</p>`;
+  }
+  function qDayOpts() {
+    return qHead("요일별로 더 자세히 정할까요?", "날마다 시간대·시간·강도(철인3종은 종목)를 다르게 할 수 있어요. 그대로 둬도 좋아요.") + dayOptsCard();
+  }
+  function qPlace() {
+    const ds = discsOf(draft.sport);
+    return qHead("주로 어디서 훈련하세요?", ds.length > 1 ? "종목마다 실내·실외를 골라주세요." : "") +
+      ds.map((d) => `<div class="mt"><div class="eyebrow" style="margin-bottom:8px">${DISC[d].icon} ${DISC[d].name}</div><div class="chips">${ENV[d].map(([v, l]) => `<button type="button" class="chip${draft.env[d] === v ? " on" : ""}" data-env="${d}:${v}">${l}</button>`).join("")}</div></div>`).join("");
+  }
+  function qStroke() {
+    const opts = [["free", "🏊", "자유형"], ["back", "🔙", "배영"], ["breast", "🐸", "평영"], ["fly", "🦋", "접영"], ["im", "🔀", "개인혼영(IM)"]];
+    return qHead("주 종목(영법)은 무엇인가요?", "고른 영법에 맞는 드릴 6가지를 매번 넣어 드려요.") + `<div class="qopts">${opts.map(([v, e, l]) => qcard(`data-stroke="${v}"`, e, l, "", (draft.stroke || "free") === v)).join("")}</div>`;
   }
 
-  function stepVolume() {
+  function qVol() {
     const ds = discsOf(draft.sport);
-    return `<h2>주간 훈련량</h2>
-      <p class="sub">지금 일주일에 실제로 하는 양을 적어주세요. 이 양을 기준으로 강도별 상한(예: 달리기 T는 주간 거리의 10%)을 계산해요.</p>
-      <div class="card"><div class="fields">${ds.map((d) => field(`${DISC[d].icon} ${DISC[d].name} 주간 거리`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>
-      <p class="hint mt">비워두면 운동 시간으로 거리를 추정해요.</p></div>
-      <div class="card"><h3>🔄 요즘 운동을 쉬었나요?</h3>
-        <p class="hint" style="margin:0 0 8px">쉬다가 다시 시작하면 처음 몇 주는 양을 줄이고 쉬운 강도로 몸을 깨운 뒤, 천천히 원래 훈련으로 돌아가요. 쉰 기간만큼 페이스·파워도 낮춰 잡아요.</p>
-        <div class="chips">${CB_OPTS.map(([k, l]) => `<button type="button" class="chip${(draft.comeback || "") === k ? " on" : ""}" data-cb="${k}">${l}</button>`).join("")}</div>
-        ${draft.comeback && E.COMEBACK[draft.comeback] ? `<p class="hint" style="margin:8px 0 0">→ 복귀 ${E.COMEBACK[draft.comeback].weeks}주: 평소 양의 ${E.COMEBACK[draft.comeback].ramp.map((x) => Math.round(x * 100) + "%").join(" → ")}. 앞 ${Math.ceil(E.COMEBACK[draft.comeback].weeks / 2)}주는 쉬운 강도만, 그 뒤 가벼운 질 훈련 1회.</p>` : ""}</div>
-      <div class="card" id="lvPreview">${levelCard(E.levelOf(draft))}${hiAsk(draft, E.levelOf(draft))}</div>`;
+    return qHead("요즘 주간 거리는 얼마나 되나요?", "지금 일주일에 실제로 하는 양이에요. 강도별 상한 계산에 써요. 모르면 비워두세요.") +
+      `<div class="qform">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name} 주간 거리`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
+      `<div class="card mt" id="lvPreview">${levelCard(E.levelOf(draft))}${hiAsk(draft, E.levelOf(draft))}</div>`;
+  }
+  function qComeback() {
+    const EM = { "": "🔥", w2: "🙂", m1: "😌", m3: "🌱", m6: "🐢" };
+    return qHead("규칙적으로 운동한 지 얼마나 됐나요?", "쉬다가 다시 시작하면 처음 몇 주는 양을 줄여 몸을 깨워요.") +
+      `<div class="qopts">${CB_OPTS.map(([k, l]) => qcard(`data-cb="${k}"`, EM[k] || "•", l, "", (draft.comeback || "") === k)).join("")}</div>`;
   }
 
   // rows: [키, 이름, 예시] — 키가 "#"이면 종목 제목 줄. FTP·W/kg 말고는 모두 시간 칸(자동 콜론)
@@ -441,35 +463,24 @@
       <p class="sub">적을 수 있는 칸만. 숫자만 쳐도 돼요 — <b>3100</b> → 31:00, <b>13000</b> → 1:30:00, 수영은 <b>105.32</b> → 1:05.32</p>${body}`;
   }
 
-  function stepGoal() {
-    const sk = sportKey(draft.sport);
-    const goals = E.GOALS[sk];
-    const g = E.goalOf(draft);
-    const avail = (() => { const wh = num(draft.weeklyHours), tot = draft.days.reduce((a, d) => a + dayTotal(d), 0); return (wh ? Math.min(wh * 60, tot) : tot) / 60; })();
-    const R = E.runInfo(draft);
-    let gapTxt = "";
-    if (sk === "run" && g.time && g.dist) {
-      const need = E.vdotFrom(g.dist, g.time);
-      gapTxt = `<div class="note">목표 ${esc(g.timeText)} → 필요한 VDOT <b>${need.toFixed(1)}</b>${R ? ` · 지금 VDOT <b>${R.vdot.toFixed(1)}</b> (${need - R.vdot > 0 ? `${(need - R.vdot).toFixed(1)} 올려야 해요` : "이미 가능한 수준!"})` : ""}<br>목표 페이스 ${fmt(g.time / (g.dist / 1000))}/km</div>`;
-    }
-    const PH = { "5K": "20:00", "10K": "42:00", half: "1:35:00", full: "3:30:00" };
-    void PH; void gapTxt; void avail; void goals;
-    return `<h2>훈련 방식</h2>
-      <p class="sub">어떤 방식이 맞는지 골라 주세요.</p>
-      <div class="card"><h3>🧭 훈련 방식</h3>
-        <div style="display:grid;gap:8px">${Object.entries(E.PHIL).map(([k, v]) => `<button type="button" class="sport-card${draft.philosophy === k ? " selected" : ""}" data-phil="${k}" style="justify-items:start;text-align:left;padding:14px">
-          <span class="nm" style="font-size:16px">${v.name}${k === "polarized" ? " <span class=\"lvl\">추천</span>" : ""}</span><span class="ds" style="line-height:1.6">${v.desc}</span></button>`).join("")}</div>
-      </div>
-      <div class="card"><h3>⚖️ 강도 비율 (저강도 : 고강도)</h3>${(() => { if (!draft.lowPctTouched && recLow(draft) === 90 && (num(draft.lowPct) || 80) === 80) draft.lowPct = "90"; return recLow(draft) === 90 ? '<div class="note" style="margin:0 0 8px">🌱 지금 레벨 1~3이라 <b>90 : 10</b>을 추천해요 (기본으로 골라 뒀어요). 몸이 강한 훈련에 익숙해지기 전에는 쉬운 강도를 더 많이 쌓는 게 가장 빨리 늘고, 부상도 적어요. 레벨 4가 되면 80 : 20을 추천해요.</div>' : ""; })()}
-        <p class="hint" style="margin-top:0">한 주 훈련 시간 중 쉬운 강도(Z1–Z2)와 힘든 강도(Z3 이상)의 비율이에요. 계획이 이 비율에 가장 가깝게 질 훈련 횟수를 맞춰요.</p>
-        <div class="chips">${[90, 85, 80, 75, 70].map((v) => `<button type="button" class="chip${(num(draft.lowPct) || 80) === v ? " on" : ""}" data-low="${v}">${v} : ${100 - v}${v === recLow(draft) ? " 추천" : ""}</button>`).join("")}</div>
-        <div class="fields mt">${field("직접 입력 — 저강도", "lowPct", "%", "80")}</div>
-        <p class="hint">${(() => { const l = num(draft.lowPct) || 80; return `지금: 저강도 <b>${l}%</b> · 고강도 <b>${100 - l}%</b> — ${l > 85 ? "부상 위험이 적고 기초 체력 위주예요. 초보·복귀 시즌에 좋아요." : l >= 78 ? "가장 많이 검증된 비율이에요 (80/20)." : l >= 70 ? "고강도가 많아 회복 관리가 중요해요. 경험 많은 선수용이에요." : "고강도가 너무 많아요. 피로·부상 위험이 커서 권하지 않아요."}`; })()}
-          ${draft.philosophy === "maf" ? "<br>MAF 방식은 기초기 동안 고강도를 하지 않아서 이 비율보다 저강도가 더 많아요." : ""}
-          <br>회복 주·테이퍼·대회 주는 비율보다 회복이 우선이라 저강도가 더 많아요.</p>
-        ${draft.philosophy === "maf" ? `<h3 class="mt">MAF 보정 (180 − 나이 ${num(draft.age) ? `= ${180 - num(draft.age)}` : ""})</h3>
-          <div style="display:grid;gap:6px">${E.MAF_ADJ.map(([v, l]) => `<button type="button" class="chip${String(draft.mafAdj) === v ? " on" : ""}" data-maf="${v}" style="text-align:left;border-radius:12px">${l}</button>`).join("")}</div>` : ""}
-      </div>`;
+  function qPhil() {
+    const EM = { polarized: "🧭", norwegian: "🎚️", maf: "❤️" };
+    return qHead("훈련 방식을 골라주세요", "전체 훈련을 어떤 원리로 배분할지 정해요. 나중에 바꿀 수 있어요.") +
+      `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, EM[k] || "•", `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, v.desc, draft.philosophy === k)).join("")}</div>`;
+  }
+  // 목적(대회·기록)→80:20, 그 외→레벨 추천값. 아직 직접 고르지 않았으면 추천값을 미리 선택
+  function recRatio() { return (draft.purpose === "대회" || draft.purpose === "기록") ? 80 : (draft.purpose ? 90 : recLow(draft)); }
+  function qIntensity() {
+    const rec = recRatio();
+    if (!draft.lowPctTouched) draft.lowPct = String(rec);
+    const cur = num(draft.lowPct) || 80;
+    const note = (draft.purpose === "대회" || draft.purpose === "기록")
+      ? `🏁 <b>대회·기록</b>이 목표라 <b>${rec} : ${100 - rec}</b>을 추천해요. 고강도를 조금 더 넣어 레이스 능력을 키워요.`
+      : `🌱 쉬운 강도를 더 많이 쌓는 게 가장 안전하고 꾸준해요. <b>${rec} : ${100 - rec}</b>을 추천해요.`;
+    return qHead("저강도 : 고강도 비율은?", "쉬운 강도(Z1–Z2)와 힘든 강도(Z3 이상)의 비율이에요. 계획이 이 비율에 맞춰 질 훈련 횟수를 정해요.") +
+      `<div class="chips">${[90, 85, 80, 75, 70].map((v) => `<button type="button" class="chip${cur === v ? " on" : ""}" data-low="${v}">${v} : ${100 - v}${v === rec ? " 추천" : ""}</button>`).join("")}</div>` +
+      `<p class="qnote">${note}${draft.philosophy === "maf" ? "<br>MAF 방식은 기초기 동안 고강도를 하지 않아서 이 비율보다 저강도가 더 많아요." : ""}</p>` +
+      (draft.philosophy === "maf" ? `<h3 class="mt">MAF 보정 (180 − 나이 ${num(draft.age) ? `= ${180 - num(draft.age)}` : ""})</h3><div class="chips">${E.MAF_ADJ.map(([v, l]) => `<button type="button" class="chip${String(draft.mafAdj) === v ? " on" : ""}" data-maf="${v}">${l}</button>`).join("")}</div>` : "");
   }
 
   function eventSuggestions() {
@@ -564,23 +575,52 @@
       else if (rv && !tv) draft.tests[t] = rv;
     });
   }
+  // 📋 한 화면 = 질문 하나 — ZONE 리디자인 시안 순서 그대로 (목적·종목·용어·나이·성별·신체·심박·기준점·횟수·요일·시간·장소·영법·훈련량·복귀·기록·방식·비율·대회·확인)
+  const QUESTIONS = [
+    { id: "welcome", render: qWelcome },
+    { id: "purpose", render: qPurpose },
+    { id: "sport", render: qSport, valid: () => draft.sport ? "" : "종목을 골라주세요." },
+    { id: "termLv", render: qTermLv },
+    { id: "age", render: qAge, valid: () => { const a = num(draft.age); return (a >= 10 && a <= 90) ? "" : "심박·MAF 계산에 필요해요. 나이를 적어주세요."; } },
+    { id: "sex", render: qSex },
+    { id: "body", render: qBody },
+    { id: "hr", render: qHr, opt: 1 },
+    { id: "tests", render: stepTests, opt: 1 },
+    { id: "freq", render: qFreq },
+    { id: "days", render: qDays, valid: () => draft.days.length !== draft.daysPerWeek ? `운동할 요일을 ${draft.daysPerWeek}개 골라주세요.` : "" },
+    { id: "dur", render: qDur },
+    { id: "dayopts", render: qDayOpts, when: () => draft.days.length > 0, opt: 1 },
+    { id: "place", render: qPlace },
+    { id: "stroke", render: qStroke, when: () => discsOf(draft.sport).includes("swim") },
+    { id: "vol", render: qVol, opt: 1 },
+    { id: "comeback", render: qComeback },
+    { id: "records", render: stepRecords, opt: 1 },
+    { id: "phil", render: qPhil },
+    { id: "ratio", render: qIntensity },
+    { id: "race", render: stepRaces, opt: 1 },
+    { id: "review", render: stepReview },
+  ];
+  function qOn(q) { if (q.id === "welcome") return !profile; if (q.when && !q.when()) return false; return true; }
+  function curList() { return QUESTIONS.filter(qOn); }
   function renderStep() {
     shareRecords();
-    const html = [stepSport, stepBody, stepTests, stepSchedule, stepVolume, stepRecords, stepGoal, stepRaces, stepReview][step]();
-    $("wzBody").innerHTML = html + '<p class="warn" id="wzErr"></p>';
-    const qi = QSEQ.indexOf(step), qLast = quick && step === QSEQ[QSEQ.length - 1];
-    const cur = quick && qi >= 0 ? qi + 1 : step + 1, all = quick && qi >= 0 ? QSEQ.length : STEPS.length;
-    $("wzBar").style.width = `${(cur / all) * 100}%`;
-    $("wzStep").textContent = `${cur}/${all} ${STEPS[step]}`;
+    const qs = curList();
+    if (step >= qs.length) step = qs.length - 1;
+    if (step < 0) step = 0;
+    const q = qs[step];
+    $("wzBody").innerHTML = q.render() + '<p class="warn" id="wzErr"></p>';
+    const top = $("wizard").querySelector(".wz-top");
+    if (top) top.style.display = q.id === "welcome" ? "none" : "flex"; // 환영 화면은 상단 진행바 숨김
+    $("wzBar").style.width = `${((step + 1) / qs.length) * 100}%`;
+    $("wzStep").textContent = `${step + 1}/${qs.length}`;
     $("wzPrev").style.visibility = step === 0 ? "hidden" : "visible";
-    $("wzNext").textContent = step === STEPS.length - 1 || qLast ? "훈련 계획 만들기 ✨" : "다음 ›";
-    if (qLast) $("wzBody").insertAdjacentHTML("beforeend", `<div class="card" style="text-align:center"><p class="hint" style="margin:0 0 8px">${NUDGE}<br>지금은 건너뛰어도 나중에 언제든 이어서 적을 수 있어요.</p><button type="button" class="pill" id="wzMore">📋 자세히 작성하기로 계속 (약 5분 더)</button></div>`);
+    const last = step === qs.length - 1;
+    $("wzNext").textContent = q.id === "welcome" ? "시작하기 →" : last ? "훈련 계획 만들기 ✨" : q.opt ? "다음 (건너뛰기 가능)" : "다음 ›";
   }
   function validate() {
-    if (step === 0 && !draft.sport) return "종목을 골라주세요.";
-    if (step === 1) { const age = num(draft.age); if (!(age >= 10 && age <= 90)) return "심박·MAF 계산에 필요해요. 나이를 적어주세요."; }
-    if (step === 3 && draft.days.length !== draft.daysPerWeek) return `운동할 요일을 ${draft.daysPerWeek}개 골라주세요.`;
-    return rangeErr();
+    const qs = curList(), q = qs[step];
+    const e = q.valid ? q.valid() : "";
+    return e || rangeErr();
   }
   // 지금 화면에 보이는 칸 중 범위를 벗어난 숫자를 찾아 알려 줘요
   const FNAME = { age: "나이", weight: "몸무게", height: "키", maxHr: "최대심박", restHr: "안정시 심박", weeklyHours: "운동할 수 있는 시간", lowPct: "저강도 비율",
@@ -624,7 +664,7 @@
     draft.races = draft.races.filter((r) => r.name || r.date);
     draft.goalSetAt = draft.goalSetAt || new Date().toISOString(); // 목표를 끝까지 들었으니 계획 전에 다시 묻지 않아요
     draft.updatedAt = new Date().toISOString();
-    draft.detail = quick ? "quick" : "full"; // 빨리 끝내기로 만든 계획이면 '자세히 작성하기'를 계속 권해요
+    draft.detail = "full"; // 한 화면 한 질문 문진표 — 항상 전체 작성
     draft.bySport = draft.bySport || {};
     draft.bySport[draft.sport] = pickSport(draft); // 이 종목 문진표로 저장
     delete draft.holdSync; // 문진표를 새로 저장하면 그 설정대로 바로 달력에 반영해요
@@ -666,21 +706,21 @@
     } else if (t.dataset.race !== undefined && t.dataset.k) draft.races[+t.dataset.race][t.dataset.k] = t.value;
     if ($("goalAn")) $("goalAn").innerHTML = goalAnalysis(draft); // 대회·목표 단계: 입력하면 바로 다시 분석
   }
-  $("wzBody").addEventListener("input", (e) => { onWzInput(e); const lp = $("lvPreview"); if (lp) { const L = E.levelOf(draft); lp.innerHTML = levelCard(L) + hiAsk(draft, L); } });
+  $("wzBody").addEventListener("input", (e) => { onWzInput(e); if ($("wzErr") && $("wzErr").textContent) $("wzErr").textContent = ""; const lp = $("lvPreview"); if (lp) { const L = E.levelOf(draft); lp.innerHTML = levelCard(L) + hiAsk(draft, L); } });
   $("wzBody").addEventListener("change", (e) => {
     onWzInput(e);
-    if (step === 6 && e.target.dataset.f === "goal.time") renderStep();
+    if (e.target.dataset.f === "goal.time") { const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; }
   });
   $("wzBody").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
-    if (d.qmode) { quick = d.qmode === "quick"; const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return; }
-    if (b.id === "wzMore") { const err = validate(); if (err) { $("wzErr").textContent = err; return; } quick = false; step = 4; renderStep(); $("wizard").scrollTop = 0; return; }
+    if (d.explain !== undefined) return; // 용어 수준은 easy.js가 처리 (선택 표시)
     if (d.lvtable) { openLevel(draft); return; }
     if (d.hi !== undefined) { draft.allowHi = d.hi === "1"; const lp = $("lvPreview"); if (lp) { const L = E.levelOf(draft); lp.innerHTML = levelCard(L) + hiAsk(draft, L); } return; }
-    if (d.sex || d.cb !== undefined) {
+    if (d.sex || d.purpose || d.cb !== undefined) {
       if (d.sex) draft.sex = d.sex;
+      else if (d.purpose) draft.purpose = d.purpose;
       else { draft.comeback = d.cb; draft.comebackAt = d.cb ? iso(new Date()) : ""; }
       const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
     }
@@ -691,7 +731,7 @@
       draft.env = Object.assign({ swim: "indoor", bike: "outdoor", run: "outdoor" }, draft.env);
       draft.tests = draft.tests || {};
       draft.goal = draft.goal || { event: "", time: "" };
-      step = 1; renderStep(); $("wizard").scrollTop = 0; return;
+      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
     }
     if (d.cnt) { draft.daysPerWeek = +d.cnt; if (draft.days.length > draft.daysPerWeek) draft.days = draft.days.slice(-draft.daysPerWeek); }
     else if (d.day !== undefined) {
@@ -728,11 +768,9 @@
   $("wzNext").onclick = () => {
     const err = validate();
     if (err) { $("wzErr").textContent = err; return; }
-    if (quick && QSEQ.includes(step)) { const qi = QSEQ.indexOf(step); if (qi === QSEQ.length - 1) { finish(); return; } step = QSEQ[qi + 1]; renderStep(); $("wizard").scrollTop = 0; return; }
-    if (step < STEPS.length - 1) { step++; renderStep(); $("wizard").scrollTop = 0; } else finish();
+    if (step < curList().length - 1) { step++; renderStep(); $("wizard").scrollTop = 0; } else finish();
   };
   $("wzPrev").onclick = () => {
-    if (quick && QSEQ.includes(step)) { const qi = QSEQ.indexOf(step); if (qi > 0) { step = QSEQ[qi - 1]; renderStep(); $("wizard").scrollTop = 0; } return; }
     if (step > 0) { step--; renderStep(); $("wizard").scrollTop = 0; }
   };
   $("wzClose").onclick = closeWizard;
