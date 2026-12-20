@@ -632,18 +632,20 @@
     else if (tab === "hot") panel = list.length ? `<div class="pf-grid">${list.map((p) => gridCell(p)).join("")}</div>` : emptyCom("hot");
     else panel = noticeBanner() + (list.length ? list.map(card).join("") : emptyCom("follow"));
     box.innerHTML = `
-      <header class="com-hd">
-        <h2>커뮤니티</h2>
-        <div class="com-ic">
-          <button type="button" id="comFriends" aria-label="친구 찾기">${IC_FRIEND}${nIn ? `<span class="zb z5">${nIn}</span>` : ""}</button>
-          <button type="button" id="comBell" aria-label="알림">${IC_BELL}${notif.unread ? '<span class="ndot"></span>' : ""}</button>
-          <button type="button" id="comWrite" aria-label="올리기">${IC_PLUS}</button>
+      <div class="com-stick">
+        <header class="com-hd">
+          <h2>커뮤니티</h2>
+          <div class="com-ic">
+            <button type="button" id="comFriends" aria-label="친구 찾기">${IC_FRIEND}${nIn ? `<span class="zb z5">${nIn}</span>` : ""}</button>
+            <button type="button" id="comBell" aria-label="알림">${IC_BELL}${notif.unread ? '<span class="ndot"></span>' : ""}</button>
+            <button type="button" id="comWrite" aria-label="올리기">${IC_PLUS}</button>
+          </div>
+        </header>
+        <div class="com-tabs" id="comTabs">
+          <button type="button" data-ct="follow" class="${tab === "follow" ? "on" : ""}">팔로잉</button>
+          <button type="button" data-ct="hot" class="${tab === "hot" ? "on" : ""}">인기</button>
+          <button type="button" data-ct="club" class="${tab === "club" ? "on" : ""}">클럽</button>
         </div>
-      </header>
-      <div class="com-tabs" id="comTabs">
-        <button type="button" data-ct="follow" class="${tab === "follow" ? "on" : ""}">팔로잉</button>
-        <button type="button" data-ct="hot" class="${tab === "hot" ? "on" : ""}">인기</button>
-        <button type="button" data-ct="club" class="${tab === "club" ? "on" : ""}">클럽</button>
       </div>
       ${err ? '<div class="note" style="margin:12px 16px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
       <div class="ct-panel">${panel}</div>`;

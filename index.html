@@ -1211,7 +1211,7 @@
     .range { font-family: var(--font-num); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
 
     /* 하단 탭: 화면에 붙은 막대 대신, 떠 있는 둥근 바 (사이트 아래의 검색 알약 · Rubber Dock) */
-    .tabbar { left: 12px; right: 12px; bottom: max(10px, calc(env(safe-area-inset-bottom) - 14px)); padding: 6px; border-radius: 30px;
+    .tabbar { left: 12px; right: 12px; bottom: max(4px, calc(env(safe-area-inset-bottom) - 24px)); padding: 6px; border-radius: 30px;
       background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(11, 27, 51, .10); max-width: 520px; margin: 0 auto; }
     .tabbar button { padding: 7px 4px 6px; min-width: 0; flex: 1; font-size: 11px; }
     .tb-pill { border-radius: 24px; }
@@ -1654,14 +1654,16 @@
     /* 시안 변수명(--surface/--ink/--sub/--app-bg/--on-accent/--hot)을 앱 토큰에 별칭 연결 → 시안 CSS를 그대로 사용 */
     #tab-community { --surface: var(--panel); --surface2: var(--panel2); --sub: var(--muted); --ink: var(--text); --app-bg: var(--bg); --on-accent: #fff; --hot: #ff5a5f; padding: 0 !important; }
     #tab-community .com-wrap { padding-bottom: 4px; }
-    #tab-community .com-hd { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; position: sticky; top: env(safe-area-inset-top,0px); background: var(--bg); z-index: 4; }
+    /* 제목줄+탭을 하나의 고정 블록으로 (iOS 관성 스크롤에서 따로 떨어져 보이던 문제 방지 + 둘 사이 틈 제거) */
+    #tab-community .com-stick { position: sticky; top: env(safe-area-inset-top,0px); background: var(--bg); z-index: 5; }
+    #tab-community .com-hd { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--bg); }
     #tab-community .com-hd h2 { margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -.02em; }
     #tab-community .com-ic { display: flex; gap: 14px; }
     #tab-community .com-ic button { position: relative; border: 0; background: none; color: var(--text); cursor: pointer; padding: 0; display: inline-flex; }
     #tab-community .com-ic svg { width: 25px; height: 25px; }
     #tab-community .com-ic .ndot { position: absolute; top: -1px; right: -1px; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); }
     #tab-community .com-ic .zb { position: absolute; top: -6px; right: -8px; }
-    #tab-community .com-tabs { display: flex; gap: 22px; padding: 2px 16px 0; border-bottom: 1px solid var(--line); position: sticky; top: calc(58px + env(safe-area-inset-top,0px)); background: var(--bg); z-index: 4; }
+    #tab-community .com-tabs { display: flex; gap: 22px; padding: 2px 16px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
     #tab-community .com-tabs button { border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: var(--faint); padding: 8px 0 12px; cursor: pointer; position: relative; }
     #tab-community .com-tabs button.on { color: var(--text); }
     #tab-community .com-tabs button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px; background: var(--accent); }
@@ -1956,7 +1958,7 @@
   <script src="auth.js?v=202612201700"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612181830"></script>
+  <script src="community.js?v=202612210400"></script>
   <script src="invite.js?v=202612111425"></script>
   <script src="notices.js?v=202612172200"></script>
   <script src="coach.js?v=202612182000"></script>
