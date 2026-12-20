@@ -624,7 +624,6 @@
 
       <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
       ${heroCard}
-      ${extraS.length ? `<div class="card" style="margin-top:10px">${extraS.map((s) => sessHtml(s, homeDay === todayIso)).join("")}</div>` : ""}
 
       <div class="section-title"><h3>운동 시작 · 기록</h3></div>
       <div class="quick-acts">
@@ -1002,10 +1001,9 @@
     $("meBody").innerHTML = `
       <div class="me-topbar"><button type="button" class="me-gear" id="meGear" aria-label="앱 설정 · 설치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></button></div>
       <div class="me-head">
-        <button type="button" class="me-av" id="meAvatar" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport && TS.SPORTS[p.sport] ? TS.SPORTS[p.sport].icon : "🏁")}<span class="cam">📷</span></button>
+        <button type="button" class="me-av" id="meAvatar" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport && TS.SPORTS[p.sport] ? TS.SPORTS[p.sport].icon : "🏁")}</button>
         <input type="file" id="meAvCam" accept="image/*" capture="user" hidden /><input type="file" id="meAvAlb" accept="image/*" hidden />
         <div class="chips" id="meAvPick" hidden style="justify-content:center;margin:6px 0"><button type="button" class="pill" data-avp="meAvCam">📷 카메라로 찍기</button><button type="button" class="pill" data-avp="meAvAlb">🖼️ 앨범에서 고르기</button></div>
-        ${avatarSrc() ? `<div style="margin:-4px 0 8px"><button type="button" class="link" id="meAvatarDel">사진 삭제</button></div>` : ""}
         <h2>${TS.auth && TS.auth.member ? `${esc(TS.auth.member.nickname)}` : esc((p && p.nickname) || "나")}${TS.isOwner && TS.auth && TS.auth.user && TS.isOwner(TS.auth.user.id) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE</span>' : ""}</h2>
         <span class="lvl">🚀 레벨 ${lv.n} · ${esc(lv.name)}</span>
       </div>
@@ -1014,7 +1012,11 @@
         <button type="button" class="s" id="meSocFollowers"><b id="meSocFer">–</b><span>팔로워</span></button>
         <button type="button" class="s" id="meSocFollowing"><b id="meSocFing">–</b><span>팔로잉</span></button>
       </div>
-      <button type="button" class="me-edit" id="meEdit">프로필 편집</button>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button type="button" class="me-edit" id="meEdit" style="flex:1;width:auto;margin-top:0">프로필 편집</button>
+        <button type="button" class="me-edit" id="meAvEdit" style="flex:0 0 auto;width:auto;margin-top:0;padding-left:16px;padding-right:16px;white-space:nowrap">📷 ${avatarSrc() ? "사진 변경" : "사진 추가"}</button>
+      </div>
+      ${avatarSrc() ? `<div style="text-align:center;margin:8px 0 2px"><button type="button" class="link" id="meAvatarDel">프로필 사진 삭제</button></div>` : ""}
       <div class="me-statcard">
         <div class="me-stats">
           <div class="s"><div class="v num">${s.total < 10000 ? s.total.toLocaleString("en-US", { maximumFractionDigits: 0 }) : Math.round(s.total).toLocaleString("en-US")}<span>km</span></div><div class="k">총 거리</div></div>
@@ -1245,6 +1247,7 @@
   function bindAvatar() {
     const pick = () => { const b = $("meAvPick"); b.hidden = !b.hidden; }; // 카메라 · 앨범 · 파일 중 고르기
     $("meAvatar").onclick = pick;
+    if ($("meAvEdit")) $("meAvEdit").onclick = pick; // 프로필 편집 옆 '📷 사진' 버튼도 같은 사진 고르기
     if ($("meLvTable")) $("meLvTable").onclick = () => TS.openLevel && TS.openLevel();
     if ($("mePrMore")) $("mePrMore").onclick = () => { const m = $("meBody").querySelector(".pr-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("mePrMore").textContent = open ? "▲ 접기" : `▼ 나머지 기록 ${m.children.length}개 보기`; };
     if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();

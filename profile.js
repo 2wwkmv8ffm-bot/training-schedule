@@ -209,8 +209,7 @@
       if (prev && prev !== sig) scheduleSync();
     }
     TS.setSport(p ? p.sport : null);
-    const b = $("sportBtn");
-    if (b) b.textContent = "📋 문진표"; // 홈 버튼 이름은 늘 '문진표' (누르면 종목·문진표 고르기)
+    // #sportBtn은 상단 아이콘 버튼 → 아이콘(SVG) 그대로 둬요. (예전엔 '📋 문진표' 글자로 덮어써서 아이콘 칸 밖으로 삐져나왔음)
     window.dispatchEvent(new Event("ts:profile"));
   }
 
