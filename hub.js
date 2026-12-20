@@ -391,6 +391,21 @@
   const ZC = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"]; // Z1~Z5
   const ZFG = (z) => (z === 3 ? "#422006" : "#fff");
   const CAT_ICON = { 러닝: "🏃", 사이클: "🚴", 수영: "🏊", 브릭: "🚴", 근력: "💪", 유연성: "🧘", 휴식: "😴", 기타: "•" };
+  // 세트 구조 한 줄 요약 (시안식): 메모의 '구성:' 본세트에서 "1km × 6회" 같은 패턴만 뽑아 "1km×6"로.
+  //  워밍업 스트라이드("20초 × 4", '회' 없음)·드릴은 제외 → 본세트만. 숫자·단위는 엔진이 쓴 그대로.
+  function setSummary(notes) {
+    const steps = []; let inSteps = false;
+    String(notes || "").split("\n").forEach((l) => {
+      if (l.startsWith("구성:")) { inSteps = true; return; }
+      if (l.startsWith("대안구성:")) { inSteps = false; return; }
+      if (inSteps && l.startsWith("- ")) steps.push(l.slice(2));
+      else if (inSteps && !l.trim()) inSteps = false;
+    });
+    const m = steps.join("\n").match(/(\d+(?:~\d+)?\s*(?:km|m|분|초))\s*(?:Z\d\s*)?×\s*(\d+)\s*회/);
+    return m ? m[1].replace(/\s+/g, "") + "×" + m[2] : "";
+  }
+  TS.setSummary = setSummary;
+
   function parseNotes(s) {
     const lines = (s.notes || "").split("\n");
     const head = lines[0] || "";
@@ -410,7 +425,7 @@
     const dist = distLine ? distLine.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : "";
     return {
       z, tag: head.startsWith("[자동 계획]") ? hp[1] : "", rpe: head.startsWith("[자동 계획]") ? (hp[2] || "").replace("RPE ", "") : "",
-      steps, dist, point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
+      steps, dist, set: setSummary(s.notes), point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
       hiText: ((lines.find((l) => l.startsWith("목표: 강도 거리 ")) || "").replace("목표: 강도 거리 ", "")),
       alt: (() => { const a = lines.find((l) => l.startsWith("대안: ")); if (!a) return null; const [name, why] = a.replace("대안: ", "").split(" — "); return { name, why: why || "", steps: altSteps }; })(),
     };
@@ -554,7 +569,7 @@
       if (n.dist) stats.push(`<div class="hs"><div class="v num">${esc(n.dist)}</div><div class="k">목표 거리</div></div>`);
       if (heroS.duration_min) stats.push(`<div class="hs"><div class="v num">${heroS.duration_min}<span>분</span></div><div class="k">예상 시간</div></div>`);
       if (n.z) stats.push(`<div class="hs"><div class="v num">Z${n.z}</div><div class="k">목표 강도</div></div>`);
-      const sub = [n.dist ? esc(n.dist) : "", n.z ? "존 " + n.z : "", n.tag ? esc(n.tag) : ""].filter(Boolean).join(" · ");
+      const sub = [n.dist ? esc(n.dist) : "", n.set ? esc(n.set) : "", n.z ? "존 " + n.z : "", n.tag ? esc(n.tag) : ""].filter(Boolean).join(" · ");
       return `<div class="hero-train">
         ${n.rpe ? `<span class="zone-badge">RPE <b>${esc(n.rpe)}</b></span>` : ""}
         <span class="tag">${icon} ${esc(heroS.category || "훈련")} · 메인</span>

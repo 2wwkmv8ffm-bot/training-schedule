@@ -380,6 +380,7 @@
       s.start_time ? s.start_time.slice(0, 5) : null,
       s.category,
       distLine ? distLine.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : null,
+      TS.setSummary ? (TS.setSummary(s.notes) || null) : null,
       s.duration_min ? s.duration_min + "분" : null,
       s.intensity ? "강도 " + s.intensity : null,
     ].filter(Boolean).join(" · ");
