@@ -1180,7 +1180,7 @@
     const pct = `${a.pct[0]}~${b.pct[1]}%`;
     const rpe = `${a.rpe.split(/[–-]/)[0]}~${b.rpe.split(/[–-]/).pop()}`;
     const bpm = MH && MH.v ? ` · ${Math.round((MH.v * a.pct[0]) / 100)}~${Math.round((MH.v * b.pct[1]) / 100)}bpm` : "";
-    const col = "#ef4444"; // 심박 배지 글자는 강도색 말고 항상 빨강
+    const col = "#2dd4bf"; // 심박 배지 글자색 (청록) — 강도색 말고 고정
     return `<span class="st2-z" style="color:${col};font-size:11px;font-weight:700">최대심박 ${pct}${bpm} · 운동 자각도 ${rpe}</span>`;
   }
   function stepTable(steps, fallbackLvl) {
