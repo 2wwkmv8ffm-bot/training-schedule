@@ -1603,7 +1603,9 @@
     }
     // 테스트 (회복 주, 또는 첫 주에 기준값이 없을 때)
     const missing = discs.filter((x) => (x === "run" && !ctx.run) || (x === "bike" && !ctx.bike) || (x === "swim" && !ctx.swim));
-    const testDiscs = wk.recovery ? discs : wk.i === 0 ? missing : [];
+    // 테스트 줄이기: 1주차엔 미측정 종목 1개만(나머지는 2~3주차로 분산), 회복 주엔 종목 1개만 돌아가며 재측정 (측정이 한 주에 몰리지 않게)
+    const testDiscs = wk.recovery ? [discs[(wk.i || 0) % discs.length]]
+      : (wk.i <= 2 && missing[wk.i]) ? [missing[wk.i]] : [];
     if (testDiscs.length && phase !== "race" && phase !== "taper") {
       const free = days.filter((d) => d !== longDay && (!plan[d] || EASY.includes(plan[d][1])));
       testDiscs.forEach((x) => {
