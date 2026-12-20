@@ -576,11 +576,15 @@
         <h3>${esc(heroS.title)}</h3>
         ${sub ? `<p class="sub">${sub}</p>` : ""}
         ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
-        ${(n.point || (n.steps && n.steps.length) || (n.alt && n.alt.name)) ? `<details class="hero-detail"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
-          ${n.point ? `<p class="hd-point">${esc(n.point)}</p>` : ""}
-          ${n.steps && n.steps.length ? `<ol class="hd-steps">${n.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
-          ${n.hiText ? `<p class="hd-sub">강도 구간: ${esc(n.hiText)}</p>` : ""}
-          ${n.alt && n.alt.name ? `<p class="hd-sub">대안: <b>${esc(n.alt.name)}</b>${n.alt.why ? ` — ${esc(n.alt.why)}` : ""}</p>` : ""}
+        ${(n.hiText || (n.steps && n.steps.length) || n.alt || n.point) ? `<details class="hero-detail sess-more"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
+          <button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
+          ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : "") : ""}
+          ${window.ZONE && n.z ? window.ZONE.guideLine(n.z) : ""}
+          ${n.steps && n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps)}</div>` : ""}
+          ${n.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${({ 수영: "swim", 사이클: "bike", 브릭: "bike" })[heroS.category] || "run"}" data-focus="${esc(((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1] || "")}">📖 드릴 가이드</button>` : ""}
+          ${n.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
+          ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(heroS.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps)}</details></div>` : ""}
+          ${n.point ? `<p class="hint" style="margin:8px 0 0">💡 ${esc(n.point)}</p>` : ""}
         </details>` : ""}
         ${heroS.completed ? `<button class="start-btn" disabled style="opacity:.65;cursor:default">오늘 훈련 완료 ✓</button>`
           : `<button type="button" class="start-btn" data-start="${esc(heroS.id)}">▶ ${heroS.category === "수영" ? "오늘 훈련 기록하기" : "오늘 훈련 시작"}</button>`}

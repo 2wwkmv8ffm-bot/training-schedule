@@ -992,7 +992,11 @@
     let m = /^([^:：]{1,14})[:：]\s*(.+)$/.exec(t);
     // "워밍업:", "메인:", "자전거 65분:" 같은 구간 이름만 왼쪽 칸으로 (세트 설명은 본문에)
     if (m && /\d/.test(m[1]) && !/^(자전거|달리기|수영|메인)/.test(m[1])) m = null; // "메인 1:"·"메인 2:"는 이름 칸으로
-    const label = m ? m[1].trim() : /드릴/.test(t) ? "드릴" : /T2|전환/.test(t) ? "전환" : /쿨다운/.test(t) ? "쿨다운" : /워밍업/.test(t) ? "워밍업" : /^(야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급)/.test(t) ? "팁" : "메인";
+    const label = m ? m[1].trim() : /드릴/.test(t) ? "드릴" : /T2|전환/.test(t) ? "전환" : /쿨다운/.test(t) ? "쿨다운" : /워밍업|가볍게 풀기|몸풀기|풀어주기/.test(t) ? "워밍업"
+      : /÷|m당 CSS|=\s*.*CSS/.test(t) ? "팁" // 계산식 줄(예: (400m−200m)÷2=CSS)은 운동 스텝이 아니라 '참고'
+      : (!/×|세트|Z\s*[1-5]|페이스/.test(t) && /천천히\s*회복|^[\d~\s분초]*회복|가볍게\s*회복|쉬어\s*가기/.test(t)) ? "회복" // 종목 무관 '회복' (예: 5~10분 천천히 회복)
+      : (!/×|세트/.test(t) && /최대 노력|전력/.test(t)) ? "측정" // 테스트 본 구간(최대 노력)은 존 배지 없이 '측정'으로
+      : /^(야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급)/.test(t) ? "팁" : "메인";
     const body = m ? m[2] : t;
     const chips = [];
     const N = (x) => +String(x).replace(/,/g, ""); // "4,450" 같은 쉼표 숫자도 읽어요
@@ -1075,25 +1079,27 @@
     if (/^(전환|T2)/.test(label)) return "🔁 전환 (T2)";
     if (/^합계/.test(label)) return "🧮 합계";
     if (/^(팁|야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급)/.test(label)) return "💡 참고";
+    if (/^회복/.test(label)) return "🟢 회복";
+    if (/^측정/.test(label)) return "⏱️ 측정";
     if (/^(오전|오후|자전거|달리기|수영|추가|A\)|B\))/.test(label)) return esc(label);
     if (/^메인/.test(label)) {
       const b = body;
-      if (/언덕|오르막/.test(b)) return "🟣 메인 · 언덕 반복";
-      if (/빠르게[^]*\/[^]*조깅|파틀렉/.test(b)) return "🟣 메인 · 파틀렉";
-      if (/점점 빠르게|빌드/.test(b)) return "🟣 메인 · 점점 빠르게";
-      if (/지속주/.test(b)) return "🟣 메인 · 지속주";
-      if (/스윗스팟/.test(b)) return "🟣 메인 · 스윗스팟";
-      if (/큰 기어/.test(b)) return "🟣 메인 · 근력 인터벌";
+      if (/언덕|오르막/.test(b)) return "🔵 메인 · 언덕 반복";
+      if (/빠르게[^]*\/[^]*조깅|파틀렉/.test(b)) return "🔵 메인 · 파틀렉";
+      if (/점점 빠르게|빌드/.test(b)) return "🔵 메인 · 점점 빠르게";
+      if (/지속주/.test(b)) return "🔵 메인 · 지속주";
+      if (/스윗스팟/.test(b)) return "🔵 메인 · 스윗스팟";
+      if (/큰 기어/.test(b)) return "🔵 메인 · 근력 인터벌";
       if (/× \d+\s*회|× \d+\s*세트|번 반복/.test(b)) {
-        if (/I 페이스/.test(b)) return "🟣 메인 · 인터벌 (I)";
-        if (/R 페이스/.test(b)) return "🟣 메인 · 반복 (R)";
-        if (/T 페이스|템포|역치/.test(b)) return "🟣 메인 · 템포 (T)";
-        return "🟣 메인 · 반복";
+        if (/I 페이스/.test(b)) return "🔵 메인 · 인터벌 (I)";
+        if (/R 페이스/.test(b)) return "🔵 메인 · 반복 (R)";
+        if (/T 페이스|템포|역치/.test(b)) return "🔵 메인 · 템포 (T)";
+        return "🔵 메인 · 반복";
       }
-      if (/아주 천천히|쉬운 강도|회복/.test(b)) return "🟣 메인 · 쉬운 러닝";
-      if (/Z2/.test(b)) return "🟣 메인 · Z2 지구력";
-      if (/Z3|템포/.test(b)) return "🟣 메인 · 템포";
-      return "🟣 메인";
+      if (/아주 천천히|쉬운 강도|회복/.test(b)) return "🔵 메인 · 쉬운 강도";
+      if (/Z2/.test(b)) return "🔵 메인 · Z2 지구력";
+      if (/Z3|템포/.test(b)) return "🔵 메인 · 템포";
+      return "🔵 메인";
     }
     return esc(label);
   }
@@ -1187,7 +1193,7 @@
     const paceUsed = new Set();
     const html = steps.map((x) => {
       const p = stepParts(x);
-      const cls = /워밍업/.test(p.label) ? "wu" : /쿨다운/.test(p.label) ? "cd" : /드릴|스컬링/.test(p.label) ? "dr" : /이지|팁|야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급/.test(p.label) ? "ez" : "main";
+      const cls = /워밍업/.test(p.label) ? "wu" : /쿨다운/.test(p.label) ? "cd" : /드릴|스컬링/.test(p.label) ? "dr" : /이지|회복|팁|야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급/.test(p.label) ? "ez" : "main";
       "EMTIR".split("").forEach((L) => { if (new RegExp(`(^|[^A-Za-z])${L} 페이스`).test(p.body)) paceUsed.add(L); });
       // 배지: 반복이면 '총거리'만 (몇 회는 본문에 보여요)
       let badge = p.chips.slice();
