@@ -86,7 +86,7 @@
       --radius: 16px;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; background: var(--bg); color: var(--text); }
+    html, body { margin: 0; background: var(--bg); color: var(--text); overflow-x: clip; } /* 좌우(가로) 스크롤 고정 — 어떤 경우에도 화면이 좌우로 밀리지 않아요 (clip이라 sticky·고정 탭바는 그대로) */
     html { touch-action: manipulation; -webkit-text-size-adjust: 100%; } /* 두 번 탭해도 화면이 커지지 않게 */
     /* 📱 스크롤바는 숨겨요 (스크롤은 그대로 돼요) — 스크롤바 자리만큼 화면이 왼쪽으로 밀리지 않게 */
     html, body, * { scrollbar-width: none; -ms-overflow-style: none; } *::-webkit-scrollbar { display: none; width: 0; height: 0; }
