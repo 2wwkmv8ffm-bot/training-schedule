@@ -1230,7 +1230,7 @@
         <div><span>강도</span><b style="color:${s.lvl === 3 ? "#a16207" : LV_COLOR[s.lvl - 1]}">Z${s.lvl} ${zoneTxt}</b></div>
         <div><span>힘든 정도</span><b>RPE ${s.rpe}</b></div>
       </div>
-      ${window.ZONE && s.type !== "Race" ? window.ZONE.guideLine(s.lvl) : ""}
+      ${""}
       ${s.hiText && window.ZONE ? window.ZONE.mixBar(s.hiText, "이 훈련 강도 구성") : ""}
       <div class="lbl">구성</div>${stepTable(s.steps, s.lvl)}
       ${s.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${s.disc === "brick" ? "bike" : s.disc}" data-focus="${esc(s.drill || "")}">📖 드릴 가이드${s.drill ? ` · 이번 주 '${esc(s.drill)}'` : ""}</button>` : ""}
