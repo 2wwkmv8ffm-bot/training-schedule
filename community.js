@@ -207,7 +207,7 @@
     try {
       const { data, error } = await db.from("posts").select(SEL).not("notice_at", "is", null).order("notice_at", { ascending: false }).limit(1);
       if (error) { noticeP = null; return; } // 서버 설정(SQL) 전이면 조용히 넘어가요
-      noticeP = (data && data[0]) ? clean([data])[0] : null;
+      noticeP = (data && data[0]) ? clean(data)[0] : null;
     } catch (e) { noticeP = null; }
   }
   async function loadBlocks() {
@@ -624,11 +624,11 @@
   // 화면 그리기 (데이터와 분리 — 미리보기·테스트에도 써요)
   function paint(box, err) {
     const nIn = fr.incoming.length;
-    // 시안: 팔로잉 / 인기 / 클럽 3탭. 저장·전체 등 과거 값은 팔로잉으로 취급해요
-    const tab = scope === "hot" ? "hot" : scope === "club" ? "club" : "follow";
+    // 시안: 팔로잉 / 인기 / 공지 3탭. 저장·전체 등 과거 값은 팔로잉으로 취급해요
+    const tab = scope === "hot" ? "hot" : scope === "notice" ? "notice" : "follow";
     const list = noticeP ? feed.filter((p) => String(p.id) !== String(noticeP.id)) : feed; // 공지 글은 아래 목록에서 한 번만
     let panel;
-    if (tab === "club") panel = clubPanel();
+    if (tab === "notice") panel = noticePanel();
     else if (tab === "hot") panel = list.length ? `<div class="pf-grid">${list.map((p) => gridCell(p)).join("")}</div>` : emptyCom("hot");
     else panel = noticeBanner() + (list.length ? list.map(card).join("") : emptyCom("follow"));
     box.innerHTML = `
@@ -644,7 +644,7 @@
         <div class="com-tabs" id="comTabs">
           <button type="button" data-ct="follow" class="${tab === "follow" ? "on" : ""}">팔로잉</button>
           <button type="button" data-ct="hot" class="${tab === "hot" ? "on" : ""}">인기</button>
-          <button type="button" data-ct="club" class="${tab === "club" ? "on" : ""}">클럽</button>
+          <button type="button" data-ct="notice" class="${tab === "notice" ? "on" : ""}">공지</button>
         </div>
       </div>
       ${err ? '<div class="note" style="margin:12px 16px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
@@ -659,10 +659,38 @@
     const msg = sc === "hot" ? "아직 인기 글이 없어요." : (fr.accepted.length || fol.following.size) ? "팔로잉한 사람의 글이 아직 없어요." : "아직 팔로우한 사람이 없어요. 위 아이콘으로 친구를 찾아보세요.";
     return `<div style="text-align:center;color:var(--sub);padding:48px 24px;font-size:14px;line-height:1.6">${msg}</div>`;
   }
-  // 클럽 (시안 그대로 — 기능은 곧 열려요)
-  function clubPanel() {
-    const clubs = [["🏃", "한강 새벽런 크루", "멤버 1,284명 · 이번 주 활동 312회"], ["🏊", "철인3종 입문방", "멤버 642명 · 이번 주 활동 98회"], ["🚴", "주말 라이딩 모임", "멤버 907명 · 이번 주 활동 156회"]];
-    return clubs.map(([e, n, d]) => `<div class="club-card"><div class="ci">${e}</div><div class="cb"><h4>${n}</h4><p>${d}</p></div><button type="button" class="cj" data-club>가입</button></div>`).join("");
+  // 📢 공지 탭 — 운영자만 글을 올릴 수 있고, 회원은 읽기만 해요
+  function noticePanel() {
+    const owner = TS.isOwner && TS.isOwner(me());
+    let h = "";
+    if (owner) {
+      h += `<div class="notice-compose">
+        <div class="nc-hd">📢 공지 작성 <span>운영자만 보여요</span></div>
+        <textarea id="ncText" rows="3" maxlength="1000" placeholder="회원들에게 알릴 공지를 입력하세요. (공지는 하나만 떠요 — 새로 올리면 이전 공지는 내려가요)"></textarea>
+        <div class="nc-go"><button type="button" class="primary" id="ncPost">공지 올리기</button></div>
+      </div>`;
+    }
+    if (noticeP) h += `<div class="notice-full">${card(noticeP)}</div>`;
+    else h += `<div style="text-align:center;color:var(--sub);padding:48px 24px;font-size:14px;line-height:1.6">아직 공지가 없어요.${owner ? " 위에서 새 공지를 올려 보세요." : ""}</div>`;
+    return h;
+  }
+  // 운영자가 공지 칸에 쓴 글을 올리고 바로 '공지'로 띄워요
+  async function postNotice() {
+    if (!(TS.isOwner && TS.isOwner(me()))) return;
+    const t = $("ncText"); if (!t) return;
+    const text = t.value.trim();
+    if (!text) { toast("공지 내용을 입력하세요"); return; }
+    const btn = $("ncPost"); if (btn) { btn.disabled = true; btn.textContent = "올리는 중…"; }
+    try {
+      const { data, error } = await db.from("posts").insert({ user_id: me(), body: text, media: [], visibility: "public" }).select("id").maybeSingle();
+      if (error) throw error;
+      const pid = data && data.id;
+      if (pid) { const r = await db.rpc("zone_set_notice", { pid, on_flag: true }); if (r && r.error) throw r.error; }
+      toast("📢 공지를 올렸어요"); render();
+    } catch (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "공지 올리기"; }
+      toast(/function|schema cache/i.test((e && e.message) || "") ? "지금은 공지를 올릴 수 없어요 (서버 설정을 확인해 주세요)." : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    }
   }
   function noticeBanner() {
     if (!noticeP) return "";
@@ -692,11 +720,11 @@
   }
   function bindFeed(box) {
     if ($("comWrite")) $("comWrite").onclick = () => openComposer("post");
-    // 시안 3탭: 팔로잉→friends, 인기→hot, 클럽→club
-    box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; scope = ct === "hot" ? "hot" : ct === "club" ? "club" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
+    // 시안 3탭: 팔로잉→friends, 인기→hot, 공지→notice
+    box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; scope = ct === "hot" ? "hot" : ct === "notice" ? "notice" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
     if ($("comFriends")) $("comFriends").onclick = openFriends;
     if ($("comBell")) $("comBell").onclick = openNotifs;
-    box.querySelectorAll("[data-club]").forEach((b) => { b.onclick = () => toast("클럽 기능은 곧 열려요 👀"); });
+    if ($("ncPost")) $("ncPost").onclick = postNotice; // 📢 운영자 공지 올리기
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
     // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
