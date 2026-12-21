@@ -18,6 +18,11 @@
     _toss = window.TossPayments(CFG.clientKey);
     return _toss;
   }
+  // 결제 버튼을 보여도 되는지 — 토스 SDK 로드 + 실제 클라이언트키가 들어와 있어야 true
+  //   (테스트/라이브 키를 config.js 에 넣기 전까지는 버튼이 안 떠서 실수로 눌릴 일이 없어요)
+  function ready() {
+    return !!(window.TossPayments && CFG.clientKey && !/REPLACE_ME/.test(CFG.clientKey));
+  }
   const me = () => (TS.auth && TS.auth.user && TS.auth.user.id) || null;
   // 회원마다 고정된 고객키 (추측 어렵게 user id 기반)
   const customerKey = () => "zone_" + String(me() || "").replace(/-/g, "");
@@ -65,5 +70,5 @@
     return done;
   }
 
-  TS.billing = { start, finish, status, cancel, PLANS };
+  TS.billing = { start, finish, status, cancel, ready, PLANS };
 })();
