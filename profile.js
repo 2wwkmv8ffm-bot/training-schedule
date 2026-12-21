@@ -305,7 +305,7 @@
   }
   function qSex() {
     if (!draft.sex) draft.sex = "m";
-    const opts = [["m", "👨", "남성"], ["f", "👩", "여성"]];
+    const opts = [["m", "", "남성"], ["f", "", "여성"]];
     return qHead("성별이 어떻게 되시나요?", "레벨 기준 기록이 성별에 따라 달라요. 외부에 공개되지 않아요.") + `<div class="qopts">${opts.map(([k, e, l]) => qcard(`data-sex="${k}"`, e, l, "", draft.sex === k)).join("")}</div>`;
   }
   function qBody() {
@@ -841,7 +841,7 @@
       <b>🌱 레벨 ${L.lv}이에요 — 강한 훈련(Z4·Z5)도 넣을까요?</b>
       <div class="chips"><button type="button" class="chip${on ? "" : " on"}" data-hi="0">✅ Z3까지만 (추천)</button><button type="button" class="chip${on ? " on" : ""}" data-hi="1">Z4·Z5도 넣기</button></div>
       <p class="hint" style="margin:0;line-height:1.6"><b>Z3까지만을 적극 추천해요.</b> 지금 단계에서는 쉬운 강도로 쌓는 시간이 실력을 가장 많이 올려요. 심폐는 몇 주면 좋아지지만 힘줄·인대·뼈는 몇 달이 걸려서, 강한 훈련을 일찍 넣으면 다치기 쉽고 회복에 2~3일이 걸려 꾸준함이 무너져요. 레벨 4가 되면 강한 훈련이 자동으로 들어가요.</p>
-      ${on ? '<p class="warn" style="margin:0">⚠️ Z4·Z5를 넣으면 부상·과로 위험이 커져요. 통증이 있거나 다음 날까지 피곤하면 바로 \'Z3까지만\'으로 바꿔 주세요.</p>' : ""}</div>`;
+      ${on ? '<p class="hint" style="margin:0;line-height:1.6">🌱 지금은 Z3까지만으로도 충분해요. 주간 거리가 늘고 실력이 오르면 Z4·Z5는 때가 되면 자동으로 넣어 드려요. 지금 넣더라도 통증이 있거나 다음 날까지 피곤하면 \'Z3까지만\'으로 다시 바꾸면 돼요.</p>' : ""}</div>`;
   }
   function levelCard(L, compact) {
     if (!L) return `<div class="note">기록이나 주간 거리를 넣으면 레벨(1~10)을 계산해요.</div>`;
@@ -1340,6 +1340,9 @@
   function renderWeekTab() {
     const W = plan.week(weekIdx);
     const end = addDays(W.start, 6);
+    const sessN = W.sessions.length, hardN = W.sessions.filter((x) => x.lvl >= 4 && x.type !== "Race").length;
+    // 월간처럼 "이번 주엔 뭐 하나요" 한 줄 설명
+    const lead = `${esc(W.phase.desc)} 이번 주 집중은 <b>${esc(W.phase.focus)}</b>이고, 훈련 ${sessN}회${hardN ? ` 중 강한 훈련 ${hardN}회` : " (모두 쉬운~보통 강도)"}예요.`;
     return `<div class="weeknav">
         <button type="button" class="icon" data-wk="-1" ${weekIdx === 0 ? "disabled" : ""}>‹</button>
         <div class="range">${weekIdx + 1}주차 · ${dlabel(W.start)}–${dlabel(end)}</div>
@@ -1348,21 +1351,26 @@
         <div class="spread"><span><span class="zb" style="background:${W.phase.color};color:#0f172a">${esc(W.phase.name)}</span>
           ${W.recovery ? '<span class="zb" style="background:#94a3b8">회복 주</span>' : ""}${W.races.length ? '<span class="zb z5">대회</span>' : ""}</span>
           <b>${minLabel(W.total)}</b></div>
-        <p class="hint">${esc(W.phase.desc)} · 이번 주 집중: <b>${esc(W.phase.focus)}</b></p>
-        ${distBar(W.lowPct, W)}
-        ${paceGuide()}
-        ${swimGuide()}
+        <p class="hint" style="line-height:1.6">${lead}</p>
         ${profile.holdSync ? `<div class="note" style="margin:10px 0 0">🏁 새 대회 일정이 아직 달력에 반영되지 않았어요. <button type="button" class="pill" data-syncnow="1">지금 반영</button></div>` : ""}
-        ${W.tss && plan.pmc ? (() => { const pw = plan.pmc(weekIdx + 1).weeks[weekIdx]; return `<p class="hint" style="margin:10px 0 0">📈 이번 주 훈련 부하 약 <b>${W.tss} TSS</b> · 주말 예상 체력 CTL <b>${Math.round(pw.ctl)}</b> (${pw.ramp >= 0 ? "+" : ""}${pw.ramp.toFixed(1)}) · 컨디션 TSB <b>${pw.tsb >= 0 ? "+" : ""}${Math.round(pw.tsb)}</b> <span>— 연간 탭에 그래프가 있어요</span></p>`; })() : ""}
       </div>
-      ${plan.level && weekIdx === 0 ? `<div class="card">${levelCard(plan.level)}</div>` : ""}
       ${W.prep && W.prep.advice ? W.prep.advice.map((a) => `<div class="prep-box"><b>${esc(a.title)}</b><span class="zb" style="background:#ef4444;margin-left:6px">${esc(a.stage)}</span><ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`).join("") : ""}
       ${(() => { const nt = plan.intensityNote(weekIdx); return `<div class="note" style="margin:0 0 12px;${nt.level === "high" ? "background:#fff1e6" : ""}">${nt.level === "high" ? "🔥" : "🌱"} ${esc(nt.text)}</div>`; })()}
-      ${W.notes.length ? `<div class="card"><h3>📏 이번 주 강도·양 기준</h3><ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14px">${W.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       <div class="plan-actions">
         <button type="button" class="primary" data-add="${weekIdx}:1">📅 이 주를 달력에 넣기</button>
         <button type="button" data-add="${weekIdx}:4">4주 한꺼번에 넣기</button></div>
-      ${W.sessions.map((s) => sessionCard(s, W.start)).join("") || '<p class="hint">훈련 요일이 없어요.</p>'}`;
+      ${W.sessions.map((s) => sessionCard(s, W.start)).join("") || '<p class="hint">훈련 요일이 없어요.</p>'}
+      <details class="card plan-more">
+        <summary>📊 이번 주 강도·양 기준${plan.level && weekIdx === 0 ? " · 내 레벨" : ""} <span class="hint">눌러서 보기</span></summary>
+        <div style="margin-top:12px">
+          ${distBar(W.lowPct, W)}
+          ${W.tss && plan.pmc ? (() => { const pw = plan.pmc(weekIdx + 1).weeks[weekIdx]; return `<p class="hint" style="margin:10px 0 0">📈 이번 주 훈련 부하 약 <b>${W.tss} TSS</b> · 주말 예상 체력 CTL <b>${Math.round(pw.ctl)}</b> (${pw.ramp >= 0 ? "+" : ""}${pw.ramp.toFixed(1)}) · 컨디션 TSB <b>${pw.tsb >= 0 ? "+" : ""}${Math.round(pw.tsb)}</b> <span>— 연간 탭에 그래프가 있어요</span></p>`; })() : ""}
+          ${W.notes.length ? `<h3 style="margin:14px 0 4px">📏 이번 주 강도·양 기준</h3><ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14px">${W.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+          ${plan.level && weekIdx === 0 ? `<div style="margin-top:14px">${levelCard(plan.level)}</div>` : ""}
+          ${paceGuide()}
+          ${swimGuide()}
+        </div>
+      </details>`;
   }
 
   function renderMonthTab() {
@@ -1490,8 +1498,11 @@
     const totalH = all.reduce((a, w) => a + w.total, 0) / 60;
     const maxT = Math.max(...all.map((w) => w.total), 1);
     const raceTxt = ss.virtual ? "등록한 A 대회가 없어서 24주 뒤를 시즌 목표로 잡았어요." : `A 대회 ${esc(ss.A.name)} (${ss.A.date}) — ${ss.raceIdx + 1}주차`;
+    const nsf = ss.raceIdx + 3; // 이 주차부터는 대회 뒤 '다음 시즌 준비'(가벼운 기초) — 아직 다음 대회가 없어서 준비기로 채워요
+    const fillerN = Math.max(0, 52 - nsf);
     return `<div class="card"><div class="spread"><b>52주 시즌 계획</b><span class="hint">총 약 ${Math.round(totalH)}시간</span></div>
         <p class="hint">${raceTxt}</p>
+        ${fillerN >= 3 ? `<div class="note" style="margin:8px 0 0">🔄 ${ss.raceIdx + 1}주차 ${ss.virtual ? "목표" : "대회"} 뒤 <b>약 ${fillerN}주</b>는 '다음 시즌 준비'(가벼운 기초)로 채워 뒀어요. <b>다음 대회를 등록</b>하면 그 날짜에 맞춰 뒷부분을 새로 짜 드려요.</div>` : ""}
         <div style="display:flex;height:22px;border-radius:8px;overflow:hidden;margin:10px 0">${segs.map((s) => `<div title="${esc(s.phase.name)} ${s.n}주" style="flex:${s.n};background:${s.phase.color}"></div>`).join("")}</div>
         <div class="bars" style="height:70px;gap:1px;margin-top:6px">${all.map((w) => `<div class="b" data-goweek="${w.i}" style="cursor:pointer"><i style="height:${Math.max(4, (w.total / maxT) * 100)}%;background:${w.races.length ? "#ef4444" : w.recovery ? "#cbd5e1" : w.phase.color};border-radius:2px"></i></div>`).join("")}</div>
         <p class="hint">막대 = 주간 훈련 시간 · 빨강 = 대회 주 · 회색 = 회복 주 (막대를 누르면 그 주로 이동)</p></div>
@@ -1499,12 +1510,12 @@
       ${hardListCard(all)}
       <div class="card"><h3>시즌 단계</h3>
         ${segs.map((s) => `<div class="pr-row" data-goweek="${s.i}" style="cursor:pointer;align-items:flex-start">
-          <span><span class="zb" style="background:${s.phase.color};color:#0f172a">${esc(s.phase.name)}</span> <span class="hint">${s.n}주</span><br><span class="hint">${esc(s.phase.focus)}</span></span>
+          <span><span class="zb" style="background:${s.phase.color};color:#0f172a">${esc(s.i >= nsf ? "다음 시즌 준비" : s.phase.name)}</span> <span class="hint">${s.n}주</span><br><span class="hint">${esc(s.i >= nsf ? "다음 대회를 등록하면 그 날짜에 맞춰 다시 짜 드려요" : s.phase.focus)}</span></span>
           <span class="hint" style="white-space:nowrap">${s.i + 1}주차 · ${dlabel(s.start)}~</span></div>`).join("")}</div>
       <div class="card"><h3>주별 한눈에 보기</h3><div class="yr-list">
         <div class="yr-row yr-h"><span>주</span><span>날짜</span><span>단계</span><span>시간</span></div>
-        ${all.map((w) => { const note = [w.recovery ? "회복·테스트" : "", ...w.races.map((r) => `🏁 ${r.priority} ${r.name}`), w.virtualRace ? "🏁 시즌 목표(가상)" : ""].filter(Boolean).map(esc).join(" · ");
-          return `<div class="yr-row${w.races.length ? " race" : w.recovery ? " rec" : ""}" data-goweek="${w.i}"><span>${w.i + 1}</span><span>${dlabel(w.start)}</span><span class="yr-ph"><i style="background:${w.phase.color}"></i>${esc(w.phase.name)}</span><span>${minLabel(w.total)}</span>${note ? `<small>${note}</small>` : ""}</div>`; }).join("")}
+        ${all.map((w) => { const note = [w.recovery ? "회복·테스트" : "", ...w.races.map((r) => `🏁 ${r.priority} ${r.name}`), w.virtualRace ? "🏁 시즌 목표(가상)" : "", (w.i >= nsf && !w.races.length) ? "다음 시즌 준비" : ""].filter(Boolean).map(esc).join(" · ");
+          return `<div class="yr-row${w.races.length ? " race" : w.recovery ? " rec" : w.i >= nsf ? " rec" : ""}" data-goweek="${w.i}"><span>${w.i + 1}</span><span>${dlabel(w.start)}</span><span class="yr-ph"><i style="background:${w.phase.color}"></i>${esc(w.i >= nsf ? "다음 시즌 준비" : w.phase.name)}</span><span>${minLabel(w.total)}</span>${note ? `<small>${note}</small>` : ""}</div>`; }).join("")}
       </div></div>`;
   }
 

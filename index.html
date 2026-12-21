@@ -1447,6 +1447,8 @@
     dialog, dialog.act-sheet, dialog.cm-sheet { background: var(--panel); color: var(--text); }
     .cm-sheet .emo-row, .cm-sheet .cmt-form { background: var(--panel); }
     .coach-guide .sg { background: var(--panel); }
+    .coach-guide { background: var(--panel2); border-color: var(--line2); }
+    .cg-topics span { background: var(--panel); color: var(--muted); }
     .tk-next { background: var(--panel2); }
     .cbadge { background: var(--panel); }
     dialog input, dialog select, dialog textarea,
@@ -1605,8 +1607,8 @@
 
     /* ═══════════ 👤 프로필(나) — ZONE 리디자인 시안(Planfit) ═══════════ */
     #tab-me .me-topbar { display: flex; justify-content: flex-end; padding: 2px 0 0; }
-    .me-gear { width: 38px; height: 38px; border-radius: 12px; border: 0; background: var(--panel2); color: var(--text); display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line2); }
-    .me-gear svg { width: 20px; height: 20px; }
+    .me-gear { width: 38px; height: 38px; border-radius: 12px; border: 0; background: var(--panel2); color: var(--text); display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 0; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line2); flex: 0 0 38px; }
+    .me-gear svg { width: 20px; height: 20px; display: block; }
     .me-head { text-align: center; padding: 6px 0 2px; }
     .me-head .me-av { width: 86px; height: 86px; border-radius: 50%; margin: 0 auto 12px; background: var(--panel2); display: grid; place-items: center; font-size: 34px; border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--accent); overflow: hidden; cursor: pointer; position: relative; padding: 0; }
     .me-head .me-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
@@ -1954,7 +1956,7 @@
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612201900"></script>
   <script src="engine.js?v=202612202000"></script>
-  <script src="profile.js?v=202612210300"></script>
+  <script src="profile.js?v=202612211600"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
   <script src="hub.js?v=202612210300"></script>
