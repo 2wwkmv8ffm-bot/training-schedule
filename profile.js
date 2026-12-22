@@ -463,7 +463,7 @@
   }
 
   function qPhil() {
-    const EM = { polarized: "🧭", norwegian: "🎚️", maf: "❤️" };
+    const EM = { polarized: "🧭", norwegian: "🔥", maf: "❤️" };
     return qHead("훈련 방식을 골라주세요", "전체 훈련을 어떤 원리로 배분할지 정해요. 나중에 바꿀 수 있어요.") +
       `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, EM[k] || "•", `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, E.philDesc(k), draft.philosophy === k)).join("")}</div>`;
   }
