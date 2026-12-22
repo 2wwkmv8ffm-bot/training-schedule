@@ -1473,8 +1473,10 @@
     /* ── 파란 포인트 잔재 → 민트 (코치 라벨 · 배지) ── */
     .obadge { background: linear-gradient(135deg, #3d7bff, #2563eb); }
     .fbadge { background: var(--accent); color: #ffffff; }
-    .cg-h { color: var(--accent2); }
-    .cg-h span { background: var(--accent); color: #ffffff; }
+    .cg-h { color: var(--text); }
+    .cg-h .cg-ic { background: var(--accent); }
+    .cg-h .cg-ic svg.ico { color: #ffffff; }
+    .cg-h span:not(.cg-ic) { background: transparent; color: var(--accent2); border: 1px solid var(--line2); }
 
     /* ═══════════ 🏠 홈 — ZONE 리디자인 시안 레이아웃 ═══════════ */
     #homeBody .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 6px 0 2px; }
