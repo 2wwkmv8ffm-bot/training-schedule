@@ -1104,9 +1104,7 @@
     meSheet("appsetDlg", "⚙️ 앱 설정", `
       ${accountCard()}
       <div class="card"><h3>📲 앱 · 화면</h3>
-        <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
         <div class="set-row"><span>🔍 두 손가락 확대·축소</span><button type="button" class="sw${z0 ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z0 ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z0 ? "ON" : "OFF"}</b></button></div>
-        <div class="set-row"><span>🔊 기록 중 음성 안내</span><button type="button" class="pill" id="meVoice">${voiceOn() ? "켜짐 🔊" : "꺼짐 🔇"}</button></div>
         <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
         <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
       </div>
@@ -1120,7 +1118,6 @@
     bindAccount();
     if (TS.feedback) TS.feedback.mount($("fbBox"));
     if ($("meRate")) $("meRate").onclick = () => TS.rateApp();
-    if ($("meVoice")) $("meVoice").onclick = () => { try { localStorage.setItem("training.voice", voiceOn() ? "off" : "on"); } catch (e) { /* 무시 */ } openAppset(); };
     document.querySelectorAll("[data-envset]").forEach((b) => { b.onclick = async () => { const [disc, v] = b.dataset.envset.split(":"); await TS.setBikeEnv(v, disc === "bike" ? undefined : disc); openAppset(); }; });
     if ($("resetQ")) $("resetQ").onclick = () => { const d = $("appsetDlg"); if (d) d.close(); TS.openWizard(0); };
     if ($("meZoom")) $("meZoom").onclick = async () => {
@@ -1289,7 +1286,7 @@
     return `<div class="card"><h3>👤 계정 · 공개 설정</h3>${acct}
       <div class="set-row"><span>📤 ZONE 앱 친구에게 공유하기 <span class="hint">(카톡·문자)</span></span><button type="button" class="primary pill" id="acShareApp">공유</button></div>
       <div class="set-row"><span>새 기록 기본 공개 범위</span>
-        <select id="acVis" style="width:auto">${[["friends", "👥 친구만"], ["public", "🌏 전체 공개"], ["private", "🔒 나만"]].map(([v, l]) => `<option value="${v}"${pv.visibility === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <select id="acVis" style="width:auto">${[["public", "전체 공개"], ["private", "나만"]].map(([v, l]) => `<option value="${v}"${pv.visibility === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
       ${A.user && !TS.store.cloud && TS.store.reason === "sql" ? `<div class="note">⚠️ 지금은 계정 저장이 잠시 안 돼서 이 기기에 저장돼요.</div>` : ""}</div>`;
   }
   function bindAccount() {

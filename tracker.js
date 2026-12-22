@@ -51,10 +51,7 @@
     if ($("tkHr")) $("tkHr").innerHTML = hrLiveHtml();
   });
   const voiceOn = () => { try { return localStorage.getItem(VOICE_KEY) === "on"; } catch (e) { return false; } };
-  function speak(text) {
-    if (!voiceOn() || !("speechSynthesis" in window)) return;
-    try { const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* 무시 */ }
-  }
+  function speak(_text) { /* 음성 안내 제거됨 (no-op) */ }
   const splitUnit = () => (st.sport === "bike" ? 5000 : 1000);
   const elapsed = () => st.acc + (st.status === "running" ? Date.now() - st.lastResume : 0);
 
@@ -123,7 +120,7 @@
             <li>ZONE은 <b>운동을 기록하는 동안에만</b> 위치(GPS)를 써서 거리·페이스·경로를 재요.</li>
             ${TS.nativeGps ? "<li>기록 중에는 <b>화면이 꺼지거나 앱을 내려도</b> 위치를 계속 재요. 이때 알림창에 'ZONE 기록 중'이 보여요.</li>" : ""}
             <li>기록을 끝내면 위치 사용도 멈춰요. 다른 때에는 위치를 쓰지 않아요.</li>
-            <li>기록한 경로는 내 기록에 저장되고, 고른 공개 범위(친구만·전체·나만)에 따라 다른 사람에게 보일 수 있어요.</li>
+            <li>기록한 경로는 내 기록에 저장되고, 고른 공개 범위(전체·나만)에 따라 다른 사람에게 보일 수 있어요.</li>
           </ul>
           <p class="hint" style="margin:0 0 12px">다음 화면에서 휴대폰이 위치 권한을 물으면 '앱 사용 중 허용'을 눌러 주세요. 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 있어요.</p>
           <button type="button" class="primary" id="lcOk" style="width:100%">동의하고 계속</button></div></div>`;
@@ -271,7 +268,6 @@
         <span class="row"><button type="button" class="icon" id="tkClose" aria-label="닫기">✕</button>
           <button type="button" class="pill" id="tkHome">🏠 홈</button></span>
         <div class="gps" id="tkGps"><span class="dot"></span>GPS 확인 중…</div>
-        <button type="button" class="icon" id="tkVoice" aria-label="음성 안내">${voiceOn() ? "🔊" : "🔇"}</button>
       </div>
       ${hint}
       <div class="chips center mt">${["run", "bike", "tri"].map((k) =>
@@ -294,10 +290,6 @@
     if (DEMO) setGps("ok", "테스트 모드 (가짜 GPS)");
     $("tkClose").onclick = closeAll;
     $("tkHome").onclick = () => { closeAll(); if (TS.goHome) TS.goHome(); };
-    $("tkVoice").onclick = () => {
-      try { localStorage.setItem(VOICE_KEY, voiceOn() ? "off" : "on"); } catch (e) { /* 무시 */ }
-      $("tkVoice").textContent = voiceOn() ? "🔊" : "🔇";
-    };
     ov.querySelectorAll("[data-sp]").forEach((b) => { b.onclick = () => { st.sport = b.dataset.sp; st.nextSplit = splitUnit(); renderReady(); }; });
     ov.querySelectorAll("[data-goal]").forEach((b) => {
       b.onclick = () => { st.goalM = +b.dataset.goal || null; st.goalFromPlan = false; renderReady(); };

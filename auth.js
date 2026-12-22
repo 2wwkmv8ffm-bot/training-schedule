@@ -458,7 +458,6 @@
         <div class="zl-div"></div>
         <p class="zl-terms">로그인하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 간주돼요.</p>
         <p class="zl-msg warn" id="auMsg"></p>
-        <button type="button" class="zl-install" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">📲 휴대폰에 앱으로 설치하는 법</button>
       </div>`;
     $("authBody").querySelectorAll("[data-oauth]").forEach((b) => { b.onclick = () => socialLogin(b.dataset.oauth); });
   }

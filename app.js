@@ -558,11 +558,15 @@
     hiddenAt = 0;
   });
 
-  // 공개 설정 (기본: 친구만 · 출발/도착 200m 가리기)
+  // 공개 설정 (기본: 나만 · 출발/도착 200m 가리기)
   const PRIV_KEY = "training.privacy";
   function privacy() {
-    try { return Object.assign({ visibility: "friends" }, JSON.parse(localStorage.getItem(PRIV_KEY) || "{}"), { hideEnds: true }); } // 🔒 출발·도착 200m는 항상 숨겨요 (집 위치 보호)
-    catch (e) { return { visibility: "friends", hideEnds: true }; }
+    try {
+      const p = Object.assign({ visibility: "private" }, JSON.parse(localStorage.getItem(PRIV_KEY) || "{}"), { hideEnds: true }); // 🔒 출발·도착 200m는 항상 숨겨요 (집 위치 보호)
+      if (p.visibility !== "public" && p.visibility !== "private") p.visibility = "private"; // 예전 '친구만' 값 → 나만으로
+      return p;
+    }
+    catch (e) { return { visibility: "private", hideEnds: true }; }
   }
   function setPrivacy(p) { try { localStorage.setItem(PRIV_KEY, JSON.stringify(Object.assign(privacy(), p))); } catch (e) { /* 무시 */ } }
   // 출발·도착 근처 m미터를 잘라 집 위치가 드러나지 않게
@@ -714,7 +718,7 @@
     "홈에서 '운동 시작'을 누르면 GPS로 거리 · 페이스 · 경로가 자동으로 기록돼요.",
     "설정 → 심박 존에서 나이만 넣으면 내 심박 존 구간을 계산해 줘요.",
     "친구 10명을 초대하면 코칭 멤버십 한 달 무료 쿠폰을 받아요.",
-    "글을 올릴 때 공개 범위를 친구만 · 전체 · 나만 중에서 고를 수 있어요.",
+    "글을 올릴 때 공개 범위를 전체 공개 · 나만 중에서 고를 수 있어요.",
     "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
     "나 → 계정 · 공개 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
     "나 → 계정 · 공개 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
