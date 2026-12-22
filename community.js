@@ -715,7 +715,7 @@
         <span class="wm">ZONE</span>${multi ? '<span class="multi">❐</span>' : ""}
         ${a ? `<div class="ov"><span class="big">${dist(a)}</span> · ${fmtDur(a.duration_s)}</div>` : ""}</div>
       <div class="tt">${esc(title)}</div>
-      <div class="rc"><span>👏 ${n}</span><span>💬 ${nCmt}</span></div>
+      <div class="rc"><span>❤️ ${n}</span><span>💬 ${nCmt}</span></div>
     </button>`;
   }
   function bindFeed(box) {
@@ -1081,11 +1081,11 @@
         <div class="wm">ZONE</div>
         ${a ? statsOverlay(a) : ""}
         ${hasPhoto && photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}
-        <div class="heart-pop">👏</div>
+        <div class="heart-pop">❤️</div>
         ${a && a.route && a.route.length > 1 ? `<div class="post-map" data-map="${id}" style="position:absolute;inset:auto 0 0 0;height:0;overflow:hidden"></div>` : ""}
       </div>` : ""}
       <div class="pf-foot">
-        <button type="button" class="clap${liked ? " on" : ""}" data-like="${id}"><span class="ic">👏</span> <b class="clapN">${nLikes}</b> 박수</button>
+        <button type="button" class="clap${liked ? " on" : ""}" data-like="${id}"><span class="ic">${liked ? "❤️" : "🤍"}</span> <b class="clapN">${nLikes}</b> 좋아요</button>
         <button type="button" class="cmt" data-cmt="${id}">💬 <b>${nCmt || ""}</b> 댓글</button>
       </div>
       <div class="post-cmts" id="cm-${id}" hidden></div>
@@ -1215,7 +1215,7 @@
     const list = (data || []).filter(notBlocked);
     box.innerHTML = (list.length ? "" : '<p class="hint" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => `<div class="cmt">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> ${esc(c.body)}
         <span class="hint">${ago(c.created_at)}</span>${c.user_id === me() || owner ? ` <button type="button" class="link" data-delc="${esc(c.id)}">삭제</button>` : ""}</div></div>`).join("") +
-      `<div class="emo-row">${["🔥", "👏", "💪", "😍", "👍", "🏃"].map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}</div><form class="cmt-form"><input maxlength="500" placeholder="댓글 달기…" required /><button type="submit" class="primary pill">게시</button></form>`;
+      `<div class="emo-row">${["❤️", "🔥", "💪", "😍", "👍", "🏃"].map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}</div><form class="cmt-form"><input maxlength="500" placeholder="댓글 달기…" required /><button type="submit" class="primary pill">게시</button></form>`;
     box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => { const i = box.querySelector("form input"); i.value += b.dataset.emo; i.focus(); }; });
     const form = box.querySelector("form");
     form.onsubmit = async (e) => {

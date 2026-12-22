@@ -1423,8 +1423,8 @@
       --card: #363d4b;           /* var(--card, #fff) 폴백용 */
       --lift: #2a2f3a;           /* 선택된 세그 바탕 = app-bg */
       --text: #f2f5fa;           /* 본문 글자 (시안 --ink) */
-      --muted: #a4aec0;          /* 보조 글자 (시안 --sub) */
-      --faint: #747f90;          /* (시안 --faint) */
+      --muted: #c0cad9;          /* 보조 글자 (또렷하게 ↑) */
+      --faint: #8f9aac;          /* 흐림 (또렷하게 ↑) */
       --line: #3b4250;           /* (시안 --line) */
       --line2: #4b5465;          /* (시안 --line2) */
       --hover: #4b5465;
@@ -1738,6 +1738,10 @@
     .cm-backdrop.show { opacity: 1; }
     .cm-sheet { position: fixed; left: 50%; transform: translate(-50%, 100%); bottom: 0; width: 100%; max-width: 520px; height: 72%; background: var(--bg); border-radius: 22px 22px 0 0; z-index: 1401; display: flex; flex-direction: column; transition: transform .26s cubic-bezier(.2,.8,.2,1); }
     .cm-sheet.show { transform: translate(-50%, 0); }
+    /* 댓글 시트는 dialog.showModal()([open])로 열려요 — 위 .show(fixed, translateY 100%)와 충돌해
+       애니메이션 끝나면 화면 밖으로 떨어지던 버그 수정: [open]일 때 제자리로 고정 + 전용 슬라이드 */
+    dialog.cm-sheet[open] { transform: translate(-50%, 0); animation: cmSlideUp .28s cubic-bezier(.2,.8,.2,1); }
+    @keyframes cmSlideUp { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
     .cm-grab { width: 42px; height: 5px; border-radius: 3px; background: var(--line2); margin: 9px auto 2px; flex: none; }
     .cm-title { display: flex; align-items: center; gap: 8px; padding: 8px 20px 12px; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 800; color: var(--text); }
     .cm-title span { color: var(--muted); font-weight: 700; } .cm-title .cm-x { margin-left: auto; border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
@@ -1970,7 +1974,7 @@
   <script src="auth.js?v=202612222100"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612210600"></script>
+  <script src="community.js?v=202612222230"></script>
   <script src="invite.js?v=202612211130"></script>
   <script src="billing.js?v=202612211000"></script>
   <script src="notices.js?v=202612172200"></script>
