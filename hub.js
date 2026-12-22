@@ -1154,14 +1154,17 @@
   function openDevices() {
     const H = TS.HR, hasHealth = TS.health && TS.health.available();
     meSheet("meDevDlg", "⌚ 기기 · 센서 연결", `
-      <div class="card"><h3>❤️ 심박 센서 (블루투스)</h3>
-        <p class="hint" style="margin:0 0 10px">가슴 벨트·암밴드·시계의 심박을 운동 기록에 함께 저장해요. 시계는 <b>설정 → 센서 및 액세서리(또는 심박) → 심박 전송</b>을 켠 뒤 연결하세요.</p>
+      <div class="card"><h3>❤️ 심박 데이터</h3>
+        <p class="hint" style="margin:0 0 10px">심박은 애플 건강 또는 시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
         <div id="devBle"></div>
       </div>
       ${hasHealth ? `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0 0 10px">아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth" style="padding:12px">🍎 애플 건강에서 가져오기</button></div>` : `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0">아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p></div>`}`);
     const paintBle = () => {
       const box = $("devBle"); if (!box) return;
-      if (!H) { box.innerHTML = `<p class="hint" style="margin:0">이 기기에서는 블루투스 심박 센서를 쓸 수 없어요 (앱 또는 크롬에서 지원).</p>`; return; }
+      if (!H || !H.supported) { // 블루투스 직접 연결은 지원 안 함 — 죽은 버튼 대신 안내 (아이폰은 Web Bluetooth 불가)
+        box.innerHTML = `<p class="hint" style="margin:0">이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.<br>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.<br>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
+        return;
+      }
       const on = H.status === "on", cur = H.current && H.current();
       box.innerHTML = on
         ? `<div class="set-row" style="border-top:0"><span>✅ 연결됨 — ${esc(H.name || "심박 센서")}${cur ? ` · ${cur}bpm` : ""}</span><button type="button" class="pill" id="devBleOff">연결 끊기</button></div>`
