@@ -1477,6 +1477,10 @@
     .cg-h .cg-ic { background: var(--accent); }
     .cg-h .cg-ic svg.ico { color: #ffffff; }
     .cg-h span:not(.cg-ic) { background: transparent; color: var(--accent2); border: 1px solid var(--line2); }
+    /* ⑤⑥ 주 미리보기 팝업 */
+    .wk-peek { box-sizing: border-box; width: min(420px, calc(100vw - 28px)); max-height: 82vh; overflow: hidden auto; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel2); color: var(--text); padding: 0; }
+    .wk-peek * { box-sizing: border-box; min-width: 0; max-width: 100%; }
+    .wk-peek::backdrop { background: rgba(10, 13, 20, .55); }
 
     /* ═══════════ 🏠 홈 — ZONE 리디자인 시안 레이아웃 ═══════════ */
     #homeBody .home-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 6px 0 2px; }
@@ -1958,7 +1962,7 @@
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612201900"></script>
   <script src="engine.js?v=202612202000"></script>
-  <script src="profile.js?v=202612220500"></script>
+  <script src="profile.js?v=202612220550"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612091610"></script>
   <script src="hub.js?v=202612210300"></script>

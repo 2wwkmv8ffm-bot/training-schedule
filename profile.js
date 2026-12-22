@@ -1230,13 +1230,12 @@
         <div><span>힘든 정도</span><b>RPE ${s.rpe}</b></div>
       </div>
       ${""}
-      ${s.hiText && window.ZONE ? window.ZONE.mixBar(s.hiText, "이 훈련 강도 구성") : ""}
       <div class="lbl">구성</div>${stepTable(s.steps, s.lvl)}
       ${s.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${s.disc === "brick" ? "bike" : s.disc}" data-focus="${esc(s.drill || "")}">📖 드릴 가이드${s.drill ? ` · 이번 주 '${esc(s.drill)}'` : ""}</button>` : ""}
       ${s.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
       ${s.alt ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.name)}</b> <span class="hint">— ${esc(s.recWhy || "이번 시기 목적에 가장 잘 맞아요")}</span></div><details><summary>🔁 대안: <b>${esc(s.alt.name)}</b> <span class="hint">— ${esc(s.alt.why)}</span></summary>${stepTable(s.alt.steps, s.alt.lvl || s.lvl)}<div class="txt" style="margin-top:6px">${esc(s.alt.point || "")}</div></details></div>` : ""}
-      ${s.targets.length ? `<div class="lbl">강도 목표</div><ul class="tg">${s.targets.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-      <details class="why"><summary>설명 보기 — 포인트 · 효과</summary>
+      <details class="why"><summary>설명 보기 — 포인트 · 효과${s.targets.length ? " · 강도 목표" : ""}</summary>
+        ${s.targets.length ? `<div class="lbl">강도 목표</div><ul class="tg">${s.targets.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         <div class="lbl">훈련 포인트</div><div class="txt">${esc(s.point)}</div>
         ${s.effect ? `<div class="lbl">효과</div><div class="txt">${esc(s.effect)}</div>` : ""}
         ${s.range && s.range[1] > s.range[0] && s.type !== "Race" ? `<div class="hint mt">⏱ 기본 ${s.range[0]}분, 여유가 있으면 ${s.disc === "swim" ? "지구력 수영으로" : s.disc === "bike" ? "Z2로" : "E 조깅으로"} ${s.range[1]}분까지 늘려도 좋아요</div>` : ""}
@@ -1603,6 +1602,41 @@
     $("planClose").onclick = closePlan;
     $("planEdit").onclick = () => { closePlan(); openWizard(1); };
   }
+  // ⑤⑥ 월간·분기·연간에서 주를 누르면 — 탭을 바꾸지 않고 그 자리에서 팝업으로 그 주를 보여줘요
+  function openWeekPeek(wi) {
+    if (!plan) return;
+    const W = plan.week(wi);
+    const end = addDays(W.start, 6);
+    const rows = W.sessions.map((s) => {
+      const c = LV_COLOR[s.lvl - 1], tm = s.minutes ? rangeTxt(s) : "";
+      return `<div style="display:flex;gap:9px;align-items:center;background:var(--panel);border-radius:9px;padding:9px 11px">
+        <span style="width:8px;height:8px;border-radius:99px;background:${c};flex:none"></span>
+        <b style="flex:none">${DAY[s.day]}</b>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.title)}</span>
+        ${zb(s.lvl, `Z${s.lvl}`)}<span class="hint" style="flex:none">${tm}</span></div>`;
+    }).join("") || '<p class="hint">훈련 요일이 없어요.</p>';
+    const dlg = document.createElement("dialog");
+    dlg.className = "wk-peek";
+    dlg.innerHTML = `<div style="display:grid;gap:9px;padding:14px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <b style="font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${wi + 1}주차 · ${esc(W.phase.name)}</b>
+        <button type="button" class="wide-x" aria-label="닫기" data-pk="x">✕</button></div>
+      <div class="hint" style="margin:-4px 0 2px">${dlabel(W.start)}–${dlabel(end)} · ${minLabel(W.total)}${W.recovery ? " · 회복 주" : ""}${W.races.length ? " · 🏁 대회" : ""}</div>
+      <p class="hint" style="margin:0;line-height:1.55">${esc(W.phase.desc)} 집중: <b>${esc(W.phase.focus)}</b></p>
+      ${rows}
+      <button type="button" class="primary" data-pk="go" style="width:100%;margin-top:4px">주간 탭에서 자세히 보기 ›</button></div>`;
+    document.body.appendChild(dlg);
+    const close = () => { dlg.close(); dlg.remove(); };
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pk]");
+      if (!b) { if (e.target === dlg) close(); return; } // 바깥(backdrop) 누르면 닫기
+      if (b.dataset.pk === "x") return close();
+      if (b.dataset.pk === "go") { close(); weekIdx = wi; planTab = "week"; renderPlan(); const ov = $("planOv"), sg = ov && ov.querySelector("#planBody .seg"); if (ov) ov.scrollTop = sg ? Math.max(0, sg.offsetTop - 8) : 0; }
+    });
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); }); // Esc
+    dlg.showModal();
+    dlg.scrollLeft = 0; dlg.scrollTop = 0; // showModal이 ✕(오른쪽)에 자동 포커스하며 가로로 밀리는 것 방지
+  }
   $("planBody").addEventListener("click", async (e) => {
     const el = e.target.closest("[data-planhi],[data-tab],[data-wk],[data-mo],[data-q],[data-goweek],[data-add],[data-v],[data-ratio],[data-ratioapply],[data-goaledit],[data-syncnow],[data-benv],[data-renv],[data-lvtable],[data-setphil]");
     if (!el) return;
@@ -1642,16 +1676,15 @@
       toastP(`✅ ${i === 0 ? "A안" : "B안"}으로 바꿨어요${n ? ` · 달력 ${n}개 새로 넣음` : ""}`);
       return;
     }
+    if (d.goweek !== undefined) { openWeekPeek(+d.goweek); return; } // ⑤⑥ 월간·분기에서 주를 누르면 탭 이동 대신 팝업으로
     if (d.tab) { if ((d.tab === "year" || d.tab === "quarter") && TS.plan && !TS.plan.can("yearPlan")) return; planTab = d.tab; } // 💎 유료 전환 시 잠금 (지금은 무료)
     else if (d.wk) weekIdx = Math.max(0, Math.min(51, weekIdx + +d.wk));
     else if (d.q) qIdx = Math.max(0, Math.min(3, qIdx + +d.q));
     else if (d.mo) monthIdx = Math.max(0, Math.min(48, monthIdx + +d.mo));
-    else if (d.goweek !== undefined) { weekIdx = +d.goweek; planTab = "week"; }
     else if (d.add) { const [i, c] = d.add.split(":").map(Number); addToCalendar(i, c, el); return; }
     const ov = $("planOv"), keepY = ov.scrollTop;
     renderPlan();
-    // 버튼을 눌러도 화면이 위로 튀지 않게 (보던 자리 그대로). 주를 눌러 들어갈 때만 탭 줄이 보이는 곳으로
-    if (d.goweek !== undefined) { const sg = ov.querySelector("#planBody .seg"); ov.scrollTop = sg ? Math.max(0, sg.offsetTop - 8) : 0; } else ov.scrollTop = keepY;
+    ov.scrollTop = keepY;
   });
 
   $("planBody").addEventListener("input", (e) => { // 슬라이더 움직이면 숫자만 바로 바꾸기
