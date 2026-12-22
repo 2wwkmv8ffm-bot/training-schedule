@@ -1090,9 +1090,9 @@
   function meSheet(id, title, inner) {
     let d = $(id);
     if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "sheet-dlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
-    d.innerHTML = `<div style="padding:16px;max-height:88vh;overflow:auto;display:grid;gap:12px">
-      <div class="spread" style="position:sticky;top:-16px;background:var(--panel);padding:8px 0;margin:-8px 0 0;z-index:2"><b style="font-size:17px">${title}</b><button type="button" class="link" data-x="1" aria-label="닫기" style="font-size:22px">✕</button></div>
-      ${inner}</div>`;
+    d.innerHTML = `<div style="max-height:88vh;overflow:auto">
+      <div class="spread" style="position:sticky;top:0;background:var(--panel);padding:16px;z-index:2"><b style="font-size:17px">${title}</b><button type="button" class="link" data-x="1" aria-label="닫기" style="font-size:22px">✕</button></div>
+      <div style="padding:0 16px 16px;display:grid;gap:12px">${inner}</div></div>`;
     d.querySelector("[data-x]").onclick = () => d.close();
     if (!d.open) d.showModal();
     return d;

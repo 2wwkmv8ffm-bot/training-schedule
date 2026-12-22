@@ -462,12 +462,12 @@
     .pred-head span { font-size: 12px; color: var(--muted); } .pred-head b { font-size: 22px; }
     .pred-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .pred-t th, .pred-t td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } .pred-t th { font-size: 12px; color: var(--muted); }
     .pred-ul { margin: 6px 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
-    .pred-race { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #fff1f2; font-size: 14px; }
-    .goal-an { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: #eef4ff; font-size: 13.5px; line-height: 1.6; }
+    .pred-race { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 14px; }
+    .goal-an { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 13.5px; line-height: 1.6; }
     .alt-box { margin-top: 10px; padding: 10px; border-radius: 10px; border: 1px dashed var(--line); font-size: 13px; }
     .alt-box details summary { cursor: pointer; margin-top: 6px; }
-    .level-note { margin: 0 0 12px; background: #eef4ff; }
-    .prep-box, .prep-home { margin: 0 0 12px; padding: 12px; border-radius: 12px; background: #fff1f2; border: 1px solid #fecdd3; font-size: 13.5px; }
+    .level-note { margin: 0 0 12px; background: var(--panel2); color: var(--text); }
+    .prep-box, .prep-home { margin: 0 0 12px; padding: 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 13.5px; }
     .prep-box ul, .prep-home ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
     .mc.race { background: linear-gradient(160deg, #ef4444, #f97316 70%, #facc15); border: 2px solid #b91c1c; box-shadow: 0 0 0 3px rgba(239,68,68,.25), 0 6px 16px rgba(239,68,68,.35); position: relative; animation: racePulse 1.8s ease-in-out infinite; }
     .mc.race .mn { color: #fff !important; } .mc.race i { opacity: .9; }
@@ -1449,6 +1449,7 @@
     .coach-guide .sg { background: var(--panel); }
     .coach-guide { background: var(--panel2); border-color: var(--line2); }
     .cg-topics span { background: var(--panel); color: var(--muted); }
+    .coach-guide .cg-sub, .coach-guide .sg summary .hint, .coach-about .hint, #coachLog .hint { color: #c7d0de; } /* 코치 화면 보조글씨 대비 ↑ (눈 편하게) */
     .tk-next { background: var(--panel2); }
     .cbadge { background: var(--panel); }
     dialog input, dialog select, dialog textarea,
@@ -1965,7 +1966,7 @@
   <script src="profile.js?v=202612220630"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612222100"></script>
-  <script src="hub.js?v=202612222100"></script>
+  <script src="hub.js?v=202612222200"></script>
   <script src="auth.js?v=202612222100"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
