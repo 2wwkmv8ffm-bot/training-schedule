@@ -1800,8 +1800,8 @@
     };
     d.showModal();
   }
-  $("sportBtn").onclick = openSportQuick;
-  $("planBtn").onclick = openPlan;
+  if ($("sportBtn")) $("sportBtn").onclick = openSportQuick; // 홈 상단 종목 버튼은 제거됨(없어도 안전)
+  if ($("planBtn")) $("planBtn").onclick = openPlan;
   (async () => {
     const p = await loadProfile();
     if (p && p.sport && SPORTS[p.sport]) setProfile(p);
