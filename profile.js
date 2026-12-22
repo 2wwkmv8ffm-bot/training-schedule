@@ -1570,7 +1570,7 @@
     const g = ctx.goal;
     const body = { week: renderWeekTab, month: renderMonthTab, quarter: renderQuarterTab, year: renderYearTab, basis: renderBasisTab }[planTab]();
     $("planBody").innerHTML = `
-      <div class="wz-top plan-hd"><h2>📋 내 훈련 계획</h2><button type="button" class="pill" data-home="1">🏠 홈</button><button type="button" id="planEdit">⚙️ 설정</button><button type="button" id="planClose" class="wide-x" aria-label="닫기">✕</button></div>
+      <div class="wz-top plan-hd"><h2>📋 내 훈련 계획</h2><button type="button" id="planEdit">⚙️ 설정</button><button type="button" id="planClose" class="wide-x" aria-label="닫기">✕</button></div>
       ${p.detail === "quick" ? `<div class="card detail-nudge"><b>📋 지금 계획은 '빨리 끝내기'(1분)로 만든 기본 계획이에요</b>
         <p class="hint" style="margin:6px 0 10px">나이와 요일만으로 짜서 훈련량·속도가 대략적이에요. ${NUDGE}</p>
         <button type="button" class="primary" data-detail-go="1" style="width:100%">자세히 작성하기 (약 5분) ›</button></div>` : ""}
