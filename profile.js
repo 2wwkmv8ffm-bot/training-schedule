@@ -465,7 +465,7 @@
   function qPhil() {
     const EM = { polarized: "🧭", norwegian: "🎚️", maf: "❤️" };
     return qHead("훈련 방식을 골라주세요", "전체 훈련을 어떤 원리로 배분할지 정해요. 나중에 바꿀 수 있어요.") +
-      `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, EM[k] || "•", `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, v.desc, draft.philosophy === k)).join("")}</div>`;
+      `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, EM[k] || "•", `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, E.philDesc(k), draft.philosophy === k)).join("")}</div>`;
   }
   // 목적(대회·기록)→80:20, 그 외→레벨 추천값. 아직 직접 고르지 않았으면 추천값을 미리 선택
   function recRatio() { return (draft.purpose === "대회" || draft.purpose === "기록") ? 80 : (draft.purpose ? 90 : recLow(draft)); }
@@ -790,7 +790,7 @@
     const mk = (ph) => (ph === chosen ? base : E.buildPlan(Object.assign({}, p, { philosophy: ph })));
     return [
       { key: rec, plan: mk(rec), rec: true, why },
-      { key: other, plan: mk(other), rec: false, why: E.PHIL[other].desc },
+      { key: other, plan: mk(other), rec: false, why: E.philDesc(other) },
     ];
   }
   // A안·B안 비교: 지금 보고 있는 주(강도가 있는 주 기준) 저강도 비율·질 훈련 수·핵심 훈련
@@ -813,7 +813,7 @@
   function vCompare() {
     if (variants.length < 2) return "";
     const [a, b] = variants.map(vStats);
-    const line = (n, v) => `<b>${n} · ${esc(E.PHIL[v.key].name)}</b><br><span class="hint">${esc(PHIL_TAG[v.key] || E.PHIL[v.key].desc)}</span>`;
+    const line = (n, v) => `<b>${n} · ${esc(E.PHIL[v.key].name)}</b><br><span class="hint">${esc(PHIL_TAG[v.key] || E.philDesc(v.key))}</span>`;
     const t0 = vTarget(variants[0]), t1 = vTarget(variants[1]);
     return `<div class="note" style="margin:8px 0 0;font-size:13px;line-height:1.7">🔍 두 안의 차이 (${weekIdx + 1}주차 기준)<br>${line("A안", variants[0])}<br>${line("B안", variants[1])}<br>
       강도 비율: A안 ${t0}:${100 - t0} vs B안 ${t1}:${100 - t1} · 질 훈련: A안 주 ${a.q}회 vs B안 주 ${b.q}회</div>`;
@@ -1529,7 +1529,7 @@
         ${plan.availHours < g.hours[0] ? `<div class="note">가능한 시간이 권장보다 적어요. 이 시간 안에서 핵심 훈련(질 훈련)과 롱 세션을 우선으로 짰어요. 시간을 늘릴 수 있으면 쉬운 날부터 늘리세요.</div>` : ""}
         ${gap ? `<div class="note">목표 페이스 <b>${fmt(gap.pace)}/km</b> · 필요 VDOT <b>${gap.need.toFixed(1)}</b>${gap.now ? ` · 지금 <b>${gap.now.toFixed(1)}</b>` : ""}</div>` : ""}
       </div>
-      <div class="card"><h3>🧭 ${esc(ph.name)}</h3><p class="txt" style="margin:0">${esc(ph.desc)}</p></div>`;
+      <div class="card"><h3>🧭 ${esc(ph.name)}</h3><p class="txt" style="margin:0">${esc(E.philDesc(ctx.phil))}</p></div>`;
 
     if (ds.includes("run")) {
       html += `<div class="card"><h3>🏃 달리기 — VDOT ${R ? `<b>${R.vdot.toFixed(1)}</b>` : ""}</h3>
@@ -1596,7 +1596,7 @@
       <p class="hint" style="margin:6px 2px 0;font-size:12px">A안·B안을 누르면 그 안으로 달력(8주)이 바로 바뀌어요.</p>
       ${ratioCtl(plan.week(weekIdx))}
       ${vCompare()}
-      <div class="note">${variants[vSel].rec ? "⭐ 추천 이유: " : ""}${esc(variants[vSel].why)}</div></div>
+      <div class="note">${variants[vSel].rec ? "⭐ 추천 이유: " + esc(variants[vSel].why) : esc(E.philDesc(variants[vSel].key))}</div></div>
       <div class="seg">${[["week", "주간"], ["month", "월간"], ["quarter", "3개월"], ["year", "연간"], ["basis", "강도 기준"]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${planTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${body}`;
     $("planClose").onclick = closePlan;

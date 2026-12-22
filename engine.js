@@ -272,12 +272,21 @@
   // ---------- 훈련 방식 ----------
   const PHIL = {
     polarized: { name: "폴라리제드", by: "스티븐 세일러 · 맷 피츠제럴드",
-      desc: "훈련 시간의 약 80%는 저강도(Z1–2), 20%는 중·고강도. 쉬운 날은 확실히 쉽게, 힘든 날은 확실히 힘들게. 고강도는 주 2회면 충분해요." },
+      desc: "훈련 시간의 약 80%는 저강도(Z1–2), 20%는 중·고강도. 쉬운 날은 확실히 쉽게, 힘든 날은 확실히 힘들게. 고강도는 주 2회면 충분해요.",
+      descEasy: "훈련의 약 80%는 대화가 될 만큼 아주 편하게, 20%만 확실히 힘들게 해요. 쉬운 날은 푹 쉬듯 천천히, 힘든 날은 제대로. 힘든 날은 일주일에 2번이면 충분해요. 가장 안전하고 무난해서 처음이라면 이 방식을 추천해요." },
     norwegian: { name: "노르웨이 방식 (역치)", by: "잉에브릭트센·블루멘펠트·이덴",
-      desc: "역치 바로 아래(젖산 2.0~3.0mmol)에서 많은 양을 쌓고 나머지 날은 진짜 쉽게. 아마추어는 3주에 한 번 더블 역치(하루 2회)부터 시작해요." },
+      desc: "역치 바로 아래(젖산 2.0~3.0mmol)에서 많은 양을 쌓고 나머지 날은 진짜 쉽게. 아마추어는 3주에 한 번 더블 역치(하루 2회)부터 시작해요.",
+      descEasy: "숨은 조금 차지만 몇 마디는 말할 수 있는 ‘적당히 힘든’ 세기로, 너무 지치지 않게 자주·많이 반복하는 방식이에요. 매번 비슷하게 소화할 수 있을 만큼만 밀어붙이는 게 핵심이고, 나머지 날은 아주 편하게 뛰어 회복해요. 세계 최고 선수들이 쓰지만 훈련량이 많은 편이라, 운동 경험이 적다면 폴라리제드부터 시작하는 걸 더 권해요." },
     maf: { name: "MAF (심박 상한 훈련)", by: "필 마페톤",
-      desc: "180 − 나이(건강 상태로 보정)를 상한으로, 그보다 10 낮은 범위에서 훈련해 유산소 기초를 만들어요. 기초기에는 고강도를 하지 않아요." },
+      desc: "180 − 나이(건강 상태로 보정)를 상한으로, 그보다 10 낮은 범위에서 훈련해 유산소 기초를 만들어요. 기초기에는 고강도를 하지 않아요.",
+      descEasy: "심박수에 상한선을 정해 두고(대략 180에서 내 나이를 뺀 값), 그 아래에서만 천천히 달려 유산소 기초를 탄탄히 쌓아요. 처음 몇 달은 숨이 턱까지 차는 고강도를 아예 하지 않아요." },
   };
+  // 초보용(쉬운 설명)이 켜져 있으면 쉬운 버전을, 아니면 원래 설명을 돌려줘요
+  function philDesc(k) {
+    const p = PHIL[k]; if (!p) return "";
+    try { if (window.TS && TS.explain && TS.explain.mode && TS.explain.mode() === "easy" && p.descEasy) return p.descEasy; } catch (e) { /* 무시 */ }
+    return p.desc;
+  }
 
   // ---------- 시즌 단계 ----------
   const PHASES = {
@@ -2659,7 +2668,7 @@
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
     goalOf, runInfo, bikeInfo, swimInfo, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom,
-    RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, RPE,
+    RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
   TS.parseTime = parseTime;
 })();
