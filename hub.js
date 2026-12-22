@@ -119,6 +119,24 @@
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* 무시 */ }
   }
   TS.tapHaptic = tapHaptic;
+  // 📳 버튼 탭 햅틱 (Planfit 수준) — 버튼·링크·칩을 누를 때 가벼운 선택감 한 번
+  function btnHaptic() {
+    try {
+      const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
+      if (H && H.impact) { H.impact({ style: "LIGHT" }); return; } // 네이티브: 가벼운 임팩트
+      if (H && H.selectionChanged) { H.selectionChanged(); return; }
+    } catch (e) { /* 무시 */ }
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ } // 웹 폴백
+  }
+  TS.btnHaptic = btnHaptic;
+  // 누르는 즉시(pointerdown) 한 번만. 글자 입력/선택 컨트롤·비활성 버튼은 제외.
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target && e.target.closest && e.target.closest('button, a[href], .pill, .qa, .chip, [role="button"], [data-haptic]');
+    if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    if (el.closest("input, textarea, select")) return;
+    if (el.dataset && el.dataset.noHaptic != null) return;
+    btnHaptic();
+  }, { passive: true });
   document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => { if (b.dataset.tab !== current) tapHaptic(); showTab(b.dataset.tab); }; });
   $("manualBtn").onclick = () => TS.openManual();
 

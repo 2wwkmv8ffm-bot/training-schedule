@@ -648,7 +648,7 @@
         </div>
       </div>
       ${err ? '<div class="note" style="margin:12px 16px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
-      <div class="ct-panel">${panel}</div>`;
+      <div class="ct-panel">${scope === "hot" ? '<p class="hint" style="margin:10px 16px 2px;font-size:12.5px">💗 이번 주(월요일~) 글 중 하트 많은 순</p>' : ""}${panel}</div>`;
     bindFeed(box);
   }
   // 시안 헤더 아이콘 (친구 찾기 · 알림 · 올리기)
