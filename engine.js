@@ -2479,8 +2479,8 @@
         s.tss = tssOf(wm, s.lvl, s.hiFrac);
         s.hiText = null;
         s.zwift = { zones: z6, segs, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: wm, focus: w.f };
-        s.steps = [`요약: ${wm}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]
-          .concat(window.BIKELIB.stepsText(segs, ftp));
+        s.steps = window.BIKELIB.stepsText(segs, ftp)
+          .concat([`요약: ${wm}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]); // 요약은 맨 아래(쿨다운 밑)에
         s.point = `오늘은 '${w.n}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
         s.effect = cat === "E" ? "유산소 기초·회복 (Z1~Z2 지구력)." : `${TAGKO[w.f] || "강도"} 자극 — 파워존 Z${LVLOF[w.f] || 4} 중심.`;
         if (s.alt) delete s.alt;

@@ -1205,7 +1205,16 @@
   function stepTable(steps, fallbackLvl) {
     const paceUsed = new Set();
     const html = steps.map((x) => {
-      const p = stepParts(x);
+      let step = x;
+      // 📋 요약: 맨 아래, 눌러서 펼치는 한 줄
+      if (/^요약:/.test(step)) {
+        const sum = step.replace(/^요약:\s*/, "");
+        return `<details class="st2-sum" style="margin:8px 0 0;border-top:1px solid var(--line,#3b4250);padding-top:8px"><summary style="cursor:pointer;list-style:none;color:var(--muted,#a4aec0);font-size:12.5px;font-weight:700">📋 요약 보기</summary><div style="margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--muted,#a4aec0)">${esc(sum)}</div></details>`;
+      }
+      // ❤️ 심박 안내는 아랫줄에 다른 색으로 — 본문에서 떼어냄
+      let hrTxt = ""; const hrm = step.match(/\s*·\s*(심박\s*Z[1-5][\s\S]*?유지)\s*$/);
+      if (hrm) { hrTxt = hrm[1].trim(); step = step.slice(0, step.length - hrm[0].length); }
+      const p = stepParts(step);
       const cls = /워밍업/.test(p.label) ? "wu" : /쿨다운/.test(p.label) ? "cd" : /드릴|스컬링/.test(p.label) ? "dr" : /이지|회복|팁|야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급/.test(p.label) ? "ez" : "main";
       "EMTIR".split("").forEach((L) => { if (new RegExp(`(^|[^A-Za-z])${L} 페이스`).test(p.body)) paceUsed.add(L); });
       // 배지: 반복이면 '총거리'만 (몇 회는 본문에 보여요)
@@ -1224,7 +1233,7 @@
         return `<div class="l-plain">${withGloss(ln.text, seen)}</div>`;
       }).join("");
       const zbadge = /^메인/.test(p.label) ? stepZoneBadge(p.body, fallbackLvl) : ""; // 심박 배지는 '메인' 단계에만 (마무리·보강·드릴·리듬 등 제외)
-      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}</div>${zbadge ? `<div class="st2-zrow" style="margin:0 0 5px">${zbadge}</div>` : ""}<div class="st2-b">${body}</div></div>`;
+      return `<div class="st2 ${cls}"><div class="st2-h"><span class="st2-n">${kindName(p.label, p.body)}</span>${badge.length ? `<span class="st2-c">${badge.map((c) => `<b>${esc(c)}</b>`).join("")}</span>` : ""}</div>${zbadge ? `<div class="st2-zrow" style="margin:0 0 5px">${zbadge}</div>` : ""}<div class="st2-b">${body}</div>${hrTxt ? `<div class="st2-hr" style="margin-top:5px;color:#fb7185;font-size:12px;font-weight:800">❤️ ${esc(hrTxt)}</div>` : ""}</div>`;
     }).join("");
     const legend = [...paceUsed].map((L) => `<b>${L}</b> ${esc(PACE_GLOSS[L])}`).join(" · ");
     return `<div class="steps2">${html}${legend ? `<div class="st2-legend">ℹ️ 페이스 — ${legend}</div>` : ""}</div>`;

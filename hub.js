@@ -99,7 +99,7 @@
     const b = e.target.closest("[data-bigview]");
     if (!b) return;
     e.preventDefault();
-    const det = b.closest("details.sess-more");
+    const det = b.closest(".sess-more");
     if (!det) return;
     let d = document.getElementById("bigDlg2");
     if (!d) { d = document.createElement("dialog"); d.id = "bigDlg2"; d.className = "wide-dlg"; document.body.appendChild(d); }
@@ -469,7 +469,7 @@
         <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>
       <div class="spread" style="margin-top:10px">${s.completed ? '<span class="hint">완료 ✓</span>' : `<span class="hint">${canStart ? "준비되면 시작하세요" : ""}</span>`}
         ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
-      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<details class="sess-more" ${expanded ? "open" : ""}><summary>구성 · 강도 · 대안 자세히 보기</summary><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
+      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
       ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : n.dist && n.z ? `<p class="hint" style="margin:8px 0 0">⚖️ 계획에서 '달력에 넣기'를 다시 누르면 고강도·저강도 km가 보여요.</p>` : "") : ""}
       ${window.ZONE && n.z ? "" : ""}
       ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
@@ -478,7 +478,7 @@
       ${n.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
       ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps)}</details></div>` : ""}
       ${n.point && !s.completed ? `<p class="hint" style="margin:8px 0 0">💡 ${esc(n.point)}</p>` : ""}
-      </details>` : ""}
+      </div>` : ""}
     </div>`;
   }
   function startSession(s) {
