@@ -1717,6 +1717,7 @@
       `포인트: ${s.point}`, "", "구성:", ...s.steps.map((x) => `- ${x}`), "",
       ...s.targets.map((x) => `목표: ${x}`), s.dist ? `목표: 권장 거리 ${s.dist}` : null, s.hiText ? `목표: 강도 거리 ${s.hiText}` : null, "",
       s.effect ? `효과: ${s.effect}` : null, ...s.envNotes,
+      s.zwift ? `라이딩데이터: ${JSON.stringify({ n: s.name, segs: s.zwift.segs, ftp: s.zwift.ftp })}` : null, // 🚴 라이딩 시작(인라이드 가이드)에서 구간을 그대로 재생하려고 저장
       ...(s.alt ? ["", `대안: ${s.alt.name} — ${s.alt.why}`, "대안구성:", ...s.alt.steps.map((x) => `- ${x}`)] : []),
     ].filter((x) => x !== null).join("\n");
   }

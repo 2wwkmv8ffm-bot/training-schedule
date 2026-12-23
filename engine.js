@@ -2433,7 +2433,7 @@
       const LVLOF = { recovery: 1, endurance: 2, tempo: 3, ss: 3, threshold: 4, vo2: 5, anaerobic: 4, race: 4, mixed: 4 };
       // 주간 강도 구성(즈위프트식): 매주 Z2~Z5가 고루 들어가고 주마다 회전해 다르게 — "계속 Z2 지속"을 깨요
       const SEQ = ["threshold", "endurance", "vo2", "ss", "endurance", "anaerobic", "tempo", "endurance", "race", "mixed"];
-      const ftp = ctx.bike ? ctx.bike.ftp : null;
+      const ftp = ctx.bike && ctx.bike.ftp ? Math.max(60, ctx.bike.ftp - 20) : null; // 🚴 목표 와트를 FTP 기준보다 20W 낮춰 강도를 살짝 완화(사용자 요청)
       const salt = (wk.aw || wk.i || 0);
       // 대상 자전거 세션(요일 순). 대회·테스트·오프너·대회주는 제외.
       const bk = sessions.filter((s) => s.disc === "bike" && s.minutes && !["Test", "Opener", "Race"].includes(s.type) && phase !== "race" && !raceDayIdx.has(s.day)).sort((a, b) => a.day - b.day);

@@ -446,6 +446,7 @@
       steps, dist, set: setSummary(s.notes), point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
       hiText: ((lines.find((l) => l.startsWith("목표: 강도 거리 ")) || "").replace("목표: 강도 거리 ", "")),
       alt: (() => { const a = lines.find((l) => l.startsWith("대안: ")); if (!a) return null; const [name, why] = a.replace("대안: ", "").split(" — "); return { name, why: why || "", steps: altSteps }; })(),
+      ride: (() => { const r = lines.find((l) => l.startsWith("라이딩데이터: ")); if (!r) return null; try { return JSON.parse(r.replace("라이딩데이터: ", "")); } catch (e) { return null; } })(), // 🚴 인라이드 가이드용 구간 데이터
     };
   }
 
@@ -483,6 +484,8 @@
   function startSession(s) {
     if (!s) return;
     const note = (s.notes || "").split("\n").filter((l) => l.startsWith("목표:")).map((l) => l.replace("목표: ", "")).join("\n");
+    const ride = parseNotes(s).ride; // 🚴 자전거 구조화 운동이면 '라이딩 가이드'(즈위프트식 구간 재생)로 시작
+    if (ride && ride.segs && ride.segs.length && TS.openBikeGuide) { TS.openBikeGuide({ name: ride.n || s.title.replace(/^.*?· /, ""), segs: ride.segs, ftp: ride.ftp, sessionId: s.id, title: s.title }); return; }
     if (s.category === "수영") TS.openManual({ sport: "swim", sessionId: s.id, title: s.title });
     else TS.openTracker({ sport: sessSport(s.category), sessionId: s.id, title: s.title, note });
   }
