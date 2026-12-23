@@ -2448,7 +2448,7 @@
       // 회복일(Rec)·롱라이드는 쉬움 고정, 나머지 후보에 고강도→중강도를 고르게 분산(연속 방지)
       const tier = new Array(bk.length).fill("easy");
       const cand = []; bk.forEach((s, i) => { if (s.type !== "Rec" && i !== longIdx) cand.push(i); });
-      const place = (count, label, off) => { const L = cand.length; for (let k = 0; k < count && L; k++) { const pos = Math.round(((k + 1) * L) / (count + 1)) - 1 + off; for (let t = 0; t < L; t++) { const idx = cand[(((pos + t) % L) + L) % L]; if (tier[idx] === "easy") { tier[idx] = label; break; } } } };
+      const place = (count, label, off) => { const L = cand.length; for (let k = 0; k < count && L; k++) { const pos = Math.round((k + 0.5) * L / count) + off; for (let t = 0; t < L; t++) { const idx = cand[(((pos + t) % L) + L) % L]; if (tier[idx] === "easy") { tier[idx] = label; break; } } } }; // 고르게 분산(연속 방지, 첫날 피함)
       place(nHigh, "high", 0); place(nMid, "mid", 1);
       let hiN = 0, miN = 0;
       bk.forEach((s, i) => {
@@ -2468,7 +2468,8 @@
         const wm = window.BIKELIB.total(segs); // 실제 세그먼트 합(= 그래프·스텝·시간이 서로 일치)
         bikeZw = true; bikeMin += wm;
         const z6 = window.BIKELIB.zones(segs);
-        s.name = w.n;
+        const koNm = window.BIKELIB.koName ? window.BIKELIB.koName(w, segs) : w.n; // 영어 이름을 쉬운 한국어로
+        s.name = koNm;
         s.minutes = wm;
         s.range = [wm, wm];
         s.dist = null;
@@ -2481,10 +2482,10 @@
         s.zwift = { zones: z6, segs, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: wm, focus: w.f };
         s.steps = window.BIKELIB.stepsText(segs, ftp)
           .concat([`요약: ${wm}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]); // 요약은 맨 아래(쿨다운 밑)에
-        s.point = `오늘은 '${w.n}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
+        s.point = `오늘은 '${koNm}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
         s.effect = cat === "E" ? "유산소 기초·회복 (Z1~Z2 지구력)." : `${TAGKO[w.f] || "강도"} 자극 — 파워존 Z${LVLOF[w.f] || 4} 중심.`;
         if (s.alt) delete s.alt;
-        s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${w.n}`);
+        s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${koNm}`);
       });
     }
     // 목표 거리 요약 · 시간 확인

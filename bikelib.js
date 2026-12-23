@@ -356,6 +356,8 @@
     try { if (typeof window !== "undefined" && window.ZONE && window.ZONE.maxHr) { const M = window.ZONE.maxHr(); if (M && M.v) bpm = " " + window.ZONE.bpm(hz, M.v); } } catch (e) { /* 무시 */ }
     return `심박 Z${hz}${bpm} 유지`;
   }
+  // 한 인터벌 블록의 총 시간(분) = 반복수 × (한 세트 시간). "20분 × 2 = 40분"처럼 총시간을 보여주려고.
+  const blockMin = (s) => s.r * (s.seq ? s.seq.reduce((a, b) => a + b[0], 0) : s.on[0] + s.off[0]);
   // 세그먼트 → 스텝 문구(와트) · stepTable이 '라벨: 본문'으로 예쁘게 그려줌
   function stepsText(segs, ftp) {
     const W = (p) => (ftp ? watt(p, ftp) + "W" : p + "% FTP");
@@ -366,13 +368,23 @@
         const body = s.seq ? s.seq.map(([m, p]) => `${durTxt(m)} @ ${W(p)}`).join(" / ") : `${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])}`;
         const wz = s.seq ? Math.max.apply(null, s.seq.map(([, p]) => zoneOf(p))) : Math.max(zoneOf(s.on[1]), zoneOf(s.off[1])); // 가장 힘든(목표) 존
         const hh = hrHint(wz <= 1 ? 0 : wz === 2 ? 76 : wz === 3 ? 85 : wz === 4 ? 100 : wz === 5 ? 115 : 130); // 존 대표값으로 심박 산출
+        const tot = s.r > 1 ? ` · 총 ${durTxt(blockMin(s))}` : ""; // 총시간(반복 포함)
         const tail = hh ? ` · ${hh}` : "";
-        return s.r > 1 ? `인터벌: ${s.r}회 × (${body})${tail}` : `구간: ${body}${tail}`;
+        return s.r > 1 ? `인터벌: ${s.r}회 × (${body})${tot}${tail}` : `구간: ${body}${tail}`;
       }
       const z = zoneOf(s.p), lab = z <= 1 ? "회복" : z === 2 ? "지구력" : "본 구간";
       const hh = hrHint(s.p), tail = hh ? ` · ${hh}` : "";
       return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})${tail}`;
     });
+  }
+  // 영어 운동 이름을 한국어로 풀어 보여주기 (내부 로직은 원래 이름 w.n 그대로 씀)
+  function koName(w, segs) {
+    const base = { recovery: "회복 라이딩", endurance: "지구력 라이딩", tempo: "템포 훈련", ss: "스윗스팟 훈련", threshold: "역치 인터벌", vo2: "VO2max 인터벌", anaerobic: "스프린트 훈련", race: "레이스 훈련", mixed: "혼합 인터벌" }[w.f] || "자전거 훈련";
+    const iv = (segs || []).find((s) => s.r);
+    if (!iv) return base.replace(" 인터벌", " 라이딩").replace(" 훈련", " 라이딩"); // 인터벌 없는 지속 라이딩
+    const on = iv.seq ? iv.seq.reduce((a, b) => a + b[0], 0) : iv.on[0];
+    const dur = on >= 1 ? Math.round(on) + "분" : Math.round(on * 60) + "초";
+    return iv.r > 1 ? `${base} ${dur}×${iv.r}` : base;
   }
 
   // 세그먼트 → Z1~Z6 시간 비율(%)
@@ -441,5 +453,5 @@
   // (구버전 호환) Z1~Z6 막대만
   function zoneBar(z, ftp) { return chart({ zones: z, ftp }); }
 
-  window.BIKELIB = { list: L, pick, segsFor, stepsText, zones, sp, total, chart, zoneBar, profileGraph, watt, zoneOf, PZ };
+  window.BIKELIB = { list: L, pick, segsFor, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, watt, zoneOf, PZ };
 })();

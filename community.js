@@ -771,7 +771,7 @@
           e.preventDefault();
           const p = findPost(el.dataset.dbl);
           if (p && !(p.post_likes || []).some((l) => l.user_id === me())) toggleLike(el.dataset.dbl);
-          const h = document.createElement("span"); h.className = "heart-pop"; h.innerHTML = ICON.heartOn; el.appendChild(h); setTimeout(() => h.remove(), 800);
+          // (큰 하트 팝업 제거 — 사용자 요청) 좋아요만 조용히 토글
         }
         last = now;
       });
@@ -831,9 +831,8 @@
     const isF = fol.following.has(uid);
     d.innerHTML = `<div style="padding:16px;max-height:90vh;overflow:auto;display:grid;gap:12px">
       <div class="spread" style="gap:8px"><b class="nm-row" style="flex:1;font-size:16px">${nameTag(m.nickname, uid)}${badge(uid)}</b><button type="button" class="link" style="font-size:20px" data-pf="x">✕</button></div>
-      <div class="prof-hd">${avatar(m, 76)}<div class="prof-st"><div><b>${posts.length}</b><span>게시물</span></div><div><b>${fol.ok ? nFol : "-"}</b><span>팔로워</span></div><div><b>${fol.ok ? nFing : "-"}</b><span>팔로잉</span></div><div><b>${likes}</b><span>받은 ❤️</span></div></div></div>
+      <div class="prof-hd">${avatar(m, 76)}</div>
       ${m.sport ? `<div class="hint">${esc(m.sport)}</div>` : ""}
-      ${actPosts.length ? `<div class="prof-sum">🔥 총 <b>${workDays}</b>일 운동 · <b>${actPosts.length}</b>회 기록${totalKm >= 1 ? ` · <b>${totalKm.toFixed(totalKm >= 100 ? 0 : 1)}</b>km` : ""}</div>` : ""}
       <div style="display:flex;gap:8px">
         ${st === "me" ? "" : `<button type="button" class="${isF ? "pill" : "primary"}" data-pf="follow" style="flex:1">${isF ? "✓ 팔로잉" : "👣 팔로우"}</button>`}
         ${st === "me" ? "" : st === "friend" ? '<button type="button" class="pill" disabled style="flex:1">✓ 친구</button>' : st === "sent" ? '<button type="button" class="pill" disabled style="flex:1">친구 요청 보냄</button>'
@@ -1085,7 +1084,6 @@
         <div class="wm">ZONE</div>
         ${a ? statsOverlay(a) : ""}
         ${hasPhoto && photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}
-        <div class="heart-pop">❤️</div>
         ${a && a.route && a.route.length > 1 ? `<div class="post-map" data-map="${id}" style="position:absolute;inset:auto 0 0 0;height:0;overflow:hidden"></div>` : ""}
       </div>` : ""}
       <div class="pf-foot">
@@ -1134,8 +1132,8 @@
     const on = (p.post_likes || []).some((l) => l.user_id === me()), n = (p.post_likes || []).length;
     document.querySelectorAll(`[data-like="${CSS.escape(String(id))}"]`).forEach((b) => {
       b.classList.toggle("on", on);
-      const clapN = b.querySelector(".clapN"); // 시안 박수 버튼: 숫자만 바꾸고 👏 아이콘은 유지
-      if (clapN) { clapN.textContent = n; }
+      const clapN = b.querySelector(".clapN"); // 좋아요 버튼: 숫자 + 하트(채움) 같이 바꿔요
+      if (clapN) { clapN.textContent = n; const ic0 = b.querySelector(".ic"); if (ic0) ic0.textContent = on ? "❤️" : "🤍"; }
       else if (b.classList.contains("ic-svg")) { b.innerHTML = on ? ICON.heartOn : ICON.heart; }
       else { b.textContent = on ? "❤️" : "🤍"; }
       const ic = b.querySelector(".ic") || b; // 👏 아이콘(없으면 버튼 자체)을 톡 튀게

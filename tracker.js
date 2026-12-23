@@ -662,7 +662,7 @@
         padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
       #bgOv.show{display:flex}
       .bg-top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line,#3b4250)}
-      .bg-top .x{background:var(--panel2,#434b5b);color:var(--text,#f2f5fa);border:0;border-radius:10px;width:34px;height:34px;font-size:17px;cursor:pointer;flex:0 0 auto}
+      .bg-top .x{display:flex;align-items:center;justify-content:center;background:var(--panel2,#434b5b);color:var(--text,#f2f5fa);border:0;border-radius:10px;width:34px;height:34px;font-size:17px;line-height:1;padding:0;cursor:pointer;flex:0 0 auto}
       .bg-name{font-weight:800;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .bg-total{font-size:13px;color:var(--muted,#a4aec0);flex:0 0 auto}
       .bg-total b{color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
@@ -670,8 +670,9 @@
       .bg-zline{font-size:14px;font-weight:800;letter-spacing:.3px}
       .bg-watt{font-size:54px;font-weight:900;line-height:1.05;margin:2px 0;font-variant-numeric:tabular-nums}
       .bg-left{font-size:20px;font-weight:700;color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
-      .bg-hr{margin-top:8px;font-size:14px;font-weight:700;color:#fca5a5}
+      .bg-hr{margin-top:8px;font-size:14px;font-weight:800;color:var(--hr-col,#5eead4)}
       .bg-hr .live{color:var(--muted,#a4aec0);font-weight:600;margin-left:6px}
+      .bg-rh{color:var(--hr-col,#5eead4);font-weight:700;font-size:12px;flex:0 0 auto}
       .bg-cad{margin-top:4px;font-size:12.5px;color:var(--muted,#a4aec0)}
       .bg-next{margin:0 16px;font-size:13px;color:var(--muted,#a4aec0);text-align:center}
       .bg-next b{color:var(--text,#f2f5fa)}
@@ -715,10 +716,10 @@
     const p = state.plan, ftp = p.ftp;
     const chart = B().chart ? B().chart({ segs: p.segs, ftp: ftp, zones: B().zones(p.segs) }) : "";
     const rows = state.blocks.map((b, i) => {
-      const z = zoneOf(b.pct), col = (PZ()[z - 1] || {}).c || "#888";
+      const z = zoneOf(b.pct), col = (PZ()[z - 1] || {}).c || "#888", hr = hrGuide(b.pct, b.kind);
       return `<div class="bg-row" data-i="${i}"><span class="bg-dot" style="background:${col}"></span>
         <span class="bg-rl"><b>${esc(powerTxt(b.pct, ftp))}</b> · ${esc(kindLabel(b))}</span>
-        <span class="bg-rt">${esc(fmtDur(b.sec))}</span></div>`;
+        ${hr ? `<span class="bg-rh">${esc(hr)}</span>` : ""}<span class="bg-rt">${esc(fmtDur(b.sec))}</span></div>`;
     }).join("");
     ov.innerHTML = `
       <div class="bg-top"><button type="button" class="x" id="bgX" aria-label="닫기">✕</button>
@@ -752,7 +753,7 @@
     now.innerHTML = `<div class="bg-zline" style="color:${pz.c}">Z${z} ${esc(pz.name)}${b.kind === "wu" ? " · 워밍업" : b.kind === "cd" ? " · 쿨다운" : ""}</div>
       <div class="bg-watt">${esc(powerTxt(b.pct, ftp))}</div>
       <div class="bg-left">${fmtClock(left)} 남음</div>
-      ${hr ? `<div class="bg-hr">❤️ ${esc(hr)} 유지${liveBpm ? `<span class="live">지금 ${liveBpm}</span>` : ""}</div>` : (liveBpm ? `<div class="bg-hr"><span class="live">심박 ${liveBpm}</span></div>` : "")}`;
+      ${hr ? `<div class="bg-hr">${esc(hr)} 유지${liveBpm ? `<span class="live">지금 ${liveBpm}</span>` : ""}</div>` : (liveBpm ? `<div class="bg-hr"><span class="live">심박 ${liveBpm}</span></div>` : "")}`;
     const nb = state.blocks[i + 1];
     $("bgNext").innerHTML = nb ? `다음 ▸ <b>${esc(powerTxt(nb.pct, ftp))}</b> · ${esc(fmtDur(nb.sec))} (${esc(kindLabel(nb))})` : "마지막 구간이에요 — 끝까지!";
     $("bgTotal").textContent = fmtClock(state.total - state.elapsed);

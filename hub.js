@@ -463,7 +463,7 @@
     return `<div class="hsess${s.completed ? " done" : ""}">
       <div class="spread"><b class="t">${esc(s.title)}</b>${n.z ? `<span class="zb" style="background:${ZC[n.z - 1]};color:${ZFG(n.z)}">Z${n.z}${n.tag ? " " + esc(n.tag) : ""}</span>` : ""}</div>
       <div class="tiles mt" style="margin-top:8px">
-        <div><span>거리</span><b>${n.dist ? esc(n.dist) : "-"}</b></div>
+        ${s.category === "사이클" ? "" : `<div><span>거리</span><b>${n.dist ? esc(n.dist) : "-"}</b></div>`}
         <div><span>시간</span><b>${s.duration_min ? s.duration_min + "분" : "-"}</b></div>
         <div><span>강도</span><b style="color:${n.z ? (n.z === 3 ? "#a16207" : ZC[n.z - 1]) : "inherit"}">${n.z ? `Z${n.z}` : esc(s.intensity || "-")}</b></div>
         <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>

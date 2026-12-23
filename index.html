@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- 처음 켤 때 하얀 화면 번쩍임 방지: 가장 먼저 어두운 배경으로 칠해요 (상단 theme-color는 건드리지 않음) -->
+  <style>html,body{background:#2a2f3a}</style>
     <title>ZONE 훈련앱 | 철인3종·수영·자전거·러닝 훈련 계획</title>
   <meta name="description" content="전 철인3종 국가대표가 만든 훈련 계획 앱 ZONE. 목표 대회와 기록에 맞춰 수영, 자전거, 러닝, 철인3종 훈련 스케줄을 자동으로 짜 드립니다." />
   <meta property="og:title" content="ZONE 훈련앱 | 철인3종·수영·자전거·러닝 훈련 계획" />
@@ -1750,12 +1752,11 @@
     /* 댓글 시트 (아래서 올라옴) */
     .cm-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1400; opacity: 0; transition: opacity .2s; }
     .cm-backdrop.show { opacity: 1; }
-    .cm-sheet { position: fixed; left: 50%; transform: translate(-50%, 100%); bottom: 0; width: 100%; max-width: 520px; height: 72%; background: var(--bg); border-radius: 22px 22px 0 0; z-index: 1401; display: flex; flex-direction: column; transition: transform .26s cubic-bezier(.2,.8,.2,1); }
-    .cm-sheet.show { transform: translate(-50%, 0); }
-    /* 댓글 시트는 dialog.showModal()([open])로 열려요 — 위 .show(fixed, translateY 100%)와 충돌해
-       애니메이션 끝나면 화면 밖으로 떨어지던 버그 수정: [open]일 때 제자리로 고정 + 전용 슬라이드 */
-    dialog.cm-sheet[open] { transform: translate(-50%, 0); animation: cmSlideUp .28s cubic-bezier(.2,.8,.2,1); }
-    @keyframes cmSlideUp { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+    /* 댓글 시트: 항상 '아래에서 위로' (옆에서 나오던 문제 수정 — act-sheet와 같은 방식) */
+    dialog.cm-sheet { position: fixed; inset: 0; left: 0; right: 0; margin: auto auto 0; transform: none; width: 100%; max-width: 520px; height: 72%; max-height: 80vh; background: var(--bg); color: var(--text); border: 0; padding: 0; z-index: 1401; display: none; flex-direction: column; border-radius: 22px 22px 0 0; }
+    dialog.cm-sheet[open] { display: flex; transform: none; animation: cmSlideUp .28s cubic-bezier(.2,.8,.2,1); }
+    @keyframes cmSlideUp { from { transform: translateY(100%); opacity: .5; } to { transform: translateY(0); opacity: 1; } }
+    dialog.cm-sheet::backdrop { background: rgba(0,0,0,.45); }
     .cm-grab { width: 42px; height: 5px; border-radius: 3px; background: var(--line2); margin: 9px auto 2px; flex: none; }
     .cm-title { display: flex; align-items: center; gap: 8px; padding: 8px 20px 12px; border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 800; color: var(--text); }
     .cm-title span { color: var(--muted); font-weight: 700; } .cm-title .cm-x { margin-left: auto; border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
@@ -1936,7 +1937,7 @@
   <dialog id="importDlg"><div style="padding:18px;display:grid;gap:12px" id="importBody"></div></dialog>
   <dialog id="moreDlg" class="act-sheet"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
     <div class="more-grab"></div>
-    <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openWizard && TS.openWizard(1)"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/></svg></span>문진표 다시 작성하기<span class="mi-chev">›</span></button>
+    <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openWizard && TS.openWizard(0)"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/></svg></span>문진표 다시 작성하기<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" data-zguide="0" onclick="this.closest('dialog').close()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z"/><path d="M3.5 12.5h4l1.5-3 2.5 6 2-4 1.2 2h5.3"/></svg></span>심박 존 가이드<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openLevel && TS.openLevel()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14.5" r="5"/><path d="M12 12.5v4M10.2 14h3.6M8.5 3h7l-2.3 6M8.8 9 6.5 3"/></svg></span>레벨 기준표<span class="mi-chev">›</span></button>
   </div></dialog>
@@ -1976,16 +1977,16 @@
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612222100"></script>
-  <script src="bikelib.js?v=202612232030"></script>
-  <script src="engine.js?v=202612232030"></script>
-  <script src="profile.js?v=202612232030"></script>
+  <script src="bikelib.js?v=202612232100"></script>
+  <script src="engine.js?v=202612232100"></script>
+  <script src="profile.js?v=202612232100"></script>
   <script src="garmin.js?v=202612091610"></script>
-  <script src="tracker.js?v=202612231930"></script>
-  <script src="hub.js?v=202612232030"></script>
+  <script src="tracker.js?v=202612232100"></script>
+  <script src="hub.js?v=202612232100"></script>
   <script src="auth.js?v=202612222100"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612230010"></script>
+  <script src="community.js?v=202612232100"></script>
   <script src="invite.js?v=202612230410"></script>
   <script src="billing.js?v=202612211000"></script>
   <script src="notices.js?v=202612172200"></script>
