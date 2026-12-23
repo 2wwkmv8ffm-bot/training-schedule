@@ -355,7 +355,7 @@
         <div class="pay-amt">💳 결제 금액 <b>${nowPrice(T)}</b> <span class="hint">· 송금 후 아래 신청</span></div>
         ${PAY.kakaoLink ? `<a class="pay-kakao" href="${PAY.kakaoLink}" target="_blank" rel="noopener">💛 카카오페이로 결제하기</a>` : ""}
         ${PAY.tossLink ? `<a class="pay-toss" href="${PAY.tossLink}" rel="noopener">🟦 토스로 결제하기</a>` : ""}
-        ${PAY.bank && PAY.account ? `<button type="button" class="pay-copy" id="payCopy">📋 계좌 복사 · ${PAY.bank} ${PAY.account}</button>` : ""}
+        ${PAY.bank && PAY.account ? `<button type="button" class="pay-copy" id="payCopy">🏦 계좌이체하기</button>` : ""}
       </div>` : "";
     d.innerHTML =`<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">
@@ -389,7 +389,7 @@
     const pc = d.querySelector("#payCopy");
     if (pc) pc.onclick = async () => {
       const t = `${PAY.bank} ${PAY.account} ${PAY.holder}`.trim();
-      try { await navigator.clipboard.writeText(t); toast("📋 계좌를 복사했어요. 송금 후 신청해 주세요."); }
+      try { await navigator.clipboard.writeText(t); toast("📋 복사됨 · " + t + " — 송금 후 신청해 주세요"); }
       catch (e) { toast("계좌: " + t); }
     };
     // 💳 카드로 바로 결제(정기결제) — 토스 키가 들어와 있을 때만 버튼이 떠요
