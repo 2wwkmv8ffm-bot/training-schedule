@@ -194,9 +194,16 @@
       const wkg = num(rec(p, "bike.wkg")), kg = num(p.weight);
       if (wkg && kg) { ftp = Math.round(wkg * kg); src = `${wkg}W/kg × 몸무게 ${kg}kg`; }
     }
-    if (!ftp) return null;
-    const kg = num(p.weight);
-    return { ftp, src, wkg: kg ? ftp / kg : null };
+    if (ftp) { const kg = num(p.weight); return { ftp, src, wkg: kg ? ftp / kg : null }; }
+    if (!discsOf(p.sport).includes("bike")) return null; // 자전거를 하지 않는 사용자는 FTP를 추정하지 않음(러닝·수영 화면에 자전거 내용이 새지 않게)
+    // 측정값(FTP·20분 테스트·W/kg)이 없으면 몸무게와 자전거 주행량으로 FTP를 추정 → 강도를 '%'가 아니라 와트(W)로 보여주기 위함
+    const female = p.sex === "f";
+    const kgE = num(p.weight) || (female ? 58 : 70);
+    const volKm = num((p.volume || {}).bike);
+    let wkgE = volKm >= 160 ? 3.0 : volKm >= 100 ? 2.6 : volKm >= 50 ? 2.3 : volKm >= 15 ? 2.0 : 1.8; // 입문~숙련 추정 (주간 거리 기준)
+    if (female) wkgE *= 0.9;
+    const est = Math.max(60, Math.round((wkgE * kgE) / 5) * 5);
+    return { ftp: est, src: `추정 FTP ${est}W · ${num(p.weight) ? `몸무게 ${kgE}kg` : `평균 몸무게 ${kgE}kg`} 기준 약 ${wkgE.toFixed(1)}W/kg`, wkg: est / kgE, estimated: true };
   }
   const COGGAN = [
     ["Z1", "회복", 0, 55, 1, "혈액순환으로 회복 촉진"],
@@ -1349,8 +1356,9 @@
       if (x === "run" && ctx.run) { const vd = ctx.run.vdot + (female ? 5 : 0); perf = lvCut(LV_RUN, vd); perfTxt = `기록 VDOT ${ctx.run.vdot.toFixed(1)}`; }
       if (x === "bike") {
         const wkgRec = num(rec(p, "bike.wkg")), tt = parseTime(rec(p, "bike.tt40"));
-        const wkg = ctx.bike && ctx.bike.wkg ? ctx.bike.wkg : wkgRec || (ctx.bike ? ctx.bike.ftp / (female ? 58 : 70) : null); // 몸무게를 안 적으면 평균 몸무게(남 70·여 58kg)로
-        if (wkg) { perf = lvCut(LV_BIKE, wkg / (female ? 0.85 : 1)); perfTxt = `FTP ${wkg.toFixed(2)}W/kg${ctx.bike && !ctx.bike.wkg && !wkgRec ? " (몸무게 추정)" : ""}`; }
+        const realBike = ctx.bike && !ctx.bike.estimated; // 추정 FTP는 레벨 계산에 쓰지 않음(실제 기록·거리만)
+        const wkg = realBike && ctx.bike.wkg ? ctx.bike.wkg : wkgRec || (realBike ? ctx.bike.ftp / (female ? 58 : 70) : null); // 몸무게를 안 적으면 평균 몸무게(남 70·여 58kg)로
+        if (wkg) { perf = lvCut(LV_BIKE, wkg / (female ? 0.85 : 1)); perfTxt = `FTP ${wkg.toFixed(2)}W/kg${realBike && !ctx.bike.wkg && !wkgRec ? " (몸무게 추정)" : ""}`; }
         else if (tt) { const kmh = 40 / (tt / 3600); perf = lvCut([26, 28.5, 30.5, 32.5, 34.5, 36.5, 38.5, 41, 44], kmh / (female ? 0.9 : 1)); perfTxt = `40km ${fmt(tt)} (시속 ${kmh.toFixed(1)}km)`; }
       }
       if (x === "swim" && ctx.swim) { perf = lvCut(LV_SWIM, ctx.swim.css / (female ? 1.08 : 1), true); perfTxt = `CSS ${fmt(Math.round(ctx.swim.css))}/100m`; }
@@ -2496,6 +2504,7 @@
         s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${koNm}`);
       });
     }
+    if (bikeZw && ctx.bike && ctx.bike.estimated) notes.push(`🚴 자전거 목표 와트는 ${ctx.bike.src} (추정)으로 잡았어요. 실제 FTP나 20분 테스트 값을 '문진표 → 기록'에 넣으면 와트가 더 정확해져요.`);
     // 목표 거리 요약 · 시간 확인
     const tkeys = Object.keys(targets);
     const doubles = days.filter((d) => plan2[d]).length;
