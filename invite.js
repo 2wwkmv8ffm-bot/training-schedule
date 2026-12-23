@@ -52,7 +52,7 @@
   const inviteUrl = (code) => new URL(`invite.html?c=${encodeURIComponent(code)}`, location.href).href;
   // 초대 문구: 혜택 기간 중/아닐 때 첫 줄부터 통째로 달라져요 (금액·마감일은 실제 설정값 자동, 줄바꿈으로 임팩트)
   const inviteText = (code) => tkOpen()
-    ? `🔥 지금 들어오면 ${TIERS.meet.price} 🔥\n\n친구 초대만 해도\n${TIERS.meet.price} 혜택을 챙겨요.\n\n⏰ 이번 혜택 마감 — ${md(tkLast())}까지!\n지금 아니면 못 받아요.\n\n수영·자전거·러닝 훈련 계획도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
+    ? `🚨 ${TIERS.meet.price} → 0원 🚨\n\n지금 ZONE 들어오면\n${TIERS.meet.price}짜리 멤버십 체험권을\n단돈 0원에 받아요 🎟️\n\n⏰ 딱 ${md(tkLast())}까지!\n지금 아니면 제값 다 내야 해요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
     : `🏃 혼자 하는 운동은 이제 그만!\n\nZONE이 수영·자전거·러닝 훈련을\n내 기록에 맞춰 자동으로 짜 줘요.\n\n🎁 가입하고 친구 초대하면\n${TIERS.meet.price} 혜택까지 받아요.\n\n👇 내 코드로 같이 시작해요\n추천인 코드  ${code}\n${inviteUrl(code)}`;
 
   const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {}, tk: null };
@@ -316,9 +316,9 @@
       K.Share.sendDefault({
         objectType: "feed",
         content: {
-          title: tkOpen() ? `🔥 지금 들어오면 ${TIERS.meet.price} — ${md(tkLast())} 마감!` : `🏃 ZONE — 친구 초대하면 ${TIERS.meet.price} 혜택`,
+          title: tkOpen() ? `🚨 ${TIERS.meet.price} → 0원 — ${md(tkLast())}까지!` : `🏃 ZONE — 친구 초대하면 ${TIERS.meet.price} 혜택`,
           description: tkOpen()
-            ? `친구 초대만 해도 ${TIERS.meet.price} 혜택! 지금 아니면 못 받아요. 추천인 코드 ${code} 적어 주세요.`
+            ? `지금 들어오면 ${TIERS.meet.price}짜리 멤버십 체험권을 0원에! 훈련 스케줄도 자동으로 짜 줘요. 추천인 코드 ${code} 적어 주세요.`
             : `수영·자전거·러닝 훈련을 내 기록에 맞춰 자동으로 짜 주는 앱. 가입하고 친구 초대하면 ${TIERS.meet.price} 혜택까지. 추천인 코드 ${code} 적어 주세요.`,
           imageUrl: new URL("app-icon-1024.png", location.href).href,
           link: { mobileWebUrl: url, webUrl: url },
