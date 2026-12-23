@@ -435,17 +435,15 @@
       (isBike ? `<p class="hint" style="margin:8px 2px 0">🚴 자전거 거리는 지금 실력(레벨)을 가늠하는 데만 써요. 스케줄은 거리 대신 <b>시간·와트(파워존)</b>로 짜드려요.</p>` : "") +
       `<div class="card mt" id="lvPreview">${levelCard(E.levelOf(draft))}${hiAsk(draft, E.levelOf(draft))}</div>`;
   }
-  // 🚴 자전거/철인3종 자전거 안내 스텝 (문진표 끝부분)
+  // 🚴 자전거/철인3종 자전거 안내 스텝 (문진표 끝부분) — 담백·임팩트
   function qBikeInfo() {
-    return qHead("🚴 자전거 훈련은 이렇게 짜드려요", "자전거·철인3종 자전거 스케줄 방식이에요.") +
-      `<div class="card" style="line-height:1.7">
-        <b style="font-size:16px">자전거·철인3종 자전거는 30~90분 스케줄을 짜드립니다.</b>
-        <ul style="margin:10px 0 0;padding-left:18px">
-          <li>한 번에 <b>30~90분</b>, 실내 파워존(Z1~Z6) 기반 운동으로 구성해요.</li>
-          <li>거리 대신 <b>시간·와트</b> 중심 — 내 <b>FTP</b> 기준으로 목표 와트를 자동 계산해요.</li>
-          <li>쉬운 날은 Z1·Z2 회복·지구력, 강도 날은 역치·VO2max 인터벌을 섞어요.</li>
-          <li>각 운동은 <b>파워 프로필 그래프</b>와 구간별 와트로 보여드려요 (즈위프트 참고).</li>
-        </ul>
+    return qHead("🚴 자전거 스케줄 안내", "") +
+      `<div class="card" style="line-height:1.55">
+        <div style="font-size:18px;font-weight:800">30~90분 · 파워존 기반</div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⏱️</span><span><b>시간 기반 스케줄</b><br><span style="color:var(--muted,#a4aec0)">거리 대신 시간으로 짜드려요.</span></span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⚡</span><span><b>FTP 테스트 → 와트 입력</b><br><span style="color:var(--muted,#a4aec0)">와트를 넣으면 더 정밀하게 맞춰드려요.</span></span></div>
+        </div>
       </div>`;
   }
   function qComeback() {

@@ -2441,10 +2441,11 @@
         const tMin = Math.max(35, Math.min(85, s.minutes)); // 🚴 자전거는 30~90분 스케줄만 — 목표 시간을 그 범위로 맞춰 운동 선택
         const w = window.BIKELIB.pick(cat, focus, tMin, vOf(s.day, s.s), tgtI);
         if (!w) return;
-        const wm = Math.max(30, Math.min(90, w.m)); // 선택된 운동 시간도 30~90분으로 보정
-        bikeZw = true; bikeMin += wm;
         // 실제 운동의 인터벌 구조(세그먼트) → 와트 스텝 + 파워존 분포 + 프로필 그래프 (내 FTP 기준)
-        const segs = window.BIKELIB.segsFor(w, wm);
+        const M0 = Math.max(30, Math.min(90, w.m)); // 생성형 운동은 30~90분 목표로 구성
+        const segs = window.BIKELIB.segsFor(w, M0);
+        const wm = window.BIKELIB.total(segs); // 실제 세그먼트 합(= 그래프·스텝·시간이 서로 일치)
+        bikeZw = true; bikeMin += wm;
         const z6 = window.BIKELIB.zones(segs);
         s.name = w.n;
         s.minutes = wm;

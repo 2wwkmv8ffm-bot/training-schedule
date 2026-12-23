@@ -119,9 +119,8 @@
     { n: "Micro Wave", m: 16, i: 2.5, c: "H", f: "tempo", z: [0, 19, 53, 12, 14, 2] },
 
     // ───────── 강도 날 · 역치(Threshold) ─────────
-    { n: "2x20 FTP Intervals", m: 80, i: 4.5, c: "H", f: "threshold" },
-    { n: "2x30 FTP Intervals", m: 100, i: 5, c: "H", f: "threshold" },
-    { n: "2x15 FTP Intervals", m: 55, i: 4, c: "H", f: "threshold" },
+    { n: "2x20 FTP Intervals", m: 90, i: 4.5, c: "H", f: "threshold" },
+    { n: "2x15 FTP Intervals", m: 75, i: 4, c: "H", f: "threshold" },
     { n: "The McCarthy Special", m: 60, i: 4.5, c: "H", f: "threshold" },
     { n: "Threshold Double Down", m: 70, i: 4.5, c: "H", f: "threshold" },
     { n: "TT efforts", m: 76, i: 4, c: "H", f: "threshold" },
@@ -214,7 +213,8 @@
     const pool = L.filter((w) => w.c === cat);
     if (!pool.length) return null;
     const order = (NEAR[focus] || [focus]).concat(cat === "H" ? ["mixed", "ss", "threshold", "vo2", "tempo"] : ["endurance", "recovery"]);
-    const score = (w) => Math.abs(w.m - min) / 12 + (tgtI != null ? Math.abs(w.i - tgtI) * 1.6 : 0);
+    // 강도 날(H)엔 사진 구조(EXACT)가 있는 운동을 우선 — Z4·Z5 날에 보내준 사진이 실제로 붙도록
+    const score = (w) => Math.abs(w.m - min) / 12 + (tgtI != null ? Math.abs(w.i - tgtI) * 1.6 : 0) - (cat === "H" && EXACT[w.n] ? 3 : 0);
     for (const f of order) {
       const cands = pool.filter((w) => w.f === f);
       if (!cands.length) continue;
@@ -242,14 +242,23 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const durTxt = (m) => { const s = Math.round(m * 60); if (s % 60 === 0) return s / 60 + "분"; if (s < 60) return s + "초"; return Math.floor(s / 60) + "분 " + (s % 60) + "초"; };
 
-  // 세그먼트 종류: {w:1,m} 워밍업 · {cd:1,m} 쿨다운 · {m,p} 지속(%FTP) · {r,on:[분,%],off:[분,%]} 인터벌
-  // 사용자가 보내준 Zwift 브레이크다운(정확히 아는 운동)
+  // 세그먼트 종류: {w:1,m} 워밍업 · {cd:1,m} 쿨다운 · {m,p} 지속(%FTP)
+  //   {r,on:[분,%],off:[분,%]} 2단 인터벌 · {r,seq:[[분,%],...]} 다단 인터벌(사진의 3단 반복 등)
+  // 사용자가 보내준 Zwift 라이딩 화면(인터벌 구조)을 그대로 데이터화 (와트는 Zwift FTP 280 기준 → %로 저장, 내 FTP로 환산)
   const EXACT = {
     "2x20 FTP Intervals": [{ w: 1, m: 10 }, { m: 5, p: 65 }, { r: 2, on: [20, 100], off: [10, 50] }, { cd: 1, m: 15 }],
     "2x30 FTP Intervals": [{ w: 1, m: 10 }, { m: 5, p: 65 }, { r: 2, on: [30, 100], off: [10, 50] }, { cd: 1, m: 15 }],
     "2x15 FTP Intervals": [{ w: 1, m: 10 }, { m: 5, p: 65 }, { r: 2, on: [15, 100], off: [10, 50] }, { cd: 1, m: 10 }],
     "30 Second Leg Activators": [{ w: 1, m: 10 }, { m: 5, p: 50 }, { r: 6, on: [0.5, 72], off: [4, 50] }, { cd: 1, m: 5 }],
+    // 2 by 2 (사진): 워밍업8 · 2@280 · 2@180 · 4×(1@305 / 1@365 / 2@180) · 쿨2
+    "2 by 2": [{ w: 1, m: 8 }, { m: 2, p: 100 }, { m: 2, p: 64 }, { r: 4, seq: [[1, 109], [1, 130], [2, 64]] }, { cd: 1, m: 2 }],
+    // 20-40's (사진): 워밍업5 · 2@140 · 4블록 [5×(20초@445 / 40초@110)] 사이 3@140 · 쿨5
+    "20-40's": [{ w: 1, m: 5 }, { m: 2, p: 50 }, { r: 5, on: [20 / 60, 159], off: [40 / 60, 39] }, { m: 3, p: 50 }, { r: 5, on: [20 / 60, 159], off: [40 / 60, 39] }, { m: 3, p: 50 }, { r: 5, on: [20 / 60, 159], off: [40 / 60, 39] }, { m: 3, p: 50 }, { r: 5, on: [20 / 60, 159], off: [40 / 60, 39] }, { cd: 1, m: 5 }],
+    // 2015 (사진): 워밍업8 · 2@125 · 30분 자유라이딩 · 5×(3@280 / 3@210) · 4@110 · 6분 강도상향 · 1@70 · 쿨5
+    "2015": [{ w: 1, m: 8 }, { m: 2, p: 45 }, { m: 30, p: 60 }, { r: 5, on: [3, 100], off: [3, 75] }, { m: 4, p: 39 }, { r: 1, seq: [[1.5, 90], [1.5, 105], [1.5, 120], [1.5, 133]] }, { m: 1, p: 25 }, { cd: 1, m: 5 }],
   };
+  // 세그먼트 총 시간(분) — seq/2단 인터벌 포함
+  const total = (segs) => segs.reduce((a, s) => a + (s.r ? s.r * (s.seq ? s.seq.reduce((x, y) => x + y[0], 0) : s.on[0] + s.off[0]) : s.m), 0);
 
   // 초점별 메인세트 생성 (대략 mid분) — 고정 인터벌 길이, 반복수로 길이 맞춤 (쿨다운이 나머지 흡수)
   function mainSet(focus, mid) {
@@ -287,7 +296,7 @@
     return segs.map((s) => {
       if (s.w) return `워밍업: ${durTxt(s.m)} — 천천히 올리기 (${W(50)}→${W(70)})`;
       if (s.cd) return `쿨다운: ${durTxt(s.m)} @ ${W(s.p || 50)}`;
-      if (s.r) return `인터벌: ${s.r}회 × (${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])})`;
+      if (s.r) { const body = s.seq ? s.seq.map(([m, p]) => `${durTxt(m)} @ ${W(p)}`).join(" / ") : `${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])}`; return s.r > 1 ? `인터벌: ${s.r}회 × (${body})` : `구간: ${body}`; }
       const z = zoneOf(s.p), lab = z <= 1 ? "회복" : z === 2 ? "지구력" : "본 구간";
       return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})`;
     });
@@ -299,7 +308,7 @@
     const add = (zi, m) => { t[zi - 1] += m; tot += m; };
     segs.forEach((s) => {
       if (s.w || s.cd) add(1, s.m);
-      else if (s.r) { add(zoneOf(s.on[1]), s.r * s.on[0]); add(zoneOf(s.off[1]), s.r * s.off[0]); }
+      else if (s.r) { if (s.seq) s.seq.forEach(([m, p]) => add(zoneOf(p), s.r * m)); else { add(zoneOf(s.on[1]), s.r * s.on[0]); add(zoneOf(s.off[1]), s.r * s.off[0]); } }
       else add(zoneOf(s.p), s.m);
     });
     const pc = t.map((x) => (tot ? Math.round((x / tot) * 100) : 0));
@@ -312,7 +321,7 @@
   function sp(segs) {
     let xp = 0;
     const f = (p, m) => { xp += m * Math.pow(p / 100, 2); };
-    segs.forEach((s) => { if (s.w) f(55, s.m); else if (s.cd) f(s.p || 50, s.m); else if (s.r) { f(s.on[1], s.r * s.on[0]); f(s.off[1], s.r * s.off[0]); } else f(s.p, s.m); });
+    segs.forEach((s) => { if (s.w) f(55, s.m); else if (s.cd) f(s.p || 50, s.m); else if (s.r) { if (s.seq) s.seq.forEach(([m, p]) => f(p, s.r * m)); else { f(s.on[1], s.r * s.on[0]); f(s.off[1], s.r * s.off[0]); } } else f(s.p, s.m); });
     return Math.round(xp * 1.7);
   }
 
@@ -322,7 +331,7 @@
     segs.forEach((s) => {
       if (s.w) b.push({ m: s.m, p: 60, wu: 1 });
       else if (s.cd) b.push({ m: s.m, p: s.p || 50 });
-      else if (s.r) { for (let i = 0; i < s.r; i++) { b.push({ m: s.on[0], p: s.on[1] }); b.push({ m: s.off[0], p: s.off[1] }); } }
+      else if (s.r) { for (let i = 0; i < s.r; i++) { if (s.seq) s.seq.forEach(([m, p]) => b.push({ m, p })); else { b.push({ m: s.on[0], p: s.on[1] }); b.push({ m: s.off[0], p: s.off[1] }); } } }
       else b.push({ m: s.m, p: s.p });
     });
     return b;
@@ -359,5 +368,5 @@
   // (구버전 호환) Z1~Z6 막대만
   function zoneBar(z, ftp) { return chart({ zones: z, ftp }); }
 
-  window.BIKELIB = { list: L, pick, segsFor, stepsText, zones, sp, chart, zoneBar, profileGraph, watt, zoneOf, PZ };
+  window.BIKELIB = { list: L, pick, segsFor, stepsText, zones, sp, total, chart, zoneBar, profileGraph, watt, zoneOf, PZ };
 })();
