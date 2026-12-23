@@ -429,9 +429,24 @@
 
   function qVol() {
     const ds = discsOf(draft.sport);
+    const isBike = ds.includes("bike");
     return qHead("요즘 주간 거리는 얼마나 되나요?", "지금 일주일에 실제로 하는 양이에요. 강도별 상한 계산에 써요. 모르면 비워두세요.") +
-      `<div class="qform">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name} 주간 거리`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
+      `<div class="qform">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name} 주간 거리${d === "bike" ? " · 레벨 판정용" : ""}`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
+      (isBike ? `<p class="hint" style="margin:8px 2px 0">🚴 자전거 거리는 지금 실력(레벨)을 가늠하는 데만 써요. 스케줄은 거리 대신 <b>시간·와트(파워존)</b>로 짜드려요.</p>` : "") +
       `<div class="card mt" id="lvPreview">${levelCard(E.levelOf(draft))}${hiAsk(draft, E.levelOf(draft))}</div>`;
+  }
+  // 🚴 자전거/철인3종 자전거 안내 스텝 (문진표 끝부분)
+  function qBikeInfo() {
+    return qHead("🚴 자전거 훈련은 이렇게 짜드려요", "자전거·철인3종 자전거 스케줄 방식이에요.") +
+      `<div class="card" style="line-height:1.7">
+        <b style="font-size:16px">자전거·철인3종 자전거는 30~90분 스케줄을 짜드립니다.</b>
+        <ul style="margin:10px 0 0;padding-left:18px">
+          <li>한 번에 <b>30~90분</b>, 실내 파워존(Z1~Z6) 기반 운동으로 구성해요.</li>
+          <li>거리 대신 <b>시간·와트</b> 중심 — 내 <b>FTP</b> 기준으로 목표 와트를 자동 계산해요.</li>
+          <li>쉬운 날은 Z1·Z2 회복·지구력, 강도 날은 역치·VO2max 인터벌을 섞어요.</li>
+          <li>각 운동은 <b>파워 프로필 그래프</b>와 구간별 와트로 보여드려요 (즈위프트 참고).</li>
+        </ul>
+      </div>`;
   }
   function qComeback() {
     const EM = { "": "🔥", w2: "🙂", m1: "😌", m3: "🌱", m6: "🐢" };
@@ -597,6 +612,7 @@
     { id: "phil", render: qPhil },
     { id: "ratio", render: qIntensity },
     { id: "race", render: stepRaces, opt: 1 },
+    { id: "bikeInfo", render: qBikeInfo, when: () => discsOf(draft.sport).includes("bike") },
     { id: "review", render: stepReview },
   ];
   function qOn(q) { if (q.id === "welcome") return !profile; if (q.when && !q.when()) return false; return true; }
@@ -1224,13 +1240,13 @@
     return `<div class="card sess" style="border-left-color:${LV_COLOR[s.lvl - 1]}">
       <div class="hd"><b>${DAY[s.day]} ${dlabel(date)} · ${esc(s.title)}</b>${zb(s.lvl, `Z${s.lvl} ${s.tag}`)}</div>
       <div class="tiles">
-        <div><span>거리</span><b>${s.dist ? esc(s.dist.replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "")) : "-"}</b></div>
+        ${s.zwift ? `<div><span>운동량</span><b>${s.zwift.sp} SP</b></div>` : `<div><span>거리</span><b>${s.dist ? esc(s.dist.replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "")) : "-"}</b></div>`}
         <div><span>시간</span><b>${s.minutes ? rangeTxt(s) : "-"}</b></div>
-        <div><span>강도</span><b style="color:${s.lvl === 3 ? "#a16207" : LV_COLOR[s.lvl - 1]}">Z${s.lvl} ${zoneTxt}</b></div>
+        <div><span>강도</span><b style="color:${s.lvl === 3 ? "#a16207" : LV_COLOR[s.lvl - 1]}">${s.zwift ? `${s.zwift.intensity}/5` : `Z${s.lvl} ${zoneTxt}`}</b></div>
         <div><span>힘든 정도</span><b>RPE ${s.rpe}</b></div>
       </div>
       ${""}
-      <div class="lbl">구성</div>${s.zwift && window.BIKELIB ? window.BIKELIB.zoneBar(s.zwift.zones, s.zwift.ftp) : ""}${stepTable(s.steps, s.lvl)}
+      <div class="lbl">구성</div>${s.zwift && window.BIKELIB ? window.BIKELIB.chart(s.zwift) : ""}${stepTable(s.steps, s.lvl)}
       ${s.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${s.disc === "brick" ? "bike" : s.disc}" data-focus="${esc(s.drill || "")}">📖 드릴 가이드${s.drill ? ` · 이번 주 '${esc(s.drill)}'` : ""}</button>` : ""}
       ${s.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
       ${s.alt ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.name)}</b> <span class="hint">— ${esc(s.recWhy || "이번 시기 목적에 가장 잘 맞아요")}</span></div><details><summary>🔁 대안: <b>${esc(s.alt.name)}</b> <span class="hint">— ${esc(s.alt.why)}</span></summary>${stepTable(s.alt.steps, s.alt.lvl || s.lvl)}<div class="txt" style="margin-top:6px">${esc(s.alt.point || "")}</div></details></div>` : ""}

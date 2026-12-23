@@ -2438,23 +2438,25 @@
         const cat = origHi >= 0.18 ? "H" : "E";
         const focus = cat === "E" ? (s.type === "Rec" ? "recovery" : "endurance") : (HMAP[s.type] || "tempo");
         const tgtI = Math.max(1, Math.min(4.5, 1 + origHi * 5)); // 그날 강도에 맞는 목표 강도(1~5) — 의도보다 센 운동을 고르지 않게
-        const w = window.BIKELIB.pick(cat, focus, s.minutes, vOf(s.day, s.s), tgtI);
+        const tMin = Math.max(35, Math.min(85, s.minutes)); // 🚴 자전거는 30~90분 스케줄만 — 목표 시간을 그 범위로 맞춰 운동 선택
+        const w = window.BIKELIB.pick(cat, focus, tMin, vOf(s.day, s.s), tgtI);
         if (!w) return;
-        bikeZw = true; bikeMin += w.m;
-        // 실제 운동의 인터벌 구조(세그먼트) → 와트 스텝 + 파워존 분포 (내 FTP 기준)
-        const segs = window.BIKELIB.segsFor(w, w.m);
+        const wm = Math.max(30, Math.min(90, w.m)); // 선택된 운동 시간도 30~90분으로 보정
+        bikeZw = true; bikeMin += wm;
+        // 실제 운동의 인터벌 구조(세그먼트) → 와트 스텝 + 파워존 분포 + 프로필 그래프 (내 FTP 기준)
+        const segs = window.BIKELIB.segsFor(w, wm);
         const z6 = window.BIKELIB.zones(segs);
         s.name = w.n;
-        s.minutes = w.m;
-        s.range = [w.m, Math.max(w.m, (s.range && s.range[1]) || w.m)];
+        s.minutes = wm;
+        s.range = [wm, wm];
         s.dist = null;
         s.tag = TAGKO[w.f] || s.tag;
         s.hiFrac = (z6[3] + z6[4] + z6[5]) / 100;
-        s.hiMin = Math.round(w.m * s.hiFrac);
-        s.tss = tssOf(w.m, s.lvl, s.hiFrac);
+        s.hiMin = Math.round(wm * s.hiFrac);
+        s.tss = tssOf(wm, s.lvl, s.hiFrac);
         s.hiText = null;
-        s.zwift = { zones: z6, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: w.m, focus: w.f };
-        s.steps = [`요약: ${w.m}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]
+        s.zwift = { zones: z6, segs, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: wm, focus: w.f };
+        s.steps = [`요약: ${wm}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]
           .concat(window.BIKELIB.stepsText(segs, ftp));
         s.point = `오늘은 '${w.n}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
         if (cat === "E") s.effect = "유산소 기초·회복 (Z1~Z2 지구력).";

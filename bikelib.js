@@ -316,16 +316,48 @@
     return Math.round(xp * 1.7);
   }
 
-  // Z1~Z6 파워존 막대 (Zwift 상세화면식) — self-contained 인라인 스타일
-  function zoneBar(z, ftp) {
-    if (!z) return "";
-    const names = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"];
-    const bar = z.map((p, i) => (p > 0 ? `<i style="width:${p}%;background:${PZ[i].c}"></i>` : "")).join("");
-    const leg = z.map((p, i) => `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 7px 3px 0;font-size:11px"><i style="width:9px;height:9px;border-radius:2px;background:${PZ[i].c};display:inline-block"></i>${names[i]} <b>${p}%</b></span>`).join("");
-    return `<div style="margin:6px 0 2px"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted,#a4aec0);margin-bottom:4px"><span>파워존 구성 (Z1~Z6)</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>
-      <div style="display:flex;height:14px;border-radius:5px;overflow:hidden;background:var(--line,#3b4250)">${bar}</div>
+  // 세그먼트 → 그래프용 블록 (인터벌은 반복만큼 펼쳐서 톱니 모양이 보이게)
+  function blocksOf(segs) {
+    const b = [];
+    segs.forEach((s) => {
+      if (s.w) b.push({ m: s.m, p: 60, wu: 1 });
+      else if (s.cd) b.push({ m: s.m, p: s.p || 50 });
+      else if (s.r) { for (let i = 0; i < s.r; i++) { b.push({ m: s.on[0], p: s.on[1] }); b.push({ m: s.off[0], p: s.off[1] }); } }
+      else b.push({ m: s.m, p: s.p });
+    });
+    return b;
+  }
+
+  // 파워 프로필 그래프 (Zwift 상세화면식): 가로=시간, 세로=파워, 색=존, FTP 점선
+  function profileGraph(segs, ftp) {
+    const blocks = blocksOf(segs);
+    const T = blocks.reduce((a, b) => a + b.m, 0) || 1;
+    const W = 320, H = 88, MAXP = 150, fy = (p) => H - (Math.min(p, MAXP) / MAXP) * H;
+    let x = 0;
+    const rects = blocks.map((b) => {
+      const w = (b.m / T) * W, y = fy(b.p), z = zoneOf(b.p);
+      const r = `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0.8, w - 0.4).toFixed(1)}" height="${(H - y).toFixed(1)}" fill="${PZ[z - 1].c}" rx="1"/>`;
+      x += w; return r;
+    }).join("");
+    const fYy = fy(100).toFixed(1);
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="none" style="display:block;height:90px;border-radius:6px;background:var(--panel2,#434b5b)">
+      <line x1="0" y1="${fYy}" x2="${W}" y2="${fYy}" stroke="var(--faint,#9aa3b2)" stroke-width="1" stroke-dasharray="4 3"/>${rects}</svg>`;
+  }
+
+  // 자전거 세션 상세 차트: 프로필 그래프 + FTP + Z1~Z6 범례 (self-contained 인라인 스타일)
+  function chart(zw) {
+    if (!zw) return "";
+    const z = zw.zones || [], names = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"];
+    const leg = z.map((p, i) => (p > 0 ? `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 7px 3px 0;font-size:11px"><i style="width:9px;height:9px;border-radius:2px;background:${PZ[i].c};display:inline-block"></i>${names[i]} <b>${p}%</b></span>` : "")).join("");
+    const graph = zw.segs ? profileGraph(zw.segs, zw.ftp) : "";
+    return `<div style="margin:6px 0 2px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--muted,#a4aec0);margin-bottom:4px"><span>파워 프로필</span>${zw.ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${zw.ftp}W</b></span>` : ""}</div>
+      ${graph}
       <div style="margin-top:6px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div></div>`;
   }
 
-  window.BIKELIB = { list: L, pick, segsFor, stepsText, zones, sp, zoneBar, watt, zoneOf, PZ };
+  // (구버전 호환) Z1~Z6 막대만
+  function zoneBar(z, ftp) { return chart({ zones: z, ftp }); }
+
+  window.BIKELIB = { list: L, pick, segsFor, stepsText, zones, sp, chart, zoneBar, profileGraph, watt, zoneOf, PZ };
 })();
