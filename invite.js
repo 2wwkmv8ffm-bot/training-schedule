@@ -14,10 +14,10 @@
   const SALE_END = "2027-12-30"; // 🔥 출시 기념 할인 마지막 날 (🎟️ 가입 선물 기간은 운영자가 앱에서 따로 정해요)
   // 💛 간편 결제(무료 · 송금): 카카오페이 송금 링크 + 입금 계좌. 값이 있으면 멤버십 신청 창에 결제 버튼이 떠요. 비우면 기존(이메일 상담) 방식.
   const PAY = {
-    kakaoLink: "", // 카카오페이 송금 링크/QR URL (예: https://qr.kakaopay.com/XXXXXXXX)
-    bank: "",      // 은행명 (예: 카카오뱅크)
-    account: "",   // 계좌번호 (숫자만/하이픈 OK)
-    holder: "",    // 예금주
+    kakaoLink: "", // 카카오페이 송금 링크/QR URL (아직 없음 — 생기면 여기에)
+    bank: "농협",
+    account: "3560713935953",
+    holder: "박찬욱",
   };
   const payOn = () => !!(PAY.kakaoLink || (PAY.bank && PAY.account));
   const NEED = 10; // 추천 10명마다 1개월권
