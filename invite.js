@@ -12,6 +12,14 @@
   const KAKAO_KEY = "ee9e0b82806e798dec6b0f27abe7ae45"; // 카카오 JavaScript 키 (공개 키 · 등록한 주소에서만 작동)
   const KAKAO_SDK = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js";
   const SALE_END = "2027-12-30"; // 🔥 출시 기념 할인 마지막 날 (🎟️ 가입 선물 기간은 운영자가 앱에서 따로 정해요)
+  // 💛 간편 결제(무료 · 송금): 카카오페이 송금 링크 + 입금 계좌. 값이 있으면 멤버십 신청 창에 결제 버튼이 떠요. 비우면 기존(이메일 상담) 방식.
+  const PAY = {
+    kakaoLink: "", // 카카오페이 송금 링크/QR URL (예: https://qr.kakaopay.com/XXXXXXXX)
+    bank: "",      // 은행명 (예: 카카오뱅크)
+    account: "",   // 계좌번호 (숫자만/하이픈 OK)
+    holder: "",    // 예금주
+  };
+  const payOn = () => !!(PAY.kakaoLink || (PAY.bank && PAY.account));
   const NEED = 10; // 추천 10명마다 1개월권
   const BENEFITS = [
     ["🏊", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요."],
@@ -341,7 +349,13 @@
     const k = TIERS[tier] ? tier : "coach", T = TIERS[k];
     const mv = isMember() && tier === "member"; // 멤버의 [멤버십 혜택 · 이메일 남기기] 창
     const waiting = st.req && st.req.status === "new";
-    d.innerHTML = `<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+    // 💛 송금 결제 안내 블록 (PAY 설정돼 있고, 일반 신청 창일 때만)
+    const payBlock = (!mv && payOn()) ? `<div class="pay-box">
+        <div class="pay-amt">💳 결제 금액 <b>${nowPrice(T)}</b> <span class="hint">· 송금 후 아래 신청</span></div>
+        ${PAY.kakaoLink ? `<a class="pay-kakao" href="${PAY.kakaoLink}" target="_blank" rel="noopener">💛 카카오페이로 결제하기</a>` : ""}
+        ${PAY.bank && PAY.account ? `<button type="button" class="pay-copy" id="payCopy">📋 계좌 복사 · ${PAY.bank} ${PAY.account}</button>` : ""}
+      </div>` : "";
+    d.innerHTML =`<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">
         ${mv ? "" : `<p style="margin:0 0 2px;line-height:1.6">${k === "meet" ? "한 달에 한 번, <b>전 국가대표</b>와 2시간 같이 운동해요. 피드백 · 통화 없이 모임만 가볍게 참여해요." : k === "private" ? "<b>극소수 정예</b>로만 받아요. 자리가 차면 신청을 받지 않아요. 신청하시면 코치가 직접 확인하고 연락드려요." : "ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>전 국가대표</b>의 코칭이 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요."}</p>
           ${onSale() ? `<div class="sale-band" style="margin:8px 0 0">🔥 출시 기념가 <s style="opacity:.6;font-weight:500">정가 ${T.was}</s> → 월 ${T.price}</div>` : ""}`}
@@ -349,7 +363,7 @@
         ${mv ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>
           ${(TS.billing && TS.billing.ready()) ? `<button type="button" class="pill" id="msCancel" style="width:100%;margin-top:8px">정기결제 해지</button>` : ""}` : ""}
         ${waiting ? `<div class="note">📨 ${mv ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`
-          : `${(!mv && TS.billing && TS.billing.ready()) ? `<button type="button" class="primary" id="msPay" style="width:100%">💳 카드로 바로 시작 · 매달 ${nowPrice(T)}</button>
+          : `${payBlock}${(!mv && TS.billing && TS.billing.ready()) ? `<button type="button" class="primary" id="msPay" style="width:100%">💳 카드로 바로 시작 · 매달 ${nowPrice(T)}</button>
             <p class="hint" style="margin:6px 0 0;text-align:center">카드 한 번 등록 → 매달 자동 결제 · 언제든 해지</p>
             <div style="text-align:center;color:var(--muted);font-size:12px;margin:12px 0 2px">또는 상담 먼저 받기</div>` : ""}<form id="msForm" class="ms-form">
             <p class="hint" style="margin:0">${mv ? "모임 · 피드백 안내를 받을 이메일을 남겨 주세요." : "신청하면 적어 주신 이메일로 <b>코치 카톡 · 전화번호</b>를 바로 보내 드려요. 연락 주시면 결제를 안내해 드리고, 결제가 확인되면 그날부터 30일 동안 멤버예요."}</p>
@@ -357,7 +371,7 @@
             <p class="hint" style="margin:0">🔒 코치 연락처는 가입한 이메일로만 보내 드려요.</p>
             <label class="check" style="font-size:13px"><input type="checkbox" id="msAgree" required /> 안내를 위해 이메일을 운영자에게 보내는 데 동의해요</label>
             <button type="submit" class="primary" style="width:100%">${mv ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
-            ${mv ? "" : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>'}</form>`}
+            ${mv ? "" : (payOn() ? '<p class="hint" style="margin:0">💛 위에서 송금하신 뒤 신청하면 접수돼요. 운영자가 입금을 확인하면 그날부터 30일 멤버예요.</p>' : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>')}</form>`}
         <details class="ms-refund"><summary>환불 규정</summary>
           <ol>
             <li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
@@ -369,6 +383,13 @@
           </ol></details>
       </div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
+    // 💛 계좌 복사
+    const pc = d.querySelector("#payCopy");
+    if (pc) pc.onclick = async () => {
+      const t = `${PAY.bank} ${PAY.account} ${PAY.holder}`.trim();
+      try { await navigator.clipboard.writeText(t); toast("📋 계좌를 복사했어요. 송금 후 신청해 주세요."); }
+      catch (e) { toast("계좌: " + t); }
+    };
     // 💳 카드로 바로 결제(정기결제) — 토스 키가 들어와 있을 때만 버튼이 떠요
     const pay = d.querySelector("#msPay");
     if (pay) pay.onclick = () => { d.close(); try { TS.billing.start(k); } catch (e) { alert("결제를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요."); } };
