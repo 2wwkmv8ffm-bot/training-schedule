@@ -1074,7 +1074,8 @@
       <div class="me-menu">
         <button type="button" id="meDevice"><span class="mi">${ICO.watch}</span>기기 · 센서 연결<span class="chev">›</span></button>
         <button type="button" id="meNoti"><span class="mi">${ICO.bell}</span>알림 설정<span class="chev">›</span></button>
-        ${TS.invite ? `<button type="button" id="mePremium"><span class="mi">${ICO.crown}</span><span class="pro">친구 초대 · 멤버십</span><span class="chev">›</span></button>` : ""}
+        ${TS.invite ? `<button type="button" id="meInvite"><span class="mi">🎁</span><span class="pro">친구 초대</span><span class="chev">›</span></button>
+        <button type="button" id="mePremium"><span class="mi">${ICO.crown}</span><span class="pro">ZONE 멤버십</span><span class="chev">›</span></button>` : ""}
         <button type="button" id="meAppset"><span class="mi">${ICO.gear}</span>앱 설정 · 설치 · 차단 목록<span class="chev">›</span></button>
         <button type="button" id="meLogout"><span class="mi">${ICO.logout}</span>로그아웃<span class="chev">›</span></button>
       </div>
@@ -1091,7 +1092,8 @@
     if ($("meExplain")) $("meExplain").onclick = () => openExplainSheet();
     if ($("meDevice")) $("meDevice").onclick = () => openDevices();
     if ($("meNoti")) $("meNoti").onclick = () => openNotiSheet();
-    if ($("mePremium")) $("mePremium").onclick = () => openInvite();
+    if ($("meInvite")) $("meInvite").onclick = () => openInvite("invite");
+    if ($("mePremium")) $("mePremium").onclick = () => openInvite("membership");
     if ($("meAppset")) $("meAppset").onclick = () => openAppset();
     if ($("meLogout")) $("meLogout").onclick = () => TS.auth && TS.auth.signOut();
     ["meSocPosts", "meSocFollowers", "meSocFollowing"].forEach((id) => { if ($(id)) $(id).onclick = () => TS.community && TS.community.openMyProfile && TS.community.openMyProfile(); });
@@ -1209,10 +1211,12 @@
       <div class="card"><p class="hint" style="margin:0 0 12px">훈련 안내와 용어를 얼마나 쉽게 설명할지 골라요. (초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</p>
       <div style="display:flex;justify-content:center">${TS.explain ? TS.explain.pickerHtml() : "설명 수준 기능을 불러오지 못했어요."}</div></div>`);
   }
-  function openInvite() {
+  function openInvite(section) {
     if (!TS.invite) return;
-    meSheet("meInvDlg", "👑 친구 초대 · 멤버십", `<div id="invBox">${TS.invite.cardsHtml()}</div>`);
-    if (TS.invite.bind) TS.invite.bind(openInvite);
+    const sec = section === "membership" ? "membership" : "invite";
+    const title = sec === "membership" ? "💎 ZONE 멤버십" : "🎁 친구 초대";
+    meSheet("meInvDlg", title, `<div id="invBox">${TS.invite.cardsHtml(sec)}</div>`);
+    if (TS.invite.bind) TS.invite.bind(() => openInvite(sec));
   }
   // ---------- 프로필 사진 ----------
   // 로그인 + SQL 실행 시: Supabase에 저장(커뮤니티에도 보여요) / 아니면 이 기기에만 저장
