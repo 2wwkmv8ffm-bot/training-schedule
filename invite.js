@@ -15,6 +15,7 @@
   // 💛 간편 결제(무료 · 송금): 카카오페이 송금 링크 + 입금 계좌. 값이 있으면 멤버십 신청 창에 결제 버튼이 떠요. 비우면 기존(이메일 상담) 방식.
   const PAY = {
     kakaoLink: "https://qr.kakaopay.com/Ej7zZn2Lu", // 카카오페이 송금받기 링크
+    tossLink: "", // 토스 송금 링크(https://toss.me/... 또는 공유 링크). 생기면 여기에
     bank: "농협",
     account: "3560713935953",
     holder: "박찬욱",
@@ -353,6 +354,7 @@
     const payBlock = (!mv && payOn()) ? `<div class="pay-box">
         <div class="pay-amt">💳 결제 금액 <b>${nowPrice(T)}</b> <span class="hint">· 송금 후 아래 신청</span></div>
         ${PAY.kakaoLink ? `<a class="pay-kakao" href="${PAY.kakaoLink}" target="_blank" rel="noopener">💛 카카오페이로 결제하기</a>` : ""}
+        ${PAY.tossLink ? `<a class="pay-toss" href="${PAY.tossLink}" target="_blank" rel="noopener">🟦 토스로 결제하기</a>` : ""}
         ${PAY.bank && PAY.account ? `<button type="button" class="pay-copy" id="payCopy">📋 계좌 복사 · ${PAY.bank} ${PAY.account}</button>` : ""}
       </div>` : "";
     d.innerHTML =`<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
