@@ -348,15 +348,30 @@
     return out;
   }
 
+  // 강도 구간(Z2~Z5)에 유지할 심박 한 줄 — 워밍업·회복 Z1·전력 Z6은 생략(사용자 요청)
+  const HZMAP = [0, 1, 2, 3, 4, 5, 5]; // 파워존(1~6) → 심박존(1~5)
+  function hrHint(pct) {
+    const pz = zoneOf(pct); if (pz < 2 || pz > 5) return "";
+    const hz = HZMAP[pz]; let bpm = "";
+    try { if (typeof window !== "undefined" && window.ZONE && window.ZONE.maxHr) { const M = window.ZONE.maxHr(); if (M && M.v) bpm = " " + window.ZONE.bpm(hz, M.v); } } catch (e) { /* 무시 */ }
+    return `심박 Z${hz}${bpm} 유지`;
+  }
   // 세그먼트 → 스텝 문구(와트) · stepTable이 '라벨: 본문'으로 예쁘게 그려줌
   function stepsText(segs, ftp) {
     const W = (p) => (ftp ? watt(p, ftp) + "W" : p + "% FTP");
     return segs.map((s) => {
       if (s.w) return `워밍업: ${durTxt(s.m)} — 천천히 올리기 (${W(50)}→${W(70)})`;
       if (s.cd) return `쿨다운: ${durTxt(s.m)} @ ${W(s.p || 50)}`;
-      if (s.r) { const body = s.seq ? s.seq.map(([m, p]) => `${durTxt(m)} @ ${W(p)}`).join(" / ") : `${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])}`; return s.r > 1 ? `인터벌: ${s.r}회 × (${body})` : `구간: ${body}`; }
+      if (s.r) {
+        const body = s.seq ? s.seq.map(([m, p]) => `${durTxt(m)} @ ${W(p)}`).join(" / ") : `${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])}`;
+        const wz = s.seq ? Math.max.apply(null, s.seq.map(([, p]) => zoneOf(p))) : Math.max(zoneOf(s.on[1]), zoneOf(s.off[1])); // 가장 힘든(목표) 존
+        const hh = hrHint(wz <= 1 ? 0 : wz === 2 ? 76 : wz === 3 ? 85 : wz === 4 ? 100 : wz === 5 ? 115 : 130); // 존 대표값으로 심박 산출
+        const tail = hh ? ` · ${hh}` : "";
+        return s.r > 1 ? `인터벌: ${s.r}회 × (${body})${tail}` : `구간: ${body}${tail}`;
+      }
       const z = zoneOf(s.p), lab = z <= 1 ? "회복" : z === 2 ? "지구력" : "본 구간";
-      return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})`;
+      const hh = hrHint(s.p), tail = hh ? ` · ${hh}` : "";
+      return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})${tail}`;
     });
   }
 

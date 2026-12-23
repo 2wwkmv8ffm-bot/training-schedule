@@ -2431,21 +2431,33 @@
       const CATOF = { recovery: "E", endurance: "E", tempo: "H", ss: "H", threshold: "H", vo2: "H", anaerobic: "H", race: "H", mixed: "H" };
       const IOF = { recovery: 1, endurance: 2, tempo: 2.5, ss: 3, threshold: 4, vo2: 4.5, anaerobic: 3.5, race: 3.5, mixed: 3.5 };
       const LVLOF = { recovery: 1, endurance: 2, tempo: 3, ss: 3, threshold: 4, vo2: 5, anaerobic: 4, race: 4, mixed: 4 };
-      // 주간 강도 구성(즈위프트식): 매주 Z2~Z5가 고루 들어가고 주마다 회전해 다르게 — "계속 Z2 지속"을 깨요
-      const SEQ = ["threshold", "endurance", "vo2", "ss", "endurance", "anaerobic", "tempo", "endurance", "race", "mixed"];
+      // 주간 강도 밸런스(그라데이션): 요일 수별 [쉬움, 중강도(Z3 조금숨차게), 고강도(Z4+ 힘들게)] 개수 — 사용자 선택
+      const GRAD = { 2: [1, 1, 0], 3: [2, 0, 1], 4: [2, 1, 1], 5: [3, 1, 1], 6: [3, 2, 1], 7: [4, 2, 1] };
+      const MIDSEQ = ["tempo", "ss", "tempo", "ss"]; // 조금 숨차게(Z3)
+      const HIGHSEQ = ["threshold", "vo2", "threshold", "anaerobic", "threshold", "vo2", "race", "threshold", "mixed"]; // 힘들게(역치 위주 + VO2 가끔, 지금 수준 유지)
       const ftp = ctx.bike && ctx.bike.ftp ? Math.max(60, ctx.bike.ftp - 20) : null; // 🚴 목표 와트를 FTP 기준보다 20W 낮춰 강도를 살짝 완화(사용자 요청)
       const salt = (wk.aw || wk.i || 0);
       // 대상 자전거 세션(요일 순). 대회·테스트·오프너·대회주는 제외.
       const bk = sessions.filter((s) => s.disc === "bike" && s.minutes && !["Test", "Opener", "Race"].includes(s.type) && phase !== "race" && !raceDayIdx.has(s.day)).sort((a, b) => a.day - b.day);
       const longIdx = bk.length ? bk.reduce((mi, s, i, a) => (s.minutes > a[mi].minutes ? i : mi), 0) : -1;
-      const hardCap = wk.recovery ? 1 : phase === "trans" ? 1 : phase === "taper" ? 2 : Math.min(3, Math.max(1, Math.round(bk.length * 0.5))); // 한 주 강도일 상한(안전)
-      let hardN = 0;
+      // 이번 주 요일 수에 맞는 개수 배분 (회복/전환/테이퍼 주는 고강도 축소)
+      const g = GRAD[Math.max(2, Math.min(7, bk.length))] || [bk.length, 0, 0];
+      let nMid = bk.length >= 2 ? g[1] : 0, nHigh = bk.length >= 2 ? g[2] : 0;
+      if (wk.recovery || phase === "trans") { nHigh = 0; nMid = Math.min(nMid, 1); }
+      else if (phase === "taper") { nHigh = Math.min(nHigh, 1); nMid = Math.min(nMid, 1); }
+      // 회복일(Rec)·롱라이드는 쉬움 고정, 나머지 후보에 고강도→중강도를 고르게 분산(연속 방지)
+      const tier = new Array(bk.length).fill("easy");
+      const cand = []; bk.forEach((s, i) => { if (s.type !== "Rec" && i !== longIdx) cand.push(i); });
+      const place = (count, label, off) => { const L = cand.length; for (let k = 0; k < count && L; k++) { const pos = Math.round(((k + 1) * L) / (count + 1)) - 1 + off; for (let t = 0; t < L; t++) { const idx = cand[(((pos + t) % L) + L) % L]; if (tier[idx] === "easy") { tier[idx] = label; break; } } } };
+      place(nHigh, "high", 0); place(nMid, "mid", 1);
+      let hiN = 0, miN = 0;
       bk.forEach((s, i) => {
-        // 초점 배정: 회복일은 회복, 롱라이드 1회는 지구력 유지, 나머지는 주간 회전으로 Z3~Z5 고루
+        // 초점 배정: 회복일=회복, 롱라이드·쉬움=지구력, 중강도=템포/스윗스팟, 고강도=역치/VO2(주마다 회전)
         let focus;
         if (s.type === "Rec") focus = "recovery";
-        else if (i === longIdx) focus = "endurance";
-        else { focus = SEQ[(salt + i) % SEQ.length]; if (CATOF[focus] === "H") { if (hardN >= hardCap) focus = "endurance"; else hardN++; } }
+        else if (tier[i] === "high") { focus = HIGHSEQ[(salt + hiN) % HIGHSEQ.length]; hiN++; }
+        else if (tier[i] === "mid") { focus = MIDSEQ[(salt + miN) % MIDSEQ.length]; miN++; }
+        else focus = "endurance";
         const cat = CATOF[focus], tgtI = IOF[focus];
         const tMin = Math.max(35, Math.min(85, s.minutes)); // 🚴 자전거는 30~90분 — 목표 시간을 범위로
         const w = window.BIKELIB.pick(cat, focus, tMin, vOf(s.day, s.s), tgtI);
