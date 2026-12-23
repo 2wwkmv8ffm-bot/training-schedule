@@ -87,5 +87,27 @@
   }
   window.addEventListener("scroll", updateFab, { passive: true });
   OVS.forEach((id) => { if ($(id)) $(id).addEventListener("scroll", updateFab, { passive: true }); });
+
+  // 📱 하단 탭바 자동 숨김: 아래로 스크롤하면 내려가 숨고, 위로 올리면 다시 나와요 (전체화면이 열렸을 땐 건드리지 않음)
+  const tabbar = document.querySelector(".tabbar");
+  if (tabbar) {
+    let lastY = window.scrollY, ticking = false;
+    const showBar = () => tabbar.classList.remove("tb-hidden");
+    const onTabScroll = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        if (stack.length) { showBar(); lastY = window.scrollY; return; }
+        const y = window.scrollY, dy = y - lastY;
+        if (y < 80) showBar();
+        else if (dy > 6) tabbar.classList.add("tb-hidden"); // 아래로
+        else if (dy < -6) showBar(); // 위로
+        lastY = y;
+      });
+    };
+    window.addEventListener("scroll", onTabScroll, { passive: true });
+    // 탭을 바꾸면 항상 보이게
+    document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", showBar));
+  }
   TS.nav = { updateFab };
 })();

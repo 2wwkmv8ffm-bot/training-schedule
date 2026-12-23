@@ -276,7 +276,7 @@
     .dot.ok { background: var(--done); }
     .dot.err { background: var(--danger); }
     .plan-cta { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 14px; }
-    .plan-cta .primary { padding: 13px; font-size: 15px; }
+    .plan-cta .primary { padding: 8px 12px; font-size: 13px; min-height: 38px; border-radius: 11px; } /* 전역 .primary(52px)보다 작게 */
     .weeknav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     .range { flex: 1; text-align: center; font-weight: 700; }
     .banner { background: var(--panel); border: 1px solid var(--danger); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; display: none; line-height: 1.6; font-size: 14px; }
@@ -1214,8 +1214,10 @@
     .range { font-family: var(--font-num); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
 
     /* 하단 탭: 화면에 붙은 막대 대신, 떠 있는 둥근 바 (사이트 아래의 검색 알약 · Rubber Dock) */
-    .tabbar { left: 12px; right: 12px; bottom: max(4px, calc(env(safe-area-inset-bottom) - 24px)); padding: 6px; border-radius: 30px;
-      background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(11, 27, 51, .10); max-width: 520px; margin: 0 auto; }
+    .tabbar { left: 12px; right: 12px; bottom: max(14px, calc(env(safe-area-inset-bottom) + 4px)); padding: 6px; border-radius: 30px;
+      background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(11, 27, 51, .10); max-width: 520px; margin: 0 auto;
+      transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s ease; will-change: transform; }
+    .tabbar.tb-hidden { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; } /* 아래로 스크롤하면 숨고, 위로 올리면 다시 나와요 */
     .tabbar button { padding: 7px 4px 6px; min-width: 0; flex: 1; font-size: 11px; }
     .tb-pill { border-radius: 24px; }
     .app { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
@@ -1318,7 +1320,8 @@
     ::selection { background: rgba(37, 99, 235, .18); }
 
     /* ⑥ 버튼 줄은 높이를 맞춰요: 계획 위 두 버튼 48 · 주 이동 줄의 동그라미와 '오늘'은 모두 40 */
-    .plan-cta > button { min-height: 50px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 700; font-size: 15px; letter-spacing: -.01em; }
+    .plan-cta > button { min-height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 13px; letter-spacing: -.01em; padding: 0 12px; }
+    .plan-cta > button svg { width: 15px; height: 15px; }
     .plan-cta > button svg { flex: none; }
     .plan-cta #add { padding: 0 16px; background: var(--panel2); color: var(--text); border: 1px solid var(--line2); } /* 고스트 보조 버튼: 1차 버튼과 균형 */
     .plan-cta #add svg { color: var(--accent2); }
@@ -1656,6 +1659,14 @@
     .me-badge { aspect-ratio: 1; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; grid-template-rows: 1fr auto; padding: 10px 6px; text-align: center; }
     .me-badge .e { font-size: 26px; } .me-badge .l { font-size: 10.5px; color: var(--muted); font-weight: 600; }
     .me-badge.locked { opacity: .4; }
+    /* 개인 기록: 접었다가 누르면 펴지는 섹션 */
+    .me-fold { margin: 22px 0 0; }
+    .me-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .me-fold > summary::-webkit-details-marker { display: none; }
+    .me-fold > summary h3 { margin: 0; }
+    .me-fold .me-fold-cue { transition: color .2s; }
+    .me-fold[open] .me-fold-cue { color: var(--accent); }
+    .me-fold[open] .me-fold-cue::after { content: ""; }
     .me-reclist { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 4px 16px; }
     .me-reclist .rec { display: flex; align-items: center; gap: 12px; padding: 13px 2px; border-bottom: 1px solid var(--line); }
     .me-reclist .rec:last-child { border-bottom: 0; }
@@ -1978,12 +1989,12 @@
   <script src="zones.js?v=202612091610"></script>
   <script src="app.js?v=202612222100"></script>
   <script src="bikelib.js?v=202612232100"></script>
-  <script src="engine.js?v=202612232100"></script>
-  <script src="profile.js?v=202612232110"></script>
+  <script src="engine.js?v=202612232200"></script>
+  <script src="profile.js?v=202612232200"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612232110"></script>
-  <script src="hub.js?v=202612232100"></script>
-  <script src="auth.js?v=202612222100"></script>
+  <script src="hub.js?v=202612232200"></script>
+  <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
   <script src="community.js?v=202612232100"></script>
@@ -2086,7 +2097,7 @@
       }, true);
     })();
   </script>
-  <script src="nav.js?v=202612210300"></script>
+  <script src="nav.js?v=202612232200"></script>
   <script src="motion.js?v=202612091610"></script>
 </body>
 </html>

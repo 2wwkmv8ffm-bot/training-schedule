@@ -109,9 +109,15 @@
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
+  // 📳 진동(햅틱) 켜기/끄기 — 나 탭 설정에서 토글. 기본 켜짐.
+  const HAPTIC_KEY = "zone.haptics";
+  function hapticsOn() { try { return localStorage.getItem(HAPTIC_KEY) !== "off"; } catch (e) { return true; } }
+  TS.hapticsOn = hapticsOn;
+  TS.setHaptics = (on) => { try { localStorage.setItem(HAPTIC_KEY, on ? "on" : "off"); } catch (e) { /* 무시 */ } };
   // 📳 탭 이동 햅틱 — 네이티브 앱은 Capacitor Haptics(선택감), 그 외엔 진동 폴백
   //    (iOS Safari 미리보기엔 진동이 없어 조용히 넘어가요. 실제 앱은 네이티브 햅틱으로 동작)
   function tapHaptic() {
+    if (!hapticsOn()) return;
     try {
       const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
       if (H) { if (H.selectionChanged) H.selectionChanged(); else if (H.impact) H.impact({ style: "LIGHT" }); return; }
@@ -121,6 +127,7 @@
   TS.tapHaptic = tapHaptic;
   // 📳 버튼 탭 햅틱 (Planfit 수준) — 버튼·링크·칩을 누를 때 가벼운 선택감 한 번
   function btnHaptic() {
+    if (!hapticsOn()) return;
     try {
       const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
       if (H && H.impact) { H.impact({ style: "LIGHT" }); return; } // 네이티브: 가벼운 임팩트
@@ -1049,8 +1056,12 @@
       </div>
       <div class="section-title"><h3>배지</h3><button type="button" class="allbtn" id="meBadgeAll">전체 (${earned}/${BADGES.length}) ›</button></div>
       <div class="me-badges">${badge4.map((x) => `<div class="me-badge${x.ok ? "" : " locked"}" title="${esc(x.desc || x.name)}"><div class="e">${x.icon}</div><div class="l">${esc(x.name)}</div></div>`).join("")}</div>
-      <div class="section-title"><h3>개인 기록</h3></div>
-      ${recTiles.length ? `<div class="card me-reclist">${recTiles.map((r) => `<div class="rec"><div class="rdist">${esc(r.d)}</div><div class="rt"><div class="num">${esc(r.t)}</div><small>${esc(r.s)}</small></div><span>${r.m}</span></div>`).join("")}</div>` : `<div class="t-rest">아직 기록이 없어요. 문진표에서 최고 기록을 적거나 달리기를 기록해 보세요.</div>`}
+      <details class="me-fold">
+        <summary class="me-fold-sum"><h3>개인 기록</h3><span class="hint me-fold-cue">눌러서 보기 ›</span></summary>
+        <div class="me-fold-body">
+        ${recTiles.length ? `<div class="card me-reclist">${recTiles.map((r) => `<div class="rec"><div class="rdist">${esc(r.d)}</div><div class="rt"><div class="num">${esc(r.t)}</div><small>${esc(r.s)}</small></div><span>${r.m}</span></div>`).join("")}</div>` : `<div class="t-rest">아직 기록이 없어요. 문진표에서 최고 기록을 적거나 달리기를 기록해 보세요.</div>`}
+        </div>
+      </details>
       <div class="section-title"><h3>활동 통계</h3><button type="button" class="allbtn" id="meActAll">전체 ›</button></div>
       <div class="me-statcard">
         <div class="me-stats">
@@ -1125,10 +1136,12 @@
   function openAppset() {
     const p = TS.getProfile ? TS.getProfile() : null;
     const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get();
+    const hOn = TS.hapticsOn ? TS.hapticsOn() : true;
     const envRow = (disc, label, opts) => (p && TS.discsOf && TS.discsOf(p.sport).includes(disc)) ? `<div class="set-row"><span>${label}</span><span class="mini-seg">${opts.map(([k, l]) => `<button type="button" class="${((p.env || {})[disc] || "outdoor") === k ? " on" : ""}" data-envset="${disc}:${k}">${l}</button>`).join("")}</span></div>` : "";
     meSheet("appsetDlg", "⚙️ 앱 설정", `
       ${accountCard()}
       <div class="card"><h3>📲 앱 · 화면</h3>
+        <div class="set-row"><span>📳 진동(햅틱) <span class="hint">(버튼·화면 전환)</span></span><button type="button" class="sw${hOn ? " on" : ""}" id="meHaptic" role="switch" aria-checked="${hOn ? "true" : "false"}" aria-label="진동"><i></i><b>${hOn ? "ON" : "OFF"}</b></button></div>
         <div class="set-row"><span>🔍 두 손가락 확대·축소</span><button type="button" class="sw${z0 ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z0 ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z0 ? "ON" : "OFF"}</b></button></div>
         <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
         <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
@@ -1145,6 +1158,12 @@
     if ($("meRate")) $("meRate").onclick = () => TS.rateApp();
     document.querySelectorAll("[data-envset]").forEach((b) => { b.onclick = async () => { const [disc, v] = b.dataset.envset.split(":"); await TS.setBikeEnv(v, disc === "bike" ? undefined : disc); openAppset(); }; });
     if ($("resetQ")) $("resetQ").onclick = () => { const d = $("appsetDlg"); if (d) d.close(); TS.openWizard(0); };
+    if ($("meHaptic")) $("meHaptic").onclick = () => {
+      const now = !(TS.hapticsOn ? TS.hapticsOn() : true);
+      TS.setHaptics && TS.setHaptics(now);
+      const b = $("meHaptic"); if (b) { b.classList.toggle("on", now); b.setAttribute("aria-checked", now ? "true" : "false"); const lb = b.querySelector("b"); if (lb) lb.textContent = now ? "ON" : "OFF"; }
+      if (now) TS.btnHaptic && TS.btnHaptic(); // 켜면 바로 한 번 느껴 보게
+    };
     if ($("meZoom")) $("meZoom").onclick = async () => {
       const z = window.ZONE_ZOOM; if (!z) return;
       const next = !z.get(); z.set(next);

@@ -1545,6 +1545,14 @@
       if (hard.every((h) => Math.abs(h - d) >= gap) && (longDay == null || Math.abs(longDay - d) >= gap)) hard.push(d);
     }
     if (adjOK) for (const d of candPick) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
+    // 🚫 그 주 '첫 훈련일'은 되도록 강한 날로 쓰지 않아요 (편하게 시작 → 뒤에 강도). 대체할 날이 있으면 바꿔요. ('강하게'로 직접 찍은 날은 그대로)
+    if (firstTr != null && hard.includes(firstTr) && pref(firstTr) !== "hard") {
+      const others = hard.filter((h) => h !== firstTr);
+      const spc = adjOK ? 1 : 2;
+      const spacingOK = (d) => others.every((h) => Math.abs(h - d) >= spc) && (longDay == null || Math.abs(longDay - d) >= spc);
+      const alt = days.filter((d) => d > firstTr && d !== longDay && !hard.includes(d) && pref(d) !== "easy").sort((a, b) => a - b).find(spacingOK);
+      if (alt != null) hard[hard.indexOf(firstTr)] = alt;
+    }
     hard.sort((a, b) => a - b);
 
     // 훈련 다양성: 달력 주 번호(aw) + 겹칠 때 바꾸는 salt로 매주·매 4주 블록이 다르게
