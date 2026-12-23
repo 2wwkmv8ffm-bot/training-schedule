@@ -219,11 +219,11 @@
       const cands = pool.filter((w) => w.f === f);
       if (!cands.length) continue;
       cands.sort((a, b) => score(a) - score(b) || a.m - b.m);
-      const topK = cands.slice(0, Math.min(cands.length, 4));
+      const topK = cands.slice(0, Math.min(cands.length, cat === "E" ? 8 : 5)); // 쉬운 날은 후보 폭을 넓혀 같은 주 반복을 줄임
       return topK[seed % topK.length];
     }
     const all = pool.slice().sort((a, b) => score(a) - score(b) || a.m - b.m);
-    const topK = all.slice(0, Math.min(all.length, 4));
+    const topK = all.slice(0, Math.min(all.length, cat === "E" ? 8 : 5));
     return topK[seed % topK.length];
   }
 
@@ -260,31 +260,90 @@
   // 세그먼트 총 시간(분) — seq/2단 인터벌 포함
   const total = (segs) => segs.reduce((a, s) => a + (s.r ? s.r * (s.seq ? s.seq.reduce((x, y) => x + y[0], 0) : s.on[0] + s.off[0]) : s.m), 0);
 
-  // 초점별 메인세트 생성 (대략 mid분) — 고정 인터벌 길이, 반복수로 길이 맞춤 (쿨다운이 나머지 흡수)
-  function mainSet(focus, mid) {
-    if (focus === "recovery") { const r = clamp(Math.round(mid / 6), 2, 8); return [{ r, on: [0.5, 78], off: [5.5, 52] }]; }
-    if (focus === "endurance") { if (mid > 52) { const a = R(mid * 0.5); return [{ m: a, p: 70 }, { m: 2, p: 58 }, { m: R(mid - 2 - a), p: 73 }]; } return [{ m: R(mid), p: 70 }]; }
-    if (focus === "tempo") { const r = clamp(Math.round(mid / 13), 2, 3); return [{ r, on: [10, 83], off: [3, 60] }]; }
-    if (focus === "ss") { const r = clamp(Math.round(mid / 14), 2, 4); return [{ r, on: [10, 91], off: [4, 60] }]; }
-    if (focus === "threshold") { const on = clamp(R((mid - 25) / 2), 6, 30); return [{ m: 5, p: 65 }, { r: 2, on: [on, 100], off: [10, 50] }]; }
-    if (focus === "vo2") { const r = clamp(Math.round(mid / 6), 4, 7); return [{ r, on: [3, 113], off: [3, 55] }]; }
-    if (focus === "anaerobic") { const r = clamp(Math.round(mid / 2), 6, 14); return [{ r, on: [0.5, 140], off: [1.5, 50] }]; }
-    if (focus === "race") { const r = clamp(Math.round(mid / 9), 2, 4); return [{ r, on: [2, 95], off: [1, 55] }, { r, on: [1, 112], off: [2, 55] }]; }
-    const a = R((mid - 6) / 2); return [{ r: 3, on: [0.5, 110], off: [0.5, 50] }, { m: a, p: 84 }, { m: 3, p: 60 }, { m: R(mid - 6 - a), p: 100 }]; // mixed
-  }
-  const sumMin = (segs) => segs.reduce((a, s) => a + (s.r ? s.r * (s.on[0] + s.off[0]) : s.m), 0);
+  // 이름 → 안정적 해시 (같은 이름은 늘 같은 구조, 이름이 다르면 다른 구조 → 단조로움 해소)
+  const hashStr = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 
-  // 운동 → 세그먼트 목록 (정확히 아는 건 그대로, 아니면 초점·시간으로 생성)
+  // 초점별 '메인세트' — 초점마다 여러 변형(즈위프트식)을 두고 이름 해시로 하나 선택.
+  //  변형들은 대략 mid분을 채우고, 초과분은 segsFor에서 비율 축소/지구력 블록이 흡수.
+  function mainSet(focus, mid, seed) {
+    seed = Math.abs(seed | 0);
+    const rp = (cycle, lo, hi) => clamp(Math.round(mid / cycle), lo, hi); // mid를 채우는 반복수
+    const A = R(mid * 0.45), B = R(mid * 0.3);
+    const V = {
+      recovery: [
+        [{ m: R(mid), p: 52 }],                                                   // 꾸준한 Z1 스핀
+        [{ r: rp(6, 2, 8), on: [0.5, 80], off: [5.5, 52] }],                      // 케이던스 스핀업
+        [{ m: A, p: 55 }, { r: rp(4, 3, 6), on: [0.5, 88], off: [3.5, 50] }],     // 가벼운 활성화
+        [{ r: rp(5, 3, 7), on: [1, 68], off: [4, 50] }],                          // 롤링 Z1~Z2
+      ],
+      endurance: [
+        [{ m: R(mid), p: 70 }],                                                   // 꾸준한 Z2
+        [{ m: A, p: 70 }, { m: 3, p: 58 }, { m: A, p: 74 }],                      // 2블록 지구력
+        [{ r: rp(7, 3, 7), on: [5, 73], off: [2, 86] }],                          // 케이던스 킥
+        [{ r: rp(8, 3, 6), on: [4, 80], off: [4, 62] }],                          // 롤링 템포터치
+        [{ m: B, p: 68 }, { r: rp(6, 3, 5), on: [3, 82], off: [3, 62] }, { m: B, p: 70 }], // 지구력+서지
+      ],
+      tempo: [
+        [{ r: rp(13, 2, 3), on: [10, 83], off: [3, 60] }],                        // 10분 템포
+        [{ r: rp(11, 2, 4), on: [8, 85], off: [3, 62] }],                         // 8분 템포
+        [{ r: rp(20, 2, 2), on: [15, 82], off: [5, 60] }],                        // 15분 긴 템포
+        [{ r: rp(8, 3, 5), on: [5, 86], off: [3, 60] }],                          // 5분 반복
+      ],
+      ss: [
+        [{ r: rp(14, 2, 4), on: [10, 91], off: [4, 60] }],                        // 10분 스윗스팟
+        [{ r: rp(11, 2, 5), on: [8, 92], off: [3, 60] }],                         // 8분 반복
+        [{ r: rp(9, 3, 6), on: [6, 93], off: [3, 58] }],                          // 6분 반복
+        [{ r: rp(8, 3, 5), seq: [[3, 88], [2, 96], [3, 88]] }],                   // 오버언더
+      ],
+      threshold: [
+        [{ m: 5, p: 65 }, { r: 2, on: [clamp(R((mid - 15) / 2), 8, 30), 100], off: [10, 50] }], // 긴 역치 2세트
+        [{ r: rp(12, 3, 5), on: [8, 100], off: [4, 55] }],                        // 8분 반복
+        [{ r: rp(15, 2, 4), on: [10, 100], off: [5, 55] }],                       // 10분 반복
+        [{ r: rp(8, 3, 6), seq: [[3, 95], [2, 106], [3, 95]] }],                  // 오버언더
+        [{ r: rp(6, 3, 8), on: [4, 102], off: [2, 55] }],                         // 4분 짧은 역치
+      ],
+      vo2: [
+        [{ r: rp(6, 4, 8), on: [3, 113], off: [3, 55] }],                         // 3분 VO2
+        [{ r: rp(8, 4, 7), on: [4, 115], off: [4, 55] }],                         // 4분 VO2
+        [{ r: rp(4, 5, 10), on: [2, 118], off: [2, 55] }],                        // 2분 VO2
+        [{ r: rp(1, 8, 14), on: [40 / 60, 118], off: [20 / 60, 50] }],            // 40/20
+        [{ r: rp(1.3, 6, 12), on: [0.5, 120], off: [0.75, 50] }],                 // 30/45
+      ],
+      anaerobic: [
+        [{ r: rp(2, 6, 14), on: [0.5, 140], off: [1.5, 50] }],                    // 30초 스프린트
+        [{ r: rp(2.25, 6, 12), on: [0.25, 160], off: [2, 50] }],                  // 15초 전력
+        [{ r: rp(1, 5, 10), on: [20 / 60, 159], off: [40 / 60, 40] }],            // 20/40
+        [{ r: rp(3, 5, 9), on: [1, 130], off: [2, 50] }],                         // 1분 반복
+      ],
+      race: [
+        [{ r: rp(3, 2, 4), on: [2, 95], off: [1, 55] }, { r: rp(3, 2, 4), on: [1, 112], off: [2, 55] }], // 공격+반격
+        [{ r: rp(5, 2, 5), on: [3, 98], off: [2, 55] }],                          // 지속 공격
+        [{ r: rp(2.5, 4, 9), on: [0.5, 135], off: [2, 55] }, { m: B, p: 90 }],    // 스프린트+마무리
+      ],
+      mixed: [
+        [{ r: 3, on: [0.5, 110], off: [0.5, 50] }, { m: A, p: 84 }, { m: 3, p: 60 }, { m: B, p: 100 }], // 혼합
+        [{ m: B, p: 75 }, { r: rp(10, 2, 4), on: [3, 100], off: [2, 60] }, { m: B, p: 88 }],            // 역치+마무리
+        [{ r: rp(8, 3, 6), on: [2, 92], off: [2, 60] }, { r: rp(6, 3, 6), on: [1, 115], off: [2, 55] }], // 템포→VO2
+      ],
+    };
+    const arr = V[focus] || V.mixed;
+    return arr[seed % arr.length];
+  }
+
+  // 운동 → 세그먼트 목록 (정확히 아는 건 그대로, 아니면 초점·시간·이름으로 생성)
   function segsFor(w, M) {
     if (EXACT[w.n]) return EXACT[w.n];
     const wu = M >= 70 ? 10 : M >= 40 ? 8 : M >= 25 ? 5 : 3;
     const cdBase = M < 25 ? 3 : w.f === "threshold" ? (M >= 70 ? 15 : 10) : M >= 70 ? 10 : M >= 40 ? 7 : 5;
     const mid = Math.max(6, R(M - wu - cdBase));
-    let main = mainSet(w.f, mid);
-    const sm = sumMin(main); // 메인이 목표보다 길면 비율로 줄여서 총시간 초과 방지 (짧은 인터벌은 0.5분 유지)
-    if (sm > mid) { const f = mid / sm; main = main.map((s) => (s.r ? { r: s.r, on: [Math.max(0.5, R(s.on[0] * f)), s.on[1]], off: [Math.max(0.5, R(s.off[0] * f)), s.off[1]] } : { m: Math.max(0.5, R(s.m * f)), p: s.p })); }
+    const scaleSeg = (s, f) => s.seq ? { r: s.r, seq: s.seq.map(([m, p]) => [Math.max(0.25, R(m * f)), p]) }
+      : s.r ? { r: s.r, on: [Math.max(0.25, R(s.on[0] * f)), s.on[1]], off: [Math.max(0.5, R(s.off[0] * f)), s.off[1]] }
+      : { m: Math.max(0.5, R(s.m * f)), p: s.p };
+    let main = mainSet(w.f, mid, hashStr(w.n));
+    const sm = total(main); // 메인이 목표보다 길면 비율로 줄여서 총시간 초과 방지
+    if (sm > mid) { const f = mid / sm; main = main.map((s) => scaleSeg(s, f)); }
     const out = [{ w: 1, m: wu }].concat(main);
-    let rest = R(M - wu - sumMin(main)); // 워밍업·메인 뒤 남는 시간
+    let rest = R(M - wu - total(main)); // 워밍업·메인 뒤 남는 시간
     if (rest > cdBase + 2) { out.push({ m: R(rest - cdBase), p: w.f === "recovery" ? 55 : 68 }); rest = cdBase; } // 쿨다운이 너무 길어지면 지구력 블록으로 채움
     out.push({ cd: 1, m: clamp(rest, 3, 15), p: 50 });
     return out;
