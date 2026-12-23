@@ -2430,7 +2430,7 @@
       // 강도날 초점: 그날 운동 종류(type)에 맞는 라이브러리 초점
       const HMAP = { SS: "ss", OU: "ss", Tempo: "tempo", Force: "ss", Thr: "threshold", Nor: "threshold", Double: "threshold", VO2: "vo2", Ana: "anaerobic", Race: "race" };
       const TAGKO = { recovery: "회복", endurance: "지구력", tempo: "템포", ss: "스윗스팟", threshold: "역치", vo2: "VO2max", anaerobic: "무산소", race: "레이스", mixed: "혼합" };
-      const hiByI = { 1: 0, 1.5: 0.03, 2: 0.08, 2.5: 0.16, 3: 0.28, 3.5: 0.44, 4: 0.58, 4.5: 0.7, 5: 0.8 };
+      const ftp = ctx.bike ? ctx.bike.ftp : null;
       sessions.forEach((s) => {
         if (s.disc !== "bike" || !s.minutes || ["Test", "Opener", "Race"].includes(s.type) || phase === "race" || raceDayIdx.has(s.day)) return;
         // 그날 원래 고강도 비율로 '쉬운(Z1·Z2)날 vs 강도날'을 나눔 — 엔진이 정한 그날의 강도를 그대로 존중
@@ -2441,23 +2441,22 @@
         const w = window.BIKELIB.pick(cat, focus, s.minutes, vOf(s.day, s.s), tgtI);
         if (!w) return;
         bikeZw = true; bikeMin += w.m;
-        const zl = window.BIKELIB.zoneLine(w);
+        // 실제 운동의 인터벌 구조(세그먼트) → 와트 스텝 + 파워존 분포 (내 FTP 기준)
+        const segs = window.BIKELIB.segsFor(w, w.m);
+        const z6 = window.BIKELIB.zones(segs);
         s.name = w.n;
         s.minutes = w.m;
         s.range = [w.m, Math.max(w.m, (s.range && s.range[1]) || w.m)];
         s.dist = null;
         s.tag = TAGKO[w.f] || s.tag;
-        s.hiFrac = w.z ? (w.z[3] + w.z[4] + w.z[5]) / 100 : (hiByI[w.i] != null ? hiByI[w.i] : 0.2);
+        s.hiFrac = (z6[3] + z6[4] + z6[5]) / 100;
         s.hiMin = Math.round(w.m * s.hiFrac);
         s.tss = tssOf(w.m, s.lvl, s.hiFrac);
-        s.hiText = zl || null;
-        s.zwift = { zones: w.z || null, intensity: w.i, min: w.m, focus: w.f };
-        s.steps = [
-          `${w.m}분 · 강도 ${w.i}/5 — 이 운동 그대로 라이딩하세요`,
-          zl ? `구성: ${zl}` : (cat === "E" ? `구성: 낮은 강도 위주 (Z1~Z2) · ${TAGKO[w.f]}` : `구성: 인터벌 포함 · ${TAGKO[w.f]}`),
-          ctx.bike ? `나의 FTP ${ctx.bike.ftp}W 기준 — 화면의 파워존(Z1~Z6)에 맞춰 진행` : `파워존(Z1~Z6)에 맞춰 진행`,
-        ];
-        s.point = `오늘은 '${w.n}' (${w.m}분). ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
+        s.hiText = null;
+        s.zwift = { zones: z6, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: w.m, focus: w.f };
+        s.steps = [`요약: ${w.m}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]
+          .concat(window.BIKELIB.stepsText(segs, ftp));
+        s.point = `오늘은 '${w.n}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
         if (cat === "E") s.effect = "유산소 기초·회복 (Z1~Z2 지구력).";
         if (s.alt) delete s.alt;
         s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${w.n}`);

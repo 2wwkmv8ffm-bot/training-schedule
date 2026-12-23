@@ -120,6 +120,7 @@
 
     // ───────── 강도 날 · 역치(Threshold) ─────────
     { n: "2x20 FTP Intervals", m: 80, i: 4.5, c: "H", f: "threshold" },
+    { n: "2x30 FTP Intervals", m: 100, i: 5, c: "H", f: "threshold" },
     { n: "2x15 FTP Intervals", m: 55, i: 4, c: "H", f: "threshold" },
     { n: "The McCarthy Special", m: 60, i: 4.5, c: "H", f: "threshold" },
     { n: "Threshold Double Down", m: 70, i: 4.5, c: "H", f: "threshold" },
@@ -194,13 +195,6 @@
     { n: "Emily's Short Mix", m: 30, i: 4, c: "H", f: "mixed", z: [10, 18, 32, 20, 20, 0] },
   ];
 
-  // 엔진에서 쓰는 헬퍼: 그날 쉬운/강도 + 초점 + 목표 시간으로 가장 맞는 운동 고르기
-  // engine의 bike day type(Rec/Z2/Long/SS/Thr/VO2/Ana/Race/Tempo...) → 초점 매핑
-  const FOCUS_BY_TYPE = {
-    Rec: "recovery", Z2: "endurance", Long: "endurance", MAF: "endurance", Tempo: "endurance", Force: "endurance",
-    SS: "ss", OU: "ss", Thr: "threshold", Nor: "threshold", Double: "threshold",
-    VO2: "vo2", Ana: "anaerobic", Race: "race", Test: null, Opener: "recovery",
-  };
   // 초점끼리의 '가까움'(원하는 초점이 없을 때 대체 순서)
   const NEAR = {
     recovery: ["recovery", "endurance"],
@@ -215,7 +209,6 @@
   };
 
   // cat:"E"|"H", focus:초점, min:목표 분, seed:회전용 숫자(주차·요일), tgtI:목표 강도(1~5) → 운동 1개 반환
-  // 목표 시간 + 목표 강도에 동시에 가까운 운동을 고르고, seed로 매주 다르게 돌려가며 선택
   function pick(cat, focus, min, seed, tgtI) {
     seed = Math.abs(seed | 0);
     const pool = L.filter((w) => w.c === cat);
@@ -234,15 +227,105 @@
     return topK[seed % topK.length];
   }
 
-  // 존 분포로 스텝(오늘 구성) 문구 만들기 — z 있으면 그대로, 없으면 강도/초점으로 대략
-  function zoneLine(w) {
-    const names = ["Z1 회복", "Z2 지구력", "Z3 템포", "Z4 역치", "Z5 VO2max", "Z6 무산소"];
-    if (w.z) {
-      const parts = w.z.map((p, i) => (p >= 5 ? `${names[i]} ${p}%` : null)).filter(Boolean);
-      return parts.join(" · ");
-    }
-    return null;
+  // ───────── 파워존(코건 FTP %) ─────────
+  const PZ = [
+    { z: 1, name: "회복", c: "#6b7280", hi: 55 },
+    { z: 2, name: "지구력", c: "#3b82f6", hi: 75 },
+    { z: 3, name: "템포", c: "#22c55e", hi: 90 },
+    { z: 4, name: "역치", c: "#eab308", hi: 105 },
+    { z: 5, name: "VO2max", c: "#f97316", hi: 120 },
+    { z: 6, name: "무산소", c: "#ef4444", hi: 9999 },
+  ];
+  const zoneOf = (pct) => { for (let i = 0; i < PZ.length; i++) if (pct <= PZ[i].hi) return i + 1; return 6; };
+  const watt = (pct, ftp) => Math.max(5, Math.round((pct / 100 * ftp) / 5) * 5);
+  const R = (v) => Math.max(0.5, Math.round(v * 2) / 2); // 0.5분 단위
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const durTxt = (m) => { const s = Math.round(m * 60); if (s % 60 === 0) return s / 60 + "분"; if (s < 60) return s + "초"; return Math.floor(s / 60) + "분 " + (s % 60) + "초"; };
+
+  // 세그먼트 종류: {w:1,m} 워밍업 · {cd:1,m} 쿨다운 · {m,p} 지속(%FTP) · {r,on:[분,%],off:[분,%]} 인터벌
+  // 사용자가 보내준 Zwift 브레이크다운(정확히 아는 운동)
+  const EXACT = {
+    "2x20 FTP Intervals": [{ w: 1, m: 10 }, { m: 5, p: 65 }, { r: 2, on: [20, 100], off: [10, 50] }, { cd: 1, m: 15 }],
+    "2x30 FTP Intervals": [{ w: 1, m: 10 }, { m: 5, p: 65 }, { r: 2, on: [30, 100], off: [10, 50] }, { cd: 1, m: 15 }],
+    "2x15 FTP Intervals": [{ w: 1, m: 10 }, { m: 5, p: 65 }, { r: 2, on: [15, 100], off: [10, 50] }, { cd: 1, m: 10 }],
+    "30 Second Leg Activators": [{ w: 1, m: 10 }, { m: 5, p: 50 }, { r: 6, on: [0.5, 72], off: [4, 50] }, { cd: 1, m: 5 }],
+  };
+
+  // 초점별 메인세트 생성 (대략 mid분) — 고정 인터벌 길이, 반복수로 길이 맞춤 (쿨다운이 나머지 흡수)
+  function mainSet(focus, mid) {
+    if (focus === "recovery") { const r = clamp(Math.round(mid / 6), 2, 8); return [{ r, on: [0.5, 78], off: [5.5, 52] }]; }
+    if (focus === "endurance") { if (mid > 52) { const a = R(mid * 0.5); return [{ m: a, p: 70 }, { m: 2, p: 58 }, { m: R(mid - 2 - a), p: 73 }]; } return [{ m: R(mid), p: 70 }]; }
+    if (focus === "tempo") { const r = clamp(Math.round(mid / 13), 2, 3); return [{ r, on: [10, 83], off: [3, 60] }]; }
+    if (focus === "ss") { const r = clamp(Math.round(mid / 14), 2, 4); return [{ r, on: [10, 91], off: [4, 60] }]; }
+    if (focus === "threshold") { const on = clamp(R((mid - 25) / 2), 6, 30); return [{ m: 5, p: 65 }, { r: 2, on: [on, 100], off: [10, 50] }]; }
+    if (focus === "vo2") { const r = clamp(Math.round(mid / 6), 4, 7); return [{ r, on: [3, 113], off: [3, 55] }]; }
+    if (focus === "anaerobic") { const r = clamp(Math.round(mid / 2), 6, 14); return [{ r, on: [0.5, 140], off: [1.5, 50] }]; }
+    if (focus === "race") { const r = clamp(Math.round(mid / 9), 2, 4); return [{ r, on: [2, 95], off: [1, 55] }, { r, on: [1, 112], off: [2, 55] }]; }
+    const a = R((mid - 6) / 2); return [{ r: 3, on: [0.5, 110], off: [0.5, 50] }, { m: a, p: 84 }, { m: 3, p: 60 }, { m: R(mid - 6 - a), p: 100 }]; // mixed
+  }
+  const sumMin = (segs) => segs.reduce((a, s) => a + (s.r ? s.r * (s.on[0] + s.off[0]) : s.m), 0);
+
+  // 운동 → 세그먼트 목록 (정확히 아는 건 그대로, 아니면 초점·시간으로 생성)
+  function segsFor(w, M) {
+    if (EXACT[w.n]) return EXACT[w.n];
+    const wu = M >= 70 ? 10 : M >= 40 ? 8 : M >= 25 ? 5 : 3;
+    const cdBase = M < 25 ? 3 : w.f === "threshold" ? (M >= 70 ? 15 : 10) : M >= 70 ? 10 : M >= 40 ? 7 : 5;
+    const mid = Math.max(6, R(M - wu - cdBase));
+    let main = mainSet(w.f, mid);
+    const sm = sumMin(main); // 메인이 목표보다 길면 비율로 줄여서 총시간 초과 방지 (짧은 인터벌은 0.5분 유지)
+    if (sm > mid) { const f = mid / sm; main = main.map((s) => (s.r ? { r: s.r, on: [Math.max(0.5, R(s.on[0] * f)), s.on[1]], off: [Math.max(0.5, R(s.off[0] * f)), s.off[1]] } : { m: Math.max(0.5, R(s.m * f)), p: s.p })); }
+    const out = [{ w: 1, m: wu }].concat(main);
+    let rest = R(M - wu - sumMin(main)); // 워밍업·메인 뒤 남는 시간
+    if (rest > cdBase + 2) { out.push({ m: R(rest - cdBase), p: w.f === "recovery" ? 55 : 68 }); rest = cdBase; } // 쿨다운이 너무 길어지면 지구력 블록으로 채움
+    out.push({ cd: 1, m: clamp(rest, 3, 15), p: 50 });
+    return out;
   }
 
-  window.BIKELIB = { list: L, pick, zoneLine, FOCUS_BY_TYPE };
+  // 세그먼트 → 스텝 문구(와트) · stepTable이 '라벨: 본문'으로 예쁘게 그려줌
+  function stepsText(segs, ftp) {
+    const W = (p) => (ftp ? watt(p, ftp) + "W" : p + "% FTP");
+    return segs.map((s) => {
+      if (s.w) return `워밍업: ${durTxt(s.m)} — 천천히 올리기 (${W(50)}→${W(70)})`;
+      if (s.cd) return `쿨다운: ${durTxt(s.m)} @ ${W(s.p || 50)}`;
+      if (s.r) return `인터벌: ${s.r}회 × (${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])})`;
+      const z = zoneOf(s.p), lab = z <= 1 ? "회복" : z === 2 ? "지구력" : "본 구간";
+      return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})`;
+    });
+  }
+
+  // 세그먼트 → Z1~Z6 시간 비율(%)
+  function zones(segs) {
+    const t = [0, 0, 0, 0, 0, 0]; let tot = 0;
+    const add = (zi, m) => { t[zi - 1] += m; tot += m; };
+    segs.forEach((s) => {
+      if (s.w || s.cd) add(1, s.m);
+      else if (s.r) { add(zoneOf(s.on[1]), s.r * s.on[0]); add(zoneOf(s.off[1]), s.r * s.off[0]); }
+      else add(zoneOf(s.p), s.m);
+    });
+    const pc = t.map((x) => (tot ? Math.round((x / tot) * 100) : 0));
+    const d = 100 - pc.reduce((a, b) => a + b, 0); // 반올림 오차를 가장 큰 존에 보정
+    if (d) { let mi = 0; pc.forEach((v, i) => { if (v > pc[mi]) mi = i; }); pc[mi] = Math.max(0, pc[mi] + d); }
+    return pc;
+  }
+
+  // 대략적인 SP(운동량 점수) — 코스메틱
+  function sp(segs) {
+    let xp = 0;
+    const f = (p, m) => { xp += m * Math.pow(p / 100, 2); };
+    segs.forEach((s) => { if (s.w) f(55, s.m); else if (s.cd) f(s.p || 50, s.m); else if (s.r) { f(s.on[1], s.r * s.on[0]); f(s.off[1], s.r * s.off[0]); } else f(s.p, s.m); });
+    return Math.round(xp * 1.7);
+  }
+
+  // Z1~Z6 파워존 막대 (Zwift 상세화면식) — self-contained 인라인 스타일
+  function zoneBar(z, ftp) {
+    if (!z) return "";
+    const names = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"];
+    const bar = z.map((p, i) => (p > 0 ? `<i style="width:${p}%;background:${PZ[i].c}"></i>` : "")).join("");
+    const leg = z.map((p, i) => `<span style="display:inline-flex;align-items:center;gap:3px;margin:0 7px 3px 0;font-size:11px"><i style="width:9px;height:9px;border-radius:2px;background:${PZ[i].c};display:inline-block"></i>${names[i]} <b>${p}%</b></span>`).join("");
+    return `<div style="margin:6px 0 2px"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted,#a4aec0);margin-bottom:4px"><span>파워존 구성 (Z1~Z6)</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>
+      <div style="display:flex;height:14px;border-radius:5px;overflow:hidden;background:var(--line,#3b4250)">${bar}</div>
+      <div style="margin-top:6px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div></div>`;
+  }
+
+  window.BIKELIB = { list: L, pick, segsFor, stepsText, zones, sp, zoneBar, watt, zoneOf, PZ };
 })();
