@@ -820,6 +820,9 @@
     const monthActs = posts.filter((p) => p.activities && new Date(p.activities.started_at || p.created_at) >= mon).map((p) => p.activities);
     const km = monthActs.reduce((a, x) => a + (x.distance_m || 0) / 1000, 0), sec = monthActs.reduce((a, x) => a + (x.duration_s || 0), 0);
     const likes = posts.reduce((a, p) => a + (p.post_likes || []).length, 0);
+    const actPosts = posts.filter((p) => p.activities); // 운동 기록이 있는 글
+    const workDays = new Set(actPosts.map((p) => String(p.activities.started_at || p.created_at).slice(0, 10))).size; // 운동한 날 수
+    const totalKm = actPosts.reduce((a, x) => a + (x.activities.distance_m || 0) / 1000, 0);
     const st = isMe ? "me" : fr.accepted.includes(uid) ? "friend" : fr.outgoing.includes(uid) ? "sent" : fr.incoming.includes(uid) ? "got" : "none";
     await loadFollows([uid]);
     let nFing = 0;
@@ -830,6 +833,7 @@
       <div class="spread" style="gap:8px"><b class="nm-row" style="flex:1;font-size:16px">${nameTag(m.nickname, uid)}${badge(uid)}</b><button type="button" class="link" style="font-size:20px" data-pf="x">✕</button></div>
       <div class="prof-hd">${avatar(m, 76)}<div class="prof-st"><div><b>${posts.length}</b><span>게시물</span></div><div><b>${fol.ok ? nFol : "-"}</b><span>팔로워</span></div><div><b>${fol.ok ? nFing : "-"}</b><span>팔로잉</span></div><div><b>${likes}</b><span>받은 ❤️</span></div></div></div>
       ${m.sport ? `<div class="hint">${esc(m.sport)}</div>` : ""}
+      ${actPosts.length ? `<div class="prof-sum">🔥 총 <b>${workDays}</b>일 운동 · <b>${actPosts.length}</b>회 기록${totalKm >= 1 ? ` · <b>${totalKm.toFixed(totalKm >= 100 ? 0 : 1)}</b>km` : ""}</div>` : ""}
       <div style="display:flex;gap:8px">
         ${st === "me" ? "" : `<button type="button" class="${isF ? "pill" : "primary"}" data-pf="follow" style="flex:1">${isF ? "✓ 팔로잉" : "👣 팔로우"}</button>`}
         ${st === "me" ? "" : st === "friend" ? '<button type="button" class="pill" disabled style="flex:1">✓ 친구</button>' : st === "sent" ? '<button type="button" class="pill" disabled style="flex:1">친구 요청 보냄</button>'
