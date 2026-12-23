@@ -2423,6 +2423,46 @@
         else if (/^고강도 0%/.test(s.hiText || "")) s.hiText = `고강도 0% 0km · 저강도 100% ${kmTxt(D)}`;
       });
     }
+    // 🚴 자전거 "운동 그대로 넣기": 모든 거리·시간 뒷처리가 끝난 뒤, 자전거 세션을 실제 운동(Zwift 라이브러리)으로 교체.
+    // 그날 쉬운(Z1·Z2)/강도 구분 + 초점 + 목표 시간에 가장 맞는 운동을 골라 시간 중심으로(거리 숨김) 넣어요. (수영·러닝·브릭·테스트·대회 제외)
+    let bikeZw = false, bikeMin = 0;
+    if (typeof window !== "undefined" && window.BIKELIB) {
+      // 강도날 초점: 그날 운동 종류(type)에 맞는 라이브러리 초점
+      const HMAP = { SS: "ss", OU: "ss", Tempo: "tempo", Force: "ss", Thr: "threshold", Nor: "threshold", Double: "threshold", VO2: "vo2", Ana: "anaerobic", Race: "race" };
+      const TAGKO = { recovery: "회복", endurance: "지구력", tempo: "템포", ss: "스윗스팟", threshold: "역치", vo2: "VO2max", anaerobic: "무산소", race: "레이스", mixed: "혼합" };
+      const hiByI = { 1: 0, 1.5: 0.03, 2: 0.08, 2.5: 0.16, 3: 0.28, 3.5: 0.44, 4: 0.58, 4.5: 0.7, 5: 0.8 };
+      sessions.forEach((s) => {
+        if (s.disc !== "bike" || !s.minutes || ["Test", "Opener", "Race"].includes(s.type) || phase === "race" || raceDayIdx.has(s.day)) return;
+        // 그날 원래 고강도 비율로 '쉬운(Z1·Z2)날 vs 강도날'을 나눔 — 엔진이 정한 그날의 강도를 그대로 존중
+        const origHi = (s.hiMin || 0) / (s.minutes || 1);
+        const cat = origHi >= 0.18 ? "H" : "E";
+        const focus = cat === "E" ? (s.type === "Rec" ? "recovery" : "endurance") : (HMAP[s.type] || "tempo");
+        const tgtI = Math.max(1, Math.min(4.5, 1 + origHi * 5)); // 그날 강도에 맞는 목표 강도(1~5) — 의도보다 센 운동을 고르지 않게
+        const w = window.BIKELIB.pick(cat, focus, s.minutes, vOf(s.day, s.s), tgtI);
+        if (!w) return;
+        bikeZw = true; bikeMin += w.m;
+        const zl = window.BIKELIB.zoneLine(w);
+        s.name = w.n;
+        s.minutes = w.m;
+        s.range = [w.m, Math.max(w.m, (s.range && s.range[1]) || w.m)];
+        s.dist = null;
+        s.tag = TAGKO[w.f] || s.tag;
+        s.hiFrac = w.z ? (w.z[3] + w.z[4] + w.z[5]) / 100 : (hiByI[w.i] != null ? hiByI[w.i] : 0.2);
+        s.hiMin = Math.round(w.m * s.hiFrac);
+        s.tss = tssOf(w.m, s.lvl, s.hiFrac);
+        s.hiText = zl || null;
+        s.zwift = { zones: w.z || null, intensity: w.i, min: w.m, focus: w.f };
+        s.steps = [
+          `${w.m}분 · 강도 ${w.i}/5 — 이 운동 그대로 라이딩하세요`,
+          zl ? `구성: ${zl}` : (cat === "E" ? `구성: 낮은 강도 위주 (Z1~Z2) · ${TAGKO[w.f]}` : `구성: 인터벌 포함 · ${TAGKO[w.f]}`),
+          ctx.bike ? `나의 FTP ${ctx.bike.ftp}W 기준 — 화면의 파워존(Z1~Z6)에 맞춰 진행` : `파워존(Z1~Z6)에 맞춰 진행`,
+        ];
+        s.point = `오늘은 '${w.n}' (${w.m}분). ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
+        if (cat === "E") s.effect = "유산소 기초·회복 (Z1~Z2 지구력).";
+        if (s.alt) delete s.alt;
+        s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${w.n}`);
+      });
+    }
     // 목표 거리 요약 · 시간 확인
     const tkeys = Object.keys(targets);
     const doubles = days.filter((d) => plan2[d]).length;
@@ -2433,7 +2473,7 @@
       tkeys.forEach((k) => { targets[k] = act[k] || 0; });
       notes.unshift(`🎯 대회 주간: 대회 빼고 ${tkeys.filter((k) => act[k]).map((k) => `${DISC[k].icon} ${DISC[k].name} 약 ${fmtVol(k, act[k])}`).join(" · ") || "가벼운 훈련만"} — 이번 주는 거리보다 컨디션이 먼저예요 (쌓인 피로를 빼고 대회 날 가장 가볍게)`);
     } else if (tkeys.length) {
-      notes.unshift(`🎯 이번 주 목표 거리: ${tkeys.map((k) => `${DISC[k].icon} ${DISC[k].name} ${fmtVol(k, targets[k])}`).join(" · ")}${distFactor * timeK < 0.995 ? ` (설정한 거리의 ${Math.round(distFactor * timeK * 100)}% — ${timeK < 1 && distFactor >= 1 ? "가능한 시간에 맞춤" : wk.comeback ? `복귀 ${wk.comeback.k}/${wk.comeback.n}주차` : wk.recovery ? "회복 주" : PHASES[phase].name})` : " — 설정한 거리를 계획에 모두 넣었어요"}`);
+      notes.unshift(`🎯 이번 주 목표 ${bikeZw && tkeys.every((k) => k === "bike") ? "시간" : "거리"}: ${tkeys.map((k) => `${DISC[k].icon} ${DISC[k].name} ${k === "bike" && bikeZw ? `약 ${minLabel(bikeMin)}` : fmtVol(k, targets[k])}`).join(" · ")}${distFactor * timeK < 0.995 ? ` (설정한 거리의 ${Math.round(distFactor * timeK * 100)}% — ${timeK < 1 && distFactor >= 1 ? "가능한 시간에 맞춤" : wk.comeback ? `복귀 ${wk.comeback.k}/${wk.comeback.n}주차` : wk.recovery ? "회복 주" : PHASES[phase].name})` : " — 설정한 거리를 계획에 모두 넣었어요"}`);
       if (estV.length) notes.splice(1, 0, `📐 ${estV.map((x) => DISC[x].name).join("·")} 주간 거리를 안 적어서, ${opt.level ? `내 레벨(${opt.level.lv})에 맞는 거리로 정했어요` : "운동 가능한 시간으로 계산했어요"} (${estV.map((x) => `${DISC[x].name} 약 ${fmtVol(x, V[x])}`).join(" · ")}). 문진표 '주간 훈련량'에 실제 거리를 적으면 더 정확해져요.`);
       const totalMin = sessions.reduce((a, s) => a + (s.minutes || 0), 0);
       const availMin = Math.min(days.reduce((a, d) => a + avail(d) + (plan2[d] ? num((dO[d] || {}).min2) || 45 : 0), 0), wh ? wh * 60 : Infinity);
