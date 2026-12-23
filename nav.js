@@ -73,16 +73,16 @@
   fab.innerHTML = "‹ 뒤로";
   document.body.appendChild(fab);
   fab.onclick = () => {
-    if (stack.length) { history.back(); return; }
-    if (TS.currentTab && TS.currentTab() !== "home") { history.back(); return; }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (stack.length) { history.back(); return; } // 전체화면(계획·상세 등)이 열려 있으면 뒤로(닫기)
+    const sc = scroller();
+    (sc || window).scrollTo({ top: 0, behavior: "smooth" }); // 탭에선 맨 위로
   };
   function scroller() { const id = stack[stack.length - 1]; return id ? $(id) : null; }
   function updateFab() {
     const sc = scroller();
     const y = sc ? sc.scrollTop : window.scrollY;
-    const onHome = !stack.length && (!TS.currentTab || TS.currentTab() === "home");
-    fab.innerHTML = onHome ? "↑ 맨 위로" : "‹ 뒤로";
+    // 전체화면이 열렸을 때만 '뒤로', 홈·커뮤니티·활동·나 등 일반 탭에선 '맨 위로'
+    fab.innerHTML = stack.length ? "‹ 뒤로" : "↑ 맨 위로";
     fab.classList.toggle("show", y > 150);
   }
   window.addEventListener("scroll", updateFab, { passive: true });

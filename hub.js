@@ -7,6 +7,40 @@
   const SP = TS.ACT_SPORTS;
   const DAY = TS.DAYS;
 
+  // 🎨 무채색 라인 아이콘 (이모지 대신) — currentColor를 따라가서 테마에 맞아요
+  const _s = (d, o) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"${o || ""}>${d}</svg>`;
+  const ICO = {
+    plan: _s('<rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 3v3M16 3v3M4.5 9.5h15M9 14l2 2 4-4"/>'),
+    chart: _s('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),
+    heart: _s('<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z"/><path d="M3.5 12.5h4l1.5-3 2.5 6 2-4 1.2 2h5.3"/>'),
+    medal: _s('<circle cx="12" cy="14.5" r="5"/><path d="M12 12.5v4M10.2 14h3.6M8.5 3h7l-2.3 6M8.8 9 6.5 3"/>'),
+    clipboard: _s('<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/>'),
+    coach: _s('<path d="M20 14.5a3 3 0 0 1-3 3H9l-4 3v-3H6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8.5 9.5h7M8.5 12.5h4"/>'),
+    gear: _s('<circle cx="12" cy="12" r="3"/><path d="M19.4 13a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 13a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.1 1.9 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 9a2 2 0 1 1 0 4Z"/>'),
+    drill: _s('<path d="M5 5.5A2 2 0 0 1 7 4h11v13H7a2 2 0 0 0-2 2V5.5Z"/><path d="M5 19a2 2 0 0 1 2-2h11v3H7a2 2 0 0 1-2-2Z"/>'),
+    strength: _s('<path d="M6.5 9v6M4 10v4M17.5 9v6M20 10v4M8 12h8"/>'),
+    journal: _s('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17l3 3v12.5A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5Z"/><path d="M8 9h6M8 13h8M8 17h5"/>'),
+    abc: _s('<path d="M3 17 6 7l3 10M3.8 14h4.4M14 9.5a2 2 0 0 1 4 0c0 2-4 2.5-4 5h4M20.5 7v10"/>'),
+    watch: _s('<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7 8.5 3.5h7L15 7M9 17l-.5 3.5h7L15 17M12 10.5v2l1.3.8"/>'),
+    bell: _s('<path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5Z"/><path d="M13.5 19a2 2 0 0 1-3 0"/>'),
+    crown: _s('<path d="M4 17h16M4 17 3 7l5 4 4-6 4 6 5-4-1 10"/>'),
+    logout: _s('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 12h10M17 9l3 3-3 3"/>'),
+    target: _s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.3"/><circle cx="12" cy="12" r="1"/>'),
+    predict: _s('<path d="M4 16l5-5 3 3 7-7"/><path d="M15 7h4v4"/><path d="M6.5 4.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6L4.2 6.8l1.6-.7Z"/>'),
+    edit: _s('<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14.5 7.5l3 3"/>'),
+    list: _s('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+    user: _s('<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+    trash: _s('<path d="M4 7h16M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M6.5 7l1 12.5A1.5 1.5 0 0 0 9 21h6a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v6M14 11v6"/>'),
+    flag: _s('<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'),
+    run: _s('<circle cx="14" cy="5" r="1.8"/><path d="M13 9.5 9.5 7 7 9.5m6 0 2.5 2 1 4.5m-3.5-6.5-1 4.5-3 3.5m4-8 3.5 1"/>'),
+    pill: _s('<rect x="3.5" y="8" width="17" height="8" rx="4"/><path d="M12 8v8"/>'),
+    nutrition: _s('<path d="M12 8c0-2.5 2-4.5 4.5-4.5C16.5 6 14.5 8 12 8Z"/><path d="M12 8c3.5 0 6 2.5 6 6s-2.5 6.5-6 6.5S6 18 6 14s2.5-6 6-6Z"/>'),
+    multi: _s('<circle cx="6.5" cy="12" r="3"/><circle cx="17.5" cy="12" r="3"/><path d="M9.5 12h5"/>'),
+    x: _s('<path d="M6 6l12 12M18 6 6 18"/>'),
+    again: _s('<path d="M4 11a8 8 0 0 1 14-5l2 2M20 13a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>'),
+  };
+  TS.ICO = ICO;
+
   let acts = [];
   let period = "week";
   let offset = 0;
@@ -75,7 +109,35 @@
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
-  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+  // 📳 탭 이동 햅틱 — 네이티브 앱은 Capacitor Haptics(선택감), 그 외엔 진동 폴백
+  //    (iOS Safari 미리보기엔 진동이 없어 조용히 넘어가요. 실제 앱은 네이티브 햅틱으로 동작)
+  function tapHaptic() {
+    try {
+      const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
+      if (H) { if (H.selectionChanged) H.selectionChanged(); else if (H.impact) H.impact({ style: "LIGHT" }); return; }
+    } catch (e) { /* 무시 */ }
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* 무시 */ }
+  }
+  TS.tapHaptic = tapHaptic;
+  // 📳 버튼 탭 햅틱 (Planfit 수준) — 버튼·링크·칩을 누를 때 가벼운 선택감 한 번
+  function btnHaptic() {
+    try {
+      const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
+      if (H && H.impact) { H.impact({ style: "LIGHT" }); return; } // 네이티브: 가벼운 임팩트
+      if (H && H.selectionChanged) { H.selectionChanged(); return; }
+    } catch (e) { /* 무시 */ }
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ } // 웹 폴백
+  }
+  TS.btnHaptic = btnHaptic;
+  // 누르는 즉시(pointerdown) 한 번만. 글자 입력/선택 컨트롤·비활성 버튼은 제외.
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target && e.target.closest && e.target.closest('button, a[href], .pill, .qa, .chip, [role="button"], [data-haptic]');
+    if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
+    if (el.closest("input, textarea, select")) return;
+    if (el.dataset && el.dataset.noHaptic != null) return;
+    btnHaptic();
+  }, { passive: true });
+  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => { if (b.dataset.tab !== current) tapHaptic(); showTab(b.dataset.tab); }; });
   $("manualBtn").onclick = () => TS.openManual();
 
   // ---------- ⌚ 가민 기록 가져오기 (FIT · GPX · TCX · ZIP) ----------
@@ -95,7 +157,11 @@
   }
   if (TS.HR) TS.HR.on(() => { if ($("bleBox")) { $("bleBox").innerHTML = bleHtml(); bindBle(); } });
   if ($("importBtn")) $("importBtn").onclick = () => {
-    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 시계 기록 파일 가져오기</h2>
+    const healthCta = (TS.health && TS.health.available()) ? `<button type="button" class="primary" id="impHealth" style="padding:13px">🍎 애플 건강에서 가져오기</button>
+      <p class="hint" style="margin:0">건강앱의 달리기·자전거·수영 기록을 바로 가져와요 (아이폰 전용).</p>
+      <div class="note" style="margin:0;text-align:center">— 또는 파일로 가져오기 —</div>` : "";
+    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 시계 기록 가져오기</h2>
+      ${healthCta}
       <p class="hint" style="margin:0">가민·코로스·순토 등 시계 기록을 파일(FIT · GPX · TCX · ZIP)로 내보내서 가져와요.</p>
       <div class="note" style="margin:0">
         <b>1.</b> PC나 휴대폰 브라우저에서 <b>connect.garmin.com</b> 로그인<br>
@@ -108,6 +174,14 @@
     $("importDlg").showModal();
     $("impCancel").onclick = () => $("importDlg").close();
     $("impPick").onclick = () => $("importFile").click();
+    if ($("impHealth")) $("impHealth").onclick = async () => {
+      const btn = $("impHealth"); btn.disabled = true; btn.textContent = "🍎 건강 기록 읽는 중…";
+      const r = await TS.health.importRecent(90);
+      if (r && r.error) { btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기"; alert(r.error); return; }
+      $("importDlg").close();
+      if (TS.showTab) TS.showTab("activity");
+      alert(r && r.ok ? `애플 건강에서 ${r.ok}개를 가져왔어요${r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뛰었어요)` : ""}.` : (r && r.skipped ? "새로 가져올 기록이 없어요 (이미 다 있어요)." : "가져올 운동 기록이 없어요."));
+    };
   };
   async function processImportFiles(files) {
     if (!files || !files.length) return;
@@ -335,6 +409,21 @@
   const ZC = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"]; // Z1~Z5
   const ZFG = (z) => (z === 3 ? "#422006" : "#fff");
   const CAT_ICON = { 러닝: "🏃", 사이클: "🚴", 수영: "🏊", 브릭: "🚴", 근력: "💪", 유연성: "🧘", 휴식: "😴", 기타: "•" };
+  // 세트 구조 한 줄 요약 (시안식): 메모의 '구성:' 본세트에서 "1km × 6회" 같은 패턴만 뽑아 "1km×6"로.
+  //  워밍업 스트라이드("20초 × 4", '회' 없음)·드릴은 제외 → 본세트만. 숫자·단위는 엔진이 쓴 그대로.
+  function setSummary(notes) {
+    const steps = []; let inSteps = false;
+    String(notes || "").split("\n").forEach((l) => {
+      if (l.startsWith("구성:")) { inSteps = true; return; }
+      if (l.startsWith("대안구성:")) { inSteps = false; return; }
+      if (inSteps && l.startsWith("- ")) steps.push(l.slice(2));
+      else if (inSteps && !l.trim()) inSteps = false;
+    });
+    const m = steps.join("\n").match(/(\d+(?:~\d+)?\s*(?:km|m|분|초))\s*(?:Z\d\s*)?×\s*(\d+)\s*회/);
+    return m ? m[1].replace(/\s+/g, "") + "×" + m[2] : "";
+  }
+  TS.setSummary = setSummary;
+
   function parseNotes(s) {
     const lines = (s.notes || "").split("\n");
     const head = lines[0] || "";
@@ -354,7 +443,7 @@
     const dist = distLine ? distLine.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : "";
     return {
       z, tag: head.startsWith("[자동 계획]") ? hp[1] : "", rpe: head.startsWith("[자동 계획]") ? (hp[2] || "").replace("RPE ", "") : "",
-      steps, dist, point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
+      steps, dist, set: setSummary(s.notes), point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
       hiText: ((lines.find((l) => l.startsWith("목표: 강도 거리 ")) || "").replace("목표: 강도 거리 ", "")),
       alt: (() => { const a = lines.find((l) => l.startsWith("대안: ")); if (!a) return null; const [name, why] = a.replace("대안: ", "").split(" — "); return { name, why: why || "", steps: altSteps }; })(),
     };
@@ -381,7 +470,7 @@
         ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
       ${(n.hiText || n.steps.length || n.alt || n.point) ? `<details class="sess-more" ${expanded ? "open" : ""}><summary>구성 · 강도 · 대안 자세히 보기</summary><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
       ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : n.dist && n.z ? `<p class="hint" style="margin:8px 0 0">⚖️ 계획에서 '달력에 넣기'를 다시 누르면 고강도·저강도 km가 보여요.</p>` : "") : ""}
-      ${window.ZONE && n.z ? window.ZONE.guideLine(n.z) : ""}
+      ${window.ZONE && n.z ? "" : ""}
       ${n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps)}</div>` : ""}
       ${n.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${({ 수영: "swim", 사이클: "bike", 브릭: "bike" })[s.category] || "run"}" data-focus="${esc(((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1] || "")}">📖 드릴 가이드</button>` : ""}
       ${n.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
@@ -472,9 +561,69 @@
     const dayTitle = homeDay === todayIso ? "오늘의 훈련" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAY[(sd.getDay() + 6) % 7]}요일 훈련`;
     const todayHtml = list.length ? list.map((s) => sessHtml(s, homeDay === todayIso)).join("") : `<p class="hint" style="margin:0">${plan.length ? "이날은 쉬는 날이에요. 푹 쉬세요 😴" : "이번 주 계획이 아직 없어요."}</p>`;
 
+    // 🏠 리디자인 시안(ZONE) 레이아웃용 데이터
+    const heroS = list.find((s) => !s.completed) || list[0] || null;
+    const extraS = list.filter((s) => s !== heroS);
+    const curStreak = (() => { try { return streaks().cur; } catch (e) { return 0; } })();
+    const totMin = sum(wk, (a) => Math.round((a.duration_s || 0) / 60));
+    const stripHtml = DAY.map((dn, i) => {
+      const d = addDays(mon, i), dIso = iso(d);
+      const ss = plan.filter((s) => s.date === dIso);
+      const isToday = dIso === todayIso;
+      const allDone = ss.length && ss.every((s) => s.completed);
+      const state = isToday ? "today" : (!ss.length ? "rest" : (allDone || d < today0 ? "done" : "plan"));
+      const sel = dIso === homeDay && !isToday ? " sel" : "";
+      const ics = ss.slice(0, 2).map((s) => CAT_ICON[s.category] || "•");
+      const ic = !ss.length ? '<span class="ic">😴</span>'
+        : ics.length > 1 ? `<span class="ic two"><i>${ics[0]}</i><i>${ics[1]}</i></span>`
+        : `<span class="ic">${ics[0]}</span>`;
+      return `<button type="button" class="d ${state}${sel}" data-hday="${dIso}"><span class="dow">${dn}</span>${ic}<span class="dd">${d.getDate()}</span></button>`;
+    }).join("");
+
+    const heroCard = heroS ? (() => {
+      const n = parseNotes(heroS);
+      const icon = CAT_ICON[heroS.category] || "•";
+      const stats = [];
+      if (n.dist) stats.push(`<div class="hs"><div class="v num">${esc(n.dist)}</div><div class="k">목표 거리</div></div>`);
+      if (heroS.duration_min) stats.push(`<div class="hs"><div class="v num">${heroS.duration_min}<span>분</span></div><div class="k">예상 시간</div></div>`);
+      if (n.z) stats.push(`<div class="hs"><div class="v num">Z${n.z}</div><div class="k">목표 강도</div></div>`);
+      const sub = [n.dist ? esc(n.dist) : "", n.set ? esc(n.set) : "", n.z ? "존 " + n.z : "", n.tag ? esc(n.tag) : ""].filter(Boolean).join(" · ");
+      return `<div class="hero-train">
+        ${n.rpe ? `<span class="zone-badge">RPE <b>${esc(n.rpe)}</b></span>` : ""}
+        <span class="tag">${icon} ${esc(heroS.category || "훈련")} · 메인</span>
+        <h3>${esc(heroS.title)}</h3>
+        ${sub ? `<p class="sub">${sub}</p>` : ""}
+        ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
+        ${(n.hiText || (n.steps && n.steps.length) || n.alt || n.point) ? `<details class="hero-detail sess-more"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
+          <button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
+          ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : "") : ""}
+          ${window.ZONE && n.z ? "" : ""}
+          ${n.steps && n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps)}</div>` : ""}
+          ${n.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${({ 수영: "swim", 사이클: "bike", 브릭: "bike" })[heroS.category] || "run"}" data-focus="${esc(((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1] || "")}">📖 드릴 가이드</button>` : ""}
+          ${n.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
+          ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(heroS.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps)}</details></div>` : ""}
+          ${n.point ? `<p class="hint" style="margin:8px 0 0">💡 ${esc(n.point)}</p>` : ""}
+        </details>` : ""}
+        ${heroS.completed ? `<button class="start-btn" disabled style="opacity:.65;cursor:default">오늘 훈련 완료 ✓</button>`
+          : `<button type="button" class="start-btn" data-start="${esc(heroS.id)}">▶ ${heroS.category === "수영" ? "오늘 훈련 기록하기" : "오늘 훈련 시작"}</button>`}
+      </div>`;
+    })() : `<div class="hero-train rest"><h3>${plan.length ? "쉬는 날이에요 😴" : "이번 주 계획이 없어요"}</h3>
+        <p class="sub" style="margin-top:6px">${plan.length ? "회복도 훈련의 일부예요. 푹 쉬세요." : "아래 버튼으로 이번 주 계획을 만들어 보세요."}</p>
+        ${plan.length ? "" : '<button type="button" class="start-btn" id="hMakePlan2">📋 이번 주 계획 만들기</button>'}</div>`;
+
+    const raceList = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
+    const raceCard = raceList.length
+      ? `<div class="card">${raceList.slice(0, 4).map(([r, i], idx) => { const dd = Math.round((new Date(r.date + "T00:00:00") - today0) / 864e5); return `<div class="race"${idx ? ' style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"' : ""}>
+          <div class="dcnt"><div class="num">${dd}</div><small>${dd === 0 ? "오늘" : "D-DAY"}</small></div>
+          <div class="rc"><h4>${esc(r.name || "대회")}</h4><p class="muted">${[esc(r.event || ""), r.date ? esc(r.date.slice(5).replace("-", "/")) : "", dd <= 14 && dd > 0 ? "조정기" : ""].filter(Boolean).join(" · ")}</p></div>
+          <button type="button" class="link" data-racerm="${i}" aria-label="삭제" style="color:var(--muted);background:none;border:0;font-size:16px;cursor:pointer">✕</button></div>`; }).join("")}</div>`
+      : `<div class="card"><p class="hint" style="margin:0">올해 나가는 대회를 추가하면, 대회 날짜에 맞춰 조정기·회복까지 스케줄을 짜 드려요.</p></div>`;
+
     const homeHtml = `
-      <div style="margin-bottom:14px"><div class="eyebrow">${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY[(now.getDay() + 6) % 7]}요일</div>
-        <h1 class="big">${name}${greet}</h1></div>
+      <div class="home-head"><div><p class="eyebrow">${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY[(now.getDay() + 6) % 7]}요일</p>
+        <h1>${name}${greet}</h1></div>
+        ${curStreak > 0 ? `<span class="streak-chip">🔥 ${curStreak}</span>` : ""}</div>
+
       ${p && p.detail === "quick" ? `<div class="card detail-nudge"><b>📋 계획을 더 정확하게 만들어 볼까요?</b>
         <p class="hint" style="margin:6px 0 10px">지금은 '빨리 끝내기'로 만든 기본 계획이에요. 자세히 작성하면 내 기록·주간 거리·대회에 맞춰 <b>더욱 디테일한 연습 스케줄</b>을 짜 드려요.</p>
         <button type="button" class="primary" data-detail-go="1" style="width:100%">자세히 작성하기 (약 5분) ›</button></div>` : ""}
@@ -483,52 +632,42 @@
         const dd = Math.round((new Date(race.date + "T00:00:00") - today0) / 864e5);
         const a = TS.E.prepAdvice(race, dd, TS.E.sportKey ? TS.E.sportKey(p.sport) : "run");
         if (!a || dd < 1) return "";
-        // 첫 화면을 가리지 않게 2줄 요약 + 눌러서 자세히
         return `<details class="card prep-home"><summary><div class="spread"><b>🏁 ${esc(race.name || "대회")} D-${dd}</b><span class="zb" style="background:#ef4444">${esc(a.stage)}</span></div>
           <div class="hint" style="margin-top:2px">대회 준비기간(조정기)이에요 — 양은 줄이고 컨디션을 끌어올려요. <u>코치 안내 ${a.lines.length}가지 보기</u></div></summary>
           <ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
       })()}
 
-      <div class="card">
-        <div class="spread"><div class="eyebrow" style="margin:0">📅 이번 주 스케줄</div>
-          <span class="hint">${plan.length ? `${plan.length}회 · ${Math.floor(planMin / 60)}시간${planMin % 60 ? ` ${planMin % 60}분` : ""} · 완료 ${doneN}` : ""}</span></div>
-        ${plan.length ? `<div class="progress" style="margin:8px 0 10px"><i style="width:${(doneN / plan.length) * 100}%"></i></div>` : ""}
-        <div class="wstrip">${strip}</div>
-        ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:12px;border-radius:12px">📋 이번 주 훈련 계획 만들기</button>`}
+      <div class="week-strip">${stripHtml}</div>
+      ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px">${ICO.plan}자동 훈련 계획 만들기</button>`}
+
+      <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
+      ${heroCard}
+
+      <div class="section-title"><h3>운동 시작 · 기록</h3></div>
+      <div class="quick-acts">
+        <button type="button" class="qa main" data-qa="track"><span class="qe">▶</span>운동 시작</button>
+        <button type="button" class="qa" data-qa="manual"><span class="qe">＋</span>직접 기록</button>
+        <button type="button" class="qa" data-qa="import"><span class="qe">⌚</span>시계 기록</button>
       </div>
 
-      <div class="card"><div class="spread"><div class="eyebrow" style="margin:0">${dayTitle}</div>
-        <span></span></div>${todayHtml}</div>
-      ${TS.journal ? TS.journal.dayCard(homeDay, true) : ""}
-
-      ${(() => { // 🏁 내 대회 + 대회 추가
-        const all = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
-        const PC = { A: "#ef4444", B: "#f97316", C: "#94a3b8" };
-        return `<div class="card race-card"><div class="spread"><div class="eyebrow" style="margin:0">🏁 내 대회</div>
-            <button type="button" class="primary pill" data-raceadd="1">+ 대회 추가</button></div>
-          ${all.length ? all.slice(0, 5).map(([r, i]) => { const dd = Math.round((new Date(r.date + "T00:00:00") - today0) / 864e5); return `<div class="race-item${dd <= 14 ? " soon" : ""}">
-              <div><b>${esc(r.name || "대회")}</b> <span class="zb" style="background:${PC[r.priority] || PC.B}">${esc(r.priority || "B")}</span><br><span class="hint">${esc(r.event || "")} · ${esc(r.date.slice(5).replace("-", "/"))}${dd <= 14 && dd > 0 ? " · 조정기" : ""}</span></div>
-              <div style="display:flex;align-items:center;gap:8px"><b class="num rdd">${dd === 0 ? "D-DAY" : `D-${dd}`}</b><button type="button" class="link" data-racerm="${i}" aria-label="삭제">✕</button></div></div>`; }).join("")
-            : `<p class="hint" style="margin:8px 0 0">올해 나가는 대회를 추가하면, 대회 날짜에 맞춰 조정기·회복까지 스케줄을 짜 드려요.</p>`}</div>`;
-      })()}
-      ${TS.coach ? `<div class="card coach-card"><div class="spread" style="align-items:flex-start;gap:10px">
-          <div><div class="eyebrow" style="margin:0 0 2px">🧑‍🏫 코치</div><span class="hint">컨디션·시간에 맞춰 ${homeDay === todayIso ? "오늘" : "이날"} 훈련을 조정하거나, 궁금한 걸 물어보세요</span></div></div>
-        <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="primary" data-coach="adjust" style="flex:1;padding:12px;border-radius:12px">${list.some((s) => !s.completed) ? "컨디션 맞춤" : "훈련 짜 주기"}</button>
-          <button type="button" data-coach="chat" style="flex:1;padding:12px;border-radius:12px">💬 질문하기</button></div></div>` : ""}
-
-      ${TS.isRecording && TS.isRecording() ? `<button type="button" class="primary" id="hGo" style="width:100%;padding:14px;font-size:15px;border-radius:14px;margin-bottom:12px">⏺ 기록 중 — 돌아가기</button>` : ""}
-
-      ${weekGoalCard(p, wk, wkKm, target, perDay)}
-
-      <div class="card">
-        <div class="spread"><div class="eyebrow">이번 달 챌린지 · ${mTarget}km</div><span class="hint">${left}일 남음</span></div>
-        <div class="spread" style="margin:6px 0 10px"><b class="num" style="font-size:34px">${mKm.toFixed(1)}km</b>
-          <span class="hint">${mKm >= mTarget ? "달성! 🎉" : `${(mTarget - mKm).toFixed(1)}km 남음`}</span></div>
-        <div class="progress"><i style="width:${Math.min(100, (mKm / mTarget) * 100)}%"></i></div>
+      <div class="section-title"><h3>이번 주</h3><a data-goplan="1">계획 보기 ›</a></div>
+      <div class="card"><div class="week-prog">
+        <div class="ring-p" style="--p:${plan.length ? Math.round((doneN / plan.length) * 100) : 0}"><b class="num">${doneN}<small>/${plan.length}</small></b></div>
+        <div class="wp-text"><h4>${plan.length ? (doneN >= plan.length ? "이번 주 완료! 🎉" : "잘하고 있어요!") : "계획을 만들어 볼까요?"}</h4>
+          <p class="muted">${plan.length ? `이번 주 ${plan.length}회 중 ${doneN}회 완료 · 남은 ${plan.length - doneN}회` : "주간 계획이 아직 없어요"}</p></div>
+      </div></div>
+      <div class="mini-row">
+        <div class="mini"><div class="v num">${wkKm >= 100 ? wkKm.toFixed(0) : wkKm.toFixed(1)}<span>km</span></div><div class="k">이번 주 거리</div></div>
+        <div class="mini"><div class="v num">${Math.floor(totMin / 60)}<span>:${String(totMin % 60).padStart(2, "0")}</span></div><div class="k">총 훈련시간</div></div>
+        <div class="mini"><div class="v num">${mKm >= 100 ? mKm.toFixed(0) : mKm.toFixed(1)}<span>km</span></div><div class="k">이번 달 거리</div></div>
       </div>
 
+      ${TS.isRecording && TS.isRecording() ? `<button type="button" class="primary" id="hGo" style="width:100%;padding:14px;font-size:15px;border-radius:14px;margin:12px 0">⏺ 기록 중 — 돌아가기</button>` : ""}
 
-      ${acts[0] ? `<div class="eyebrow mt">최근 활동</div>${actCard(acts[0])}` : ""}
+      <div class="section-title"><h3>다가오는 대회</h3><a data-raceadd="1">+ 추가</a></div>
+      ${raceCard}
+
+      ${acts[0] ? `<div class="section-title"><h3>최근 활동</h3></div>${actCard(acts[0])}` : ""}
     `;
     const homeKey = (TS.explain ? TS.explain.mode() : "") + homeHtml; // 초보용·고급용을 바꾸면 다시 그려요
     if (homeKey === homeLast && $("homeBody").firstElementChild) return; // 똑같으면 그대로 둬요
@@ -536,7 +675,12 @@
     $("homeBody").innerHTML = homeHtml;
     if ($("hGo")) $("hGo").onclick = () => TS.openTracker();
     if ($("hMakePlan")) $("hMakePlan").onclick = () => TS.openPlan();
+    if ($("hMakePlan2")) $("hMakePlan2").onclick = () => TS.openPlan();
     if ($("hToPlan")) $("hToPlan").onclick = () => showTab("plan");
+    $("homeBody").querySelectorAll("[data-qa]").forEach((b) => {
+      b.onclick = () => { const k = b.dataset.qa; if (k === "track") TS.openTracker(); else if (k === "manual") TS.openManual(); else if (k === "import") { const ib = document.getElementById("importBtn"); if (ib) ib.click(); } };
+    });
+    $("homeBody").querySelectorAll("[data-goplan]").forEach((b) => { b.onclick = () => showTab("plan"); });
     if (TS.journal) TS.journal.bind($("homeBody"));
     $("homeBody").querySelectorAll("[data-raceadd]").forEach((b) => { b.onclick = () => TS.openRaceAdd(); });
     $("homeBody").querySelectorAll("[data-racerm]").forEach((b) => { b.onclick = () => TS.removeRace(+b.dataset.racerm); });
@@ -867,92 +1011,208 @@
     const badgeHtml = badgeList.slice(0, 6).map((x) => x[0]).join("") + (badgeList.length > 6 ? `<div class="badges-more" style="display:none">${badgeList.slice(6).map((x) => x[0]).join("")}</div>` : "");
     const earned = BADGES.filter((b) => { const [c, g] = b.p(s); return c >= g; }).length;
 
+    // 이번 달 운동 수·시간 (mKm는 위에서 계산됨) · 배지 4개 · 개인기록 줄 — ZONE 리디자인 시안(Planfit) 프로필
+    const monStart = new Date(now.getFullYear(), now.getMonth(), 1), monEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const monActs = inRange(acts, monStart, monEnd), mCount = monActs.length, mSec = sum(monActs, (a) => a.duration_s || 0);
+    const badge4 = BADGES.map((b) => { const [c, g] = b.p(s); return { icon: b.icon, name: b.name, desc: b.desc, ok: c >= g, r: g ? c / g : 0 }; }).sort((a, b) => (b.ok - a.ok) || (b.r - a.r)).slice(0, 4);
+    const recTiles = appPR.map((x) => ({ d: x.label, t: fmtDur(x.sec), s: "앱 기록", m: "🥇" })).concat(myPR.map(([k, r]) => ({ d: prLabel(k), t: r.pr, s: r.year ? `목표 ${r.year}` : "내 기록", m: "" })));
     $("meBody").innerHTML = `
-      <div class="card" style="text-align:center">
-        <button type="button" class="avatar avatar-btn" id="meAvatar" style="margin:0 auto 6px" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport ? TS.SPORTS[p.sport].icon : "🏁")}<span class="cam">📷</span></button>
+      <div class="me-topbar"><button type="button" class="me-gear" id="meGear" aria-label="앱 설정 · 설치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></button></div>
+      <div class="me-head">
+        <button type="button" class="me-av" id="meAvatar" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport && TS.SPORTS[p.sport] ? TS.SPORTS[p.sport].icon : "🏁")}</button>
         <input type="file" id="meAvCam" accept="image/*" capture="user" hidden /><input type="file" id="meAvAlb" accept="image/*" hidden />
         <div class="chips" id="meAvPick" hidden style="justify-content:center;margin:6px 0"><button type="button" class="pill" data-avp="meAvCam">📷 카메라로 찍기</button><button type="button" class="pill" data-avp="meAvAlb">🖼️ 앨범에서 고르기</button></div>
-        ${avatarSrc() ? `<div><button type="button" class="link" id="meAvatarDel">사진 삭제</button></div>` : ""}
-        <b style="font-size:20px">${TS.auth && TS.auth.member ? `${esc(TS.auth.member.nickname)}<span class="ntag">#${TS.tagNo ? TS.tagNo(TS.auth.member.id) : ""}</span>` : esc((p && p.nickname) || "나")}${TS.isOwner && TS.auth && TS.auth.user && TS.isOwner(TS.auth.user.id) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE</span>' : ""}</b>
-        <div class="hint">${p && p.sport ? `${p.sport} 선수` : "종목을 골라주세요"}</div>
-        <div class="mt"><span class="lvl">Lv.${lv.n} ${lv.name}</span></div>
-        <div class="progress mt"><i style="width:${lv.pct}%"></i></div>
-        <button type="button" class="pill mt" id="meLvTable">🏅 레벨 기준표 보기</button>
-        <div class="hint" style="margin-top:6px">${lv.next ? `다음 레벨(${lv.next[1]})까지 ${(lv.next[0] - s.total).toFixed(1)}km` : "최고 레벨이에요!"}</div>
-        <div class="trio">
-          <div><b class="num">${s.total.toFixed(1)}</b><span>총 km</span></div>
-          <div><b class="num">${s.count}</b><span>활동</span></div>
-          <div><b class="num">${fmtDur(sum(acts, (a) => a.duration_s || 0))}</b><span>총 시간</span></div>
+        <h2>${TS.auth && TS.auth.member ? `${esc(TS.auth.member.nickname)}` : esc((p && p.nickname) || "나")}${TS.isOwner && TS.auth && TS.auth.user && TS.isOwner(TS.auth.user.id) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE</span>' : ""}</h2>
+        <span class="lvl">🚀 레벨 ${lv.n} · ${esc(lv.name)}</span>
+      </div>
+      <div class="me-social">
+        <button type="button" class="s" id="meSocPosts"><b id="meSocP">–</b><span>게시물</span></button>
+        <button type="button" class="s" id="meSocFollowers"><b id="meSocFer">–</b><span>팔로워</span></button>
+        <button type="button" class="s" id="meSocFollowing"><b id="meSocFing">–</b><span>팔로잉</span></button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button type="button" class="me-edit" id="meEdit" style="flex:1;width:auto;margin-top:0">프로필 편집</button>
+        <button type="button" class="me-edit" id="meAvEdit" style="flex:0 0 auto;width:auto;margin-top:0;padding-left:16px;padding-right:16px;white-space:nowrap">📷 ${avatarSrc() ? "사진 변경" : "사진 추가"}</button>
+      </div>
+      ${avatarSrc() ? `<div style="text-align:center;margin:8px 0 2px"><button type="button" class="link" id="meAvatarDel">프로필 사진 삭제</button></div>` : ""}
+      <div class="me-statcard">
+        <div class="me-stats">
+          <div class="s"><div class="v num">${s.total < 10000 ? s.total.toLocaleString("en-US", { maximumFractionDigits: 0 }) : Math.round(s.total).toLocaleString("en-US")}<span>km</span></div><div class="k">총 거리</div></div>
+          <div class="s"><div class="v num">${s.count}</div><div class="k">총 훈련</div></div>
+          <div class="s"><div class="v num">${st.cur}<span>일</span></div><div class="k">연속 기록</div></div>
         </div>
       </div>
-
-      <div class="card"><h3>🏆 챌린지</h3>
-        <div class="spread"><span>이번 달 ${mTarget}km</span><span class="hint">${mKm.toFixed(1)}km</span></div>
-        <div class="progress" style="margin:6px 0 14px"><i style="width:${Math.min(100, (mKm / mTarget) * 100)}%"></i></div>
-        <div class="spread"><span>이번 주 계획 완수</span><span class="hint">${done}/${ws.length}</span></div>
-        <div class="progress" style="margin:6px 0 14px"><i style="width:${ws.length ? (done / ws.length) * 100 : 0}%"></i></div>
-        <div class="spread"><span>🔥 연속 훈련</span><b class="num" style="font-size:24px">${st.cur}일 <span class="hint">(최고 ${st.max}일)</span></b></div>
+      <div class="section-title"><h3>배지</h3><button type="button" class="allbtn" id="meBadgeAll">전체 (${earned}/${BADGES.length}) ›</button></div>
+      <div class="me-badges">${badge4.map((x) => `<div class="me-badge${x.ok ? "" : " locked"}" title="${esc(x.desc || x.name)}"><div class="e">${x.icon}</div><div class="l">${esc(x.name)}</div></div>`).join("")}</div>
+      <div class="section-title"><h3>개인 기록</h3></div>
+      ${recTiles.length ? `<div class="card me-reclist">${recTiles.map((r) => `<div class="rec"><div class="rdist">${esc(r.d)}</div><div class="rt"><div class="num">${esc(r.t)}</div><small>${esc(r.s)}</small></div><span>${r.m}</span></div>`).join("")}</div>` : `<div class="t-rest">아직 기록이 없어요. 문진표에서 최고 기록을 적거나 달리기를 기록해 보세요.</div>`}
+      <div class="section-title"><h3>활동 통계</h3><button type="button" class="allbtn" id="meActAll">전체 ›</button></div>
+      <div class="me-statcard">
+        <div class="me-stats">
+          <div class="s"><div class="v num">${mCount}</div><div class="k">이번 달 운동</div></div>
+          <div class="s"><div class="v num">${mKm.toFixed(0)}<span>km</span></div><div class="k">이번 달 거리</div></div>
+          <div class="s"><div class="v num">${Math.round(mSec / 3600)}<span>h</span></div><div class="k">이번 달 시간</div></div>
+        </div>
       </div>
-
-      ${(() => { // ⏱ 개인 최고 기록 — 배지처럼 작은 칸 3줄, 6개만 먼저
-        const tiles = appPR.map((x) => `<div class="pr-tile"><span class="pl">${esc(x.label)}</span><b>${fmtDur(x.sec)}</b><small>앱 기록</small></div>`)
-          .concat(myPR.map(([k, r]) => `<div class="pr-tile"><span class="pl">${esc(prLabel(k))}</span><b>${esc(r.pr)}</b><small>${r.year ? `목표 ${esc(r.year)}` : "내 기록"}</small></div>`));
-        return `<div class="card"><div class="spread"><h3 style="margin:0">⏱ 개인 최고 기록</h3><span class="hint">${tiles.length ? tiles.length + "개" : ""}</span></div>
-          ${tiles.length ? `<div class="pr-grid mt">${tiles.slice(0, 6).join("")}<div class="pr-more" style="display:none">${tiles.slice(6).join("")}</div></div>
-          ${tiles.length > 6 ? `<button type="button" class="pill" id="mePrMore" style="width:100%;margin-top:10px">▼ 나머지 기록 ${tiles.length - 6}개 보기</button>` : ""}`
-          : '<p class="hint">아직 기록이 없어요. 설정에서 최고 기록을 적거나 달리기를 기록해 보세요.</p>'}</div>`;
-      })()}
-
-      <div class="card"><div class="spread"><h3 style="margin:0">🎖 배지</h3><span class="hint">${earned}/${BADGES.length}</span></div>
-        <div class="badges mt">${badgeHtml}</div>
-        <button type="button" class="pill" id="meBadgeAll" style="width:100%;margin-top:10px">🎖 내 배지 모두 보기</button></div>
-
-      ${TS.invite ? TS.invite.cardsHtml() : ""}
-      ${accountCard()}
-      <div class="card"><h3>⭐ 자주 쓰는 것</h3>
-        <div class="set-row"><span>🔤 설명 수준 <span class="hint">(초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</span></span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
-        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
-        <div class="set-row"><span>📋 자동 훈련 계획</span><button type="button" class="pill" id="mePlan">보기</button></div>
-        <div class="set-row"><span>❤️ 심박 존 가이드 (최대심박 계산기)</span><button type="button" class="pill" data-zguide="0">열기</button></div>
+      <button type="button" class="me-predict" data-predict="1"><span class="mi">${ICO.predict}</span>내 훈련으로 대회 기록 예측하기 <span class="chev">›</span></button>
+      <div class="section-title"><h3>내 훈련 설정</h3></div>
+      <div class="me-menu">
+        <button type="button" id="meSurvey"><span class="mi">${ICO.clipboard}</span>문진표 · 프로필 수정<span class="chev">›</span></button>
+        <button type="button" id="meGoal"><span class="mi">${ICO.target}</span>목표 대회 · 기록<span class="chev">›</span></button>
+        <button type="button" id="meLvTable"><span class="mi">${ICO.medal}</span>레벨 기준표<span class="chev">›</span></button>
+        <button type="button" data-zguide="0"><span class="mi">${ICO.heart}</span>심박 존 가이드<span class="chev">›</span></button>
       </div>
-      <div class="card"><h3>🏃 내 훈련 설정</h3>
-        <div class="set-row"><span>프로필 · 종목 · 기록 · 대회</span><button type="button" class="pill" id="meEdit">수정</button></div>
-        <div class="set-row"><span>🎯 목표 대회·기록</span><button type="button" class="pill" id="meGoal">바꾸기</button></div>
-        <div class="set-row"><span>🔮 대회 기록 예측</span><button type="button" class="pill" data-predict="1">보기</button></div>
-        ${p && TS.discsOf && TS.discsOf(p.sport).includes("bike") ? `<div class="set-row"><span>🚴 자전거</span><span class="mini-seg">${[["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).bike || "outdoor") === k ? " on" : ""}" data-mebenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
-        ${p && TS.discsOf && TS.discsOf(p.sport).includes("run") ? `<div class="set-row"><span>🏃 달리기</span><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-merenv="${k}">${l}</button>`).join("")}</span></div>` : ""}
-        <div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div>
+      <div class="section-title"><h3>배우기 · 기록</h3></div>
+      <div class="me-menu">
+        ${TS.coach ? `<button type="button" id="meCoach"><span class="mi">${ICO.coach}</span>AI 코치 — 컨디션 맞춤 · 질문<span class="chev">›</span></button>` : ""}
+        <button type="button" data-drills="swim"><span class="mi">${ICO.drill}</span>드릴 가이드 (수영·자전거·달리기)<span class="chev">›</span></button>
+        <button type="button" data-drills="str"><span class="mi">${ICO.strength}</span>보강 가이드 (맨몸 · 서킷)<span class="chev">›</span></button>
+        <button type="button" id="meJournal"><span class="mi">${ICO.journal}</span>훈련 일지 (컨디션 · 일기)<span class="chev">›</span></button>
+        <button type="button" id="meExplain"><span class="mi">${ICO.abc}</span>설명 수준 (쉬운 말 · 전문 용어)<span class="chev">›</span></button>
       </div>
-      <div class="card"><h3>📖 배우기 · 기록</h3>
-        <div class="set-row"><span>📖 드릴 가이드 (수영·자전거·달리기)</span><button type="button" class="pill" data-drills="swim">보기</button></div>
-        <div class="set-row"><span>💪 보강 가이드 (맨몸 · 서킷)</span><button type="button" class="pill" data-drills="str">보기</button></div>
-        <div class="set-row"><span>📝 훈련 일지 (컨디션·운동 기록·일기)</span><button type="button" class="pill" id="meJournal">모아보기</button></div>
-        <div class="set-row"><span>기록 중 음성 안내</span><button type="button" class="pill" id="meVoice">${voiceOn() ? "켜짐 🔊" : "꺼짐 🔇"}</button></div>
+      <div class="section-title"><h3>앱 · 계정</h3></div>
+      <div class="me-menu">
+        <button type="button" id="meDevice"><span class="mi">${ICO.watch}</span>기기 · 센서 연결<span class="chev">›</span></button>
+        <button type="button" id="meNoti"><span class="mi">${ICO.bell}</span>알림 설정<span class="chev">›</span></button>
+        ${TS.invite ? `<button type="button" id="mePremium"><span class="mi">${ICO.crown}</span><span class="pro">친구 초대 · 멤버십</span><span class="chev">›</span></button>` : ""}
+        <button type="button" id="meAppset"><span class="mi">${ICO.gear}</span>앱 설정 · 설치 · 차단 목록<span class="chev">›</span></button>
+        <button type="button" id="meLogout"><span class="mi">${ICO.logout}</span>로그아웃<span class="chev">›</span></button>
       </div>
-      <div class="card"><h3>⚙️ 앱 · 계정</h3>
-        <div class="set-row zone-install"><span>📲 휴대폰에 앱으로 설치 (아이폰·갤럭시)</span><button type="button" class="pill" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">설치하기</button></div>
-        <div class="set-row"><span>🔍 두 손가락 확대·축소</span>${(() => { const z = window.ZONE_ZOOM && window.ZONE_ZOOM.get(); return `<button type="button" class="sw${z ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z ? "ON" : "OFF"}</b></button>`; })()}</div>
-        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
-        <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
-        ${TS.auth && TS.auth.user ? `<div class="set-row"><span class="hint">회원 탈퇴 — 계정과 모든 기록·글·일지가 지워져요</span><button type="button" class="link" id="acDel" style="color:#dc2626">회원 탈퇴</button></div>` : ""}
-      </div>
-      <div id="fbBox"></div>
-      <p class="hint" style="text-align:center;margin:16px 0 4px"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
-    bindAccount();
-    if (TS.invite) TS.invite.bind(renderMe);
+      <p class="hint" style="text-align:center;margin:18px 0 4px"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
     bindAvatar();
+    if ($("meGear")) $("meGear").onclick = () => openAppset();
+    if ($("meEdit")) $("meEdit").onclick = () => TS.openWizard(1);
+    if ($("meSurvey")) $("meSurvey").onclick = () => TS.openWizard(1);
+    if ($("meGoal")) $("meGoal").onclick = () => TS.openGoal(() => TS.openPlan(true));
+    if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();
+    if ($("meActAll")) $("meActAll").onclick = () => TS.showTab("activity");
+    if ($("meCoach")) $("meCoach").onclick = () => TS.coach && TS.coach.openChat();
+    if ($("meJournal")) $("meJournal").onclick = () => TS.journal && TS.journal.openList();
+    if ($("meExplain")) $("meExplain").onclick = () => openExplainSheet();
+    if ($("meDevice")) $("meDevice").onclick = () => openDevices();
+    if ($("meNoti")) $("meNoti").onclick = () => openNotiSheet();
+    if ($("mePremium")) $("mePremium").onclick = () => openInvite();
+    if ($("meAppset")) $("meAppset").onclick = () => openAppset();
+    if ($("meLogout")) $("meLogout").onclick = () => TS.auth && TS.auth.signOut();
+    ["meSocPosts", "meSocFollowers", "meSocFollowing"].forEach((id) => { if ($(id)) $(id).onclick = () => TS.community && TS.community.openMyProfile && TS.community.openMyProfile(); });
+    (async () => { // 게시물·팔로워·팔로잉 숫자 채우기 (follows 스키마 없거나 오프라인이면 그대로 –)
+      try {
+        if (!(TS.community && TS.community.myCounts)) return;
+        const c = await TS.community.myCounts();
+        if ($("meSocP")) $("meSocP").textContent = c.posts;
+        if (c.ok) { if ($("meSocFer")) $("meSocFer").textContent = c.followers; if ($("meSocFing")) $("meSocFing").textContent = c.following; }
+      } catch (e) { /* 무시 */ }
+    })();
+  }
+  // ---------- 👤 '나' 탭 설정 바텀시트들 (ZONE 리디자인 시안: ⚙️ gear·메뉴에서 열려요) ----------
+  function meSheet(id, title, inner) {
+    let d = $(id);
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "sheet-dlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+    d.innerHTML = `<div style="max-height:88vh;overflow:auto">
+      <div class="spread" style="position:sticky;top:0;background:var(--panel);padding:16px;z-index:2"><b style="font-size:17px">${title}</b><button type="button" class="link" data-x="1" aria-label="닫기" style="font-size:22px">✕</button></div>
+      <div style="padding:0 16px 16px;display:grid;gap:12px">${inner}</div></div>`;
+    d.querySelector("[data-x]").onclick = () => d.close();
+    if (!d.open) d.showModal();
+    return d;
+  }
+  function openAppset() {
+    const p = TS.getProfile ? TS.getProfile() : null;
+    const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get();
+    const envRow = (disc, label, opts) => (p && TS.discsOf && TS.discsOf(p.sport).includes(disc)) ? `<div class="set-row"><span>${label}</span><span class="mini-seg">${opts.map(([k, l]) => `<button type="button" class="${((p.env || {})[disc] || "outdoor") === k ? " on" : ""}" data-envset="${disc}:${k}">${l}</button>`).join("")}</span></div>` : "";
+    meSheet("appsetDlg", "⚙️ 앱 설정", `
+      ${accountCard()}
+      <div class="card"><h3>📲 앱 · 화면</h3>
+        <div class="set-row"><span>🔍 두 손가락 확대·축소</span><button type="button" class="sw${z0 ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z0 ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z0 ? "ON" : "OFF"}</b></button></div>
+        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
+        <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
+      </div>
+      ${envRow("bike", "🚴 자전거", [["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]]) || envRow("run", "🏃 달리기", [["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]]) ? `<div class="card"><h3>🏃 훈련 환경</h3>${envRow("bike", "🚴 자전거", [["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]])}${envRow("run", "🏃 달리기", [["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]])}<div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div></div>` : ""}
+      <div class="card"><h3>🚫 차단 · 건의</h3>
+        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
+        <div id="fbBox"></div>
+      </div>
+      ${TS.auth && TS.auth.user ? `<div class="card"><h3 style="color:#dc2626">회원 탈퇴</h3><div class="set-row" style="border-top:0"><span class="hint">계정과 모든 기록·글·일지가 지워져요. 되돌릴 수 없어요.</span><button type="button" class="link" id="acDel" style="color:#dc2626">회원 탈퇴</button></div></div>` : ""}
+      <p class="hint" style="text-align:center;margin:4px 0"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></p>`);
+    bindAccount();
     if (TS.feedback) TS.feedback.mount($("fbBox"));
     if ($("meRate")) $("meRate").onclick = () => TS.rateApp();
-    if ($("meJournal")) $("meJournal").onclick = () => TS.journal && TS.journal.openList();
-    $("meEdit").onclick = () => TS.openWizard(1);
-    $("mePlan").onclick = () => TS.openPlan();
-    if ($("meGoal")) $("meGoal").onclick = () => TS.openGoal(() => TS.openPlan(true));
-    document.querySelectorAll("[data-mebenv]").forEach((b) => { b.onclick = async () => { await TS.setBikeEnv(b.dataset.mebenv); renderMe(); }; });
-    document.querySelectorAll("[data-merenv]").forEach((b) => { b.onclick = async () => { await TS.setBikeEnv(b.dataset.merenv, "run"); renderMe(); }; });
-    $("meVoice").onclick = () => {
-      try { localStorage.setItem("training.voice", voiceOn() ? "off" : "on"); } catch (e) { /* 무시 */ }
-      renderMe();
+    document.querySelectorAll("[data-envset]").forEach((b) => { b.onclick = async () => { const [disc, v] = b.dataset.envset.split(":"); await TS.setBikeEnv(v, disc === "bike" ? undefined : disc); openAppset(); }; });
+    if ($("resetQ")) $("resetQ").onclick = () => { const d = $("appsetDlg"); if (d) d.close(); TS.openWizard(0); };
+    if ($("meZoom")) $("meZoom").onclick = async () => {
+      const z = window.ZONE_ZOOM; if (!z) return;
+      const next = !z.get(); z.set(next);
+      if (await TS.ask(next ? "두 손가락 확대·축소를 켰어요. 바로 쓰려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?" : "두 손가락 확대·축소를 껐어요. 바로 적용하려면 화면을 새로 불러와야 해요. 지금 새로고침할까요?", "새로고침", "나중에")) location.reload();
+      else openAppset();
     };
+    if ($("meBlocks")) $("meBlocks").onclick = async () => {
+      if (!TS.blocks) return;
+      const list = await TS.blocks.list();
+      if (!list.length) { alert("차단한 사람이 없어요."); return; }
+      for (const b of list) { if (await TS.ask(`${b.nickname} 님 차단을 풀까요?`, "차단 풀기", "그대로")) await TS.blocks.unblock(b.id); }
+    };
+  }
+  function openDevices() {
+    const H = TS.HR, hasHealth = TS.health && TS.health.available();
+    meSheet("meDevDlg", "⌚ 기기 · 센서 연결", `
+      <div class="card"><h3>❤️ 심박 데이터</h3>
+        <p class="hint" style="margin:0 0 10px">심박은 애플 건강 또는 시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
+        <div id="devBle"></div>
+      </div>
+      ${hasHealth ? `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0 0 10px">아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth" style="padding:12px">🍎 애플 건강에서 가져오기</button></div>` : `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0">아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p></div>`}`);
+    const paintBle = () => {
+      const box = $("devBle"); if (!box) return;
+      if (!H || !H.supported) { // 블루투스 직접 연결은 지원 안 함 — 죽은 버튼 대신 안내 (아이폰은 Web Bluetooth 불가)
+        box.innerHTML = `<p class="hint" style="margin:0">이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.<br>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.<br>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
+        return;
+      }
+      const on = H.status === "on", cur = H.current && H.current();
+      box.innerHTML = on
+        ? `<div class="set-row" style="border-top:0"><span>✅ 연결됨 — ${esc(H.name || "심박 센서")}${cur ? ` · ${cur}bpm` : ""}</span><button type="button" class="pill" id="devBleOff">연결 끊기</button></div>`
+        : `<button type="button" class="primary" id="devBleOn" style="padding:12px;width:100%">🔗 심박 센서 연결하기</button>`;
+      if ($("devBleOn")) $("devBleOn").onclick = () => TS.HR.connect().catch(() => {});
+      if ($("devBleOff")) $("devBleOff").onclick = () => TS.HR.disconnect();
+    };
+    paintBle();
+    if (H && H.on) H.on(paintBle);
+    if ($("devHealth")) $("devHealth").onclick = async () => {
+      const btn = $("devHealth"); btn.disabled = true; btn.textContent = "가져오는 중…";
+      try {
+        if (TS.health.requestAuth) await TS.health.requestAuth();
+        const r = await TS.health.importRecent();
+        btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기";
+        if (r && r.error) { alert(r.error); return; }
+        alert(r && r.ok ? `애플 건강에서 ${r.ok}개를 가져왔어요${r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뛰었어요)` : ""}.` : "새로 가져올 기록이 없어요.");
+        if (r && r.ok) renderMe();
+      } catch (e) { btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기"; alert("가져오지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+    };
+  }
+  function openNotiSheet() {
+    const A = TS.auth || {}, on = !(A.member && A.member.notify_on === false);
+    const canPush = !!(TS.push && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    meSheet("meNotiDlg", "🔔 알림 설정", `
+      <div class="card">
+        <div class="set-row" style="border-top:0"><span>❤️ 좋아요 · 💬 댓글 알림</span><button type="button" class="sw${on ? " on" : ""}" id="ntToggle" role="switch" aria-checked="${on ? "true" : "false"}"><i></i><b>${on ? "ON" : "OFF"}</b></button></div>
+        ${canPush ? `<div class="set-row"><span>📲 휴대폰 푸시 알림 받기</span><button type="button" class="pill" id="ntPush">켜기</button></div>` : `<div class="set-row"><span class="hint">📲 휴대폰 푸시 알림은 설치한 앱에서 받을 수 있어요.</span></div>`}
+      </div>
+      <p class="hint" style="margin:0">알림을 꺼 두면 서버에서 알림을 아예 만들지 않아요.</p>`);
+    if ($("ntToggle")) $("ntToggle").onclick = async () => {
+      if (!A.user) { alert("로그인하면 알림을 설정할 수 있어요."); return; }
+      const next = !(A.member && A.member.notify_on !== false);
+      const { data, error } = await db.from("members").update({ notify_on: next }).eq("id", A.user.id).select().single();
+      if (error) { alert(/notify_on|column/i.test(error.message) ? "지금은 알림 설정을 바꿀 수 없어요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      A.member = data; openNotiSheet();
+    };
+    if ($("ntPush")) $("ntPush").onclick = async () => { try { await TS.push.enable(); $("ntPush").textContent = "✅ 켰어요"; } catch (e) { alert("푸시 알림을 켜지 못했어요."); } };
+  }
+  function openExplainSheet() {
+    meSheet("meExpDlg", "🔤 설명 수준", `
+      <div class="card"><p class="hint" style="margin:0 0 12px">훈련 안내와 용어를 얼마나 쉽게 설명할지 골라요. (초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</p>
+      <div style="display:flex;justify-content:center">${TS.explain ? TS.explain.pickerHtml() : "설명 수준 기능을 불러오지 못했어요."}</div></div>`);
+  }
+  function openInvite() {
+    if (!TS.invite) return;
+    meSheet("meInvDlg", "👑 친구 초대 · 멤버십", `<div id="invBox">${TS.invite.cardsHtml()}</div>`);
+    if (TS.invite.bind) TS.invite.bind(openInvite);
   }
   // ---------- 프로필 사진 ----------
   // 로그인 + SQL 실행 시: Supabase에 저장(커뮤니티에도 보여요) / 아니면 이 기기에만 저장
@@ -1005,6 +1265,7 @@
   function bindAvatar() {
     const pick = () => { const b = $("meAvPick"); b.hidden = !b.hidden; }; // 카메라 · 앨범 · 파일 중 고르기
     $("meAvatar").onclick = pick;
+    if ($("meAvEdit")) $("meAvEdit").onclick = pick; // 프로필 편집 옆 '📷 사진' 버튼도 같은 사진 고르기
     if ($("meLvTable")) $("meLvTable").onclick = () => TS.openLevel && TS.openLevel();
     if ($("mePrMore")) $("mePrMore").onclick = () => { const m = $("meBody").querySelector(".pr-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("mePrMore").textContent = open ? "▲ 접기" : `▼ 나머지 기록 ${m.children.length}개 보기`; };
     if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();
@@ -1046,7 +1307,7 @@
     return `<div class="card"><h3>👤 계정 · 공개 설정</h3>${acct}
       <div class="set-row"><span>📤 ZONE 앱 친구에게 공유하기 <span class="hint">(카톡·문자)</span></span><button type="button" class="primary pill" id="acShareApp">공유</button></div>
       <div class="set-row"><span>새 기록 기본 공개 범위</span>
-        <select id="acVis" style="width:auto">${[["friends", "👥 친구만"], ["public", "🌏 전체 공개"], ["private", "🔒 나만"]].map(([v, l]) => `<option value="${v}"${pv.visibility === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <select id="acVis" style="width:auto">${[["public", "전체 공개"], ["private", "나만"]].map(([v, l]) => `<option value="${v}"${pv.visibility === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
       ${A.user && !TS.store.cloud && TS.store.reason === "sql" ? `<div class="note">⚠️ 지금은 계정 저장이 잠시 안 돼서 이 기기에 저장돼요.</div>` : ""}</div>`;
   }
   function bindAccount() {

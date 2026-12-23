@@ -43,7 +43,10 @@
     if (data) { A.member = data; return; }
     const own = (() => { try { return localStorage.getItem("training.profileOwner") || ""; } catch (e) { return ""; } })();
     const p = TS.getProfile && (!own || own === A.user.id) ? TS.getProfile() : null; // 다른 계정의 프로필 이름은 쓰지 않아요
-    const nick = (A.user.user_metadata && A.user.user_metadata.nickname) || (p && p.nickname) || A.user.email.split("@")[0];
+    // 닉네임: 저장된 닉 → 프로필 → 소셜 제공자가 준 이름 → 이메일 앞부분 → (이메일 없는 소셜도 있어서) 임시 이름
+    const md = A.user.user_metadata || {};
+    const nick = md.nickname || (p && p.nickname) || md.name || md.full_name || md.user_name || md.preferred_username
+      || (A.user.email ? A.user.email.split("@")[0] : "") || ("러너" + String(A.user.id || "").replace(/\D/g, "").slice(0, 4));
     const { data: made } = await db.from("members").insert({ id: A.user.id, nickname: nick.slice(0, 20), sport: p && p.sport }).select().single();
     A.member = made || null;
   }
@@ -145,12 +148,14 @@
     if (changed && u && wipeIfOtherAccount(u.id)) return;
     await loadMember();
     await loadPlan().catch(() => {});
+    if (changed && A.user) applySavedRef(); // 소셜 가입이면 저장해 둔 추천인 코드를 계정에 붙여요
     A.ready = true;
     if (changed) await TS.setUser(A.user);
     window.dispatchEvent(new Event("ts:auth"));
     if (A.user && $("authOv").classList.contains("show") && !/newpw/.test(mode)) close(); // 로그인되면 로그인 화면 닫기
     if (changed && A.user) blankGuard();
     if (changed && A.user) signupNotice();
+    if (A.user && needsConsent()) showConsent(); // 로그인했는데 아직 동의 안 했으면 동의 화면
   }
 
   // ---------- 화면 ----------
@@ -207,54 +212,259 @@
     return hit ? "욕설·성적 표현·혐오 표현·도박·불법 광고가 들어 있어서 올릴 수 없어요. 내용을 고쳐 주세요." : null;
   };
   const backUrl = () => location.origin + location.pathname; // 메일 링크를 누르면 이 앱으로 돌아와요
+
+  // ───────── 소셜 로그인 (구글 · 카카오 · 애플) ─────────
+  // 웹(PWA·모바일 브라우저): 제공자로 이동했다가 이 앱으로 돌아오면 detectSessionInUrl이 자동 로그인.
+  // 앱(네이티브): 시스템 브라우저로 열고, 딥링크(DEEP_LINK)로 돌아오면 oauthReturn()에서 세션 마무리.
+  //   ⚠️ 앱에서 쓰려면 ① Supabase Auth → URL Configuration → Redirect URLs 에 DEEP_LINK 추가,
+  //      ② iOS CFBundleURLTypes / Android intent-filter 에 커스텀 스킴(com.zonetraining.app) 등록(native/patch-*.js),
+  //      ③ 실제 기기 테스트 가 필요해요. (웹은 추가 설정 없이 바로 동작)
+  const DEEP_LINK = "com.zonetraining.app://login-callback";
+  const cap = () => window.Capacitor;
+  const isNative = () => { try { return !!(cap() && cap().isNativePlatform && cap().isNativePlatform()); } catch (e) { return false; } };
+  const platform = () => { try { return (cap() && cap().getPlatform && cap().getPlatform()) || "web"; } catch (e) { return "web"; } };
+  // 🍎 애플 로그인은 아이폰·아이패드에서만 보여요 (안드로이드·기타 웹은 구글·카카오·이메일만)
+  const isIOS = () => platform() === "ios" || (!isNative() && (/ip(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
+  const SVG = {
+    apple: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.04c-.03-2.6 2.12-3.84 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.02-3.35 1.01-4.25 2.57-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.88 2.65 3.22 2.6 1.29-.05 1.78-.83 3.34-.83 1.56 0 2 .83 3.37.81 1.39-.02 2.27-1.27 3.12-2.53.98-1.46 1.39-2.86 1.41-2.93-.03-.01-2.7-1.04-2.73-4.11M14.6 4.76c.71-.86 1.19-2.06 1.06-3.26-1.02.04-2.26.68-2.99 1.54-.66.76-1.23 1.98-1.08 3.15 1.14.09 2.3-.58 3.01-1.43"/></svg>',
+    kakao: '<svg viewBox="0 0 24 24" fill="#000000" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>',
+    google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+  };
+  function ensureSocialCss() {
+    if (document.getElementById("zone-social-css")) return;
+    const s = document.createElement("style"); s.id = "zone-social-css";
+    s.textContent = "#authBody .login-btns{display:flex;flex-direction:column;gap:10px;margin:2px 0 6px}"
+      + "#authBody .lbtn{position:relative;display:flex;align-items:center;justify-content:center;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:700;padding:14px 46px;min-height:50px;cursor:pointer;width:100%}"
+      + "#authBody .lbtn .bi{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;display:grid;place-items:center}"
+      + "#authBody .lbtn .bi svg{width:20px;height:20px;display:block}"
+      + "#authBody .lbtn.apple{background:#fff;color:#000;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}"
+      + "#authBody .lbtn.kakao{background:#FEE500;color:rgba(0,0,0,.85)}"
+      + "#authBody .lbtn.google{background:#131314;color:#E3E3E3;box-shadow:inset 0 0 0 1px #8E918F}"
+      + "#authBody .lbtn:active{transform:translateY(1px)}#authBody .lbtn[disabled]{opacity:.6;cursor:default}"
+      + "#authBody .login-or{display:flex;align-items:center;gap:12px;margin:8px 2px 2px;color:var(--muted,#9aa0a6);font-size:12px}"
+      + "#authBody .login-or::before,#authBody .login-or::after{content:'';flex:1;height:1px;background:var(--line,rgba(0,0,0,.12))}"
+      + "#authBody .social-terms{text-align:center;color:var(--muted,#9aa0a6);font-size:11.5px;line-height:1.5;margin:0 0 4px}"
+      + "#authBody .social-terms a{color:inherit;text-decoration:underline}";
+    document.head.appendChild(s);
+  }
+  // 📌 마지막으로 로그인한 방법을 기억해 뒀다가 다음에 맨 위에 보여 줘요 (실수로 계정을 두 개 만드는 걸 막아요)
+  const LAST_PROV = "zone.lastProvider";
+  const lastProvider = () => { try { return localStorage.getItem(LAST_PROV) || ""; } catch (e) { return ""; } };
+  const setLastProvider = (p) => { try { localStorage.setItem(LAST_PROV, p); } catch (e) { /* 무시 */ } };
+  // 쓸 수 있는 소셜 로그인 목록 (애플은 아이폰·아이패드에서만)
+  function socialProviders() {
+    const list = [{ id: "kakao", label: "카카오로 계속하기", cls: "kakao", svg: SVG.kakao }];
+    if (isIOS()) list.push({ id: "apple", label: "Apple로 계속하기", cls: "apple", svg: SVG.apple });
+    list.push({ id: "google", label: "Google로 계속하기", cls: "google", svg: SVG.google });
+    return list;
+  }
+  // 🎁 소셜 가입(이메일 가입을 없앴어요)이면, 초대 링크로 저장해 둔 추천인 코드를 처음 로그인할 때 계정에 붙여요
+  async function applySavedRef() {
+    try {
+      const u = A.user; if (!u) return;
+      const code = TS.invite && TS.invite.savedRef ? TS.invite.savedRef() : "";
+      if (!code) return;
+      if (u.user_metadata && u.user_metadata.ref) { try { localStorage.removeItem("zone.refCode"); } catch (e) { /* 무시 */ } return; }
+      if (!u.created_at || Date.now() - new Date(u.created_at) > 10 * 60 * 1000) return; // 가입 직후(처음 로그인)에만
+      await db.auth.updateUser({ data: { ref: code } });
+      if (u.user_metadata) u.user_metadata.ref = code;
+      try { localStorage.removeItem("zone.refCode"); } catch (e) { /* 무시 */ }
+    } catch (e) { /* 무시 */ }
+  }
+  // 어두운 히어로 + 소셜 버튼(참고 디자인) 전용 스타일 — 로그인 전 화면에만 적용돼요
+  function ensureLandingCss() {
+    if (document.getElementById("zone-landing-css")) return;
+    const s = document.createElement("style"); s.id = "zone-landing-css";
+    s.textContent = "#authOv.zl-on{background:radial-gradient(130% 85% at 50% -5%,rgba(59,130,246,.16),rgba(59,130,246,0) 55%),linear-gradient(180deg,#323847 0%,#2a2f3a 58%,#262b34 100%)}"
+      + "#authBody .zl{min-height:76vh;max-width:420px;margin:0 auto;display:flex;flex-direction:column;color:#f2f5fa}"
+      + "#authBody .zl-hero{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:12px}"
+      + "#authBody .zl-brand{display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:23px;letter-spacing:.02em;color:#fff}"
+      + "#authBody .zl-brand img{width:30px;height:30px;border-radius:8px}"
+      + "#authBody .zl-brand .nm{background:linear-gradient(100deg,#60a5fa,#3b82f6 55%,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent}"
+      + "#authBody .zl-eyebrow{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed','Noto Sans KR',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:#60a5fa;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.28);padding:5px 11px;border-radius:999px}"
+      + "#authBody .zl-h{margin:0;font-size:30px;line-height:1.24;font-weight:800;letter-spacing:-.02em;color:#fff;text-wrap:balance}"
+      + "#authBody .zl-h .zl-g{background:linear-gradient(100deg,#60a5fa,#3b82f6 58%,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}"
+      + "#authBody .zl-sub{margin:0;font-size:15px;line-height:1.55;color:#a4aec0}"
+      + "#authBody .zl-btns{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:24px}"
+      + "#authBody .zl-tip{align-self:center;position:relative;background:rgba(59,130,246,.14);color:#bfdbfe;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(59,130,246,.32);margin-bottom:4px}"
+      + "#authBody .zl-tip::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:rgba(59,130,246,.5);border-bottom:0}"
+      + "#authBody .zl-div{align-self:stretch;height:1px;margin:18px 0 0;background:linear-gradient(90deg,transparent,rgba(59,130,246,.4),transparent)}"
+      + "#authBody .zl-note{align-self:stretch;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.22);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#f2f5fa;margin:14px 0 0}"
+      + "#authBody .zl-terms{align-self:stretch;margin:12px 0 0;text-align:center;font-size:11.5px;color:#747f90;line-height:1.5}"
+      + "#authBody .zl-terms a{color:#60a5fa;text-decoration:underline}"
+      + "#authBody .zl-msg{align-self:stretch;margin:8px 0 0;text-align:center}"
+      + "#authBody .zl-install{align-self:center;margin-top:12px;background:none;border:0;color:#747f90;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}";
+    document.head.appendChild(s);
+  }
+  let socialBusy = false;
+  async function socialLogin(provider) {
+    if (socialBusy) return;
+    const msg = $("auMsg");
+    const setErr = (t) => { if (msg) { msg.style.color = ""; msg.style.whiteSpace = "pre-line"; msg.textContent = t; } };
+    const btns = $("authBody").querySelectorAll("[data-oauth]");
+    try {
+      if (msg) { msg.style.color = ""; msg.textContent = ""; }
+      socialBusy = true; btns.forEach((b) => { b.disabled = true; });
+      setLastProvider(provider); // 다음에 '마지막 방법'으로 맨 위에 보여 주려고 기억해 둬요
+      rememberChoice($("auForm") || { keep: { checked: true } }); // 소셜 전용이라 로그인 상태 유지는 기본 ON
+      if (isNative()) {
+        const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: DEEP_LINK, skipBrowserRedirect: true } });
+        if (error) throw error;
+        const P = cap() && cap().Plugins;
+        if (data && data.url) {
+          if (P && P.Browser && P.Browser.open) await P.Browser.open({ url: data.url });
+          else window.open(data.url, "_system");
+        }
+        // 돌아오기(세션 처리)는 아래 oauthReturn() — appUrlOpen 리스너에서
+      } else {
+        const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: backUrl() } });
+        if (error) throw error;
+        // 제공자 페이지로 이동 → 돌아오면 detectSessionInUrl이 자동 로그인
+      }
+    } catch (err) {
+      setErr(korAuthErr((err && err.message) || String(err)));
+    } finally {
+      socialBusy = false; btns.forEach((b) => { b.disabled = false; });
+    }
+  }
+  // 🔗 소셜 로그인 후 앱으로 돌아오기 (네이티브) — 딥링크의 토큰(암시적) 또는 코드(PKCE)로 로그인 마무리
+  async function oauthReturn(url) {
+    try {
+      if (!url || typeof url !== "string") return;
+      if (url.indexOf("login-callback") < 0 && url.indexOf("access_token=") < 0 && url.indexOf("code=") < 0) return;
+      const hash = url.includes("#") ? url.slice(url.indexOf("#") + 1) : "";
+      const query = url.includes("?") ? url.slice(url.indexOf("?") + 1).split("#")[0] : "";
+      const hp = new URLSearchParams(hash), qp = new URLSearchParams(query);
+      const at = hp.get("access_token"), rt = hp.get("refresh_token"), code = qp.get("code") || hp.get("code");
+      if (at && rt) await db.auth.setSession({ access_token: at, refresh_token: rt });
+      else if (code) await db.auth.exchangeCodeForSession(code);
+      else return;
+      try { const P = cap() && cap().Plugins; if (P && P.Browser && P.Browser.close) await P.Browser.close(); } catch (e) { /* 무시 */ }
+    } catch (e) { try { console.warn("[ZONE] oauthReturn", e); } catch (x) { /* 무시 */ } }
+  }
+  (function listenOAuthReturn() {
+    const P = cap() && cap().Plugins;
+    if (!P || !P.App) return;
+    try { P.App.addListener("appUrlOpen", (d) => oauthReturn(d && d.url)); } catch (e) { /* 무시 */ }
+    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) oauthReturn(r.url); }).catch(() => {}); } catch (e) { /* 무시 */ }
+  })();
+
+  // ───────── 동의 화면 (약관·개인정보·건강·위치·마케팅 + 의학 면책) ─────────
+  // 로그인 후 한 번만, 필수 항목에 동의해야 앱을 쓸 수 있어요. 동의 내용은 계정(user_metadata.consent)에 저장돼요.
+  // 건강(민감정보)은 필수(앱의 핵심이 운동·건강 기록), 위치·마케팅은 선택이에요.
+  const CONSENT_V = 1;
+  function consentData() { try { return (A.user && A.user.user_metadata && A.user.user_metadata.consent) || null; } catch (e) { return null; } }
+  function needsConsent() { const c = consentData(); return !!A.user && !(c && c.v >= CONSENT_V && c.age && c.terms && c.privacy && c.health); }
+  let consentEl = null;
+  function ensureConsentCss() {
+    if (document.getElementById("zone-consent-css")) return;
+    const s = document.createElement("style"); s.id = "zone-consent-css";
+    s.textContent = "#consentOv{position:fixed;inset:0;z-index:100000;display:none;overflow:auto;color-scheme:dark;color:#f2f5fa;background:radial-gradient(130% 55% at 50% -5%,rgba(59,130,246,.13),rgba(59,130,246,0) 55%),linear-gradient(180deg,#323847 0%,#2a2f3a 60%,#262b34 100%);padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}"
+      + "#consentOv.show{display:block}"
+      + "#consentOv input[type=checkbox]{accent-color:#3b82f6}"
+      + "#consentOv .consent-card{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}"
+      + "#consentOv h2{margin:6px 0 0;font-size:20px;font-weight:800;letter-spacing:-.01em;color:#fff}"
+      + "#consentOv .c-all{display:flex;align-items:center;gap:10px;padding:14px;border-radius:13px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.28);font-size:15px;font-weight:700;color:#eaf1ff;cursor:pointer}"
+      + "#consentOv .c-list{display:flex;flex-direction:column;gap:2px}"
+      + "#consentOv .check{display:flex;align-items:flex-start;gap:10px;padding:12px 4px;font-size:14px;line-height:1.5;color:#cfd6e2;cursor:pointer;border-top:1px solid rgba(255,255,255,.08)}"
+      + "#consentOv .check input{margin-top:2px;flex:none;width:18px;height:18px}"
+      + "#consentOv .check a{color:#60a5fa;text-decoration:underline}"
+      + "#consentOv .c-req{color:#60a5fa;font-weight:700}#consentOv .c-opt{color:#8f9aad;font-weight:700}"
+      + "#consentOv .c-hint{color:#747f90;font-size:12.5px}"
+      + "#consentOv .c-med{font-size:12.5px;line-height:1.55;color:#a4aec0;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.18);border-radius:12px;padding:12px 14px}"
+      + "#consentOv .primary{padding:14px;border:0;border-radius:13px;background:linear-gradient(100deg,#2563eb,#1d4ed8);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px -10px rgba(16,185,129,.6)}"
+      + "#consentOv .primary[disabled]{opacity:.45;cursor:default;box-shadow:none}"
+      + "#consentOv .link{background:none;border:0;color:#747f90;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}"
+      + "#consentOv .warn{color:#ff6b6b;font-size:13px;margin:0;min-height:1em;white-space:pre-line}";
+    document.head.appendChild(s);
+  }
+  function hideConsent() { if (consentEl) consentEl.classList.remove("show"); document.body.style.overflow = ""; }
+  function showConsent() {
+    if (!A.user || !needsConsent()) return;
+    if (consentEl && consentEl.classList.contains("show")) return;
+    ensureConsentCss();
+    if (!consentEl) { consentEl = document.createElement("div"); consentEl.id = "consentOv"; document.body.appendChild(consentEl); }
+    const row = (k, req, label, hint) => `<label class="check"><input type="checkbox" data-c="${k}"${req ? ' data-req="1"' : ""} />
+      <span><span class="${req ? "c-req" : "c-opt"}">[${req ? "필수" : "선택"}]</span> ${label}${hint ? ` <span class="c-hint">${hint}</span>` : ""}</span></label>`;
+    consentEl.innerHTML = `<div class="consent-card">
+      <h2>시작하기 전에 동의가 필요해요</h2>
+      <p class="c-hint">ZONE은 운동·건강 기록으로 나에게 맞는 훈련 계획을 만들어요. 아래 항목을 확인하고 동의해 주세요.</p>
+      <label class="c-all"><input type="checkbox" id="cAll" /> <b>전체 동의</b> <span class="c-hint">(선택 항목 포함)</span></label>
+      <div class="c-list">
+        ${row("age", true, "만 14세 이상이에요")}
+        ${row("terms", true, '<a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의')}
+        ${row("privacy", true, '<a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의')}
+        ${row("health", true, "건강정보(민감정보) 처리에 동의", "운동·심박·체중 등 — 훈련 계획 계산에 사용")}
+        ${row("location", false, "위치정보 이용에 동의", "GPS로 거리·페이스·경로 기록 (기기에서 따로 허용)")}
+        ${row("marketing", false, "마케팅·이벤트 정보 수신에 동의")}
+      </div>
+      <div class="c-med">⚕️ <b>의학적 안내</b> — ZONE의 계획·조언은 참고용이며 의학적 진단·치료를 대신하지 않아요. 운동 중 통증·어지럼증 등 이상이 있으면 즉시 멈추고 전문가와 상의하세요. 지병이 있거나 오랜만에 운동을 시작한다면 시작 전 의사와 상담하세요.</div>
+      <button type="button" class="primary" id="cOk" disabled>동의하고 시작</button>
+      <div style="text-align:center"><button type="button" class="link" id="cOut">동의하지 않고 로그아웃</button></div>
+      <p class="warn" id="cMsg"></p></div>`;
+    consentEl.classList.add("show");
+    document.body.style.overflow = "hidden";
+    const reqs = [...consentEl.querySelectorAll('[data-c][data-req="1"]')];
+    const all = [...consentEl.querySelectorAll("[data-c]")];
+    const cAll = consentEl.querySelector("#cAll"), cOk = consentEl.querySelector("#cOk");
+    const sync = () => { cOk.disabled = !reqs.every((c) => c.checked); cAll.checked = all.every((c) => c.checked); };
+    all.forEach((c) => { c.onchange = sync; });
+    cAll.onchange = () => { all.forEach((c) => { c.checked = cAll.checked; }); sync(); };
+    cOk.onclick = async () => {
+      cOk.disabled = true;
+      const get = (k) => !!consentEl.querySelector(`[data-c="${k}"]`).checked;
+      const payload = { v: CONSENT_V, at: new Date().toISOString(), age: get("age"), terms: get("terms"), privacy: get("privacy"), health: get("health"), location: get("location"), marketing: get("marketing") };
+      try {
+        const { error } = await db.auth.updateUser({ data: { consent: payload } });
+        if (error) throw error;
+        if (A.user) A.user.user_metadata = Object.assign({}, A.user.user_metadata, { consent: payload });
+        hideConsent();
+      } catch (err) {
+        const m = consentEl.querySelector("#cMsg"); if (m) m.textContent = korAuthErr((err && err.message) || String(err));
+        cOk.disabled = false;
+      }
+    };
+    consentEl.querySelector("#cOut").onclick = async () => { try { await db.auth.signOut(); } catch (e) { /* 무시 */ } hideConsent(); };
+  }
+  TS.auth.needsConsent = needsConsent; TS.auth.showConsent = showConsent;
+
   function render(why = "") {
     if (mode === "reset" || mode === "find" || mode === "newpw") { renderHelp(why); return; }
+    renderLanding(why);
+  }
+  // 🚪 소셜 전용 로그인(랜딩) 화면 — 이메일·비밀번호 입력은 없어요. 구글·카카오·애플 하나로 가입과 로그인을 같이 해요.
+  //    (이메일 가입을 없앴어요 → 가입 확인 메일·비밀번호 찾기 같은 번거로움이 사라졌어요)
+  function renderLanding(why = "") {
+    ensureSocialCss(); ensureLandingCss();
+    $("authOv").classList.add("zl-on");
+    const provs = socialProviders();
+    const last = lastProvider();
+    const ordered = (last && provs.some((p) => p.id === last))
+      ? [provs.find((p) => p.id === last)].concat(provs.filter((p) => p.id !== last)) : provs;
+    const btns = ordered.map((p) => {
+      const tip = (last && p.id === last) ? `<div class="zl-tip">마지막으로 로그인한 방법이에요</div>` : "";
+      return `${tip}<button type="button" class="lbtn ${p.cls}" data-oauth="${p.id}"><span class="bi">${p.svg}</span>${esc(p.label)}</button>`;
+    }).join("");
     $("authBody").innerHTML = `
-      ${!A.user ? `<div style="text-align:center;margin:8px 0 14px"><img src="icon-192.png?v=3" width="64" height="64" alt="ZONE" style="border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.12)" />
-        <div style="font-size:15px;font-weight:700;margin-top:8px">내 기록에 맞춘 수영·자전거·러닝·철인3종 훈련</div>
-        <div class="hint" style="margin-top:4px">⏱️ 가입하는 데 5분도 안 걸려요</div>
-        <button type="button" class="link zone-install" style="font-size:13px" onclick="window.ZONE_INSTALL && window.ZONE_INSTALL()">📲 휴대폰에 앱으로 설치하는 법</button></div>` : ""}
-      <div class="wz-top"><h2 style="margin:0;flex:1">${mode === "login" ? "로그인" : "회원가입"}</h2>
-        ${A.user ? '<button type="button" class="pill" data-home="1">🏠 홈</button><button type="button" id="auClose" class="wide-x" aria-label="닫기">✕</button>' : ""}</div>
-      ${why ? `<div class="note" style="margin:0 0 12px">${esc(why)}</div>` : ""}
-      <div class="seg"><button type="button" data-mode="login" class="${mode === "login" ? "on" : ""}">로그인</button>
-        <button type="button" data-mode="signup" class="${mode === "signup" ? "on" : ""}">회원가입</button></div>
-      <form id="auForm" class="card" style="display:grid;gap:12px">
-        ${mode === "signup" ? `<label>닉네임 (커뮤니티에 보여요)<input name="nick" maxlength="20" required placeholder="예: 찬욱" /></label>` : ""}
-        ${mode === "signup" ? `<label>추천인 코드 <span class="hint">(선택 · 초대해 준 친구의 코드)</span><span class="ref-row"><input name="ref" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="예: Z3F2A9C41" value="${esc(TS.invite && TS.invite.savedRef ? TS.invite.savedRef() : "")}" /><button type="button" class="pill" id="refPaste">📋 붙여넣기</button></span></label>` : ""}
-        <label>이메일<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" required /></label>
-        <div class="mail-chips" role="group" aria-label="이메일 주소 빨리 쓰기">${MAIL_DOMAINS.map((d) => `<button type="button" class="pill" data-dom="${d}">@${d}</button>`).join("")}<button type="button" class="pill" data-dom="">직접 입력</button></div>
-        <label>비밀번호 ${mode === "signup" ? "(8자 이상 · 영문과 숫자 섞기)" : ""}<input name="pw" type="password" minlength="${mode === "signup" ? 8 : 6}" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" required /></label>
-        ${mode === "signup" ? `<label>비밀번호 한 번 더<input name="pw2" type="password" minlength="8" autocomplete="new-password" required /></label>` : ""}
-        <label class="check" style="font-size:14px"><input type="checkbox" name="keep" ${keepOn() ? "checked" : ""} /> 로그인 상태 유지 <span class="hint">(다음에 앱을 켜면 바로 들어와요)</span></label>
-        ${mode === "signup" ? `<label class="check" style="font-size:13px;line-height:1.5"><input type="checkbox" name="agree" required /> 만 14세 이상이며, <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의해요 (필수)</label>` : ""}
-        <button type="submit" class="primary" style="padding:13px">${mode === "login" ? "로그인" : "가입하기"}</button>
-        <p class="warn" id="auMsg" style="margin:0"></p>
-        ${mode === "login" ? `<div style="text-align:center;font-size:13px"><button type="button" class="link" data-mode="reset">비밀번호 찾기</button> · <button type="button" class="link" data-mode="find">이메일 찾기</button></div>` : ""}
-      </form>
-      <p class="hint">로그인하면 내 활동이 계정에 저장되고, 커뮤니티에서 친구 기록을 보고 좋아요·댓글을 남길 수 있어요. 기록의 공개 범위(전체·친구만·나만)는 직접 정해요.</p>`;
-    if ($("auClose")) $("auClose").onclick = close;
-    $("authBody").querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => { mode = b.dataset.mode; render(why); }; });
-    $("auForm").onsubmit = submit;
-    bindMailChips($("auForm"));
-    // 🎁 추천인 코드: 초대 페이지에서 복사해 둔 코드를 칸을 누르거나 [붙여넣기]로 바로 넣어요
-    const refIn = $("auForm").querySelector("[name=ref]");
-    if (refIn) {
-      const pasteRef = async (loud) => {
-        let t = "";
-        try { t = await navigator.clipboard.readText(); } catch (e) { /* 휴대폰이 막으면 직접 입력 */ }
-        const c = TS.invite ? TS.invite.cleanCode((t.match(/Z?[0-9A-Fa-f]{8}/) || [""])[0]) : "";
-        if (c && TS.invite.codeOk(c)) { refIn.value = c; return; }
-        if (loud) $("auMsg").textContent = "복사한 추천인 코드가 없어요. 친구에게 받은 코드를 직접 적어 주세요.";
-      };
-      refIn.addEventListener("focus", () => { if (!refIn.value.trim()) pasteRef(false); }, { once: true });
-      if ($("refPaste")) $("refPaste").onclick = () => pasteRef(true);
-    }
-    addEyes();
+      <div class="zl">
+        <div class="zl-hero">
+          <div class="zl-brand"><span class="nm">ZONE</span></div>
+          <span class="zl-eyebrow">AI 지구력 코치</span>
+          <h1 class="zl-h">기록에 딱 맞춘<br><span class="zl-g">AI 훈련 코치</span>,<br>이제 운동 고민 끝</h1>
+          <p class="zl-sub">1분 만에 수영·자전거·러닝 계획을 받고,<br>고민 없이 바로 훈련하세요.</p>
+        </div>
+        ${why ? `<div class="zl-note">${esc(why)}</div>` : ""}
+        <div class="zl-btns">${btns}</div>
+        <div class="zl-div"></div>
+        <p class="zl-terms">로그인하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 간주돼요.</p>
+        <p class="zl-msg warn" id="auMsg"></p>
+      </div>`;
+    $("authBody").querySelectorAll("[data-oauth]").forEach((b) => { b.onclick = () => socialLogin(b.dataset.oauth); });
   }
   function toastMsg(t) { const m = $("auMsg"); if (m) { m.style.color = "var(--text)"; m.textContent = t; } }
   // 🔑 비밀번호 찾기 · 이메일 찾기 · 새 비밀번호 정하기
   function renderHelp(why = "") {
+    $("authOv").classList.remove("zl-on"); // 도움 화면(비밀번호 재설정 등)은 밝은 기본 테마로
     const title = { reset: "비밀번호 찾기", find: "이메일 찾기", newpw: "새 비밀번호 정하기" }[mode];
     const body = mode === "reset"
       ? `<p class="hint" style="margin:0">가입한 이메일을 넣으면 비밀번호를 새로 정하는 링크를 보내 드려요.</p>

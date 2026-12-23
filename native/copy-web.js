@@ -6,7 +6,7 @@ const SRC = path.resolve(__dirname, "..");
 const DST = path.resolve(__dirname, "www");
 const FILES = [
   "index.html", "config.js", "zones.js", "app.js", "engine.js", "profile.js", "garmin.js",
-  "tracker.js", "hub.js", "auth.js", "community.js", "strava.js", "coach.js", "predict.js", "feedback.js", "drills.js", "journal.js", "nav.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "privacy.html", "terms.html",
+  "tracker.js", "hub.js", "auth.js", "push.js", "health.js", "notices.js", "community.js", "strava.js", "coach.js", "predict.js", "feedback.js", "drills.js", "journal.js", "nav.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "privacy.html", "terms.html",
 ];
 
 fs.mkdirSync(DST, { recursive: true });

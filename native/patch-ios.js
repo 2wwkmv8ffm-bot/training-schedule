@@ -21,6 +21,9 @@ const strings = {
   NSPhotoLibraryAddUsageDescription: "기록 공유 이미지를 사진 보관함에 저장하기 위해 사용해요.",
   // ❤️ 심박계 연결 (블루투스)
   NSBluetoothAlwaysUsageDescription: "블루투스 심박계를 연결해 운동 중 심박수를 보여 주기 위해 사용해요.",
+  // 🍎 애플 건강(HealthKit) — 운동·심박·거리 기록을 읽어 내 훈련 기록·통계에 반영 (읽기 전용, 아이폰 전용)
+  // ⚠️ 이 문구만으로는 안 돼요: Xcode에서 'HealthKit' capability 켜기 + HealthKit 플러그인 설치 + 실기기 테스트 필요
+  NSHealthShareUsageDescription: "애플 건강앱의 운동·심박·거리 기록을 가져와 내 훈련 기록과 통계에 반영하기 위해 건강 데이터를 읽어요. (읽기만 하며, ZONE이 건강앱에 쓰지는 않아요)",
 };
 
 let added = 0;
@@ -37,6 +40,12 @@ if (!/<key>UIBackgroundModes<\/key>/.test(xml)) {
   added++;
 } else if (!/<string>location<\/string>/.test(xml.split("<key>UIBackgroundModes</key>")[1].split("</array>")[0])) {
   xml = xml.replace(/(<key>UIBackgroundModes<\/key>\s*<array>)/, "$1\n\t\t<string>location</string>");
+  added++;
+}
+// 📣 푸시 알림(원격)도 백그라운드 모드에 추가 (@capacitor/push-notifications)
+// ⚠️ 이것만으로는 안 돼요: Xcode에서 'Push Notifications' capability 켜기 + GoogleService-Info.plist/APNs 키 필요
+if (/<key>UIBackgroundModes<\/key>/.test(xml) && !/<string>remote-notification<\/string>/.test(xml)) {
+  xml = xml.replace(/(<key>UIBackgroundModes<\/key>\s*<array>)/, "$1\n\t\t<string>remote-notification</string>");
   added++;
 }
 
@@ -169,6 +178,28 @@ if (!/<key>UIApplicationSceneManifest<\/key>/.test(xml)) {
   ].join("\n");
   xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, sceneManifest + "\n</dict>\n</plist>\n");
   added++;
+}
+
+// 🔗 소셜 로그인 복귀용 커스텀 URL 스킴 (com.zonetraining.app://login-callback)
+// 구글·카카오·애플 로그인을 시스템 브라우저로 한 뒤, 이 스킴으로 앱에 돌아와 로그인을 마무리해요.
+// (Supabase Auth → URL Configuration → Redirect URLs 에도 com.zonetraining.app://login-callback 를 넣어야 해요)
+if (!/<key>CFBundleURLTypes<\/key>/.test(xml)) {
+  const urlTypes = [
+    "\t<key>CFBundleURLTypes</key>",
+    "\t<array>",
+    "\t\t<dict>",
+    "\t\t\t<key>CFBundleURLName</key>",
+    "\t\t\t<string>com.zonetraining.app</string>",
+    "\t\t\t<key>CFBundleURLSchemes</key>",
+    "\t\t\t<array>",
+    "\t\t\t\t<string>com.zonetraining.app</string>",
+    "\t\t\t</array>",
+    "\t\t</dict>",
+    "\t</array>",
+  ].join("\n");
+  xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, urlTypes + "\n</dict>\n</plist>\n");
+  added++;
+  console.log("소셜 로그인 복귀용 URL 스킴(com.zonetraining.app)을 넣었어요.");
 }
 
 fs.writeFileSync(plist, xml);

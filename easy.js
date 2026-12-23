@@ -22,6 +22,7 @@
     [/\bDPS\b/g, "한 번 저을 때 멀리 가기"], [/\bPD\+Fins\b/g, "패들+오리발"], [/Gear Choice/g, "장비 자유"],
     [/Bre 3·5·7/g, "3·5·7번 저을 때마다 숨쉬기"], [/@(\d+)'(\d{2})"/g, (q, m, s) => `${+m ? m + "분 " : ""}${+s}초마다 출발`],
     [/홀=/g, "홀수 번째: "], [/짝=/g, "짝수 번째: "], [/케이던스/g, "페달 회전수"], [/폴라리제드/g, "쉬운 날·힘든 날 나누기"],
+    [/노르웨이 방식 ?\(역치\)/g, "조금 더 힘줘서 자주"], [/노르웨이 방식/g, "조금 더 힘줘서 자주"], // 초보용: 노르웨이 역치 훈련을 쉬운 이름으로
     [/스윗스팟/g, "약간 힘든 꾸준한 구간"], [/VO2max/g, "최대 산소 능력"], [/\bbpm\b/g, "회/분"],
     [/브릭/g, "이어하기"], // 초보용: '브릭(자전거→달리기)' → '이어하기(자전거→달리기)'
   ];
@@ -65,7 +66,7 @@
       acceptNode: (n) => {
         const p = n.parentElement;
         if (!p || SKIP.test(p.tagName) || p.closest(".no-easy, .term, [contenteditable], .post, .cm-sheet, #tab-community")) return NodeFilter.FILTER_REJECT;
-        return /[A-Za-z@=]|케이던스|폴라리제드|스윗스팟|브릭/.test(n.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        return /[A-Za-z@=]|케이던스|폴라리제드|노르웨이|스윗스팟|브릭/.test(n.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       },
     });
     const list = []; while (tw.nextNode()) list.push(tw.currentNode);

@@ -12,6 +12,15 @@
   const KAKAO_KEY = "ee9e0b82806e798dec6b0f27abe7ae45"; // 카카오 JavaScript 키 (공개 키 · 등록한 주소에서만 작동)
   const KAKAO_SDK = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js";
   const SALE_END = "2027-12-30"; // 🔥 출시 기념 할인 마지막 날 (🎟️ 가입 선물 기간은 운영자가 앱에서 따로 정해요)
+  // 💛 간편 결제(무료 · 송금): 카카오페이 송금 링크 + 입금 계좌. 값이 있으면 멤버십 신청 창에 결제 버튼이 떠요. 비우면 기존(이메일 상담) 방식.
+  const PAY = {
+    kakaoLink: "https://qr.kakaopay.com/Ej7zZn2Lu", // 카카오페이 송금받기 링크
+    tossLink: "supertoss://send?amount=0&bank=NH%EB%86%8D%ED%98%91%EC%9D%80%ED%96%89&accountNo=3560713935953&origin=qr", // 토스 송금 딥링크(QR에서 추출). 앱 설치 시 토스 열림
+    bank: "농협",
+    account: "3560713935953",
+    holder: "박찬욱",
+  };
+  const payOn = () => !!(PAY.kakaoLink || (PAY.bank && PAY.account));
   const NEED = 10; // 추천 10명마다 1개월권
   const BENEFITS = [
     ["🏊", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요."],
@@ -50,8 +59,10 @@
   const cleanCode = (s) => String(s || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase().replace(/^Z?/, "Z");
   const codeOk = (s) => /^Z[0-9A-F]{8}$/.test(cleanCode(s));
   const inviteUrl = (code) => new URL(`invite.html?c=${encodeURIComponent(code)}`, location.href).href;
-  const giftLine = () => (typeof tkOpen === "function" && tkOpen() ? `${md(tkLast())}까지 가입하면 전 국가대표와 함께하는 모임 멤버십 체험 1장을 0원으로 받아요 🎟️` : "");
-  const inviteText = (code) => `🏊🚴🏃 ZONE 같이 해요!\n아침마다 코치가 내 훈련을 짜 줘요. 부상 없이 쉽게 늘어요.\n${giftLine() ? giftLine() + "\n" : ""}가입할 때 추천인 코드에 ${code} 적어 주세요.\n${inviteUrl(code)}`;
+  // 초대 문구: 혜택 기간 중/아닐 때 첫 줄부터 통째로 달라져요 (금액·마감일은 실제 설정값 자동, 줄바꿈으로 임팩트)
+  const inviteText = (code) => tkOpen()
+    ? `🚨 ${TIERS.meet.price} → 0원 🚨\n\n지금 ZONE 들어오면\n${TIERS.meet.price}짜리 멤버십 체험권을\n단돈 0원에 받아요 🎟️\n\n⏰ 딱 ${md(tkLast())}까지!\n지금 아니면 제값 다 내야 해요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
+    : `🎁 친구 초대 = ${TIERS.meet.price} 🎁\n\nZONE 가입하고\n친구 초대만 하면\n${TIERS.meet.price} 혜택을 챙겨요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n혼자 하지 말고 같이 해요!\n\n👇 내 코드로 바로 시작\n추천인 코드  ${code}\n${inviteUrl(code)}`;
 
   const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {}, tk: null };
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }; // 한국 날짜
@@ -224,7 +235,7 @@
     const tierHtml = (k) => { const t = TIERS[k]; return `<div class="tier tier-${k}">${t.badge ? `<span class="tier-badge">${t.badge}</span>` : ""}
         <div class="tier-top"><b class="tier-name">${t.icon} ${t.name}</b><span class="tier-price">${priceHtml(t)}</span></div>
         <div class="tier-sub">${t.sub}</div>
-        <div class="tier-items">${t.items.map(([i, n]) => `<div>${i} ${n}</div>`).join("")}</div>
+        <div class="tier-items">${t.items.map(([i, n]) => `<div><b class="tk-ck">✓</b> ${n}</div>`).join("")}</div>
         <button type="button" class="${k === "meet" ? "pill" : "primary"} tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
     return `
       <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 149,000원 혜택</span></div>
@@ -314,8 +325,10 @@
       K.Share.sendDefault({
         objectType: "feed",
         content: {
-          title: "ZONE 같이 해요! 🏊🚴🏃",
-          description: `${giftLine() ? giftLine() + " " : "아침마다 코치가 내 훈련을 짜 줘요. "}가입할 때 추천인 코드 ${code} 적어 주세요.`,
+          title: tkOpen() ? `🚨 ${TIERS.meet.price} → 0원 — ${md(tkLast())}까지!` : `🎁 친구 초대 = ${TIERS.meet.price} — ZONE 초대`,
+          description: tkOpen()
+            ? `지금 들어오면 ${TIERS.meet.price}짜리 멤버십 체험권을 0원에! 훈련 스케줄도 자동으로 짜 줘요. 추천인 코드 ${code} 적어 주세요.`
+            : `수영·자전거·러닝 훈련을 내 기록에 맞춰 자동으로 짜 주는 앱. 가입하고 친구 초대하면 ${TIERS.meet.price} 혜택까지. 추천인 코드 ${code} 적어 주세요.`,
           imageUrl: new URL("app-icon-1024.png", location.href).href,
           link: { mobileWebUrl: url, webUrl: url },
         },
@@ -337,31 +350,53 @@
     const k = TIERS[tier] ? tier : "coach", T = TIERS[k];
     const mv = isMember() && tier === "member"; // 멤버의 [멤버십 혜택 · 이메일 남기기] 창
     const waiting = st.req && st.req.status === "new";
-    d.innerHTML = `<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+    // 💛 송금 결제 안내 블록 (PAY 설정돼 있고, 일반 신청 창일 때만)
+    const payBlock = (!mv && payOn()) ? `<div class="pay-box">
+        <div class="pay-amt">💳 결제 금액 <b>${nowPrice(T)}</b> <span class="hint">· 송금 후 아래 신청</span></div>
+        ${PAY.kakaoLink ? `<a class="pay-kakao" href="${PAY.kakaoLink}" target="_blank" rel="noopener">💛 카카오페이로 결제하기</a>` : ""}
+        ${PAY.tossLink ? `<a class="pay-toss" href="${PAY.tossLink}" rel="noopener">🟦 토스로 결제하기</a>` : ""}
+        ${PAY.bank && PAY.account ? `<button type="button" class="pay-copy" id="payCopy">🏦 계좌이체하기</button>` : ""}
+      </div>` : "";
+    d.innerHTML =`<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body">
         ${mv ? "" : `<p style="margin:0 0 2px;line-height:1.6">${k === "meet" ? "한 달에 한 번, <b>전 국가대표</b>와 2시간 같이 운동해요. 피드백 · 통화 없이 모임만 가볍게 참여해요." : k === "private" ? "<b>극소수 정예</b>로만 받아요. 자리가 차면 신청을 받지 않아요. 신청하시면 코치가 직접 확인하고 연락드려요." : "ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>전 국가대표</b>의 코칭이 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요."}</p>
           ${onSale() ? `<div class="sale-band" style="margin:8px 0 0">🔥 출시 기념가 <s style="opacity:.6;font-weight:500">정가 ${T.was}</s> → 월 ${T.price}</div>` : ""}`}
         <div class="ms-ben">${(mv ? BENEFITS : T.items).map(([i, t, s]) => `<div><span>${i}</span><div><b>${t}</b><p class="hint">${s}</p></div></div>`).join("")}</div>
-        ${mv ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>` : ""}
+        ${mv ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>
+          ${(TS.billing && TS.billing.ready()) ? `<button type="button" class="pill" id="msCancel" style="width:100%;margin-top:8px">정기결제 해지</button>` : ""}` : ""}
         ${waiting ? `<div class="note">📨 ${mv ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`
-          : `<form id="msForm" class="ms-form">
+          : `${payBlock}${(!mv && TS.billing && TS.billing.ready()) ? `<button type="button" class="primary" id="msPay" style="width:100%">💳 카드로 바로 시작 · 매달 ${nowPrice(T)}</button>
+            <p class="hint" style="margin:6px 0 0;text-align:center">카드 한 번 등록 → 매달 자동 결제 · 언제든 해지</p>
+            <div style="text-align:center;color:var(--muted);font-size:12px;margin:12px 0 2px">또는 상담 먼저 받기</div>` : ""}<form id="msForm" class="ms-form">
             <p class="hint" style="margin:0">${mv ? "모임 · 피드백 안내를 받을 이메일을 남겨 주세요." : "신청하면 적어 주신 이메일로 <b>코치 카톡 · 전화번호</b>를 바로 보내 드려요. 연락 주시면 결제를 안내해 드리고, 결제가 확인되면 그날부터 30일 동안 멤버예요."}</p>
             <label>이메일<input id="msContact" type="email" maxlength="60" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc((TS.auth && TS.auth.user && TS.auth.user.email) || "")}" readonly placeholder="예: zone@naver.com" /></label>
             <p class="hint" style="margin:0">🔒 코치 연락처는 가입한 이메일로만 보내 드려요.</p>
             <label class="check" style="font-size:13px"><input type="checkbox" id="msAgree" required /> 안내를 위해 이메일을 운영자에게 보내는 데 동의해요</label>
             <button type="submit" class="primary" style="width:100%">${mv ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
-            ${mv ? "" : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>'}</form>`}
+            ${mv ? "" : (payOn() ? '<p class="hint" style="margin:0">💛 위에서 송금하신 뒤 신청하면 접수돼요. 운영자가 입금을 확인하면 그날부터 30일 멤버예요.</p>' : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>')}</form>`}
         <details class="ms-refund"><summary>환불 규정</summary>
           <ol>
             <li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
             <li>혜택을 받기 시작한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (30일 기준 일할 계산). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
             <li>운영자 사정으로 모임이 취소되면 다음 달로 미루거나, 원하시면 그만큼 환불해 드려요.</li>
             <li>무료 쿠폰(친구 초대 · 1등 혜택 · 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
-            <li>멤버십은 자동으로 연장되지 않아요. 다음 달도 이용하려면 다시 결제하시면 돼요.</li>
+            <li>쿠폰 · 상담 후 수동 결제로 시작한 멤버십은 <b>자동으로 연장되지 않아요</b> — 계속 이용하려면 다시 신청하시면 돼요. <b>카드 정기결제</b>로 등록한 경우에는 해지하기 전까지 매월 같은 금액이 <b>자동으로 결제 · 연장</b>되고, 앱 <b>멤버십</b> 화면에서 <b>언제든 해지</b>할 수 있어요 (해지하면 다음 결제일부터 청구되지 않고, 이미 결제한 기간은 그대로 이용해요).</li>
             <li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>
           </ol></details>
       </div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
+    // 💛 계좌 복사
+    const pc = d.querySelector("#payCopy");
+    if (pc) pc.onclick = async () => {
+      const t = `${PAY.bank} ${PAY.account} ${PAY.holder}`.trim();
+      try { await navigator.clipboard.writeText(t); toast("📋 복사됨 · " + t + " — 송금 후 신청해 주세요"); }
+      catch (e) { toast("계좌: " + t); }
+    };
+    // 💳 카드로 바로 결제(정기결제) — 토스 키가 들어와 있을 때만 버튼이 떠요
+    const pay = d.querySelector("#msPay");
+    if (pay) pay.onclick = () => { d.close(); try { TS.billing.start(k); } catch (e) { alert("결제를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요."); } };
+    const cx = d.querySelector("#msCancel");
+    if (cx) cx.onclick = async () => { if (await TS.billing.cancel()) { d.close(); await load(); if (rerender) rerender(); } };
     const f = d.querySelector("#msForm");
     if (f) f.onsubmit = async (e) => {
       e.preventDefault();
