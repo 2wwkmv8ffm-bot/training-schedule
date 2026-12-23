@@ -2427,18 +2427,27 @@
     // 그날 쉬운(Z1·Z2)/강도 구분 + 초점 + 목표 시간에 가장 맞는 운동을 골라 시간 중심으로(거리 숨김) 넣어요. (수영·러닝·브릭·테스트·대회 제외)
     let bikeZw = false, bikeMin = 0;
     if (typeof window !== "undefined" && window.BIKELIB) {
-      // 강도날 초점: 그날 운동 종류(type)에 맞는 라이브러리 초점
-      const HMAP = { SS: "ss", OU: "ss", Tempo: "tempo", Force: "ss", Thr: "threshold", Nor: "threshold", Double: "threshold", VO2: "vo2", Ana: "anaerobic", Race: "race" };
       const TAGKO = { recovery: "회복", endurance: "지구력", tempo: "템포", ss: "스윗스팟", threshold: "역치", vo2: "VO2max", anaerobic: "무산소", race: "레이스", mixed: "혼합" };
+      const CATOF = { recovery: "E", endurance: "E", tempo: "H", ss: "H", threshold: "H", vo2: "H", anaerobic: "H", race: "H", mixed: "H" };
+      const IOF = { recovery: 1, endurance: 2, tempo: 2.5, ss: 3, threshold: 4, vo2: 4.5, anaerobic: 3.5, race: 3.5, mixed: 3.5 };
+      const LVLOF = { recovery: 1, endurance: 2, tempo: 3, ss: 3, threshold: 4, vo2: 5, anaerobic: 4, race: 4, mixed: 4 };
+      // 주간 강도 구성(즈위프트식): 매주 Z2~Z5가 고루 들어가고 주마다 회전해 다르게 — "계속 Z2 지속"을 깨요
+      const SEQ = ["threshold", "endurance", "vo2", "ss", "endurance", "anaerobic", "tempo", "endurance", "race", "mixed"];
       const ftp = ctx.bike ? ctx.bike.ftp : null;
-      sessions.forEach((s) => {
-        if (s.disc !== "bike" || !s.minutes || ["Test", "Opener", "Race"].includes(s.type) || phase === "race" || raceDayIdx.has(s.day)) return;
-        // 그날 원래 고강도 비율로 '쉬운(Z1·Z2)날 vs 강도날'을 나눔 — 엔진이 정한 그날의 강도를 그대로 존중
-        const origHi = (s.hiMin || 0) / (s.minutes || 1);
-        const cat = origHi >= 0.18 ? "H" : "E";
-        const focus = cat === "E" ? (s.type === "Rec" ? "recovery" : "endurance") : (HMAP[s.type] || "tempo");
-        const tgtI = Math.max(1, Math.min(4.5, 1 + origHi * 5)); // 그날 강도에 맞는 목표 강도(1~5) — 의도보다 센 운동을 고르지 않게
-        const tMin = Math.max(35, Math.min(85, s.minutes)); // 🚴 자전거는 30~90분 스케줄만 — 목표 시간을 그 범위로 맞춰 운동 선택
+      const salt = (wk.aw || wk.i || 0);
+      // 대상 자전거 세션(요일 순). 대회·테스트·오프너·대회주는 제외.
+      const bk = sessions.filter((s) => s.disc === "bike" && s.minutes && !["Test", "Opener", "Race"].includes(s.type) && phase !== "race" && !raceDayIdx.has(s.day)).sort((a, b) => a.day - b.day);
+      const longIdx = bk.length ? bk.reduce((mi, s, i, a) => (s.minutes > a[mi].minutes ? i : mi), 0) : -1;
+      const hardCap = wk.recovery ? 1 : phase === "trans" ? 1 : phase === "taper" ? 2 : Math.min(3, Math.max(1, Math.round(bk.length * 0.5))); // 한 주 강도일 상한(안전)
+      let hardN = 0;
+      bk.forEach((s, i) => {
+        // 초점 배정: 회복일은 회복, 롱라이드 1회는 지구력 유지, 나머지는 주간 회전으로 Z3~Z5 고루
+        let focus;
+        if (s.type === "Rec") focus = "recovery";
+        else if (i === longIdx) focus = "endurance";
+        else { focus = SEQ[(salt + i) % SEQ.length]; if (CATOF[focus] === "H") { if (hardN >= hardCap) focus = "endurance"; else hardN++; } }
+        const cat = CATOF[focus], tgtI = IOF[focus];
+        const tMin = Math.max(35, Math.min(85, s.minutes)); // 🚴 자전거는 30~90분 — 목표 시간을 범위로
         const w = window.BIKELIB.pick(cat, focus, tMin, vOf(s.day, s.s), tgtI);
         if (!w) return;
         // 실제 운동의 인터벌 구조(세그먼트) → 와트 스텝 + 파워존 분포 + 프로필 그래프 (내 FTP 기준)
@@ -2452,6 +2461,7 @@
         s.range = [wm, wm];
         s.dist = null;
         s.tag = TAGKO[w.f] || s.tag;
+        s.lvl = LVLOF[w.f] || s.lvl; // 카드 색·강도 표시가 실제 운동 강도와 맞게
         s.hiFrac = (z6[3] + z6[4] + z6[5]) / 100;
         s.hiMin = Math.round(wm * s.hiFrac);
         s.tss = tssOf(wm, s.lvl, s.hiFrac);
@@ -2460,7 +2470,7 @@
         s.steps = [`요약: ${wm}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]
           .concat(window.BIKELIB.stepsText(segs, ftp));
         s.point = `오늘은 '${w.n}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
-        if (cat === "E") s.effect = "유산소 기초·회복 (Z1~Z2 지구력).";
+        s.effect = cat === "E" ? "유산소 기초·회복 (Z1~Z2 지구력)." : `${TAGKO[w.f] || "강도"} 자극 — 파워존 Z${LVLOF[w.f] || 4} 중심.`;
         if (s.alt) delete s.alt;
         s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${w.n}`);
       });
