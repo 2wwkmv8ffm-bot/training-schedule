@@ -50,8 +50,10 @@
   const cleanCode = (s) => String(s || "").replace(/[^0-9A-Za-z]/g, "").toUpperCase().replace(/^Z?/, "Z");
   const codeOk = (s) => /^Z[0-9A-F]{8}$/.test(cleanCode(s));
   const inviteUrl = (code) => new URL(`invite.html?c=${encodeURIComponent(code)}`, location.href).href;
-  const giftLine = () => (typeof tkOpen === "function" && tkOpen() ? `${md(tkLast())}까지 가입하면 전 국가대표와 함께하는 모임 멤버십 체험 1장을 0원으로 받아요 🎟️` : "");
-  const inviteText = (code) => `🏊🚴🏃 ZONE 같이 해요!\n아침마다 코치가 내 훈련을 짜 줘요. 부상 없이 쉽게 늘어요.\n${giftLine() ? giftLine() + "\n" : ""}가입할 때 추천인 코드에 ${code} 적어 주세요.\n${inviteUrl(code)}`;
+  // 혜택 기간 중에만 붙는 마감 압박 줄 (금액·마감일은 실제 설정값 자동)
+  const giftLine = () => (typeof tkOpen === "function" && tkOpen() ? `⏰ 이번 혜택은 ${md(tkLast())}까지! 지금 들어와야 ${TIERS.meet.price} 챙겨요 🔥` : "");
+  // 초대 문구(① 혜택 강조): 가입 + 친구 초대 리워드 + 스케줄 자동
+  const inviteText = (code) => `🎁 ZONE 초대장\n가입하고 너도 친구 초대하면 ${TIERS.meet.price} 혜택 받아요!\n수영·자전거·러닝 훈련 계획도 내 기록에 맞춰 자동으로 짜 줘요 🏃\n${giftLine() ? giftLine() + "\n" : ""}가입할 때 추천인 코드에 ${code} 적어 주세요.\n${inviteUrl(code)}`;
 
   const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {}, tk: null };
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }; // 한국 날짜
@@ -314,8 +316,8 @@
       K.Share.sendDefault({
         objectType: "feed",
         content: {
-          title: "ZONE 같이 해요! 🏊🚴🏃",
-          description: `${giftLine() ? giftLine() + " " : "아침마다 코치가 내 훈련을 짜 줘요. "}가입할 때 추천인 코드 ${code} 적어 주세요.`,
+          title: `🎁 ZONE 초대 — 친구 초대하면 ${TIERS.meet.price} 혜택`,
+          description: `${giftLine() ? giftLine() + " " : `가입하고 너도 친구 초대하면 ${TIERS.meet.price} 혜택! 수영·자전거·러닝 스케줄도 자동으로 짜 줘요. `}추천인 코드에 ${code} 적어 주세요.`,
           imageUrl: new URL("app-icon-1024.png", location.href).href,
           link: { mobileWebUrl: url, webUrl: url },
         },
