@@ -224,7 +224,7 @@
     const tierHtml = (k) => { const t = TIERS[k]; return `<div class="tier tier-${k}">${t.badge ? `<span class="tier-badge">${t.badge}</span>` : ""}
         <div class="tier-top"><b class="tier-name">${t.icon} ${t.name}</b><span class="tier-price">${priceHtml(t)}</span></div>
         <div class="tier-sub">${t.sub}</div>
-        <div class="tier-items">${t.items.map(([i, n]) => `<div>${i} ${n}</div>`).join("")}</div>
+        <div class="tier-items">${t.items.map(([i, n]) => `<div><b class="tk-ck">✓</b> ${n}</div>`).join("")}</div>
         <button type="button" class="${k === "meet" ? "pill" : "primary"} tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
     return `
       <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 149,000원 혜택</span></div>
