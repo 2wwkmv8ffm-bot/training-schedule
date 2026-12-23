@@ -670,9 +670,9 @@
       .bg-zline{font-size:14px;font-weight:800;letter-spacing:.3px}
       .bg-watt{font-size:54px;font-weight:900;line-height:1.05;margin:2px 0;font-variant-numeric:tabular-nums}
       .bg-left{font-size:20px;font-weight:700;color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
-      .bg-hr{margin-top:8px;font-size:14px;font-weight:800;color:var(--hr-col,#5eead4)}
+      .bg-hr{margin-top:8px;font-size:14px;font-weight:800;color:var(--hr-col,#bae6fd)}
       .bg-hr .live{color:var(--muted,#a4aec0);font-weight:600;margin-left:6px}
-      .bg-rh{color:var(--hr-col,#5eead4);font-weight:700;font-size:12px;flex:0 0 auto}
+      .bg-rh{color:var(--hr-col,#bae6fd);font-weight:700;font-size:12px;flex:0 0 auto}
       .bg-cad{margin-top:4px;font-size:12.5px;color:var(--muted,#a4aec0)}
       .bg-next{margin:0 16px;font-size:13px;color:var(--muted,#a4aec0);text-align:center}
       .bg-next b{color:var(--text,#f2f5fa)}
