@@ -62,8 +62,9 @@
     ? `🚨 ${TIERS.meet.price} → 0원 🚨\n\n지금 ZONE 들어오면\n${TIERS.meet.price}짜리 멤버십 체험권을\n단돈 0원에 받아요 🎟️\n\n⏰ 딱 ${md(tkLast())}까지!\n지금 아니면 제값 다 내야 해요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
     : `🎁 친구 초대 = ${TIERS.meet.price} 🎁\n\nZONE 가입하고\n친구 초대만 하면\n${TIERS.meet.price} 혜택을 챙겨요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n혼자 하지 말고 같이 해요!\n\n👇 내 코드로 바로 시작\n추천인 코드  ${code}\n${inviteUrl(code)}`;
 
-  const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, adminGift: 0, gifts: null, meetups: null, usedMeets: {}, tk: null };
+  const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, reqs: [], ask: null, adminReq: 0, adminCp: 0, adminGift: 0, gifts: null, meetups: null, usedMeets: {}, tk: null };
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }; // 한국 날짜
+  const kstDay = (t) => new Date(new Date(t).getTime() + 9 * 3600e3).toISOString().slice(0, 10); // 서버 시각 → 한국 날짜
   const daysLeft = () => (st.endsOn ? Math.round((new Date(st.endsOn + "T00:00:00Z") - new Date(today() + "T00:00:00Z")) / 864e5) : -1);
   const isMember = () => daysLeft() >= 0;
 
@@ -81,7 +82,7 @@
       db.from("referrals").select("referee,coupon_id").eq("referrer", uid),
       db.from("coupons").select("*").eq("user_id", uid).order("created_at"),
       db.from("memberships").select("*").eq("user_id", uid).maybeSingle(),
-      db.from("membership_requests").select("id,status,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(1),
+      db.from("membership_requests").select("*").eq("user_id", uid).eq("status", "new").order("created_at", { ascending: false }).limit(10),
       db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(),
       db.rpc("zone_upcoming_meetups"),
     ]);
@@ -91,7 +92,9 @@
     st.coupons = r2.data || [];
     st.endsOn = (r3.data && r3.data.ends_on) || null;
     st.plan = (r3.data && r3.data.plan) || "coach"; // 모임 · 코칭 · 프라이빗 (서버 설정 전이면 코칭)
-    st.req = (r4.data && r4.data[0]) || null;
+    // 아직 처리 안 된 신청: 돈을 보냈다고 한 것(이름에 '입금'이 적혀요)만 결제 화면을 막아요. 이메일만 남긴 것 · 자리 문의는 막지 않아요
+    st.reqs = r4.data || []; const paid = (r) => / · 입금 /.test(r.name || "");
+    st.req = st.reqs.find(paid) || null; st.ask = st.reqs.find((r) => r.plan === "private" && !paid(r)) || null;
     // 🎟️ 가입 선물 기간 (시작일 · 며칠) — 서버 설정 전이면 null
     { const { data: zs, error: ze } = r5; st.tk = ze ? null : zs || {}; }
     // 📅 다음 모임 일정 (서버 설정 schema_meetups.sql 전이면 null)
@@ -248,7 +251,7 @@
     const mbK = `<span class="vc-k">${I("gem")}내 멤버십</span>`;
     const msHero = `<section class="vc mb">${member
       ? `${mbK}<b class="mb-t">${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><div class="mb-d"><b>${daysLeft()}일 <small>남음</small></b><span>${esc(st.endsOn)}까지</span></div>`
-      : st.req && st.req.status === "new" ? `${mbK}<b class="mb-t">신청 완료</b><p>입금을 확인하면 바로 시작돼요</p>` : `<b class="mb-t lg"><u>앱이 짜 주는 훈련에 </u><em>전 국가대표</em>의 코칭이 더해져요</b>${onSale() ? `<p class="ap-sale">${I("fire")}출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${md(SALE_END)}까지</p>` : ""}`}</section>`;
+      : st.req ? `${mbK}<b class="mb-t">신청 완료</b><p>입금을 확인하면 바로 시작돼요</p>` : `<b class="mb-t lg"><u>앱이 짜 주는 훈련에 </u><em>전 국가대표</em>의 코칭이 더해져요</b>${onSale() ? `<p class="ap-sale">${I("fire")}출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${md(SALE_END)}까지</p>` : ""}`}</section>`;
     const row = TS.shRow, noE = (t) => String(t).replace(/^[^\wㄱ-힣]+/, ""); // 앞 이모지 대신 선 아이콘
     const cpI = (c) => I({ launch: "ticket", referral: "gift", likes: "like", gift: "gift" }[c.source] || "crown");
     const go = (attr, t) => `<button type="button" class="primary pill" ${attr}>${t}</button>`;
@@ -269,7 +272,9 @@
         ${row(I("gift"), "쿠폰 직접 보내기", "내가 고른 회원에게 · 메일 같이 가요", pl("admGift", "보내기"))}</div>` : "";
     if (section === "admin") return adminCard;
     if (section === "invite") return tabs("data-ivt", [["inv", "초대하기"], ["cp", "쿠폰함", usable.length + ready.length]], invTab) + (invTab === "cp" ? `${couponCard}<div class="sh-g">${link("cpCode", "gift", "선물권 코드 등록하기")}</div>` : inviteCard);
-    return msHero + ticketHtml + (member || usable.length ? `<div class="sh-g">${usable.length ? link("msCp", "ticket", "쿠폰함", `쓸 수 있는 쿠폰 ${usable.length}장`) : ""}${member ? link("msOpen", "mail", "멤버십 혜택 · 이메일 남기기") : ""}</div>` : "");
+    const rq = st.req, rqY = rq && (rq.months === 12 || /^12개월 · /.test(rq.name)), rqK = rq && TIERS[rq.plan] ? rq.plan : "coach"; // 확인을 기다리는 결제
+    const reqHtml = rq ? `<div class="sh-g">${row(I(AP_ICO[rqK]), `${TIERS[rqK].name} ${rqY ? "12개월" : "1개월"}`, `${wonT(cost(rqK, rqY))} · ${md(kstDay(rq.created_at))} 신청`, '<span class="sh-v">입금 확인 중</span>')}</div>` : "";
+    return msHero + reqHtml + ticketHtml + (member || usable.length ? `<div class="sh-g">${usable.length ? link("msCp", "ticket", "쿠폰함", `쓸 수 있는 쿠폰 ${usable.length}장`) : ""}${member ? link("msOpen", "mail", "멤버십 혜택 · 이메일 남기기") : ""}</div>` : "");
   }
   function bind(rerender) {
     if ($("msOpen")) $("msOpen").onclick = () => openMemberInfo(rerender);
@@ -473,6 +478,7 @@
     const terms = () => `<div class="ap-m" role="radiogroup" aria-label="기간">${[[false, "1개월"], [true, `12개월<small>${gift ? "20%" : "최대 25%"} 할인</small>`]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === y}" class="${v === y ? "on" : ""}" data-y="${v ? 1 : ""}">${t}</button>`).join("")}</div>`;
     const giftHd = () => `${k === "meet" ? "모임" : "코칭"} ${y ? "1년을" : "한 달을"}<br>선물하세요`;
     const foot = () => { const priv = k === "private";
+      if (priv && st.ask) return `${goBtn("disabled", "문의 확인 중").replace("ap-go", "ap-go t-private")}<p class="ap-n">자리를 확인하고 코치가 연락드려요</p>`;
       return `${priv ? "" : `<div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.filter((x) => !(y && x === "card")).map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
         <label class="ap-ck"><input type="checkbox"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
         ${priv ? goBtn("data-ask", "자리 문의하기").replace("ap-go", "ap-go t-private") : opener("primary ap-go", gift ? `${wonT(cost(k, y))} 선물권 구매하기` : `${wonT(cost(k, y))} 결제하기`)}
@@ -482,7 +488,7 @@
       let d;
       if (gift && !st.gifts) d = show(NAME, `<section class="gf-no"><i>${I("gift")}</i><p>지금은 선물하기를 열 수 없어요<br>잠시 뒤 다시 열어 주세요</p></section>`);
       else if (gift && tab === "my") d = show(NAME, giftTabs + giftListHtml());
-      else if (!gift && st.req && st.req.status === "new") d = show(NAME, cardsHtml("hero")); // 신청해 둔 게 있으면 확인을 기다려요
+      else if (!gift && st.req) d = show(NAME, cardsHtml("hero")); // 신청해 둔 게 있으면 확인을 기다려요
       else d = show(NAME, `${gift ? `${giftTabs}<section class="vc gf-top"><div><b>${giftHd()}</b><p>전 국가대표가 직접 봐 줘요</p></div>${GIFT_ART}</section>
         ${terms()}`
         : cardsHtml("hero") + terms()}
@@ -518,7 +524,7 @@
       };
       bindFoot();
     };
-    if (w && tab !== "my" && (gift ? st.gifts : !(st.req && st.req.status === "new"))) back(); else pick();
+    if (w && tab !== "my" && (gift ? st.gifts : !st.req)) back(); else pick();
   }
   // 선물권 신청 + 운영자 알림 (메일 함수가 예전 것이면 간단한 운영자 메일로)
   async function sendGift(plan, payer, y) {
@@ -561,7 +567,7 @@
 
   // 멤버: 혜택 보기 · 안내받을 이메일 남기기
   function openMemberInfo(rerender) {
-    const waiting = st.req && st.req.status === "new", T = TIERS[st.plan] || TIERS.coach, card = TS.billing && TS.billing.ready();
+    const waiting = st.reqs.length > 0, T = TIERS[st.plan] || TIERS.coach, card = TS.billing && TS.billing.ready();
     const d = TS.meSheet("msDlg", "멤버십 혜택", `<div class="sh-g">${T.items.map(([, t, s]) => TS.shRow(I("check"), t, s)).join("")}</div>
       ${waiting ? `<p class="sh-n">이메일을 받았어요. 코치 연락처를 메일로 보내 드렸어요. 안 보이면 스팸함도 확인해 주세요.</p>`
         : `<p class="sh-n">모임 · 피드백 안내를 가입한 이메일로 보내 드려요. 이름과 이메일은 안내에만 써요.</p>`}
