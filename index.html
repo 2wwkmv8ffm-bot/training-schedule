@@ -723,9 +723,12 @@
     .fbadge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 900; color: #fff; background: #1d6bf3; vertical-align: 2px; } /* 팔로워 배지 3개 모두 같은 파란 디자인 */ .fol-btn { font-size: 13px; font-weight: 700; color: var(--accent); padding: 0 4px; }
     .post-time { font-size: 12px; margin-top: 2px; }
     /* 이모티콘 줄: 칸 없이 크게, 누르는 동안(.dn) 뒤에 파란 동그라미 · 글 앞에 붙인 종목(.on)은 옅은 파랑 */
-    .emo-row { display: flex; font-size: clamp(20px, 6.4vw, 25px); } .emo-row button { flex: 1 1 0; min-width: 0; min-height: 0; height: 44px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; display: grid; place-items: center; position: relative; isolation: isolate; font-size: inherit; line-height: 1; overflow: visible; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+    .emo-row { display: flex; font-size: clamp(20px, 6.4vw, 25px); } .emo-row button { flex: 1 1 0; min-width: 0; min-height: 0; height: 44px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; display: grid; place-items: center; position: relative; isolation: isolate; font-size: inherit; line-height: 1; overflow: visible; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .emo-row button:is(:hover, :active, :focus) { background: none; filter: none; }
     .emo-row button::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 1.65em; height: 1.65em; margin: -.825em 0 0 -.825em; border-radius: 50%; background: transparent; transform: scale(.7); transition: background .12s, transform .15s; } .emo-row .sp-em { width: 1.1em; height: 1.1em; margin: 0; vertical-align: 0; }
     .emo-row button.on::before { background: rgba(59, 130, 246, .28); transform: none; } .emo-row button.dn::before { background: var(--accent); transform: none; } .emo-row button.dn .sp-em { color: #fff !important; } .cmt-b .sp-em { margin-right: .12em; }
+    /* 직접 그린 ZONE 이모티콘(community.js ZEMO) · 이모티콘만 있는 댓글은 크게 */
+    .ze { background: center / contain no-repeat; } .emo-row .ze { width: 1.26em; height: 1.26em; } .cmt-b .ze { width: 1.6em; height: 1.6em; vertical-align: -.42em; } .cmt-in .ze { width: 28px !important; height: 28px !important; } .cmt.em { align-items: center; line-height: 1.3; } .cmt.em .cmt-b { font-size: 20px; } .cmt.em .cmt-b .sp-em { width: 1.25em; height: 1.25em; vertical-align: -.28em; } .cmt.em .cmt-b .ze { width: 1.4em; height: 1.4em; }
     /* 📢 커뮤니티 공지 (피드 맨 위) */
     .ms-notice { white-space: pre-wrap; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: var(--text); margin-bottom: 4px; }
     .ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 12px; }
@@ -2074,7 +2077,7 @@
   <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612311300"></script>
+  <script src="community.js?v=202612311400"></script>
   <script src="invite.js?v=202612311200"></script>
   <script src="billing.js?v=202612211000"></script>
   <script src="notices.js?v=202612172200"></script>

@@ -1239,7 +1239,20 @@
   }
   // 댓글 속 수영·자전거·달리기 이모지는 달력과 같은 아이콘으로 보여줘요 (저장은 이모지 그대로)
   const SPE = { swim: "🏊", bike: "🚴", run: "🏃" };
-  const spText = (t) => esc(t).replace(/([🏊🚴🏃])[\u{1F3FB}-\u{1F3FF}]?(?:\u200D[\u2640\u2642\u27A1]\uFE0F?)*/gu, (q, e) => TS.ui.em(Object.keys(SPE).find((k) => SPE[k] === e)));
+  // 😎 직접 그린 ZONE 이모티콘: 댓글에는 ":수영가자:"처럼 글자로 저장하고 그림으로 보여줘요 (글자를 바꾸면 예전 댓글이 글자로 보이니 그대로 두기)
+  const ZEMO = {
+    swim: ["수영가자", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 67 67"><defs><radialGradient id="f" cx=".34" cy=".24" r=".9"><stop offset="0" stop-color="#ffef9e"/><stop offset=".5" stop-color="#ffcd45"/><stop offset="1" stop-color="#f29422"/></radialGradient><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".4" stop-color="#ff6b8b"/><stop offset="1" stop-color="#7c3aed"/></linearGradient><linearGradient id="c" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd9fb"/><stop offset="1" stop-color="#1f8fe6"/></linearGradient></defs><circle cx="32" cy="33" r="25" fill="url(#f)"/><path d="M7.2 30C6.5 14.5 17.5 4.5 32 4.5S57.5 14.5 56.8 30C49.5 25 41 22.8 32 22.8S14.5 25 7.2 30Z" fill="url(#c)"/><path d="M14.5 17.5c2.7-4.6 6.3-7.3 11-8.6" stroke="#fff" stroke-width="2.8" stroke-linecap="round" fill="none" opacity=".6"/><path d="M29 10.5h7.5L29.3 18H37" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 29.5l6-1.5v5.5l-5.8-.3zM57 29.5l-6-1.5v5.5l5.8-.3z" fill="#0b1b3f"/><path d="M28.5 29.5q3.5-2.2 7 0" stroke="#0b1b3f" stroke-width="3" fill="none"/><ellipse cx="21" cy="31" rx="10.4" ry="7.8" fill="#0b1b3f"/><ellipse cx="21" cy="31" rx="8.3" ry="5.8" fill="url(#s)"/><path d="M16 29.8c1-1.7 2.6-2.6 4.7-2.7" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="43" cy="31" rx="10.4" ry="7.8" fill="#0b1b3f"/><ellipse cx="43" cy="31" rx="8.3" ry="5.8" fill="url(#s)"/><path d="M38 29.8c1-1.7 2.6-2.6 4.7-2.7" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M21.5 42h21c.3 6-4 11-10.5 11s-10.8-5-10.5-11Z" fill="#0b1b3f"/><path d="M23 43.2h18c.1 1.2-.1 2.3-.4 3.2H23.4c-.3-.9-.5-2-.4-3.2Z" fill="#fff"/><path d="M1 50c4-3.2 8-3.2 12 0s7.5 3.2 11.5 0 8-3.2 12 0 7.5 3.2 11.5 0 10-3.4 15 0c-1.5 8.5-14 13-31 13S2.5 58.5 1 50Z" fill="url(#a)"/><path d="M4 50.3c3-1.8 6-1.6 9 .7 4 3 7.5 3 11.5 0s8-3 12 0 7.5 3 11.5 0c3.5-2.5 7.5-2.9 12-.7" fill="none" stroke="#e6fbff" stroke-width="2.2" stroke-linecap="round"/><path d="M4.5 42c-2.3 3-1.5 5 .3 5.2 2 .2 2.7-2.2-.3-5.2ZM59.5 39c-2.8 3.6-1.8 6.2.3 6.4 2.5.3 3.3-2.7-.3-6.4ZM54 44.5c-1.3 1.7-.8 2.9.2 3 1.1.1 1.5-1.3-.2-3Z" fill="#7dd9fb"/></svg>'],
+    ride: ["라이딩", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 67 67"><defs><radialGradient id="f" cx=".34" cy=".24" r=".9"><stop offset="0" stop-color="#ffef9e"/><stop offset=".5" stop-color="#ffcd45"/><stop offset="1" stop-color="#f29422"/></radialGradient><linearGradient id="v" x1="0" y1="0" x2="1" y2=".7"><stop offset="0" stop-color="#7c3aed"/><stop offset=".35" stop-color="#ff5d8f"/><stop offset=".65" stop-color="#ffb84d"/><stop offset="1" stop-color="#5eead4"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c3d3f1"/></linearGradient></defs><path d="M2 40h9M0 47.5h13M5 55h10" stroke="#7dd9fb" stroke-width="3" stroke-linecap="round" opacity=".95"/><g transform="rotate(-7 36 36)"><circle cx="37.5" cy="38" r="22.5" fill="url(#f)"/><path d="M0 22C10 8 23 2.5 37 4c13.5 1.5 22.5 10.5 23.5 24.5-9-3-17.5-3.7-26-2.5-6 .9-10.5 3-14.5 7C14 29 8 25 0 22Z" fill="url(#w)"/><path d="M7 20.5C16 11 26 7.5 37.5 9" stroke="#3b82f6" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M22 20.5c5-3.7 10.5-5.2 17-4.7M44 11.5c4.5 1.7 7.8 4.8 9.7 9" stroke="#0b1b3f" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85"/><path d="M20 32l-3.5 11" stroke="#0b1b3f" stroke-width="2.4" stroke-linecap="round"/><path d="M21 28.5c12-4.2 26.5-4.2 40.5-.500 1.3 8-2 13.8-9.5 14.3-5 .3-7.3-2.3-9.5-4.8-2.5 3-6.5 5.5-11.5 5-6.5-.7-10-6-10-14Z" fill="#0b1b3f"/><path d="M23.5 30.2c11.5-3.5 24-3.6 35.8-.600.5 6-2 9.9-7.5 10.2-4.3.2-6.3-2.2-9.3-5.9-3 4-6.5 6.5-11 6-5.2-.6-7.8-4.2-8-9.7Z" fill="url(#v)"/><path d="M27.5 32.5l7.5-1.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".95"/><path d="M27.5 46.5c7 2.3 14.5 1.8 22-1.5-.2 7-4.6 11.5-10.8 11.5-6 0-10.7-4-11.2-10Z" fill="#0b1b3f"/><path d="M29.5 48.2c6 1.4 12 1 18-1.1-.2 1.5-.6 2.7-1.2 3.8-5.2 1.5-10.5 1.7-15.7.4-.6-.9-.9-1.9-1.1-3.1Z" fill="#fff"/></g></svg>'],
+    soul: ["영혼가출", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 67 67"><defs><radialGradient id="f" cx=".34" cy=".24" r=".9"><stop offset="0" stop-color="#ffef9e"/><stop offset=".5" stop-color="#ffcd45"/><stop offset="1" stop-color="#f29422"/></radialGradient><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7cf0" stop-opacity=".8"/><stop offset=".45" stop-color="#8fa8ff" stop-opacity=".12"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="g" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c4ccff"/></linearGradient></defs><circle cx="24.5" cy="40.5" r="22" fill="url(#f)"/><circle cx="24.5" cy="40.5" r="22" fill="url(#t)"/><path d="M7.5 33.2c3-.6 5.7-2 7.8-4.3M39.5 33.2c-3-.6-5.7-2-7.8-4.3" stroke="#0b1b3f" stroke-width="2.7" stroke-linecap="round" fill="none"/><ellipse cx="14" cy="40" rx="5.4" ry="5.9" fill="#fff" stroke="#0b1b3f" stroke-width="2.5"/><ellipse cx="33" cy="40" rx="5.4" ry="5.9" fill="#fff" stroke="#0b1b3f" stroke-width="2.5"/><ellipse cx="23.5" cy="53" rx="5.6" ry="5.4" fill="#0b1b3f"/><path d="M22.5 54.5c8 3 20 2 24.3-7.5 1.6-3.5.6-6.6-1-9.6-2.7-5-6.3-8.7-6.3-16.4C39.5 10 45 2.5 52 2.5S63.5 10 63 20c-.4 7.7-3 11.7-4.5 16.8-1.6 5.5-.5 9-4 14C49 59 31 62 22.5 54.5Z" fill="url(#g)"/><path d="M40.5 25.5c-3.8-.2-5.7-2.7-5.7-6.3" stroke="#eef0ff" stroke-width="3.8" stroke-linecap="round" fill="none"/><path d="M44.5 16.8c.8-2 3.8-2 4.6 0M54 16.8c.8-2 3.8-2 4.6 0" fill="none" stroke="#0b1b3f" stroke-width="2.5" stroke-linecap="round"/><path d="M48 21.5h7c0 3-1.3 4.7-3.5 4.7S48 24.5 48 21.5Z" fill="#0b1b3f"/><ellipse cx="44.2" cy="21.7" rx="2.2" ry="1.5" fill="#ff9db5"/><ellipse cx="59" cy="21.7" rx="2.2" ry="1.5" fill="#ff9db5"/></svg>'],
+  };
+  document.head.insertAdjacentHTML("beforeend", `<style>${Object.keys(ZEMO).map((k) => `.ze-${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(ZEMO[k][1])}")}`).join("")}</style>`);
+  const zEm = (k) => `<span class="sp-em ze ze-${k}" role="img" aria-label="${ZEMO[k][0]}"></span>`;
+  const ZRE = new RegExp(`:(${Object.values(ZEMO).map((x) => x[0]).join("|")}):`, "g");
+  const spText = (t) => esc(t).replace(ZRE, (q, n) => zEm(Object.keys(ZEMO).find((k) => ZEMO[k][0] === n))).replace(/([🏊🚴🏃])[\u{1F3FB}-\u{1F3FF}]?(?:\u200D[\u2640\u2642\u27A1]\uFE0F?)*/gu, (q, e) => TS.ui.em(Object.keys(SPE).find((k) => SPE[k] === e)));
+  const emoOnly = (t) => !String(t || "").replace(ZRE, "").replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\s]/gu, ""); // 이모티콘만 있는 댓글은 조금 크게
+  // 누르는 이모티콘 10개: 이모지 4 + 직접 그린 3 + 종목 3 (오른쪽 끝)
+  const EMO = ["❤️", "🔥", "🎉", "🚀"];
+  const PIC = { ...Object.fromEntries(Object.keys(ZEMO).map((k) => ["z-" + k, [`:${ZEMO[k][0]}:`, ZEMO[k][0], () => zEm(k)]])), ...Object.fromEntries(Object.entries({ swim: "수영", bike: "자전거", run: "달리기" }).map(([k, n]) => [k, [SPE[k], n, () => TS.ui.em(k)]])) };
   // 💬 댓글: 인스타그램처럼 아래에서 화면의 2/3 높이로 올라오는 창
   function commentSheet() {
     let d = $("cmSheet");
@@ -1260,8 +1273,7 @@
     }
     return d;
   }
-  const EMO = ["❤️", "🔥", "💪", "👏", "👍", "😍", "🎉"]; // 댓글 이모티콘 (오른쪽 끝 3개는 종목 아이콘)
-  const cmtRow = (c, canDel) => `<div class="cmt">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> <span class="cmt-b">${spText(c.body)}</span>
+  const cmtRow = (c, canDel) => `<div class="cmt${emoOnly(c.body) ? " em" : ""}">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> <span class="cmt-b">${spText(c.body)}</span>
         <span class="hint">${ago(c.created_at)}</span>${canDel ? ` <button type="button" class="link" data-delc="${esc(c.id)}">삭제</button>` : ""}</div></div>`;
   const cmtErr = (e) => (/row-level security|policy/i.test(e.message || "") ? "댓글을 너무 빨리 많이 달았어요. 잠시 뒤 다시 달아 주세요." : "댓글을 올리지 못했어요. 인터넷 연결을 확인해 주세요");
   // 이모티콘은 누르는 즉시 목록에 보이고, 연달아 누르면 댓글 하나에 모아서 올려요 (알림이 줄줄이 가거나 도배 제한에 걸리지 않게)
@@ -1295,7 +1307,7 @@
     const owner = (findPost(id) || {}).user_id === me() || (TS.isOwner && TS.isOwner(me())); // 글 주인 또는 앱 운영자는 댓글을 지울 수 있어요
     const list = (data || []).filter(notBlocked);
     box.innerHTML = (list.length ? "" : '<p class="hint cmt-none" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => cmtRow(c, c.user_id === me() || owner)).join("") +
-      `<div class="emo-row">${EMO.map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries({ swim: "수영", bike: "자전거", run: "달리기" }).map(([k, n]) => `<button type="button" data-spe="${k}" aria-label="${n}" aria-pressed="false">${TS.ui.em(k)}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><input maxlength="480" placeholder="댓글 달기…" /></div><button type="submit" class="primary pill">게시</button></form>`;
+      `<div class="emo-row">${EMO.map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries(PIC).map(([k, [, n, svg]]) => `<button type="button" data-spe="${k}" aria-label="${n}" aria-pressed="false">${svg()}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><input maxlength="470" placeholder="댓글 달기…" /></div><button type="submit" class="primary pill">게시</button></form>`;
     const form = box.querySelector("form");
     // 누르고 있는 동안 파란색 (톡 눌러도 잠깐은 보이게). 자판은 열지도 닫지도 않아요
     box.querySelectorAll(".emo-row button").forEach((b) => {
@@ -1309,20 +1321,20 @@
     // 쓰던 글이 있으면 그 글에 붙이고, 없으면 바로 올려요
     const typed = () => form.querySelector("input").value.trim();
     box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => { if (typed() || picks.length) form.querySelector("input").value += b.dataset.emo; else quickAdd(id, box, b.dataset.emo); }; });
-    // 종목 아이콘: 쓰던 글이 있으면 글 앞에 붙고, 한 번 더 누르면 빠져요
+    // 그림 이모티콘(직접 그린 것·종목): 쓰던 글이 있으면 글 앞에 붙고, 한 번 더 누르면 빠져요
     let picks = [];
     box.querySelectorAll("[data-spe]").forEach((b) => {
       b.onclick = () => {
-        if (!typed() && !picks.length) { quickAdd(id, box, SPE[b.dataset.spe]); return; }
+        if (!typed() && !picks.length) { quickAdd(id, box, PIC[b.dataset.spe][0]); return; }
         const k = b.dataset.spe; picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
         box.querySelectorAll("[data-spe]").forEach((x) => { const on = picks.includes(x.dataset.spe); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
         box.querySelectorAll(".cmt-in .sp-em").forEach((x) => x.remove());
-        box.querySelector(".cmt-in").insertAdjacentHTML("afterbegin", picks.map((x) => TS.ui.em(x)).join(""));
+        box.querySelector(".cmt-in").insertAdjacentHTML("afterbegin", picks.map((x) => PIC[x][2]()).join(""));
       };
     });
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const body = `${picks.map((x) => SPE[x]).join("")} ${form.querySelector("input").value.trim()}`.trim();
+      const body = `${picks.map((x) => PIC[x][0]).join("")} ${form.querySelector("input").value.trim()}`.trim();
       if (!body) { form.querySelector("input").focus(); return; }
       if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 댓글을 쓸 수 없어요."); return; }
       const bad = TS.badText && TS.badText(body); if (bad) { toast(bad); return; }
