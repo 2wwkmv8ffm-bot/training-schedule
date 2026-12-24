@@ -166,8 +166,21 @@
   // 🛡️ 운영자(앱 주인) — app_admins 표에 있는 계정만, 다른 사람에게는 없는 배지
   let owners = new Set();
   const banned = new Set(); // 🚫 운영자가 이용 정지한 회원
+  let ownAt = 0, ownT = 0;
+  async function readOwners() { // 읽었으면 true. 못 읽으면 알고 있던 명단을 그대로 둬요 (한 번 실패로 운영자가 일반 회원처럼 보이지 않게)
+    ownAt = Date.now();
+    try { const { data, error } = await db.from("app_admins").select("user_id"); if (error || !data) return false; owners = new Set(data.map((r) => r.user_id)); return true; } catch (e) { return false; }
+  }
+  async function recheckOwner(left) { // 내 권한이 바뀌었을 때만 화면을 다시 그려요
+    clearTimeout(ownT); if (!me()) return;
+    const was = TS.isOwner(), ok = await readOwners();
+    if (ok && was !== TS.isOwner()) window.dispatchEvent(new Event("ts:owner"));
+    if (!ok && left > 0) ownT = setTimeout(() => recheckOwner(left - 1), 5000);
+  }
+  // 앱이 뒤에 있다가 앞으로 나오면 다시 확인해요 (운영자로 등록한 뒤 앱을 껐다 켜지 않아도 되게, 1분에 한 번까지)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me() && Date.now() - ownAt > 60000) recheckOwner(1); });
   async function loadOwners() {
-    try { const { data } = await db.from("app_admins").select("user_id"); owners = new Set((data || []).map((r) => r.user_id)); } catch (e) { /* 표 없음 */ }
+    if (!await readOwners()) ownT = setTimeout(() => recheckOwner(3), 2000);
     try { const { data, error } = await db.from("banned_users").select("user_id"); if (!error) { banned.clear(); (data || []).forEach((r) => banned.add(r.user_id)); } } catch (e) { /* 표 없음 */ }
     window.dispatchEvent(new Event("ts:owner")); // 나 탭·홈이 운영자 줄을 다시 그려요 (예전에는 늦게 와서 안 보이던 문제)
   }
