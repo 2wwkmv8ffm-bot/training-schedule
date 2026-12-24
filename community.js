@@ -138,8 +138,8 @@
   const zMark = (ph) => (isVidPath(ph) ? "" : '<b class="zmk" aria-hidden="true">Z<i>O</i>NE</b>');
   // ⭕ 스토리는 'stories/' 폴더에 저장된 글이에요 (게시물과 따로, 24시간만 보여요)
   const isStoryPost = (p) => Array.isArray(p.media) && /^stories\//.test(String(p.media[0] || ""));
-  async function uploadImage(file, path, max) {
-    const blob = await shrink(file, max);
+  async function uploadImage(file, path, max, ready) {
+    const blob = ready ? file : await shrink(file, max); // ready = '사진 맞추기'에서 이미 다시 그린 사진
     const { error } = await db.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: true });
     if (error) throw new Error(/bucket|not found/i.test(error.message) ? "지금은 사진을 올릴 수 없어요. 잠시 뒤 다시 시도해 주세요." : error.message);
     return path;
@@ -713,6 +713,7 @@
   const IC_TRI = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6.800" r="3.600"/><circle cx="6.300" cy="16.400" r="3.600"/><circle cx="17.700" cy="16.400" r="3.600"/></svg>'; // 철인3종: 세 종목 = 점 세 개
   const IC_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const IC_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12v6.500A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V12"/></svg>';
+  const IC_CROP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 2.500v13a2 2 0 0 0 2 2h13M2.500 6.500h13a2 2 0 0 1 2 2v13"/></svg>';
   const IC_HORN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1.500 1.500 0 0 0 1.500 1.500H8l8.500 4V4.500L8 8.500H5.500A1.500 1.500 0 0 0 4 10ZM8 15.500V20h2.500v-3.300M19.500 10a3 3 0 0 1 0 4"/></svg>';
   const emptyBox = (ic, h, s, btn) => `<section class="hm-c hm-empty"><span class="hm-i">${ic}</span><h3>${h}</h3>${s ? `<p>${s}</p>` : ""}${btn || ""}</section>`;
   function emptyCom(sc) {
@@ -725,18 +726,21 @@
   function drawNcPics() {
     const w = $("ncPics"); if (!w) return;
     w.hidden = !nc.pics.length;
-    w.innerHTML = nc.pics.map((x, i) => `<div><img src="${x.url}" alt="공지 사진 ${i + 1}" />${nc.pics.length > 1 ? `<b>${i + 1}</b>` : ""}<button type="button" data-ncx="${i}" aria-label="${i + 1}번 사진 빼기">${TS.ICO.x}</button></div>`).join("");
+    w.innerHTML = nc.pics.map((x, i) => `<div><button type="button" class="ph-ed" data-nce="${i}" aria-label="${i + 1}번 사진 맞추기"><img src="${x.url}" alt="" />${IC_CROP}</button>${nc.pics.length > 1 ? `<b>${i + 1}</b>` : ""}<button type="button" data-ncx="${i}" aria-label="${i + 1}번 사진 빼기">${TS.ICO.x}</button></div>`).join("");
     w.querySelectorAll("[data-ncx]").forEach((b) => { b.onclick = () => { URL.revokeObjectURL(nc.pics.splice(+b.dataset.ncx, 1)[0].url); drawNcPics(); }; });
+    w.querySelectorAll("[data-nce]").forEach((b) => { b.onclick = async () => { await TS.crop.edit(nc.pics, +b.dataset.nce); drawNcPics(); }; });
   }
   function bindNotice() {
     if (!$("ncPost")) return;
     $("ncPost").onclick = postNotice;
     $("ncText").oninput = (e) => { nc.t = e.target.value; };
     $("ncAdd").onclick = () => { if (nc.pics.length >= MAX_PHOTOS) toast(`사진은 ${MAX_PHOTOS}장까지 넣을 수 있어요`); else $("ncFile").click(); };
-    $("ncFile").onchange = (e) => {
+    $("ncFile").onchange = async (e) => {
       const all = [...e.target.files], ok = all.filter(isImg); e.target.value = "";
       if (ok.length < all.length) toast("사진만 넣을 수 있어요"); else if (nc.pics.length + ok.length > MAX_PHOTOS) toast(`사진은 ${MAX_PHOTOS}장까지라 ${MAX_PHOTOS}장만 넣었어요`);
-      nc.pics = nc.pics.concat(ok.slice(0, MAX_PHOTOS - nc.pics.length).map((f) => ({ f, url: URL.createObjectURL(f) }))); drawNcPics();
+      const add = ok.slice(0, MAX_PHOTOS - nc.pics.length).map((file) => ({ file })); if (!add.length) return;
+      try { const all = nc.pics.concat(add); if (await TS.crop.edit(all, nc.pics.length)) nc.pics = all; } catch (x) { toast(x.userMsg ? x.message : "사진을 열지 못했어요"); }
+      drawNcPics();
     };
     drawNcPics();
   }
@@ -766,7 +770,7 @@
     try {
       for (let i = 0; i < nc.pics.length; i++) {
         if (btn) btn.textContent = `사진 올리는 중… ${i + 1}/${nc.pics.length}`;
-        paths.push(await uploadImage(nc.pics[i].f, `posts/${me()}/${Date.now()}-${i}.jpg`));
+        paths.push(await uploadImage(nc.pics[i].blob, `posts/${me()}/${Date.now()}-${i}_r${nc.pics[i].r}.jpg`, 0, true));
       }
       if (btn) btn.textContent = "올리는 중…";
       const { data, error } = await db.from("posts").insert({ user_id: me(), body: text || null, media: paths, visibility: "public" }).select("id").maybeSingle();
@@ -1151,7 +1155,7 @@
         ${more}
       </header>`}
       ${p.body ? `<div class="pc-c">${withTags(p.body)}</div>` : ""}
-      ${photos.length ? `<div class="pc-ph"${dbl}><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
+      ${photos.length ? `<div class="pc-ph"${dbl}><div class="car" style="--r:${TS.crop.shapeOf(photos[0])}">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
         ${photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : ""}
       ${a ? `<div class="pc-a" style="--z:${S.col}"${dbl}><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
       ${isN ? (applyN() ? '<button type="button" class="primary pc-go" data-apply>신청하기</button>' : "") : `<footer class="pc-f">
@@ -1402,7 +1406,7 @@
   let picked = [];
   let pcKind = "post";
   async function openComposer(kind) {
-    picked = [];
+    clearPics();
     pcKind = kind === "story" ? "story" : "post";
     const story = pcKind === "story", MAXN = story ? 1 : MAX_PHOTOS;
     $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">${story ? "⭕ 내 스토리 올리기" : "✍️ 게시물 올리기"}</h2><button type="button" id="pcClose" class="wide-x" aria-label="닫기">✕</button></div>
@@ -1430,7 +1434,7 @@
     $("postDlg").showModal();
     $("pcClose").onclick = () => $("postDlg").close();
     $("postBody").querySelectorAll("[data-pick]").forEach((b) => { b.onclick = () => {
-      if (picked.length >= MAXN || picked.some(isVid)) { $("pcMsg").textContent = story ? "스토리는 1개만 올릴 수 있어요." : picked.some(isVid) ? "동영상은 1개만 올릴 수 있어요." : `사진은 최대 ${MAX_PHOTOS}장까지 올릴 수 있어요.`; return; }
+      if (picked.length >= MAXN || picked.some(vidIn)) { $("pcMsg").textContent = story ? "스토리는 1개만 올릴 수 있어요." : picked.some(vidIn) ? "동영상은 1개만 올릴 수 있어요." : `사진은 최대 ${MAX_PHOTOS}장까지 올릴 수 있어요.`; return; }
       $("pcPickMenu").hidden = true;
       $(b.dataset.pick).click();
     }; });
@@ -1450,19 +1454,24 @@
         if (vid.size > VID_MAX_MB * 1024 * 1024) { $("pcMsg").textContent = `동영상은 ${VID_MAX_MB}MB까지 올릴 수 있어요.`; return; }
         const sec = await vidLen(vid);
         if (sec > VID_MAX_SEC + 1) { $("pcMsg").textContent = `동영상은 ${VID_MAX_SEC}초까지 올릴 수 있어요. (지금 ${Math.round(sec)}초)`; return; }
-        picked = [vid]; $("pcMsg").textContent = picked.length && files.length > 1 ? "동영상은 1개만 담았어요." : ""; drawPreview(); return;
+        clearPics(); picked = [{ file: vid, url: URL.createObjectURL(vid) }]; $("pcMsg").textContent = picked.length && files.length > 1 ? "동영상은 1개만 담았어요." : ""; drawPreview(); return;
       }
-      const ok = files.filter(isImg), before = picked.length;
-      picked = picked.concat(ok).slice(0, MAXN);
+      const ok = files.filter(isImg), before = picked.length, add = ok.slice(0, MAXN - before).map((file) => ({ file }));
+      if (story) add.forEach((x) => { x.url = URL.createObjectURL(x.file); picked.push(x); }); // 스토리는 화면 가득 그대로 보여서 맞출 게 없어요
+      else if (add.length) try { const all = picked.concat(add); if (await TS.crop.edit(all, before)) picked = all; else { drawPreview(); return; } } catch (x) { $("pcMsg").textContent = x.userMsg ? x.message : "사진을 열지 못했어요. 다시 골라 주세요."; return; }
       $("pcMsg").textContent = ok.length < files.length ? "사진·동영상이 아닌 파일은 빼고 담았어요."
         : before + ok.length > MAXN ? (story ? "스토리는 1개만 담았어요." : `사진은 최대 ${MAX_PHOTOS}장까지라 ${MAX_PHOTOS}장만 담았어요.`) : "";
       drawPreview();
     }; });
     $("pcGo").onclick = submitPost;
   }
+  const vidIn = (x) => isVid(x.file);
+  const clearPics = () => { picked.forEach((x) => { if (x.url) URL.revokeObjectURL(x.url); }); picked = []; };
+  // 고른 사진: 올라갈 모양 그대로 보여 주고, 누르면 다시 맞춰요
   function drawPreview() {
-    $("pcPrev").innerHTML = picked.map((f, i) => `<div class="m">${isVid(f) ? `<video src="${URL.createObjectURL(f)}" muted playsinline></video>` : `<img src="${URL.createObjectURL(f)}" alt="" />`}<button type="button" class="x" data-rmp="${i}">✕</button></div>`).join("");
-    $("pcPrev").querySelectorAll("[data-rmp]").forEach((b) => { b.onclick = () => { picked.splice(+b.dataset.rmp, 1); drawPreview(); }; });
+    $("pcPrev").innerHTML = picked.map((x, i) => `<div class="m" style="aspect-ratio:${x.r ? TS.crop.shapeOf(`_r${x.r}.jpg`) : 1}">${vidIn(x) ? `<video src="${x.url}" muted playsinline></video>` : x.r ? `<button type="button" class="ph-ed" data-edp="${i}" aria-label="${i + 1}번 사진 맞추기"><img src="${x.url}" alt="" />${IC_CROP}</button>` : `<img src="${x.url}" alt="" />`}<button type="button" class="px" data-rmp="${i}" aria-label="${i + 1}번 빼기">${TS.ICO.x}</button></div>`).join("");
+    $("pcPrev").querySelectorAll("[data-rmp]").forEach((b) => { b.onclick = () => { const [x] = picked.splice(+b.dataset.rmp, 1); if (x.url) URL.revokeObjectURL(x.url); drawPreview(); }; });
+    $("pcPrev").querySelectorAll("[data-edp]").forEach((b) => { b.onclick = async () => { await TS.crop.edit(picked, +b.dataset.edp); drawPreview(); }; });
   }
   async function submitPost() {
     const vis = $("pcVis").value, text = $("pcText").value.trim(), actId = null;
@@ -1476,10 +1485,10 @@
     let posted = false;
     try {
       for (let i = 0; i < picked.length; i++) {
-        const dir = pcKind === "story" ? "stories" : "posts", f = picked[i];
+        const dir = pcKind === "story" ? "stories" : "posts", x = picked[i], f = x.file;
         if (isVid(f)) { btn.textContent = "동영상 올리는 중…"; const ext = (/\.(\w+)$/.exec(f.name || "") || [, "mp4"])[1].toLowerCase(); paths.push(await uploadVideo(f, `${dir}/${me()}/${Date.now()}.${ext}`)); continue; }
         btn.textContent = `사진 올리는 중… ${i + 1}/${picked.length}`;
-        paths.push(await uploadImage(f, `${dir}/${me()}/${Date.now()}-${i}.jpg`));
+        paths.push(x.blob ? await uploadImage(x.blob, `${dir}/${me()}/${Date.now()}-${i}_r${x.r}.jpg`, 0, true) : await uploadImage(f, `${dir}/${me()}/${Date.now()}-${i}.jpg`));
       }
       btn.textContent = "올리는 중…";
       const { error } = await db.from("posts").insert({ user_id: me(), body: text || null, media: paths, activity_id: actId, visibility: vis });

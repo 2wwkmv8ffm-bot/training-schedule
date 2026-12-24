@@ -35,16 +35,18 @@ create index if not exists gift_tries_user on public.gift_tries(user_id, at);
 alter table public.gift_tries enable row level security;
 revoke all on public.gift_tries from public, anon, authenticated;
 
--- 3) 회원: '결제했어요' → 입금 확인을 기다리는 선물권 (기다리는 것은 한 사람 5장까지)
-create or replace function public.gift_buy(p text, payer_name text) returns bigint
+-- 3) 회원: '결제했어요' → 입금 확인을 기다리는 선물권 (기다리는 것은 한 사람 5장까지 · 1개월권 또는 12개월권)
+drop function if exists public.gift_buy(text, text);
+create or replace function public.gift_buy(p text, payer_name text, m int default 1) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); gid bigint;
 begin
   if uid is null then raise exception 'login'; end if;
   if p is null or p not in ('meet', 'coach') then raise exception 'bad plan'; end if;
+  if m is null or m not in (1, 12) then raise exception 'bad months'; end if;
   perform pg_advisory_xact_lock(hashtext('gift_buy:' || uid::text));
   if (select count(*) from public.gift_codes where buyer = uid and status = 'new') >= 5 then return null; end if;
-  insert into public.gift_codes(buyer, plan, payer) values (uid, p, left(btrim(coalesce(payer_name, '')), 20)) returning id into gid;
+  insert into public.gift_codes(buyer, plan, days, payer) values (uid, p, case when m = 12 then 365 else 30 end, left(btrim(coalesce(payer_name, '')), 20)) returning id into gid;
   return gid;
 end $$;
 
@@ -103,7 +105,7 @@ begin
   return jsonb_build_object('ok', true, 'plan', g.plan, 'days', g.days, 'ends_on', ends);
 end $$;
 
-revoke all on function public.gift_buy(text, text), public.admin_gift_confirm(bigint, int), public.admin_gift_void(bigint), public.gift_redeem(text) from public, anon;
-grant execute on function public.gift_buy(text, text), public.admin_gift_confirm(bigint, int), public.admin_gift_void(bigint), public.gift_redeem(text) to authenticated;
+revoke all on function public.gift_buy(text, text, int), public.admin_gift_confirm(bigint, int), public.admin_gift_void(bigint), public.gift_redeem(text) from public, anon;
+grant execute on function public.gift_buy(text, text, int), public.admin_gift_confirm(bigint, int), public.admin_gift_void(bigint), public.gift_redeem(text) to authenticated;
 notify pgrst, 'reload schema';
 select '완료' as "결과";

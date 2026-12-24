@@ -113,6 +113,7 @@ async function isAdmin(uid: string) {
   return !!data;
 }
 // 멤버십 종류별 이름 · 가격 (앱 invite.js 의 TIERS 와 같게)
+const YEAR = 10; // 선물 12개월권 = 10달 값 (2개월 무료) · 앱 invite.js 의 YEAR 와 같게
 const PLANS: Record<string, { name: string; price: string }> = {
   meet: { name: "모임 멤버십", price: "79,000원" },
   coach: { name: "코칭 멤버십", price: "99,000원" },
@@ -204,22 +205,23 @@ Deno.serve(async (req) => {
     if (!(await throttle(user.id, null))) return reply({ ok: false, reason: "rate" }, 429); // 기다리는 선물은 서버에서 5장까지로 막혀 있어요
     const { data: claimed } = await SB.from("gift_codes").update({ [col]: new Date().toISOString() }).eq("id", id).is(col, null).select("id");
     if (!claimed || !claimed.length) return reply({ ok: false, reason: "already sent" });
-    const plan = PLANS[g.plan as string] || PLANS.coach;
+    const plan = PLANS[g.plan as string] || PLANS.coach, year = g.days === 365, term = year ? "12개월" : g.days === 30 ? "1개월" : `${g.days}일`;
+    const price = year ? `${(Number(plan.price.replace(/\D/g, "")) * YEAR).toLocaleString("en-US")}원` : plan.price;
     const { data: bm } = await SB.from("members").select("nickname").eq("id", g.buyer).maybeSingle();
     const nick = bm?.nickname || "회원";
     let mail: Mail, talk: Promise<string> | null = null;
     if (fresh) {
       const at = (o: Intl.DateTimeFormatOptions) => new Date(g.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", ...o });
       mail = { to: OWNER, subject: `[ZONE 운영자] 🎁 멤버십 선물 결제 · ${nick}`, title: "멤버십 선물 결제가 왔어요", lead: "통장에 입금됐는지 확인해 주세요. 확인을 누르면 산 사람에게 선물권 코드가 생겨요.",
-        box: [["산 사람", nick], ["선물", `${plan.name} ${g.days}일`], ["금액", plan.price], ["입금자", g.payer || "-"], ["신청 시간", at({})]],
+        box: [["산 사람", nick], ["선물", `${plan.name} ${term}`], ["금액", price], ["입금자", g.payer || "-"], ["신청 시간", at({})]],
         button: "ZONE 앱 열기", foot: "앱 → 나 → 멤버십 관리 → 선물권 입금 확인에서 '입금 확인 · 코드 만들기'를 눌러 주세요." };
-      talk = talkOwner({ 멤버십: plan.name + " 선물", 금액: plan.price, 시간: at({ month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) });
+      talk = talkOwner({ 멤버십: `${plan.name} ${term} 선물`, 금액: price, 시간: at({ month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) });
     } else {
       const { data: bu } = await SB.auth.admin.getUserById(g.buyer);
       const to = bu?.user?.email_confirmed_at ? bu.user.email : "";
       if (!to) return reply({ ok: false, reason: "no email" });
       mail = { to, subject: `[ZONE] ${plan.name} 선물권이 준비됐어요`, title: "선물권 코드가 나왔어요", lead: "받을 사람에게 아래 코드를 보내 주세요.\n앱 → 나 → 선물권 등록하기에 넣으면 멤버십이 바로 시작돼요.",
-        box: [["선물권 코드", String(g.code).replace(/(.{4})(?=.)/g, "$1-")], ["선물", `${plan.name} ${g.days}일`], ["등록 기한", String(g.expires_on).replace(/-/g, ".")]],
+        box: [["선물권 코드", String(g.code).replace(/(.{4})(?=.)/g, "$1-")], ["선물", `${plan.name} ${term}`], ["등록 기한", String(g.expires_on).replace(/-/g, ".")]],
         button: "ZONE 앱 열기", foot: "코드를 아는 사람은 누구나 한 번 등록할 수 있어요. 받을 사람에게만 보내 주세요. 등록하기 전에는 전액 환불해 드려요." };
     }
     try {
