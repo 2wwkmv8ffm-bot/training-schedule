@@ -73,3 +73,16 @@ if (fs.existsSync(strings)) {
     console.log("백그라운드 알림 이름을 넣었어요.");
   }
 }
+
+// 🖼️ '앨범'을 누르면 '내 파일' 대신 사진 앨범이 바로 열리게 (native/MainActivity.java 를 android 폴더로 복사)
+const mainSrc = path.join(__dirname, "MainActivity.java");
+const mainDst = path.join(__dirname, "android", "app", "src", "main", "java", "com", "zonetraining", "app", "MainActivity.java");
+if (!fs.existsSync(mainDst)) {
+  console.error("⚠️ MainActivity.java를 못 찾아 앨범 바로 열기는 건너뛰었어요.");
+} else {
+  const now = fs.readFileSync(mainDst, "utf8"), want = fs.readFileSync(mainSrc, "utf8");
+  const plain = /class\s+MainActivity\s+extends\s+BridgeActivity\s*\{\s*\}/.test(now); // 처음 만들어진 그대로인지
+  if (now === want) console.log("앨범 바로 열기는 이미 들어 있어요.");
+  else if (plain || now.includes("ZONE 안드로이드 앱 화면")) { fs.writeFileSync(mainDst, want); console.log("앨범 바로 열기를 넣었어요."); }
+  else console.error("⚠️ MainActivity.java를 따로 고친 적이 있어서 그대로 뒀어요. native/MainActivity.java 내용을 직접 합쳐 주세요.");
+}
