@@ -303,7 +303,7 @@
   }
   function qAge() {
     return qHead("나이가 어떻게 되시나요?", "심박·강도 구간을 계산하는 데 써요. 외부에 공개되지 않아요.") +
-      `<div class="qform">${qfield("닉네임", "nickname", "", "예: 찬욱", "text")}${qfield("나이", "age", "세", "예: 32")}</div><p class="qnote" id="hrHint">${hrHintText()}</p>`;
+      `<div class="qform">${qfield("닉네임", "nickname", "", "예: 존러너", "text")}${qfield("나이", "age", "세", "예: 32")}</div><p class="qnote" id="hrHint">${hrHintText()}</p>`;
   }
   function qSex() {
     if (!draft.sex) draft.sex = "m";
@@ -630,7 +630,7 @@
     { id: "purpose", render: qPurpose },
     { id: "sport", render: qSport, valid: () => draft.sport ? "" : "종목을 골라 주세요." },
     { id: "termLv", render: qTermLv },
-    { id: "age", render: qAge, valid: () => { const a = num(draft.age); return (a >= 10 && a <= 90) ? "" : "심박·MAF 계산에 필요해요. 나이를 적어 주세요."; } },
+    { id: "age", render: qAge, valid: () => { const a = num(draft.age); return (a >= 14 && a <= 90) ? "" : a && a < 14 ? "ZONE은 만 14세부터 쓸 수 있어요." : "심박·MAF 계산에 필요해요. 나이를 적어 주세요."; } },
     { id: "sex", render: qSex },
     { id: "body", render: qBody },
     { id: "hr", render: qHr, opt: 1 },

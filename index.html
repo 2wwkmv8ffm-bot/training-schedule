@@ -128,11 +128,11 @@
     .wide-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--line); } .wide-row.today { background: var(--panel2); border-radius: 8px; }
     .wide-day { font-weight: 800; font-size: 13px; } .wide-items { display: grid; gap: 4px; min-width: 0; }
     .wide-it { border-left: 4px solid; padding: 3px 8px; font-size: 13px; border-radius: 4px; background: var(--panel2); overflow-wrap: anywhere; } .wide-it.dn { opacity: .55; text-decoration: line-through; }
-    .coach-hd { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+    .coach-hd { padding: 12px 14px 10px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .coach-title { display: flex; align-items: center; justify-content: space-between; } .coach-title b { font-size: 16px; }
     .coach-again { justify-self: center; margin: 4px 0 8px; padding: 9px 18px; font-weight: 800; }
     .coach-x { background: none; border: 0; font-size: 22px; line-height: 1; padding: 2px 6px; cursor: pointer; color: var(--text); } /* ✕ 는 오른쪽 위 */
-    .coach-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .coach-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .coach-tools button { padding: 8px 4px; border-radius: 10px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
     .coach-tools button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
     .q-grp { display: grid; gap: 6px; padding: 6px 0 10px; border-bottom: 1px solid var(--line); } .q-h b { font-size: 14px; }
@@ -644,14 +644,6 @@
     .jn-d { display: grid; justify-items: center; line-height: 1.1; } .jn-d b { font-size: 17px; } .jn-d small { font-size: 11px; color: var(--muted); }
     .jn-b { display: grid; gap: 2px; min-width: 0; } .jn-s, .jn-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .jn-t { font-size: 12px; color: var(--muted); }
     /* 📸 커뮤니티 (인스타그램 스타일) */
-    .story-bar { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: none; }
-    .story-bar::-webkit-scrollbar { display: none; }
-    .story { flex: none; display: grid; justify-items: center; gap: 5px; background: none; border: 0; padding: 0; width: 82px; }
-    .story b { font-size: 12px; font-weight: 600; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .story .ring { position: relative; padding: 3px; border-radius: 50%; background: linear-gradient(45deg, #1d6bf3, #22c3ee); } /* ZONE 색 (다른 앱 고유 색 조합 안 씀) */
-    .story .ring .av { border: 3px solid var(--panel); }
-    .story .ring.add { background: var(--line); }
-    .story .ring.add i { position: absolute; right: 1px; bottom: 1px; width: 24px; height: 24px; line-height: 1; font-size: 16px; padding-bottom: 1px; box-sizing: border-box; border-radius: 50%; background: var(--accent); color: #fff; font-style: normal; font-weight: 900; display: grid; place-items: center; border: 2px solid var(--panel); }
     .com-seg button { padding: 8px 4px; font-size: 13px; }
     .tag-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); margin-bottom: 10px; }
     .tag-bar .link { margin-left: auto; }
@@ -669,7 +661,6 @@
     .car img, .car video { flex: none; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; scroll-snap-align: center; display: block; background: #000; }
     .ex-cell { position: relative; } .ex-cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .vid-ic { position: absolute; top: 6px; right: 6px; color: #fff; font-size: 13px; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; }
-    .sv-media video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
     .media .m video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .car-dots { display: flex; justify-content: center; gap: 4px; padding: 6px 0 0; }
     .car-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
@@ -752,21 +743,6 @@
     .prof-st b { display: block; font-size: 17px; } .prof-st span { font-size: 11px; color: var(--muted); }
     .prof-sum { background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; color: var(--muted); } .prof-sum b { color: var(--text); font-weight: 800; }
     dialog.sheet-dlg { width: min(520px, calc(100vw - 16px)); } dialog.sheet-dlg > div { border-radius: inherit; } /* 스크롤해도 위쪽 모서리가 둥글게 */
-    #storyDlg { padding: 0; border: 0; width: min(440px, 100vw); height: min(820px, 100dvh); max-height: 100dvh; background: #000; color: #fff; border-radius: 0; }
-    #storyDlg::backdrop { background: #000; }
-    .story-view { position: relative; height: 100%; display: flex; flex-direction: column; }
-    .sv-bars { display: flex; gap: 3px; padding: 10px 10px 0; } .sv-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.35); overflow: hidden; position: relative; }
-    .sv-bars i.done { background: #fff; } .sv-bars i.run::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: svb 5s linear forwards; }
-    @keyframes svb { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    .sv-hd { display: flex; gap: 8px; align-items: center; padding: 10px 12px; z-index: 2; } .sv-hd span { opacity: .7; font-size: 13px; }
-    .sv-hd button { margin-left: auto; background: none; border: 0; color: #fff; font-size: 22px; }
-    .sv-media { flex: 1; display: grid; place-items: center; overflow: hidden; } .sv-media img { width: 100%; height: 100%; object-fit: contain; }
-    .sv-card { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 30px; font-size: 20px; }
-    .sv-stats { display: flex; gap: 14px; font-size: 18px; font-weight: 800; }
-    .sv-txt { position: absolute; left: 0; right: 0; bottom: 70px; padding: 12px 16px; background: linear-gradient(transparent, rgba(0,0,0,.7)); font-size: 15px; z-index: 2; }
-    .sv-chip { position: absolute; top: 70px; left: 12px; background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 999px; font-size: 13px; z-index: 2; }
-    .sv-nav { position: absolute; inset: 60px 0 70px; display: grid; grid-template-columns: 1fr 2fr; z-index: 1; } .sv-nav button { background: none; border: 0; }
-    .sv-ft { display: flex; gap: 8px; padding: 12px; z-index: 2; } .sv-ft button { flex: 1; background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 999px; padding: 10px; }
     .cmt-form input { flex: 1; min-width: 0; } .cmt-in { flex: 1; min-width: 0; display: flex; align-items: center; gap: 3px; } .cmt-in .sp-em { flex: none; width: 24px; height: 24px; margin: 0; }
     .media { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .media .m { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--panel2); }
@@ -1466,7 +1442,8 @@
     button.on svg.ico, .as-row svg.ico { color: inherit; }
     .cg-ic { display: inline-flex; vertical-align: -0.28em; margin-right: 6px; }
     .cg-ic svg.ico { width: 18px; height: 18px; color: var(--muted); }
-    .coach-tools button { display: inline-flex; align-items: center; gap: 5px; }
+    .coach-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    @media (max-width: 345px) { .coach-tools .cg-ic { display: none; } }
     .coach-tools button .cg-ic { margin-right: 0; }
     .coach-tools button .cg-ic svg.ico { width: 16px; height: 16px; }
     .coach-title b { display: inline-flex; align-items: center; gap: 7px; }
@@ -2082,7 +2059,7 @@
   <script src="bikelib.js?v=202612251400"></script>
   <script src="graph.js?v=202612242000"></script>
   <script src="engine.js?v=202701011500"></script>
-  <script src="profile.js?v=202701011500"></script>
+  <script src="profile.js?v=202701011600"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202701011500"></script>
   <script src="hub.js?v=202701011500"></script>

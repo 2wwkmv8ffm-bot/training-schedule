@@ -2,12 +2,12 @@ const { launch, fonts, z } = require('./lib.js'); const fs = require('fs'); cons
 const img = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 const css = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap"><style>*{box-sizing:border-box;margin:0}body{overflow:hidden;color:#fff;font-family:"Noto Sans KR",sans-serif;position:relative}`;
 const T = [ // [파일, 고민, 제목1, 제목2, 띄우기]
-  ['list', '오늘은 뭘 해야 하지?', '내 수준에 맞춘', '훈련 계획', { s: 1.2 }],
-  ['home', '얼마나 세게 해야 하지?', '한눈에 보이는', '강도 그래프', { s: 1.15 }],
-  ['dr', '이 자세가 맞는 걸까?', '영상으로 배우는', '드릴·보강 가이드', { fig: 1 }],
-  ['run', '달리면서 폰 볼 틈이 없는데', '크게 보이는', 'GPS 운동 기록', { file: 'v2/s-run-grid.png', s: 1.2, dy: 2, r: 20 }],
-  ['me', '나, 늘고 있는 걸까?', '숫자로 보이는', '기록과 성장', { s: 1.17 }],
-  ['com', '혼자 하면 자꾸 쉬게 돼', '같이 뛰는', '운동 커뮤니티', { s: 1.28 }]];
+  ['list', '오늘 뭐 하지? 또 고민 중이라면', '고민할 시간에', '이미 뛰었다', { s: 1.2 }],
+  ['home', '매일 힘든데 기록은 그대로라면', '세게만 하니까', '안 느는 거야', { s: 1.15 }],
+  ['dr', '거울을 봐도 잘 모르겠다면', '그 자세로', '계속할 거야?', { fig: 1 }],
+  ['run', '달리면서 작은 글씨 찾지 마세요', '힐끗 봐도', '다 보인다', { file: 'v2/s-run-grid.png', s: 1.2, dy: 2, r: 20 }],
+  ['me', '지금까지 쌓은 기록을 보면', '이걸 두고', '그만둔다고?', { s: 1.17 }],
+  ['com', '꾸준함은 의지가 아니라 사람', '작심삼일?', '혼자 해서 그래', { s: 1.28 }]];
 const laurel = (flip) => { let p = ''; for (let i = 0; i < 9; i++) { const a = (-62 + i * 15.5) * Math.PI / 180, R = 100, x = 104 - Math.cos(a) * R * .62, y = 100 + Math.sin(a) * R * .92, d = (-a * 180 / Math.PI) * .8; p += `<ellipse cx="${x - 7}" cy="${y}" rx="11.5" ry="4.6" transform="rotate(${40 - d} ${x} ${y})"/><ellipse cx="${x + 7}" cy="${y - 4}" rx="9.5" ry="4" transform="rotate(${-62 - d} ${x} ${y})"/>`; } return `<svg viewBox="20 -4 70 208" height="190" fill="#fff" style="${flip ? 'transform:scaleX(-1)' : ''}">${p}</svg>`; };
 const cover = () => { const pw = 1090, sw = pw - 52, k = sw / 375, sh = Math.round(764 * k), ph = sh + 52; const layers = Array.from({ length: 34 }, (_, i) => `<i style="transform:translateZ(${-(i + 1) * 3}px);background:${i < 2 || i > 31 ? '#8b95a7' : i < 5 ? '#3d4657' : '#252c39'}"></i>`).join('');
   return css + `body{width:${W * 2}px;height:${H}px;background:linear-gradient(172deg,#1d49cf 0%,#2f7bf3 46%,#43c6f7 100%)}
@@ -20,9 +20,9 @@ const cover = () => { const pw = 1090, sw = pw - 52, k = sw / 375, sh = Math.rou
   .rn{position:absolute;filter:drop-shadow(0 40px 46px rgba(5,16,60,.45))}</style>
   <div class="st"><div class="sh"></div><div class="ph">${layers}<b><img src="${img('v2/s-run.png')}"></b></div></div>
   <img class="rn" src="${img('v2/run_c.png')}" style="left:1445px;top:880px;height:1400px">
-  <h1 style="left:92px">다음 기록은<br>ZONE에서.</h1><h1 style="left:${W + 92}px">이번엔<br>결승선까지.</h1>
+  <h1 style="left:92px">아직도<br>감으로 뛰어?</h1><h1 style="left:${W + 92}px">그러니까<br>안 늘지.</h1>
   <div class="lr" style="top:640px">${laurel()}<div><b>철인3종까지</b><span>수영·자전거·달리기를 한 앱에서</span></div>${laurel(1)}</div>
-  <div class="lr" style="top:868px">${laurel()}<div><b>동작 영상 35개</b><span>드릴·보강 운동 가이드</span></div>${laurel(1)}</div>
+  <div class="lr" style="top:868px">${laurel()}<div><b>동작 영상 47개</b><span>드릴·보강·폼롤러 가이드</span></div>${laurel(1)}</div>
   <div class="zone">ZONE</div>`; };
 const dark = ([n, q, a, c, o]) => { const bz = 26, sw = 1030, k = sw / 375, L = (W - sw) / 2, TP = 800, cap = 860; const box = JSON.parse(fs.readFileSync(`v2/s-${n}.json`)); const r = o.rect || box; let pop = '';
   if (o.fig) { const h = 262 * k, w = h * 2016 / 1344; pop = `<img src="${img('v2/big_squat.png')}" style="position:absolute;left:${L + (box[0] + box[2] / 2) * k - w * .5}px;top:${TP + (box[1] + box[3]) * k - h + 26}px;height:${h}px;-webkit-mask-image:linear-gradient(#000 88%,transparent 99%);filter:drop-shadow(0 18px 26px rgba(0,0,0,.35))">`; }

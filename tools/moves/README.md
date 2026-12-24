@@ -12,12 +12,13 @@
 
 ## 순서
 - `moves_*.py` 동작 하나 = 함수 하나. `t`(0~1)를 받아 그 순간의 자세를 돌려줘요
-  - `moves_str` 맨몸 · `moves_cir` 서킷 · `moves_run` 달리기 · `moves_bike` 자전거 · `moves_swim` 수영
+  - `moves_str` 맨몸 · `moves_cir` 서킷 · `moves_run` 달리기 · `moves_bike` 자전거 · `moves_swim` 수영 · `moves_roll` 폼롤러(롤러를 따라 몸이 미끄러지게 맞춤)
 - 미리 보기: `bash prev.sh 이름 0.1,0.5 squat lunge` → `o/이름.png`
+- 폼롤러가 살을 뚫거나 뜨는지 확인: `v/bin/python chkroll.py`
 - 튀는 곳 확인: `v/bin/python smooth.py 0` 과 `smooth.py 1`
 - 본 그림: `v/bin/python final.py i 4` (i = 0~3을 동시에) → `fr/키/*.png`
 - 영상·그림: `v/bin/python enc.py ../../moves squat lunge`
-- 이음매·규격 확인: `v/bin/python seam.py` (`outm/` 폴더의 mp4를 봐요)
+- 이음매·규격 확인: `v/bin/python seam.py 폴더` (안 적으면 `outm/`)
 - 끝나면 drills.js의 `MV` 숫자를 올려요
 
 파일: `body.py` 몸·뼈대 · `muscle.py` 근육 무늬 · `scene.py` 조명·재질·렌더 · `pose.py` 자세(IK) · `propset.py` 소품·물 · `run.py` 공통 실행

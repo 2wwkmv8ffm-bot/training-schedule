@@ -1,14 +1,14 @@
 import sys,time,importlib,os,json,numpy as np,bpy,scene as S
 from pose import *
 MV={}
-for n in ('moves_str','moves_cir','moves_run','moves_bike','moves_swim'):
+for n in ('moves_str','moves_cir','moves_run','moves_bike','moves_swim','moves_roll'):
     if os.path.exists(n+'.py'): MV.update(importlib.import_module(n).MV)
 def props(name):
     if not name: return {}
     import propset; return getattr(propset,name)()
 def setup(mv,m,rg,W=720,H=432):
     for o in [o for o in bpy.data.objects if o.name not in ('body','rig','c') and o.type in ('MESH','EMPTY','CURVE')]: bpy.data.objects.remove(o)
-    S.ground(9) if mv['ground'] else None; S.highlight(m,mv['main'],mv['sec']); pr=props(mv['props']); pts=[]; lo=[9]
+    S.ground(9) if mv['ground'] else None; S.highlight(m,mv['main'],mv['sec'],mv.get('only')); pr=props(mv['props']); pts=[]; lo=[9]
     for t in np.linspace(0,1,12,endpoint=False):
         pose(mv,m,rg,t,pr); bpy.context.view_layer.update(); v=S.meshz(m)[::23]; lo.append(v[:,2].min()); pts.append(v)
     P=np.concatenate(pts); c=mv.get('crop')
