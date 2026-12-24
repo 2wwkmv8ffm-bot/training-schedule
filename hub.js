@@ -54,6 +54,7 @@
     cloud: _s('<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.560 5.600 5.600 0 0 1 10.900 1.160 3.750 3.750 0 0 1-.6 7.400Z"/>'),
     block: _s('<circle cx="12" cy="12" r="8"/><path d="m6.400 6.400 11.200 11.200"/>'),
     mail: _s('<rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="m4.500 7.500 7.500 5.500 7.500-5.500"/>'),
+    warn: _s('<path d="M12 4.200 3.200 19.500h17.600zM12 10.200v4.300M12 17v.010"/>'),
     shield: _s('<path d="M12 3.500 5 6v5.500c0 4.400 2.900 7.500 7 9 4.100-1.500 7-4.600 7-9V6Z"/>'),
     phone: _s('<rect x="6.500" y="3" width="11" height="18" rx="2.600"/><path d="M10.500 18h3"/>'),
     like: _s('<path d="M12 20s-7.500-4.600-7.500-10.200A4.200 4.200 0 0 1 12 7.300a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z"/>'),
@@ -1070,6 +1071,7 @@
         ${item('id="meDevice"', ICO.watch, "기기 · 센서 연결")}
         ${item('id="meNoti"', ICO.bell, "알림 설정")}
         ${item('id="meAppset"', ICO.gear, "앱 설정", "설치·차단 목록")}
+        ${window.ZONE_ERR && TS.isOwner && TS.isOwner() ? item('id="meErr"', ICO.warn, "앱 오류", window.ZONE_ERR.label()) : ""}
         ${item('id="meLogout"', ICO.logout, "로그아웃")}
       </div>
       <p class="me-ft"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
@@ -1092,6 +1094,7 @@
     if ($("meInvite")) $("meInvite").onclick = () => { TS.invite.tab("inv"); openInvite("invite"); };
     if ($("meMsAdm")) $("meMsAdm").onclick = () => openInvite("admin");
     if ($("meAppset")) $("meAppset").onclick = () => openAppset();
+    if ($("meErr")) $("meErr").onclick = () => window.ZONE_ERR.open();
     if ($("meLogout")) $("meLogout").onclick = () => TS.auth && TS.auth.signOut();
     ["meSocPosts", "meSocFollowers", "meSocFollowing"].forEach((id) => { if ($(id)) $(id).onclick = () => TS.community && TS.community.openMyProfile && TS.community.openMyProfile(); });
     (async () => { // 게시물·팔로워·팔로잉 숫자 채우기 (follows 스키마 없거나 오프라인이면 그대로 –)

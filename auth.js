@@ -119,12 +119,10 @@
         const emptyOv = ov.find((x) => !(x.innerText || "").trim());
         const blank = !el || el === document.body || el === document.documentElement || !!emptyOv;
         if (!blank) return;
-        const info = { 화면: el ? el.tagName + (el.id ? "#" + el.id : "") : "없음", 빈창: emptyOv ? emptyOv.tagName + (emptyOv.id ? "#" + emptyOv.id : "") : "-",
-          앱: window.ZONE_IN_APP ? "앱" : "웹", 기기: navigator.userAgent.slice(0, 120), 시간: new Date().toLocaleString("ko-KR") };
+        if (window.ZONE_ERR) window.ZONE_ERR.add("blank", "로그인 후 빈 화면", emptyOv ? emptyOv.tagName + (emptyOv.id ? "#" + emptyOv.id : "") : el ? el.tagName + (el.id ? "#" + el.id : "") : "없음");
         if (emptyOv) { if (emptyOv.tagName === "DIALOG") emptyOv.close(); else emptyOv.classList.remove("show"); }
         document.body.style.overflow = "";
         if (TS.showTab) TS.showTab("home");
-        if (TS.notifyOwner) TS.notifyOwner("[ZONE] 로그인 후 빈 화면 감지", info);
       } catch (e) { /* 무시 */ }
     }, 2500);
   }

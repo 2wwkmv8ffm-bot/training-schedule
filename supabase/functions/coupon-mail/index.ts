@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
   try { b = await req.json(); id = Number(b.id); action = String(b.action || ""); } catch { return reply({ ok: false, reason: "bad body" }, 400); }
   if (!USER || !PASS) return reply({ ok: false, reason: "setup" }, 400);
 
-  // 🔔 운영자 알림 (멤버십 신청 · 신고 · 건의 · 빈 화면 등) — 로그인한 회원만, 운영자 메일로만 보내요
+  // 🔔 운영자 알림 (멤버십 신청 · 신고 · 건의 등) — 로그인한 회원만, 운영자 메일로만 보내요
   if (action === "notify") {
     const user = await whoIs(req);
     if (!user) return reply({ ok: false, reason: "login" }, 401);
@@ -142,6 +142,23 @@ Deno.serve(async (req) => {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: OWNER, subject: subject.startsWith("[ZONE") ? subject.replace(/^\[ZONE\]/, "[ZONE 운영자]") : `[ZONE 운영자] ${subject}`, text: r.text, html: r.html });
     } catch (e) { console.error(e); return reply({ ok: false, reason: "mail failed" }, 500); }
+    return reply({ ok: true, sent: 1 });
+  }
+  // 🩺 앱 오류 알림 — 앱(errlog.js)이 불러요. 로그인 화면이 고장 날 수도 있어서 로그인 전에도 받아요.
+  //    부른 쪽은 받는 사람도 내용도 못 정해요: 서버에 모인 '아직 안 알린 오류'만 운영자에게, 30분에 한 통까지 (schema_errors.sql)
+  if (action === "error") {
+    const { data, error } = await SB.rpc("zone_errors_to_mail");
+    if (error) { console.error(error); return reply({ ok: false, reason: "setup" }); }
+    const L = (data || []) as { id: number; kind: string; msg: string; spot: string; scr: string; dev: string; people: number; hits: number }[];
+    if (!L.length) return reply({ ok: true, sent: 0 });
+    const what = (e: typeof L[number]) => (({ api: "서버 응답", load: "파일 받기", blank: "빈 화면" } as Record<string, string>)[e.kind] || e.scr || "앱");
+    const subject = `[ZONE 운영자] 앱 오류 ${L.length}건 · ${what(L[0])}`;
+    const r = render({ to: OWNER, subject, title: `앱에서 오류가 ${L.length}건 났어요`, lead: "앱에서 나 → 앱 오류를 열고 '모두 복사하기'를 눌러 Claude에게 보내 주시면 고칠 수 있어요.",
+      box: L.slice(0, 6).map((e) => [what(e), `${e.people}명 · ${e.hits}번 · ${e.dev}\n${e.msg.slice(0, 160)}${e.spot ? `\n${e.spot.split(" < ")[0]}` : ""}`] as [string, string]), button: "ZONE 앱 열기", foot: "회원 이름이나 운동 기록은 담기지 않아요. 같은 오류는 한 번만 알려 드리고, 10명·100명이 되면 다시 알려 드려요." });
+    try {
+      const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
+      await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: OWNER, subject, text: r.text, html: r.html.replace(/\n(?=[^<]*<\/td>)/g, "<br>") });
+    } catch (e) { console.error(e); await SB.from("app_errors").update({ told: 0 }).in("id", L.map((x) => x.id)); return reply({ ok: false, reason: "mail failed" }, 500); }
     return reply({ ok: true, sent: 1 });
   }
   // 💎 멤버십 신청 → 신청한 회원에게 '코치 연락처(카톡 · 전화)' 메일 + 운영자에게 알림 (신청마다 한 번만)
