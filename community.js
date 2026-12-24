@@ -753,13 +753,12 @@
   }
   function noticeBanner() {
     if (!noticeP) return "";
-    const m = noticeP.members || {};
     const txt = String(noticeP.body || "").replace(/\s+/g, " ").replace(/^📢\s*/, "").replace(/^\[공지\]\s*/, "").trim();
     const snip = txt ? esc(txt.slice(0, 90)) + (txt.length > 90 ? "…" : "") : "사진 공지 · 눌러서 보기";
     const pic = Array.isArray(noticeP.media) && noticeP.media[0];
     return `<button type="button" class="hm-c nt" data-notice="1" aria-label="공지 보기">
       <span class="hm-i">${pic && !isVidPath(pic) ? `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />` : IC_HORN}</span>
-      <span class="dc-b"><b>공지 <i>${esc(m.nickname || "운영자")}</i></b><span>${snip}</span></span>${TS.openMeetSignup ? "<em>신청</em>" : TS.ICO.chev}</button>`;
+      <span class="dc-b"><b>공지</b><span>${snip}</span></span>${TS.openMeetSignup ? "<em>신청</em>" : TS.ICO.chev}</button>`;
   }
   // 숫자와 단위를 나눠서: "10.20km" → 10.2 + km
   const nu = (t) => { const m = /^([\d.,:]+)\s*([a-z/\d]*)$/i.exec(String(t)); return m ? `${/\.\d*0$/.test(m[1]) ? m[1].replace(/\.?0+$/, "") : m[1]}${m[2] ? `<i>${esc(m[2])}</i>` : ""}` : esc(t); };
@@ -1109,23 +1108,26 @@
     const id = esc(p.id), uid = esc(p.user_id);
     const showFollow = !mine && fol.ok && !fol.following.has(p.user_id) && !fr.accepted.includes(p.user_id);
     const S = TS.ui.act(a ? a.sport : "_");
-    return `<article class="pc" data-postid="${id}">
-      <header class="pc-h">
+    const isN = !!noticeP && String(noticeP.id) === String(p.id); // 📢 공지는 글과 사진만 (프로필 · 하트 줄 없음, ⋯ 는 운영자에게만)
+    const dbl = isN ? "" : ` data-dbl="${id}"`;
+    const more = `<button type="button" class="pc-m" data-more="${id}" data-uid="${uid}" aria-label="더보기">${IC_DOTS}</button>`;
+    return `<article class="pc${isN ? " pc-n" : ""}" data-postid="${id}">
+      ${isN ? (TS.isOwner && TS.isOwner(me()) ? more : "") : `<header class="pc-h">
         <button type="button" class="pc-av" data-prof="${uid}" aria-label="${esc(m.nickname || "")} 프로필">${avatar(m, 40)}</button>
         <button type="button" class="pc-w" data-prof="${uid}"><b>${esc(m.nickname || "알 수 없음")}${mine ? "<i>나</i>" : ""}</b><span>${ago(p.created_at)}${p.visibility && p.visibility !== "public" ? ` · ${VIS[p.visibility] || ""}` : ""}</span></button>
         ${showFollow ? `<button type="button" class="pc-fo" data-follow="${uid}">팔로우</button>` : ""}
-        <button type="button" class="pc-m" data-more="${id}" data-uid="${uid}" aria-label="더보기">${IC_DOTS}</button>
-      </header>
+        ${more}
+      </header>`}
       ${p.body ? `<div class="pc-c">${withTags(p.body)}</div>` : ""}
-      ${photos.length ? `<div class="pc-ph" data-dbl="${id}"><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
+      ${photos.length ? `<div class="pc-ph"${dbl}><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
         ${photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : ""}
-      ${a ? `<div class="pc-a" style="--z:${S.col}" data-dbl="${id}"><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
-      <footer class="pc-f">
+      ${a ? `<div class="pc-a" style="--z:${S.col}"${dbl}><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
+      ${isN ? "" : `<footer class="pc-f">
         <button type="button" class="ic-svg${liked ? " on" : ""}" data-like="${id}" aria-label="좋아요">${liked ? ICON.heartOn : ICON.heart}<b class="n">${nLikes || ""}</b></button>
         <button type="button" data-cmt="${id}" aria-label="댓글">${ICON.cmt}<b class="n">${nCmt || ""}</b></button>
         <button type="button" data-share="${id}" aria-label="공유하기">${IC_SHARE}</button>
       </footer>
-      <div class="post-cmts" id="cm-${id}" hidden></div>
+      <div class="post-cmts" id="cm-${id}" hidden></div>`}
     </article>`;
   }
 
