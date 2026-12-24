@@ -33,6 +33,7 @@
   ];
 
   let profile = null, draft = null, step = 0, cloudOk = true;
+  let doActiveDay = null, doReveal = false; // 📅 요일별 설정: 주간 캘린더에서 지금 보고 있는 요일 + 전환 애니메이션 플래그
   // ⚡ 빠른 시작: 처음 쓰는 사람은 3장(종목 → 나이 → 요일)만 묻고 바로 계획을 보여 줘요. 나머지는 나중에 '설정'에서
   let quick = false; const QSEQ = [0, 1, 3];
   const NUDGE = "자세히 작성하면 내 기록·주간 거리·대회에 맞춰 <b>더욱 디테일한 연습 스케줄</b>(훈련량·속도·심박)을 짜 드릴 수 있어요!";
@@ -390,12 +391,20 @@
     const slotLbl = (v) => SKO[v] || "시간대 자유";
     const TIMES = [["", "상관없음"], ["dawn", "새벽"], ["am", "오전"], ["pm", "오후"], ["night", "야간"]];
     const BRICK_MIN = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60].map((m) => [m, m + "분"]);
-    return `<div class="card"><h3>요일별 설정</h3>
-      <p class="hint" style="margin-top:0">시간이 많은 날은 길게, 강하게 하고 싶은 날은 '강하게'로 정해 주세요.${tri ? " 철인3종은 그날 할 종목도 정할 수 있어요 (예: 수 수영, 목 달리기)." : ""}</p>
-      ${draft.days.map((d) => {
-        const twice = isTwice(o(d));
-        const f = (label, html, wide) => `<label class="do-f${wide ? " wide" : ""}"><span>${label}</span>${html}</label>`;
-        return `<div class="do-card"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum">${twice ? `${slotLbl(o(d).slot)} + ${slotLbl(o(d).slot2)} · 두 번` : slotLbl(o(d).slot)}</span></div>
+    const PREF_ICON = { hard: "🔥", easy: "🌿" };
+    // 📅 주간 캘린더: 지금 보고 있는 요일(기본 첫 훈련일). 요일을 눌러 하나씩 설정해요.
+    if (doActiveDay == null || !draft.days.includes(doActiveDay)) doActiveDay = draft.days[0];
+    const act = doActiveDay;
+    const strip = `<div class="do-cal">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const on = draft.days.includes(i), active = i === act, oo = o(i), twice = isTwice(oo);
+      const badge = on ? (twice ? "2회" : (PREF_ICON[oo.pref] || "") + Math.round(dayMin(i)) + "분") : "휴식";
+      return `<button type="button" class="do-cal-c${on ? " tr" : " rest"}${active ? " on" : ""}"${on ? ` data-doday="${i}"` : " disabled"}><span class="do-cal-dow">${DAY[i]}</span><span class="do-cal-b">${badge}</span></button>`;
+    }).join("")}</div>`;
+    // 활성 요일 상세 (전환 때만 살짝 슬라이드-인)
+    const d = act, twice = isTwice(o(d));
+    const f = (label, html, wide) => `<label class="do-f${wide ? " wide" : ""}"><span>${label}</span>${html}</label>`;
+    const rev = doReveal ? " do-reveal" : ""; doReveal = false;
+    const detail = `<div class="do-card${rev}"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum"><b style="color:var(--text,#f2f5fa)">${DAY[d]}요일</b> · ${twice ? `${slotLbl(o(d).slot)} + ${slotLbl(o(d).slot2)} · 두 번` : slotLbl(o(d).slot)}</span></div>
         <div class="do-grid">
           ${f("시간대", sel(d, "slot", TIMES, o(d).slot || ""))}
           ${f(twice ? "① 운동 시간" : "운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d)))}
@@ -410,9 +419,11 @@
           ${f("운동 시간", sel(d, "min2", SESSION_MIN.map((m) => [m, minLabel(m)]), num(o(d).min2) || 45))}
           ${tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : `<div class="do-f"><span>강도</span><div class="do-note">가벼운 두 번째 훈련</div></div>`}
         </div></div>` : ""}</div>`;
-      }).join("")}
-      <p class="hint">'자동'으로 두면 80/20 원칙에 맞춰 강한 날과 쉬운 날을 띄워서 배치해요. 시간이 가장 많은 날이 롱 세션이 돼요.<br>
-      하루 두 번이면 두 번째 운동은 쉬운 강도로 넣어요 (철인3종은 첫 운동과 다른 종목). 시간대(새벽·오전·오후·야간)를 '상관없음'으로 두면 알아서 배치해요.</p></div>`;
+    return `<div class="card"><h3>요일별 설정</h3>
+      <p class="hint" style="margin-top:0">📅 날짜를 눌러 그 날을 정해요. 시간이 많은 날은 길게, 강한 날은 '강하게'로.${tri ? " 철인3종은 종목도 정할 수 있어요." : ""}</p>
+      ${strip}
+      ${detail}
+      <p class="hint">'자동'으로 두면 80/20 원칙에 맞춰 강한 날·쉬운 날을 띄워 배치하고, 시간이 가장 많은 날이 롱 세션이 돼요. 시간대를 '상관없음'으로 두면 알아서 배치해요.</p></div>`;
   }
   function qFreq() {
     const n = draft.daysPerWeek;
@@ -775,6 +786,10 @@
       draft.env = Object.assign({ swim: "indoor", bike: "outdoor", run: "outdoor" }, draft.env);
       draft.tests = draft.tests || {};
       draft.goal = draft.goal || { event: "", time: "" };
+      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+    }
+    if (d.doday !== undefined && d.doday !== "") { // 📅 주간 캘린더에서 요일 탭 → 그 날 설정으로 전환(슬라이드-인)
+      doActiveDay = +d.doday; doReveal = true;
       const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
     }
     if (d.cnt) { draft.daysPerWeek = +d.cnt; if (draft.days.length > draft.daysPerWeek) draft.days = draft.days.slice(-draft.daysPerWeek); }
