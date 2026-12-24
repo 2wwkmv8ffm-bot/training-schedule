@@ -3,9 +3,9 @@ import sys,os,json,subprocess,shutil,tempfile,math,numpy as np
 from PIL import Image
 BG=np.array([30,34,43],float); W,H=672,448
 FPS=dict(run=40,bike=30)
-START=dict(squat=.44,lunge=.48,calf=.38,sbridge=.5,bridge=.5,stepup=.46,plank=.5,sideplank=.5,deadbug=.26,birddog=.26,jumpsquat=.38,sideup=.5,sldl=.29,backlunge=.25,bulgarian=.27,pullup=.30,plyopush=.24,pogo=.74,askip=0,bskip=.05,highknee=0,buttkick=0,carioca=.5,bounding=.05,oneleg=.2,spinup=.2,lowcad=.25,scrape=.85,ladder=.2,fingertip=.42,fist=.4,catchup=.25,onearm=.25,sixkick=.45,tenkick=.45)
-RUN='askip bskip highknee buttkick carioca bounding'.split(); BIKE='oneleg spinup lowcad scrape ladder'.split()
-REV=dict(askip=3,bskip=3,highknee=4,buttkick=4,carioca=2,bounding=2,oneleg=3,lowcad=2,scrape=2,onearm=2)
+START=dict(squat=.44,lunge=.48,calf=.38,sbridge=.5,bridge=.5,stepup=.46,plank=.5,sideplank=.5,deadbug=.26,birddog=.26,jumpsquat=.38,sideup=.5,sldl=.29,backlunge=.25,bulgarian=.27,pullup=.30,plyopush=.24,pogo=.74,askip=0,bskip=.05,highknee=0,buttkick=0,carioca=.5,bounding=.05,oneleg=.2,spinup=.2,lowcad=.25,scrape=.85,ladder=.2,fingertip=.42,fist=.4,catchup=.25,onearm=.25,sixkick=.45,tenkick=.45,frcalf=0,frham=.5,frglute=0,frquad=.5,frlat=.5,fradd=0,frshin=0,frback=0,frext=.5,frtfl=0,dance=.2,aero=.2)
+RUN='askip bskip highknee buttkick carioca bounding'.split(); BIKE='oneleg spinup lowcad scrape ladder dance aero'.split()
+REV=dict(askip=3,bskip=3,highknee=4,buttkick=4,carioca=2,bounding=2,oneleg=3,lowcad=2,scrape=2,onearm=2,dance=2,aero=3)
 def feather(b):
     m=np.ones((H,W)); x0,y0,x1,y1=b[0]*W,(1-b[3])*H,b[2]*W,(1-b[1])*H; X=np.arange(W)+.5; Y=np.arange(H)+.5; f=lambda d: np.clip(d/38,0,1)**2*(3-2*np.clip(d/38,0,1))
     if x0>1: m*=f(X-x0)[None]

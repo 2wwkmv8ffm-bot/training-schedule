@@ -80,8 +80,14 @@ def reweight(m,idx,cnt,mx):
     return {b:[(int(i),float(W[i,j])) for i in np.nonzero(W[:,j])[0]] for b,j in ix.items()}
 WS=60; RR=.22
 HLN=[0]
-def highlight(m,main,sec=()):
+def sidemap(m):
+    if 'sd' not in m:
+        from scipy import ndimage as nd
+        P,ok=M.raster(m['v'],m['f'][:m['nbody']],m['ft'][:m['nbody']],m['uv'],M.N); ind=nd.distance_transform_edt(~ok,return_distances=False,return_indices=True); m['sd']=P[...,0][ind[0],ind[1]]
+    return m['sd']
+def highlight(m,main,sec=(),only=None):
     tx=m['tx']; a=M.mask(tx,main); b=M.mask(tx,sec); b=np.clip(b-a,0,1)
+    if only: k=(sidemap(m)>0) if only=='L' else (sidemap(m)<0); a=a*k; b=b*k
     for im in [i for i in bpy.data.images if i.name.startswith(m['sex']+'_hl')]:
         if im.users==0 or im.name!=m['hln'].image.name: bpy.data.images.remove(im)
     old=m['hln'].image; HLN[0]+=1; m['hln'].image=image(f"{m['sex']}_hl{HLN[0]}",np.stack([a,b,np.zeros_like(a)],-1)); bpy.data.images.remove(old)

@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const { execFile } = require('child_process'); const fs = require('fs'), cr = require('crypto');
+const z = (n) => new Promise((r) => setTimeout(r, n));
+const get = (u) => new Promise((ok) => { const f = __dirname + '/fc/' + cr.createHash('md5').update(u).digest('hex'); if (fs.existsSync(f)) return ok(fs.readFileSync(f)); execFile('curl', ['-s', '-m', '20', '-A', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36', u, '-o', f + process.pid], () => { try { fs.renameSync(f + process.pid, f); ok(fs.readFileSync(f)); } catch (e) { ok(Buffer.from('')); } }); });
+exports.z = z; exports.fonts = async (cx) => cx.route(/^https?:\/\/(?!127)/, async (r) => { const u = r.request().url(); if (/fonts\.g(oogleapis|static)\.com/.test(u)) { const b = await get(u); return r.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': /css2/.test(u) ? 'text/css' : 'font/woff2' } }); } return r.abort(); });
+exports.launch = () => chromium.launch({ timeout: 20000, args: ['--no-sandbox'] });

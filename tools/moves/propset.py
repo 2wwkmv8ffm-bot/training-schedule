@@ -75,3 +75,11 @@ def _n(nt,t,k):
     n=nt.nodes.new(t)
     for a,v in k.items(): setattr(n,a,v)
     return n
+
+def roll():
+    """폼롤러: 지름 14cm, 길이 45cm. 홈이 있어서 구르는 게 보여요 (길이 방향 X)"""
+    o=[F(S.tube((-.225,0,0),(.225,0,0),.066,S.GREY(),64)),S.tube((-.227,0,0),(.227,0,0),.040,S.DARK(),48)]
+    for i in range(12):
+        q=math.radians(i*30)
+        for j in range(5): x=-.18+j*.09; o.append(S.box((x,.0655*math.cos(q),.0655*math.sin(q)),(.066,.020,.010),S.GREY(),.003)); o[-1].rotation_euler=(q-math.pi/2,0,0)
+    return dict(r=S.group(o,'r'))

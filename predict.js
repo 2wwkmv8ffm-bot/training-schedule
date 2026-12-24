@@ -198,10 +198,10 @@
         const sp = (x) => (x <= k / 2 ? x * pace * 1.01 : (k / 2) * pace * 1.01 + (x - k / 2) * pace * 0.99);
         html += H(`🏁 ${esc(R.r.name || "목표 대회")} (${esc(R.r.event || row.nm)}) · ${R.weeks}주 남음`);
         html += `<div class="pred-race"><div>지금 예상 <b>${fmt(t)}</b> (${fmt(pace)}/km)</div>${R.goal ? `<div>목표 <b>${fmt(R.goal)}</b> (${fmt(R.goal / k)}/km) → ${R.goal >= t ? `<b style="color:#16a34a">지금 수준으로 가능해요 ✅</b>` : `<b style="color:#ea580c">${fmt(t - R.goal)} 더 줄여야 해요</b> — VDOT ${r1(E.vdotFrom(row.d, R.goal))} 필요 (지금 ${r1(o.vdot)})`}</div>` : ""}
-          <div class="hint">대회 전략: 처음 ${k > 20 ? "5km" : "1~2km"}는 ${fmt(pace * 1.015)}/km로 참고 출발 → 중반 ${fmt(pace)} → 마지막 ${k > 20 ? "10km" : "2km"}에 ${fmt(pace * 0.985)}로 올리기</div>
+          <div class="hint">대회 전략: 처음 ${k > 20 ? "5km" : "1~2km"}는 ${fmt(pace * 1.015)}/km로 여유 있게 출발 → 중반 ${fmt(pace)} → 마지막 ${k > 20 ? "10km" : "2km"}에 ${fmt(pace * 0.985)}로 올리기</div>
           <table class="pred-t"><tr><th>구간</th><th>통과 시간</th></tr>${splits.map((x) => `<tr><td>${Number.isInteger(x) ? x : r1(x)}km</td><td>${fmt(sp(x))}</td></tr>`).join("")}</table></div>`;
       }
-      if (o.whatIf) html += H("📈 주간 거리를 늘리면? (풀코스)") + `<ul class="pred-ul">${o.whatIf.map((w) => `<li>주 ${Math.round(w.k)}km로 늘리면 약 <b>${Math.max(0, Math.round(w.gain / 60))}분</b> 단축 (같은 평균 페이스 기준)</li>`).join("")}</ul><p class="hint" style="margin:0">양은 주당 10% 안팎으로 천천히 늘려야 부상 없이 효과가 나요.</p>`;
+      if (o.whatIf) html += H("📈 주간 거리를 늘리면? (풀코스)") + `<ul class="pred-ul">${o.whatIf.map((w) => `<li>주 ${Math.round(w.k)}km로 늘리면 약 <b>${Math.max(0, Math.round(w.gain / 60))}분</b> 단축 (같은 평균 페이스 기준)</li>`).join("")}</ul><p class="hint" style="margin:0">양은 주당 10% 안팎으로 천천히 늘려야 부상 위험이 적고 효과도 좋아요.</p>`;
       html += H("🔍 어떻게 계산했나요") + `<table class="pred-t"><tr><th>방법</th><th>VDOT</th><th>반영</th></tr>${o.methods.map((m) => `<tr><td><b>${esc(m.name)}</b><br><span class="hint">${esc(m.why)}</span></td><td>${r1(m.vdot)}</td><td>${Math.round((m.w / o.methods.reduce((s, x) => s + x.w, 0)) * 100)}%</td></tr>`).join("")}</table>`;
       const tips = [...o.notes];
       if (!o.methods.some((m) => m.key === "hr")) tips.push("심박이 들어간 기록(시계 FIT 파일)과 최대·안정시 심박을 넣으면 훈련 페이스로도 예측해서 더 정확해져요.");

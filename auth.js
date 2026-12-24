@@ -488,8 +488,8 @@
       <div class="zl">
         <div class="zl-hero">
           <div class="zl-brand"><span class="nm">ZONE</span></div>
-          <span class="zl-eyebrow">AI 지구력 코치</span>
-          <h1 class="zl-h">기록에 딱 맞춘<br><span class="zl-g">AI 훈련 코치</span>,<br>이제 운동 고민 끝</h1>
+          <span class="zl-eyebrow">지구력 훈련 앱</span>
+          <h1 class="zl-h">기록에 딱 맞춘<br><span class="zl-g">내 손안의 코치</span>,<br>이제 운동 고민 끝</h1>
           <p class="zl-sub">1분 만에 수영·자전거·러닝 계획을 받고,<br>고민 없이 바로 훈련하세요.</p>
         </div>
         ${why ? `<div class="zl-note">${esc(why)}</div>` : ""}
@@ -533,11 +533,11 @@
          <button type="submit" class="primary" style="padding:13px">링크 보내기</button>`
       : mode === "find"
       ? `<p class="hint" style="margin:0">닉네임(또는 닉네임#번호)을 넣으면 가입한 이메일을 일부 가려서 보여 드려요.</p>
-         <label>닉네임<input name="nick" maxlength="26" required placeholder="예: 박찬욱#1234" /></label>
+         <label>닉네임<input name="nick" maxlength="26" required placeholder="예: 존러너#1234" /></label>
          <button type="submit" class="primary" style="padding:13px">찾기</button>`
       : `<p class="hint" style="margin:0">새로 쓸 비밀번호를 두 번 넣어 주세요.</p>
-         <label>새 비밀번호 (6자 이상)<input name="pw" type="password" minlength="6" autocomplete="new-password" required /></label>
-         <label>한 번 더<input name="pw2" type="password" minlength="6" autocomplete="new-password" required /></label>
+         <label>새 비밀번호 (8자 이상, 영문·숫자)<input name="pw" type="password" minlength="8" autocomplete="new-password" required /></label>
+         <label>한 번 더<input name="pw2" type="password" minlength="8" autocomplete="new-password" required /></label>
          <button type="submit" class="primary" style="padding:13px">바꾸기</button>`;
     $("authBody").innerHTML = `
       <div class="wz-top"><h2 style="margin:0;flex:1">${title}</h2>${A.user ? '<button type="button" id="auClose" class="wide-x" aria-label="닫기">✕</button>' : ""}</div>
@@ -567,6 +567,7 @@
             : "그 닉네임으로 가입한 계정이 없어요.";
         } else {
           if (f.pw.value !== f.pw2.value) throw new Error("두 비밀번호가 달라요. 다시 확인해 주세요.");
+          if (weakPw(f.pw.value)) { msg.textContent = "비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요."; btn.disabled = false; return; }
           const { error } = await db.auth.updateUser({ password: f.pw.value });
           if (error) throw error;
           toastMsg("비밀번호를 바꿨어요. 이제 새 비밀번호로 로그인하면 돼요.");
@@ -581,17 +582,6 @@
   }
   // 📧 이메일 빨리 쓰기: @naver.com 등을 누르면 아이디 뒤에 붙어요 (직접 입력도 돼요)
   const MAIL_DOMAINS = ["naver.com", "gmail.com", "hanmail.net", "daum.net", "kakao.com"];
-  function bindMailChips(f) {
-    if (!f || !f.email) return;
-    f.querySelectorAll("[data-dom]").forEach((b) => {
-      b.onclick = () => {
-        const id = f.email.value.split("@")[0].trim();
-        if (!b.dataset.dom) { f.email.focus(); return; }
-        if (!id) { f.email.placeholder = `아이디를 먼저 적고 눌러 주세요 (예: zone@${b.dataset.dom})`; f.email.focus(); return; } // 이메일 칸은 커서 위치를 못 바꿔서, 아이디부터 받아요
-        f.email.value = id + "@" + b.dataset.dom;
-      };
-    });
-  }
   // ✍️ 자주 틀리는 이메일 주소를 찾아서 "혹시 ○○ 아닌가요?"라고 물어봐요
   const MAIL_FIX = { "hanmil.com": "hanmail.net", "hamil.com": "hanmail.net", "hanmail.com": "hanmail.net", "hanmial.net": "hanmail.net", "hanmail.ne": "hanmail.net", "hanmali.net": "hanmail.net",
     "naver.co": "naver.com", "naver.con": "naver.com", "naver.cm": "naver.com", "naver.om": "naver.com", "navr.com": "naver.com", "nave.com": "naver.com", "naber.com": "naver.com",

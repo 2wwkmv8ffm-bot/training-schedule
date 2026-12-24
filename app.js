@@ -704,7 +704,7 @@
     const s = (sessions || []).find((x) => x.date === day && !x.completed && (x.category === sp.cat || x.category === "브릭"));
     if (!s) return;
     const { error } = await db.from(TABLE).update({ completed: true }).eq("id", s.id);
-    if (!error) { load(); const el = document.createElement("div"); el.className = "toast"; el.textContent = `✅ 오늘 계획 '${s.title}'을(를) 완료로 표시했어요`; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
+    if (!error) { load(); const el = document.createElement("div"); el.className = "toast"; el.textContent = `✅ 오늘 계획 '${s.title}' 완료로 표시했어요`; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
   }
   async function addActivity(a) {
     if (session.user) {
@@ -779,12 +779,12 @@
   // 화면이 0.5초 넘게 '불러오는 중…'이면 앱 사용·설정 꿀팁을 하나 보여 줘요 (빨리 뜨면 안 보여요)
   const TIPS = [
     "홈에서 '운동 시작'을 누르면 GPS로 거리 · 페이스 · 경로가 자동으로 기록돼요.",
-    "설정 → 심박 존에서 나이만 넣으면 내 심박 존 구간을 계산해 줘요.",
+    "나 → 심박 존 가이드에서 나이만 넣으면 내 심박 존을 계산해 줘요.",
     "친구 10명을 초대하면 코칭 멤버십 한 달 무료 쿠폰을 받아요.",
-    "글을 올릴 때 공개 범위를 전체 공개 · 나만 중에서 고를 수 있어요.",
+    "글을 올릴 때 공개 범위를 전체 공개 · 친구만 · 나만 중에서 고를 수 있어요.",
     "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
-    "나 → 계정 · 공개 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
-    "나 → 계정 · 공개 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
+    "나 → 앱 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
+    "나 → 앱 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
   ];
   // 🏃 화면 가운데에서 달리는 그림 (앱 아이콘과 같은 선 그림 · 움직임은 index.html .rn 묶음)
   const RUNNER = (document.querySelector("#boot .rn") || {}).outerHTML || ""; // 그림은 index.html 맨 위 #boot에 한 번만 적어 두고 같이 써요

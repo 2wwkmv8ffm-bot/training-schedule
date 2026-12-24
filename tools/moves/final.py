@@ -2,7 +2,7 @@
 import sys,os,json,time,run as RN
 from run import *
 W,H,SP=672,448,6
-FPS=dict(moves_str=24,moves_cir=24,moves_swim=36,moves_run=40,moves_bike=30)
+FPS=dict(moves_str=24,moves_cir=24,moves_swim=36,moves_run=40,moves_bike=30,moves_roll=24)
 NODEDUP=lambda mv: mv['props'] in ('dashes','dashx','bike','bikeA','bikeR','water')
 SAME=dict(ladder='spinup')
 def nfr(k):
