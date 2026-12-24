@@ -699,10 +699,12 @@
     .cm-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line, #d1d5db); margin: 8px auto 2px; flex: none; }
     .cm-head { display: flex; align-items: center; justify-content: center; position: relative; padding: 6px 16px 10px; border-bottom: 1px solid var(--line); flex: none; font-size: 16px; }
     .cm-x { position: absolute; right: 10px; top: 0; border: 0; background: none; font-size: 20px; padding: 4px 8px; color: var(--muted, #6b7280); }
-    .cm-sheet .cm-list { flex: 1; overflow-y: auto; margin: 0; border: 0; padding: 12px 16px calc(10px + env(safe-area-inset-bottom)); gap: 14px; align-content: start; }
-    .cm-sheet .emo-row, .cm-sheet .cmt-form { position: sticky; background: var(--card, #fff); }
-    .cm-sheet .emo-row { bottom: 64px; padding-top: 8px; }
-    .cm-sheet .cmt-form { bottom: 0; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+    /* 댓글은 위에서부터 쌓이고, 이모티콘 줄과 입력칸은 댓글이 몇 개든 창 맨 아래에 붙어 있어요 */
+    .cm-sheet .cm-list { --cm-b: max(10px, env(safe-area-inset-bottom)); flex: 1; min-height: 0; overflow-y: auto; margin: 0; border: 0; padding: 12px 16px 0; display: flex; flex-direction: column; gap: 14px; }
+    .cm-sheet .cm-list > * { flex: none; }
+    .cm-sheet .emo-row, .cm-sheet .cmt-form { position: sticky; z-index: 1; background: var(--card, #fff); }
+    .cm-sheet .emo-row { bottom: calc(58px + var(--cm-b)); margin: auto -16px 0; padding: 10px 16px 0; border-top: 1px solid var(--line); }
+    .cm-sheet .cmt-form { bottom: 0; margin: -14px -16px 0; padding: 10px 16px var(--cm-b); }
     .post-act button.pop { animation: lp .35s ease; }
     @keyframes lp { 50% { transform: scale(1.35); } }
     .post-likes { font-size: 14px; margin: 2px 0 4px; }
