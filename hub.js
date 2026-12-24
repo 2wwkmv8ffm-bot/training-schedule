@@ -662,26 +662,32 @@
     fitHome();
   }
   // 탭바에 반쯤 걸치는 카드가 있으면, 훈련 그래프와 카드 사이를 조금씩 키워서 그 카드가 탭바 아래에서 시작하게 해요
+  //  그래도 안 맞으면 카드를 조금씩 작게(hm-s1 → hm-s2) 해서 다시 맞춰 봐요
   function fitHome() {
-    const box = $("homeBody"), g = box.querySelector(".hm-g"), bar = document.querySelector(".tabbar");
+    const box = $("homeBody"), bar = document.querySelector(".tabbar");
     if (!box.offsetWidth || !bar) return;
+    for (const lv of ["", "hm-s1", "hm-s1 hm-s2", ""]) { box.className = lv; if (fitHomeAt(box, bar)) return; }
+  }
+  function fitHomeAt(box, bar) { // 딱 맞으면 true
+    const g = box.querySelector(".hm-g");
     if (g) g.style.height = ""; box.style.gap = ""; box.querySelectorAll(".act").forEach((el) => { el.style.display = ""; });
     let y0 = 0; for (let e = box; e; e = e.offsetParent) y0 += e.offsetTop;
     const line = innerHeight - (parseFloat(getComputedStyle(bar).bottom) || 14) - (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) - 6;
-    const kids = [...box.children], top = (el) => y0 + el.offsetTop - box.offsetTop, k = kids.findIndex((el) => top(el) < line && top(el) + el.offsetHeight > line);
-    if (k < 1) return;
+    const kids = [...box.children], top = (el) => y0 + el.offsetTop - box.offsetTop, k = kids.findIndex((el) => top(el) < line + 6 && top(el) + el.offsetHeight > line);
+    if (k < 1) return true;
     const act2 = kids[k].querySelectorAll(".act")[1]; // '최근 활동'이 걸치면 한 개만 보여줘서 딱 맞게
-    if (act2 && top(kids[k]) + kids[k].offsetHeight - act2.offsetHeight - line <= k * 4) { act2.style.display = "none"; if (top(kids[k]) + kids[k].offsetHeight <= line) return; }
+    if (act2 && top(kids[k]) + kids[k].offsetHeight - act2.offsetHeight - line <= k * 4) { act2.style.display = "none"; if (top(kids[k]) + kids[k].offsetHeight <= line) return true; }
     const mine = g && kids.slice(0, k + 1).some((el) => el.contains(g)), over = top(kids[k]) + kids[k].offsetHeight - line;
     if (over <= k * 4 + (mine ? 24 : 0)) { // 조금만 넘치면 살짝 줄여서 다 보이게
-      const less = Math.ceil(Math.min(4, over / k));
+      const less = Math.min(4, over / k);
       box.style.gap = `${10 - less}px`; if (over > less * k) g.style.height = `${g.offsetHeight - (over - less * k)}px`;
-      return;
+      return true;
     }
     const need = line + 8 - top(kids[k]), up = mine && !kids[k].contains(g) ? Math.min(84, Math.max(0, need - (k > 2 ? k * 2 : 0))) : 0, each = Math.ceil((need - up) / k);
-    if (each > 15) return; // 많이 모자라면 그대로 둬요
+    if (each > 15) { box.querySelectorAll(".act").forEach((el) => { el.style.display = ""; }); return false; } // 많이 모자라면 그대로 둬요
     if (up) g.style.height = `${g.offsetHeight + up}px`;
     box.style.gap = `${10 + each}px`;
+    return true;
   }
   addEventListener("resize", () => { if (current === "home") fitHome(); });
 

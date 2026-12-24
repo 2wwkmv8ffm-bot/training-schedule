@@ -578,13 +578,13 @@
     .sq-cell .pill { width: 100%; margin: 0; padding: 8px 4px; font-size: 12.5px; white-space: nowrap; box-sizing: border-box; }
     .sq-set { justify-self: stretch; font-size: 12px; }
     .back-fab {
-      position: fixed; right: 14px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 70; /* 맨 위 ZONE 줄을 가리지 않게 오른쪽 아래로 */
+      position: fixed; right: 14px; bottom: calc(86px + var(--tab-b)); z-index: 70; /* 맨 위 ZONE 줄을 가리지 않게 오른쪽 아래로 */
       padding: 9px 16px; border-radius: 999px; border: 0; background: var(--text); color: #fff; font-weight: 800; font-size: 14px;
       box-shadow: 0 4px 16px rgba(15, 23, 42, .25); opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity .15s, transform .15s;
     }
     .back-fab.show { opacity: .92; transform: none; pointer-events: auto; }
 
-    .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+    .toast { position: fixed; left: 50%; bottom: calc(92px + var(--tab-b)); transform: translateX(-50%); z-index: 60;
       background: var(--text); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: calc(100vw - 32px); box-shadow: 0 6px 20px rgba(15, 23, 42, .25); }
 
     /* ---- 커뮤니티 ---- */
@@ -1191,7 +1191,9 @@
     .range { font-family: var(--font-num); font-weight: 600; font-size: 16px; letter-spacing: -.02em; }
 
     /* 하단 탭: 화면에 붙은 막대 대신, 떠 있는 둥근 바 (사이트 아래의 검색 알약 · Rubber Dock) */
-    .tabbar { left: 12px; right: 12px; bottom: max(14px, calc(env(safe-area-inset-bottom) + 4px)); padding: 6px; border-radius: 30px;
+    :root { --tab-b: max(8px, calc(env(safe-area-inset-bottom) + 4px)); } /* 하단 바가 화면 끝에서 떨어진 거리 — 바·알림·화면 아래 여백이 함께 써요 */
+    @supports (-webkit-touch-callout: none) { :root { --tab-b: max(8px, calc(env(safe-area-inset-bottom) - 14px)); } } /* 아이폰: 홈 막대 바로 위까지 내림 (안드로이드는 아래 버튼과 겹칠 수 있어 그대로) */
+    .tabbar { left: 12px; right: 12px; bottom: var(--tab-b); padding: 6px; border-radius: 30px;
       background: rgba(255, 255, 255, .9); box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(11, 27, 51, .10); max-width: 520px; margin: 0 auto;
       transition: transform .32s cubic-bezier(.2,.8,.2,1), padding .28s ease; will-change: transform; }
     .tabbar.tb-mini { padding: 3px; } /* 아래로 스크롤 → 작아지고, 위로 올리면 다시 커져요 */
@@ -1202,7 +1204,7 @@
     .tabbar button span { display: block; overflow: hidden; max-height: 1.4em; transition: font-size .28s ease, opacity .2s ease, max-height .28s ease; }
     .tabbar svg { transition: width .28s ease, height .28s ease; }
     .tb-pill { border-radius: 24px; }
-    .app { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+    .app { padding-bottom: calc(100px + var(--tab-b)); }
 
     /* 이번 주 띠 · 달력 (Date range): 날짜마다 박스 없이 숫자만, 오늘은 파란 동그라미 */
     .wd { background: none; padding: 4px 0 6px; }
@@ -1668,6 +1670,9 @@
     .hm-st { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 34px; padding: 0 12px 0 9px; border-radius: 99px; background: rgba(249, 115, 22, .16); color: #fdba74; font-size: 13.5px; font-weight: 700; white-space: nowrap; } .hm-st svg.ico { width: 18px; height: 18px; color: inherit; }
     .hm-rec { display: flex; align-items: center; justify-content: center; gap: 9px; height: 48px; border-radius: 16px; font-size: 15.5px; font-weight: 700; } .hm-rec i { width: 10px; height: 10px; border-radius: 50%; background: #ff5a5f; box-shadow: 0 0 0 4px rgba(255, 90, 95, .3); }
     #homeBody .race-banner { margin: 0 !important; }
+    /* 화면이 작아 카드가 하단 바에 반쯤 걸칠 때: hub.js fitHome()이 한 단계씩 작게 */
+    .hm-s1 .hm-hi h1 { font-size: 21px; } .hm-s1 .hm-c { padding: 13px 14px; } .hm-s1 .hm-h { gap: 10px; } .hm-s1 .hm-x { gap: 9px; padding-top: 10px; } .hm-s1 .hm-h .dc-a button { height: 42px; } .hm-s1 .hm-q { padding: 9px 6px 8px; } .hm-s1 .hm-q button { gap: 4px; } .hm-s1 .hm-q i { width: 40px; height: 40px; } .hm-s1 .hm-add { padding: 9px 14px 9px 12px; } .hm-s1 .hm-h > .dc-r > .cx-ic { width: 42px; height: 42px; } .hm-s1 .hm-gw .hm-g { height: 68px; } .hm-s1 .hm-c .act { padding: 6px 0; }
+    .hm-s2 .hm-hi h1 { font-size: 19px; } .hm-s2 .hm-c { padding: 11px 13px; } .hm-s2 .hm-h { gap: 8px; } .hm-s2 .hm-h > .dc-r .dc-b b { font-size: 18.5px; } .hm-s2 .hm-gw .hm-g { height: 50px; } .hm-s2 .hm-gw p { margin-top: 19px; } .hm-s2 .hm-gw p.one { margin-top: 3px; } .hm-s2 .hm-n b { font-size: 17px; } .hm-s2 .hm-h .dc-a button { height: 40px; } .hm-s2 .hm-q i { width: 36px; height: 36px; } .hm-s2 .hm-q button { font-size: 12px; }
     .hm-wk { margin: 0 -4px; } .hm-wk .cw-h span { padding: 0 0 5px; }
     .hm-h { display: grid; gap: 14px; } .hm-h > .dc-r > .cx-ic { width: 48px; height: 48px; } .hm-h > .dc-r > .cx-ic svg { width: 29px; height: 29px; } .hm-h > .dc-r .dc-b b { font-size: 21px; } .hm-h > .dc-r .dc-b span { font-size: 13px; } .hm-h .dc-r.rest svg.ico { color: inherit; }
     .hm-h .hm-n { padding: 0 2px; } .hm-h .dc-a svg.ico { width: 19px; height: 19px; color: inherit; } .hm-h .dc-a button { height: 46px; } .dc-c svg.ico { width: 20px; height: 20px; color: var(--faint); }
@@ -1954,7 +1959,7 @@
   <script src="profile.js?v=202612271400"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612240510"></script>
-  <script src="hub.js?v=202612271400"></script>
+  <script src="hub.js?v=202612271500"></script>
   <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
