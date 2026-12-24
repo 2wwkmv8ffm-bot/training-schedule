@@ -1249,6 +1249,7 @@
       d.innerHTML = `<div class="cm-grab" aria-hidden="true"></div><div class="cm-head"><b>댓글</b><button type="button" class="cm-x" aria-label="닫기">✕</button></div><div class="cm-list post-cmts"></div>`;
       document.body.appendChild(d);
       d.querySelector(".cm-x").onclick = () => d.close();
+      d.addEventListener("close", () => quickSend()); // 이모티콘을 누르고 바로 닫아도 올라가게
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // 바깥(어두운 곳) 누르면 닫기
       let y0 = null; // 손잡이를 아래로 끌면 닫기
       const grab = d.querySelector(".cm-grab"), head = d.querySelector(".cm-head");
@@ -1259,7 +1260,33 @@
     }
     return d;
   }
+  const EMO = ["❤️", "🔥", "💪", "👏", "👍", "😍", "🎉"]; // 댓글 이모티콘 (오른쪽 끝 3개는 종목 아이콘)
+  const cmtRow = (c, canDel) => `<div class="cmt">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> <span class="cmt-b">${spText(c.body)}</span>
+        <span class="hint">${ago(c.created_at)}</span>${canDel ? ` <button type="button" class="link" data-delc="${esc(c.id)}">삭제</button>` : ""}</div></div>`;
+  const cmtErr = (e) => (/row-level security|policy/i.test(e.message || "") ? "댓글을 너무 빨리 많이 달았어요. 잠시 뒤 다시 달아 주세요." : "댓글을 올리지 못했어요. 인터넷 연결을 확인해 주세요");
+  // 이모티콘은 누르는 즉시 목록에 보이고, 연달아 누르면 댓글 하나에 모아서 올려요 (알림이 줄줄이 가거나 도배 제한에 걸리지 않게)
+  let quick = null; // { id, body, row, timer }
+  function quickAdd(id, box, x) {
+    if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 댓글을 쓸 수 없어요."); return; }
+    if (quick && (quick.id !== id || !quick.row.isConnected || [...quick.body].length > 40)) quickSend();
+    if (!quick) {
+      const none = box.querySelector(".cmt-none"); if (none) none.remove();
+      box.querySelector(".emo-row").insertAdjacentHTML("beforebegin", cmtRow({ body: x, created_at: new Date().toISOString(), members: (TS.auth && TS.auth.member) || {} }));
+      quick = { id, body: x, row: box.querySelector(".emo-row").previousElementSibling };
+    } else { quick.body += x; quick.row.querySelector(".cmt-b").innerHTML = spText(quick.body); }
+    box.scrollTop = box.scrollHeight;
+    clearTimeout(quick.timer); quick.timer = setTimeout(quickSend, 700);
+  }
+  async function quickSend() {
+    const q = quick; quick = null; if (!q) return;
+    clearTimeout(q.timer);
+    const { data, error } = await db.from("post_comments").insert({ post_id: q.id, user_id: me(), body: q.body }).select("id").single();
+    if (error) { q.row.remove(); toast(cmtErr(error)); return; }
+    bumpCount(q.id, 1);
+    q.row.lastElementChild.insertAdjacentHTML("beforeend", ` <button type="button" class="link" data-delc="${esc(data.id)}">삭제</button>`);
+  }
   async function toggleComments(id, keepOpen) {
+    if (quick) await quickSend();
     const sheet = commentSheet(), box = sheet.querySelector(".cm-list");
     if (!sheet.open) sheet.showModal();
     box.innerHTML = '<p class="hint">불러오는 중…</p>';
@@ -1267,16 +1294,26 @@
     if (error) { box.innerHTML = `<p class="hint">댓글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
     const owner = (findPost(id) || {}).user_id === me() || (TS.isOwner && TS.isOwner(me())); // 글 주인 또는 앱 운영자는 댓글을 지울 수 있어요
     const list = (data || []).filter(notBlocked);
-    box.innerHTML = (list.length ? "" : '<p class="hint" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => `<div class="cmt">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> ${spText(c.body)}
-        <span class="hint">${ago(c.created_at)}</span>${c.user_id === me() || owner ? ` <button type="button" class="link" data-delc="${esc(c.id)}">삭제</button>` : ""}</div></div>`).join("") +
-      `<div class="emo-row">${["❤️", "🔥", "💪", "😍", "👍"].map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries({ swim: "수영", bike: "자전거", run: "달리기" }).map(([k, n]) => `<button type="button" data-spe="${k}" aria-label="${n}" aria-pressed="false">${TS.ui.em(k)}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><input maxlength="480" placeholder="댓글 달기…" /></div><button type="submit" class="primary pill">게시</button></form>`;
-    box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => { const i = box.querySelector("form input"); i.value += b.dataset.emo; i.focus(); }; });
+    box.innerHTML = (list.length ? "" : '<p class="hint cmt-none" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => cmtRow(c, c.user_id === me() || owner)).join("") +
+      `<div class="emo-row">${EMO.map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries({ swim: "수영", bike: "자전거", run: "달리기" }).map(([k, n]) => `<button type="button" data-spe="${k}" aria-label="${n}" aria-pressed="false">${TS.ui.em(k)}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><input maxlength="480" placeholder="댓글 달기…" /></div><button type="submit" class="primary pill">게시</button></form>`;
     const form = box.querySelector("form");
-    // 종목 아이콘: 누르면 입력칸 앞에 붙고, 한 번 더 누르면 빠져요 (글 없이 아이콘만 올려도 돼요)
+    // 누르고 있는 동안 파란색 (톡 눌러도 잠깐은 보이게). 자판은 열지도 닫지도 않아요
+    box.querySelectorAll(".emo-row button").forEach((b) => {
+      let at = 0;
+      const up = () => setTimeout(() => b.classList.remove("dn"), Math.max(0, 140 - (performance.now() - at)));
+      b.onpointerdown = () => { at = performance.now(); b.classList.add("dn"); };
+      b.onpointerup = b.onpointercancel = b.onpointerleave = up;
+      b.onmousedown = (e) => e.preventDefault();
+      b.oncontextmenu = (e) => e.preventDefault();
+    });
+    // 쓰던 글이 있으면 그 글에 붙이고, 없으면 바로 올려요
+    const typed = () => form.querySelector("input").value.trim();
+    box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => { if (typed() || picks.length) form.querySelector("input").value += b.dataset.emo; else quickAdd(id, box, b.dataset.emo); }; });
+    // 종목 아이콘: 쓰던 글이 있으면 글 앞에 붙고, 한 번 더 누르면 빠져요
     let picks = [];
     box.querySelectorAll("[data-spe]").forEach((b) => {
-      b.onmousedown = (e) => e.preventDefault(); // 글 쓰던 중이면 자판이 닫히지 않게
       b.onclick = () => {
+        if (!typed() && !picks.length) { quickAdd(id, box, SPE[b.dataset.spe]); return; }
         const k = b.dataset.spe; picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
         box.querySelectorAll("[data-spe]").forEach((x) => { const on = picks.includes(x.dataset.spe); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
         box.querySelectorAll(".cmt-in .sp-em").forEach((x) => x.remove());
@@ -1294,19 +1331,18 @@
       const sendBtn = form.querySelector("button[type=submit]"); if (sendBtn) sendBtn.disabled = true;
       const { error: e2 } = await db.from("post_comments").insert({ post_id: id, user_id: me(), body });
       delete form.dataset.busy; if (sendBtn) sendBtn.disabled = false;
-      if (e2) { toast(/row-level security|policy/i.test(e2.message || "") ? "댓글을 너무 빨리 많이 달았어요. 잠시 뒤 다시 달아 주세요." : "댓글을 올리지 못했어요. 인터넷 연결을 확인해 주세요"); return; }
+      if (e2) { toast(cmtErr(e2)); return; }
       bumpCount(id, 1);
       toggleComments(id, true);
     };
-    box.querySelectorAll("[data-delc]").forEach((b) => {
-      b.onclick = async () => {
-        if (!await TS.ask("이 댓글을 지울까요?", "삭제")) return;
-        const { error: e3 } = await db.from("post_comments").delete().eq("id", b.dataset.delc);
-        if (e3) { toast("댓글을 지우지 못했어요"); return; }
-        bumpCount(id, -1);
-        toggleComments(id, true);
-      };
-    });
+    box.onclick = async (e) => {
+      const b = e.target.closest("[data-delc]"); if (!b) return;
+      if (!await TS.ask("이 댓글을 지울까요?", "삭제")) return;
+      const { error: e3 } = await db.from("post_comments").delete().eq("id", b.dataset.delc);
+      if (e3) { toast("댓글을 지우지 못했어요"); return; }
+      bumpCount(id, -1);
+      toggleComments(id, true);
+    };
   }
   function bumpCount(id, d) {
     document.querySelectorAll(`[data-cmt="${CSS.escape(String(id))}"] .n`).forEach((b) => { b.textContent = Math.max(0, +b.textContent + d) || ""; });
