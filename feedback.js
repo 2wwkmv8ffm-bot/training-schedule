@@ -71,14 +71,13 @@
     if (!box) return;
     const A = TS.auth || {};
     const me = A.user ? A.user.id : null;
-    box.innerHTML = `<div class="card fb-card">
-      <div class="spread"><h3 style="margin:0">💌 건의사항</h3><span class="hint">앱 만든 사람에게 바로 전달돼요</span></div>
-      <p class="hint" style="margin:6px 0 10px">쓰다가 불편한 점, 고쳐 줬으면 하는 것, 있었으면 하는 기능을 편하게 적어 주세요. 하나하나 읽고 반영할게요.</p>
-      <div class="chips">${CATS.map(([c, ic]) => `<button type="button" class="chip${cat === c ? " on" : ""}" data-fbcat="${esc(c)}">${ic} ${esc(c)}</button>`).join("")}</div>
-      <textarea id="fbText" rows="4" maxlength="2000" placeholder="예: 계획 화면에서 달력 찾기가 어려워요 / 수영 기록도 지도로 보고 싶어요" style="width:100%;margin-top:10px"></textarea>
-      <div class="spread" style="margin-top:8px"><span class="hint" id="fbMsg">${A.user ? "하루 5개까지 보낼 수 있어요" : "🔒 로그인하면 보낼 수 있어요"}</span>
-        <button type="button" class="primary" id="fbSend"${A.user ? "" : " disabled"}>보내기</button></div>
-      <div id="fbMine"></div><div id="fbAdmin"></div></div>`;
+    box.innerHTML = `<section class="sh-c fb-card"><h4>${(TS.ICO && TS.ICO.mail) || ""}건의사항<span>앱 만든 사람에게 바로 전달돼요</span></h4>
+      <p>쓰다가 불편한 점, 고쳐 줬으면 하는 것, 있었으면 하는 기능을 편하게 적어 주세요. 하나하나 읽고 반영할게요.</p>
+      <div class="chips">${CATS.map(([c]) => `<button type="button" class="chip${cat === c ? " on" : ""}" data-fbcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <textarea id="fbText" rows="4" maxlength="2000" placeholder="예: 계획 화면에서 달력 찾기가 어려워요 / 수영 기록도 지도로 보고 싶어요"></textarea>
+      <div class="fb-go"><span id="fbMsg">${A.user ? "하루 5개까지 보낼 수 있어요" : "로그인하면 보낼 수 있어요"}</span>
+        <button type="button" class="primary pill" id="fbSend"${A.user ? "" : " disabled"}>보내기</button></div>
+      <div id="fbMine"></div><div id="fbAdmin"></div></section>`;
     box.querySelectorAll("[data-fbcat]").forEach((b) => { b.onclick = () => { cat = b.dataset.fbcat; box.querySelectorAll("[data-fbcat]").forEach((x) => x.classList.toggle("on", x === b)); }; });
     box.querySelector("#fbSend").onclick = async (e) => {
       const body = box.querySelector("#fbText").value.trim(), msg = box.querySelector("#fbMsg");
