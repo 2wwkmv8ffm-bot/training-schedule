@@ -88,26 +88,8 @@
   window.addEventListener("scroll", updateFab, { passive: true });
   OVS.forEach((id) => { if ($(id)) $(id).addEventListener("scroll", updateFab, { passive: true }); });
 
-  // 📱 하단 탭바: 아래로 스크롤하면 작아지고, 위로 올리면 다시 커져요 (전체화면이 열렸을 땐 건드리지 않음)
+  // 📱 하단 탭바: 항상 같은 크기로 고정 (스크롤 축소/확대는 파란 표시가 밀리고 흔들려서 제거 — 사용자 요청)
   const tabbar = document.querySelector(".tabbar");
-  if (tabbar) {
-    let lastY = window.scrollY, ticking = false;
-    const showBar = () => tabbar.classList.remove("tb-mini");
-    const onTabScroll = () => {
-      if (ticking) return; ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        if (stack.length) { showBar(); lastY = window.scrollY; return; }
-        const y = window.scrollY, dy = y - lastY;
-        if (y < 80) showBar();
-        else if (dy > 6) tabbar.classList.add("tb-mini"); // 아래로 → 축소
-        else if (dy < -6) showBar(); // 위로 → 확대
-        lastY = y;
-      });
-    };
-    window.addEventListener("scroll", onTabScroll, { passive: true });
-    // 탭을 바꾸면 항상 보이게
-    document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", showBar));
-  }
+  if (tabbar) tabbar.classList.remove("tb-mini"); // 혹시 남아있을 축소 상태 해제
   TS.nav = { updateFab };
 })();

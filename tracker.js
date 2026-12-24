@@ -661,22 +661,22 @@
         background:var(--bg,#2a2f3a);color:var(--text,#f2f5fa);
         padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
       #bgOv.show{display:flex}
-      .bg-top{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line,#3b4250)}
+      .bg-top{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line,#3b4250);flex:0 0 auto}
       .bg-top .x{display:flex;align-items:center;justify-content:center;background:var(--panel2,#434b5b);color:var(--text,#f2f5fa);border:0;border-radius:10px;width:34px;height:34px;font-size:17px;line-height:1;padding:0;cursor:pointer;flex:0 0 auto}
       .bg-name{font-weight:800;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .bg-total{font-size:13px;color:var(--muted,#a4aec0);flex:0 0 auto}
       .bg-total b{color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
-      .bg-now{margin:14px 16px 8px;border:2.5px solid var(--accent,#3b82f6);border-radius:18px;padding:16px;text-align:center;background:var(--panel,#363d4b)}
-      .bg-zline{font-size:14px;font-weight:800;letter-spacing:.3px}
-      .bg-watt{font-size:54px;font-weight:900;line-height:1.05;margin:2px 0;font-variant-numeric:tabular-nums}
-      .bg-left{font-size:20px;font-weight:700;color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
-      .bg-hr{margin-top:8px;font-size:14px;font-weight:800;color:var(--hr-col,#bae6fd)}
+      .bg-now{flex:0 0 auto;margin:8px 16px 4px;border:2px solid var(--accent,#3b82f6);border-radius:14px;padding:10px 14px;text-align:center;background:var(--panel,#363d4b)}
+      .bg-zline{font-size:13px;font-weight:800;letter-spacing:.3px}
+      .bg-watt{font-size:42px;font-weight:900;line-height:1.02;margin:1px 0;font-variant-numeric:tabular-nums}
+      .bg-left{font-size:17px;font-weight:700;color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
+      .bg-hr{margin-top:5px;font-size:13px;font-weight:800;color:var(--hr-col,#bae6fd)}
       .bg-hr .live{color:var(--muted,#a4aec0);font-weight:600;margin-left:6px}
       .bg-rh{color:var(--hr-col,#bae6fd);font-weight:700;font-size:12px;flex:0 0 auto}
       .bg-cad{margin-top:4px;font-size:12.5px;color:var(--muted,#a4aec0)}
-      .bg-next{margin:0 16px;font-size:13px;color:var(--muted,#a4aec0);text-align:center}
+      .bg-next{flex:0 0 auto;margin:4px 16px 0;font-size:13px;color:var(--muted,#a4aec0);text-align:center}
       .bg-next b{color:var(--text,#f2f5fa)}
-      .bg-list{flex:1;overflow-y:auto;margin:10px 0 0;padding:0 12px 8px}
+      .bg-list{flex:1 1 auto;min-height:0;overflow-y:auto;margin:6px 0 0;padding:0 12px 8px}
       .bg-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;font-size:13px;opacity:.6}
       .bg-row.cur{opacity:1;background:var(--panel2,#434b5b);box-shadow:inset 0 0 0 1.5px var(--line2,#4b5465)}
       .bg-row.done{opacity:.32}
@@ -684,7 +684,7 @@
       .bg-rl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .bg-rl b{font-weight:800}
       .bg-rt{color:var(--muted,#a4aec0);font-variant-numeric:tabular-nums;flex:0 0 auto}
-      .bg-ctrl{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#3b4250)}
+      .bg-ctrl{flex:0 0 auto;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#3b4250)}
       .bg-ctrl button{flex:1;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;cursor:pointer}
       .bg-ctrl .pause{background:var(--panel2,#434b5b);color:var(--text,#f2f5fa)}
       .bg-ctrl .stop{background:#ef4444;color:#fff}
@@ -692,7 +692,7 @@
       .bg-done .big{font-size:46px}
       .bg-done .t{font-size:20px;font-weight:800}
       .bg-done .s{color:var(--muted,#a4aec0);font-size:14px}
-      .bg-chart{margin:0 16px 4px}
+      .bg-chart{flex:0 0 auto;margin:6px 16px 2px}
     `;
     document.head.appendChild(css);
   }
