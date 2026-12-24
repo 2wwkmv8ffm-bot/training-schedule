@@ -1501,8 +1501,10 @@
     #tab-community .notice-compose .nc-hd { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; letter-spacing: -.04em; }
     #tab-community .notice-compose .nc-hd span { font-size: 11.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); background: var(--panel2); border-radius: 20px; padding: 3px 8px; }
     #tab-community .notice-compose textarea { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 11px 12px; border: 0; border-radius: 14px; background: var(--panel2); color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; resize: none; }
-    #tab-community .notice-compose .nc-go { display: flex; justify-content: flex-end; margin-top: 10px; }
-    #tab-community .notice-compose .nc-go .primary { width: auto; margin: 0; padding: 10px 18px; font-size: 14px; font-weight: 800; border-radius: 11px; }
+    #tab-community .notice-compose .nc-go { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+    .nc-add { display: inline-flex; align-items: center; gap: 7px; height: 42px; margin: 0; padding: 0 15px 0 12px; border: 0; border-radius: 13px; background: var(--panel2); color: var(--text); font-size: 14px; font-weight: 700; letter-spacing: -.03em; } .nc-add .ico { width: 19px; height: 19px; color: inherit; }
+    .nc-ph { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .nc-ph[hidden] { display: none; } .nc-ph > div { position: relative; width: 84px; height: 84px; } .nc-ph img { width: 100%; height: 100%; border-radius: 14px; object-fit: cover; display: block; } .nc-ph b { position: absolute; left: 6px; bottom: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(13, 18, 32, .78); color: #fff; font-size: 11.5px; font-weight: 700; } .nc-ph button { position: absolute; right: 0; top: 0; display: grid; place-items: start end; width: 40px; height: 40px; margin: 0; padding: 5px; border: 0; background: none; color: #fff; } .nc-ph button .ico { box-sizing: border-box; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: rgba(13, 18, 32, .78); color: #fff; stroke-width: 2.6; }
+    #tab-community .notice-compose .nc-go .primary { width: auto; height: 42px; min-height: 42px; margin: 0; padding: 0 18px; font-size: 14px; font-weight: 800; border-radius: 11px; }
     /* 댓글 시트 (아래서 올라옴) */
     .cm-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 1400; opacity: 0; transition: opacity .2s; }
     .cm-backdrop.show { opacity: 1; }
@@ -2067,7 +2069,7 @@
   <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612301000"></script>
+  <script src="community.js?v=202612311100"></script>
   <script src="invite.js?v=202612311000"></script>
   <script src="billing.js?v=202612211000"></script>
   <script src="notices.js?v=202612172200"></script>
