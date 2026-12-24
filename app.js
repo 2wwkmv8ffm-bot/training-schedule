@@ -226,20 +226,23 @@
     return { races, raceOn, taperOn, next, dd: next ? Math.round((new Date(next.date + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5) : null };
   }
   // 달력 위 대회 카운트다운 (D-14부터는 조정기 안내를 크게)
+  function raceBannerHtml(max) {
+    const { next, dd } = raceCtx();
+    if (!next || dd > max) return "";
+    const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
+    if (dd === 0) return `<div class="race-banner today"><div class="rb-big">🏁 오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅! 💪</div></div>`;
+    if (dd > 14) return `<div class="race-banner line"><b>🏁 ${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`;
+    const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
+    const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
+    return `<details class="race-banner hot"><summary><b>🏁 ${nm}</b><span>조정기 ${15 - dd}/14일</span><em>D-${dd}</em></summary>
+      <div class="rb-sub">${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올리는 <b>조정기</b>예요.</div>
+      ${a ? `<ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}</details>`;
+  }
   function renderRaceBanner() {
     const box = $("raceBanner");
     if (!box) return;
-    const { next, dd } = raceCtx();
-    if (!next || dd > 60) { box.innerHTML = ""; return; }
-    const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
-    if (dd === 0) { box.innerHTML = `<div class="race-banner today"><div class="rb-big">🏁 오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅! 💪</div></div>`; return; }
-    if (dd > 14) { box.innerHTML = `<div class="race-banner line"><b>🏁 ${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`; return; }
-    const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
-    const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
-    box.innerHTML = `<details class="race-banner hot"><summary><b>🏁 ${nm}</b><span>조정기 ${15 - dd}/14일</span><em>D-${dd}</em></summary>
-      <div class="rb-sub">${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올리는 <b>조정기</b>예요.</div>
-      ${a ? `<ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}</details>`;
-    box.firstElementChild.addEventListener("toggle", fitPlan);
+    box.innerHTML = raceBannerHtml(60);
+    const d = box.querySelector("details"); if (d) d.addEventListener("toggle", fitPlan);
   }
   function render() { renderRaceBanner(); renderMonth(); }
   addEventListener("resize", () => fitPlan());
@@ -300,17 +303,23 @@
     return { ring: `<svg class="wk-r" viewBox="0 0 88 88" fill="none" stroke-width="${w}" aria-hidden="true">${arcs}${pct}</svg>`,
       lg: `<div class="wr-lg">${cats.map((x) => `<div><span style="color:${SPCOL[x.c]}">${spIco(x.c)}</span><b>${SPNAME[x.c]}</b><em><b>${x.done}</b> / ${x.tot}분</em></div>`).join("")}</div>` };
   }
-  // 고른 날 카드 오른쪽의 작은 강도 막대 (가로 = 시간, 높이·색 = 강도)
-  function miniBars(s) {
-    const n = TS.parseNotes && TS.parseNotes(s); if (!n) return "";
+  // 훈련을 구간으로: [{ m: 분, lv: 강도 1~5, rest }] — 계획 탭의 작은 막대와 홈의 큰 그래프가 같이 써요
+  function blocksOf(s) {
+    const n = TS.parseNotes && TS.parseNotes(s); if (!n) return [];
     let b = [];
     if (n.ride && n.ride.segs && window.BIKELIB) b = window.BIKELIB.blocksOf(n.ride.segs).map((x) => ({ m: x.m, lv: x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5 }));
     else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.blocks; }
-    const T = b.reduce((q, x) => q + x.m, 0); if (!(T > 0)) return "";
-    const W = 84, H = 36, top = Math.max(3, ...b.map((x) => (x.rest ? 0 : x.lv))); let x = 0;
+    b = b.filter((x) => x.m > 0);
+    const top = Math.max(3, ...b.map((x) => (x.rest ? 0 : x.lv)));
+    return b.map((x) => ({ m: x.m, h: x.rest ? 0.08 : Math.max(0.14, x.lv / top), c: x.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(x.lv - 0.5))) - 1] }));
+  }
+  // 고른 날 카드 오른쪽의 작은 강도 막대 (가로 = 시간, 높이·색 = 강도)
+  function miniBars(s) {
+    const b = blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
+    const W = 84, H = 36; let x = 0;
     return `<svg class="dc-g" viewBox="0 0 ${W} ${H}" aria-hidden="true">${b.map((q) => {
-      const w = (q.m / T) * W, hh = q.rest ? 3 : Math.max(5, (q.lv / top) * H), g = w > 3 ? 1 : w > 1.6 ? 0.5 : 0;
-      const r = `<rect x="${(x + g / 2).toFixed(2)}" y="${(H - hh).toFixed(1)}" width="${Math.max(0.6, w - g).toFixed(2)}" height="${hh.toFixed(1)}" rx="${Math.min(3, w / 3).toFixed(1)}" fill="${q.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(q.lv - 0.5))) - 1]}"/>`;
+      const w = (q.m / T) * W, hh = q.h * H, g = w > 3 ? 1 : w > 1.6 ? 0.5 : 0;
+      const r = `<rect x="${(x + g / 2).toFixed(2)}" y="${(H - hh).toFixed(1)}" width="${Math.max(0.6, w - g).toFixed(2)}" height="${hh.toFixed(1)}" rx="${Math.min(3, w / 3).toFixed(1)}" fill="${q.c}"/>`;
       x += w; return r; }).join("")}</svg>`;
   }
   // 📅 계획 탭은 한 화면에 딱 맞게: 남는 높이를 재서 달력 칸 높이와 아래 카드 크기를 정해요 (탭바 뒤로 잘려 보이는 부분이 없게)
@@ -808,6 +817,9 @@
   // 다른 파일(profile.js, tracker.js, hub.js)에서 쓰는 공용 도구
   window.TS = {
     spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
+    // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
+    ui: { svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s) => openView(s), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
+      act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; } }, // 기록(활동)의 종목 아이콘·색
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
     iso, addDays, mondayOf, escapeHtml, explainError,
     fmtDur, fmtPace, fmtKm, hav, pad,

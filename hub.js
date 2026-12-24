@@ -16,7 +16,7 @@
     medal: _s('<circle cx="12" cy="14.5" r="5"/><path d="M12 12.5v4M10.2 14h3.6M8.5 3h7l-2.3 6M8.8 9 6.5 3"/>'),
     clipboard: _s('<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/>'),
     coach: _s('<path d="M20 14.5a3 3 0 0 1-3 3H9l-4 3v-3H6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8.5 9.5h7M8.5 12.5h4"/>'),
-    gear: _s('<circle cx="12" cy="12" r="3"/><path d="M19.4 13a1.6 1.6 0 0 0 .3 1.8 2 2 0 1 1-2.8 2.8 1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 13a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.1 1.9 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 9a2 2 0 1 1 0 4Z"/>'),
+    gear: _s('<g transform="translate(1.7 1.7) scale(.86)"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></g>'),
     drill: _s('<path d="M5 5.5A2 2 0 0 1 7 4h11v13H7a2 2 0 0 0-2 2V5.5Z"/><path d="M5 19a2 2 0 0 1 2-2h11v3H7a2 2 0 0 1-2-2Z"/>'),
     strength: _s('<path d="M6.5 9v6M4 10v4M17.5 9v6M20 10v4M8 12h8"/>'),
     journal: _s('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17l3 3v12.5A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5Z"/><path d="M8 9h6M8 13h8M8 17h5"/>'),
@@ -37,6 +37,14 @@
     nutrition: _s('<path d="M12 8c0-2.5 2-4.5 4.5-4.5C16.5 6 14.5 8 12 8Z"/><path d="M12 8c3.5 0 6 2.5 6 6s-2.5 6.5-6 6.5S6 18 6 14s2.5-6 6-6Z"/>'),
     multi: _s('<circle cx="6.5" cy="12" r="3"/><circle cx="17.5" cy="12" r="3"/><path d="M9.5 12h5"/>'),
     x: _s('<path d="M6 6l12 12M18 6 6 18"/>'),
+    gift: _s('<rect x="4" y="9.5" width="16" height="11" rx="2.5"/><path d="M3 9.500h18M12 9.500v11M12 9.500S10.800 4 8.200 4a2.400 2.400 0 0 0 0 5.500zM12 9.500S13.200 4 15.800 4a2.400 2.400 0 0 1 0 5.500z"/>'),
+    camera: _s('<path d="M4 8.500A2.500 2.500 0 0 1 6.500 6h1.700l1.300-2h5l1.300 2h1.700A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500Z"/><circle cx="12" cy="12.300" r="3.300"/>'),
+    play: _s('<path d="M8 5.500v13l10.500-6.500z" fill="currentColor" stroke="none"/>'),
+    plus: _s('<path d="M12 5v14M5 12h14"/>'),
+    chev: _s('<path d="M9 6l6 6-6 6"/>'),
+    moon: _s('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>'),
+    sun: _s('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'),
+    fire: _s('<path d="M12 21c-3.600 0-6.300-2.500-6.300-6 0-3 1.900-4.600 3.100-6.400C9.700 7.200 10 5.500 9.700 3.500c3.300 1.200 5 3.900 5.100 6.600.8-.5 1.300-1.300 1.500-2.300 1.400 1.700 2 3.900 2 6.700 0 3.900-2.700 6.500-6.300 6.500Z"/>'),
     again: _s('<path d="M4 11a8 8 0 0 1 14-5l2 2M20 13a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>'),
   };
   TS.ICO = ICO;
@@ -299,17 +307,6 @@
   function zoneOfNotes(n) { const m = /\bZ(\d)/.exec(n || ""); return m ? +m[1] : null; }
   const sessSport = (cat) => ({ 러닝: "run", 사이클: "bike", 브릭: "bike", 수영: "swim" }[cat] || "run");
 
-  function weeklyTargetKm(p) {
-    if (!p || !p.volume) return null;
-    const v = p.volume;
-    const t = (+v.run || 0) + (+v.bike || 0) + (+v.swim || 0) / 1000;
-    return t > 0 ? t : null;
-  }
-  function monthTargetKm(p) {
-    const w = weeklyTargetKm(p);
-    if (w) return Math.max(10, Math.round((w * 4.3) / 10) * 10);
-    return p && p.sport === "수영" ? 20 : p && p.sport === "자전거" ? 300 : 100;
-  }
 
   // 경로에서 가장 빠른 구간 찾기 (예: 이 활동 안의 최고 5km)
   function bestEffort(a, d) {
@@ -381,33 +378,36 @@
     };
   }
   const BADGES = [
-    { icon: "🌱", name: "첫 기록", desc: "첫 활동 기록", p: (s) => [s.count, 1] },
-    { icon: "🎯", name: "5K 완주", desc: "한 번에 5km 달리기", p: (s) => [s.maxRun / 1000, 5] },
-    { icon: "🔟", name: "10K 완주", desc: "한 번에 10km 달리기", p: (s) => [s.maxRun / 1000, 10] },
-    { icon: "🥈", name: "하프 완주", desc: "한 번에 21.1km 달리기", p: (s) => [s.maxRun / 1000, 21.1] },
-    { icon: "🥇", name: "풀코스 완주", desc: "한 번에 42.2km 달리기", p: (s) => [s.maxRun / 1000, 42.2] },
-    { icon: "🚴", name: "50km 라이드", desc: "한 번에 50km 자전거", p: (s) => [s.maxBike / 1000, 50] },
-    { icon: "💯", name: "100km 라이드", desc: "한 번에 100km 자전거", p: (s) => [s.maxBike / 1000, 100] },
-    { icon: "🌊", name: "1500m 수영", desc: "한 번에 1500m 수영", p: (s) => [s.maxSwim, 1500] },
-    { icon: "🏅", name: "트라이 위크", desc: "한 주에 수영·자전거·달리기 모두", p: (s) => [s.triWeek ? 1 : 0, 1] },
-    { icon: "📅", name: "주 3회", desc: "한 주에 3번 이상 훈련", p: (s) => [s.maxWeekN, 3] },
-    { icon: "🔥", name: "7일 연속", desc: "7일 연속 훈련", p: (s) => [s.streak, 7] },
-    { icon: "🚀", name: "한 달 100km", desc: "한 달 동안 100km", p: (s) => [s.maxMonth, 100] },
-    { icon: "🌍", name: "누적 500km", desc: "지금까지 500km", p: (s) => [s.total, 500] },
-    { icon: "🌅", name: "새벽 훈련", desc: "오전 6시 전에 시작", p: (s) => [s.early ? 1 : 0, 1] },
-    { icon: "🌙", name: "야간 훈련", desc: "오후 9시 이후 시작", p: (s) => [s.night ? 1 : 0, 1] },
+    { m: "1st", name: "첫 기록", desc: "첫 활동 기록", p: (s) => [s.count, 1] },
+    { m: "5K", name: "5K 완주", desc: "한 번에 5km 달리기", p: (s) => [s.maxRun / 1000, 5] },
+    { m: "10K", name: "10K 완주", desc: "한 번에 10km 달리기", p: (s) => [s.maxRun / 1000, 10] },
+    { m: "21K", name: "하프 완주", desc: "한 번에 21.1km 달리기", p: (s) => [s.maxRun / 1000, 21.1] },
+    { m: "42K", name: "풀코스 완주", desc: "한 번에 42.2km 달리기", p: (s) => [s.maxRun / 1000, 42.2] },
+    { m: "50", name: "50km 라이드", desc: "한 번에 50km 자전거", p: (s) => [s.maxBike / 1000, 50] },
+    { m: "100", name: "100km 라이드", desc: "한 번에 100km 자전거", p: (s) => [s.maxBike / 1000, 100] },
+    { m: "1.5K", name: "1500m 수영", desc: "한 번에 1500m 수영", p: (s) => [s.maxSwim, 1500] },
+    { m: "TRI", name: "트라이 위크", desc: "한 주에 수영·자전거·달리기 모두", p: (s) => [s.triWeek ? 1 : 0, 1] },
+    { m: "3회", name: "주 3회", desc: "한 주에 3번 이상 훈련", p: (s) => [s.maxWeekN, 3] },
+    { m: "7일", name: "7일 연속", desc: "7일 연속 훈련", p: (s) => [s.streak, 7] },
+    { m: "100", name: "한 달 100km", desc: "한 달 동안 100km", p: (s) => [s.maxMonth, 100] },
+    { m: "500", name: "누적 500km", desc: "지금까지 500km", p: (s) => [s.total, 500] },
+    { m: ICO.sun, name: "새벽 훈련", desc: "오전 6시 전에 시작", p: (s) => [s.early ? 1 : 0, 1] },
+    { m: ICO.moon, name: "야간 훈련", desc: "오후 9시 이후 시작", p: (s) => [s.night ? 1 : 0, 1] },
   ];
+  // 배지 하나: 둘레 링 = 얼마나 왔는지, 다 채우면 파란 메달
+  const medal = (b, c, g, desc) => { const ok = c >= g, n = Math.min(1, g ? c / g : 0);
+    return `<div class="md${ok ? " ok" : ""}" title="${esc(b.desc)}"><span class="md-c" style="--p:${Math.round(n * 100)}"><b>${b.m}</b></span><em>${esc(b.name)}</em><small>${ok ? "획득" : g > 1 ? `${Math.floor(Math.min(c, g) * 10) / 10}/${g}` : "아직"}</small>${desc ? `<p>${esc(b.desc)}</p>` : ""}</div>`; };
   function openBadges() { // 🎖 내 배지 모두 보기 (받은 배지 · 앞으로 받을 배지)
     let d = $("badgeDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "badgeDlg"; d.className = "wide-dlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
     const s = stats();
     const list = BADGES.map((b) => { const [c, g] = b.p(s); return { b, ok: c >= g, c, g }; });
     const got = list.filter((x) => x.ok), rest = list.filter((x) => !x.ok).sort((a, z) => z.c / z.g - a.c / a.g);
-    const tile = (x) => `<div class="badge${x.ok ? "" : " locked"}"><div class="em">${x.b.icon}</div><div class="bn">${esc(x.b.name)}</div><div class="bp">${x.ok ? "획득 ✓" : x.g > 1 ? `${Math.floor(Math.min(x.c, x.g) * 10) / 10}/${x.g}` : "아직"}</div><div class="bp">${esc(x.b.desc)}</div></div>`;
-    d.innerHTML = `<div class="wide-hd"><b>🎖 내 배지</b><span class="hint">${got.length}/${BADGES.length}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+    const tile = (x) => medal(x.b, x.c, x.g, true);
+    d.innerHTML = `<div class="wide-hd"><b>내 배지</b><span class="hint">${got.length}/${BADGES.length}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="wide-body" style="padding:14px">
         <h3 style="margin:0 0 8px">받은 배지 ${got.length}개</h3>
-        ${got.length ? `<div class="badges">${got.map(tile).join("")}</div>` : '<p class="hint">아직 받은 배지가 없어요. 첫 운동을 기록하면 🌱 첫 기록 배지를 받아요.</p>'}
+        ${got.length ? `<div class="badges">${got.map(tile).join("")}</div>` : '<p class="hint">아직 받은 배지가 없어요. 첫 운동을 기록하면 바로 하나 받아요.</p>'}
         <h3 style="margin:16px 0 8px">앞으로 받을 배지 ${rest.length}개</h3><div class="badges">${rest.map(tile).join("")}</div>
       </div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
@@ -433,7 +433,6 @@
   let homeDay = null;
   const ZC = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"]; // Z1~Z5
   const ZFG = (z) => (z === 3 ? "#422006" : "#fff");
-  const CAT_ICON = { 러닝: "🏃", 사이클: "🚴", 수영: "🏊", 브릭: "🚴", 근력: "💪", 유연성: "🧘", 휴식: "😴", 기타: "•" };
   // 세트 구조 한 줄 요약 (시안식): 메모의 '구성:' 본세트에서 "1km × 6회" 같은 패턴만 뽑아 "1km×6"로.
   //  워밍업 스트라이드("20초 × 4", '회' 없음)·드릴은 제외 → 본세트만. 숫자·단위는 엔진이 쓴 그대로.
   function setSummary(notes) {
@@ -544,196 +543,143 @@
   }
 
   let homeSeq = 0, homeLast = ""; // 홈을 여러 번 연달아 그려도 마지막 것만, 내용이 같으면 다시 그리지 않아요 (깜빡임 방지)
+  // 숫자 한 줄: [[값, 단위, 이름], …]
+  const numRow = (a) => `<div class="hm-n">${a.map(([v, u, k]) => `<div><b>${v === "0.0" ? 0 : v}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`).join("")}</div>`;
   async function renderHome() {
-    const seq = ++homeSeq;
+    const seq = ++homeSeq, U = TS.ui;
     document.body.classList.toggle("guest", !(TS.auth && TS.auth.user)); // 로그아웃이면 종목·심박 존·레벨 기준표 숨김
     const p = TS.getProfile ? TS.getProfile() : null;
     const now = new Date();
     const h = now.getHours();
     const greet = h < 5 ? "늦은 밤이에요" : h < 11 ? "좋은 아침이에요" : h < 17 ? "좋은 오후예요" : "좋은 저녁이에요";
     const nick = (TS.auth && TS.auth.member && TS.auth.member.nickname) || (p && p.nickname) || ""; // 로그인했으면 계정 닉네임
-    const name = nick ? `${esc(nick)}님, ` : "";
     const mon = mondayOf(now);
     const { data: weekSess } = await TS.weekSessions(mon);
     if (seq !== homeSeq) return; // 그사이 더 새로 그리기 시작했으면 이건 버려요
     const plan = weekSess || [];
-    if (!homeDay || homeDay < iso(mon) || homeDay > iso(addDays(mon, 6))) homeDay = iso(now);
-    const list = plan.filter((s) => s.date === homeDay);
+    const todayIso = iso(now), today0 = new Date(now.toDateString());
+    if (!homeDay || homeDay < iso(mon) || homeDay > iso(addDays(mon, 6))) homeDay = todayIso;
 
-    const wk = inRange(acts, mon, addDays(mon, 7));
-    const wkKm = sum(wk, km);
-    const perDay = DAY.map((_, i) => sum(inRange(wk, addDays(mon, i), addDays(mon, i + 1)), km));
-    const target = weeklyTargetKm(p);
-
-    const mStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const mEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const mKm = sum(inRange(acts, mStart, mEnd), km);
-    const mTarget = monthTargetKm(p);
-    const left = Math.round((mEnd - now) / 864e5);
-
-    const today0 = new Date(now.toDateString());
-    const race = ((p && p.races) || []).filter((r) => r.date && new Date(r.date + "T00:00:00") >= today0)
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
-
-    // ---- 이번 주 스케줄 (한눈에) ----
-    const todayIso = iso(now);
-    const planMin = sum(plan, (s) => s.duration_min || 0);
-    const doneN = plan.filter((s) => s.completed).length;
-    const strip = DAY.map((dn, i) => {
-      const d = addDays(mon, i), dIso = iso(d);
-      const ss = plan.filter((s) => s.date === dIso);
-      return `<button type="button" class="wd${dIso === todayIso ? " today" : ""}${dIso === homeDay ? " sel" : ""}" data-hday="${dIso}">
-        <span class="wn ${i === 6 ? "sun" : i === 5 ? "sat" : ""}">${dn}</span><span class="wdt">${d.getDate()}</span>
-        ${ss.length ? ss.slice(0, 2).map((s) => { const n = parseNotes(s); return `<span class="wi${s.completed ? " dn" : ""}" style="background:${s.completed ? "#cbd5e1" : ZC[(n.z || 2) - 1]};color:${s.completed ? "#475569" : ZFG(n.z || 2)}">${CAT_ICON[s.category] || "•"}${n.z ? `<small>Z${n.z}</small>` : ""}</span>`; }).join("") : '<span class="wrest">휴식</span>'}
-      </button>`;
-    }).join("");
-    const sd = new Date(homeDay + "T00:00:00");
-    const dayTitle = homeDay === todayIso ? "오늘의 훈련" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAY[(sd.getDay() + 6) % 7]}요일 훈련`;
-    const todayHtml = list.length ? list.map((s) => sessHtml(s, homeDay === todayIso)).join("") : `<p class="hint" style="margin:0">${plan.length ? "이날은 쉬는 날이에요. 푹 쉬세요 😴" : "이번 주 계획이 아직 없어요."}</p>`;
-
-    // 🏠 리디자인 시안(ZONE) 레이아웃용 데이터
-    const heroS = list.find((s) => !s.completed) || list[0] || null;
-    const extraS = list.filter((s) => s !== heroS);
-    const curStreak = (() => { try { return streaks().cur; } catch (e) { return 0; } })();
-    const totMin = sum(wk, (a) => Math.round((a.duration_s || 0) / 60));
-    const stripHtml = DAY.map((dn, i) => {
-      const d = addDays(mon, i), dIso = iso(d);
-      const ss = plan.filter((s) => s.date === dIso);
-      const isToday = dIso === todayIso;
-      const allDone = ss.length && ss.every((s) => s.completed);
-      const state = isToday ? "today" : (!ss.length ? "rest" : (allDone || d < today0 ? "done" : "plan"));
-      const sel = dIso === homeDay && !isToday ? " sel" : "";
-      const ics = ss.slice(0, 2).map((s) => CAT_ICON[s.category] || "•");
-      const ic = !ss.length ? '<span class="ic">😴</span>'
-        : ics.length > 1 ? `<span class="ic two"><i>${ics[0]}</i><i>${ics[1]}</i></span>`
-        : `<span class="ic">${ics[0]}</span>`;
-      return `<button type="button" class="d ${state}${sel}" data-hday="${dIso}"><span class="dow">${dn}</span>${ic}<span class="dd">${d.getDate()}</span></button>`;
+    // ---- 이번 주 한 줄 (계획 탭 달력과 같은 칸) ----
+    const cells = DAY.map((dn, i) => {
+      const d = addDays(mon, i), dIso = iso(d), ss = plan.filter((s) => s.date === dIso);
+      const hard = ss.slice().sort((a, b) => (parseNotes(b).z || 0) - (parseNotes(a).z || 0))[0];
+      const say = [`${dn}요일 ${d.getDate()}일`, ...(ss.length ? ss.map((s) => `${U.SPNAME[s.category] || s.category} ${U.bare(s)}${s.completed ? " 완료" : ""}`) : ["휴식"])].join(", ");
+      return `<button type="button" class="cx${dIso === todayIso ? " today" : ""}${dIso === homeDay ? " sel" : ""}" data-hday="${dIso}" aria-label="${esc(say)}"><span class="cx-n">${d.getDate()}</span>${ss.length
+        ? `<span class="cx-g${ss.length > 1 ? " two" : ""}">${ss.slice(0, 2).map((s) => U.chip(s)).join("")}</span><span class="cx-t">${ss.length > 2 ? `+${ss.length - 2}` : esc(U.wordOf(hard))}</span>` : ""}</button>`;
     }).join("");
 
-    const heroCard = heroS ? (() => {
-      const n = parseNotes(heroS);
-      const icon = CAT_ICON[heroS.category] || "•";
-      const stats = [];
-      if (n.dist) stats.push(`<div class="hs"><div class="v num">${esc(n.dist)}</div><div class="k">목표 거리</div></div>`);
-      if (heroS.duration_min) stats.push(`<div class="hs"><div class="v num">${heroS.duration_min}<span>분</span></div><div class="k">예상 시간</div></div>`);
-      if (n.z) stats.push(`<div class="hs"><div class="v num">Z${n.z}</div><div class="k">목표 강도</div></div>`);
-      const sub = [n.dist ? esc(n.dist) : "", n.set ? esc(n.set) : "", n.z ? "존 " + n.z : "", n.tag ? esc(n.tag) : ""].filter(Boolean).join(" · ");
-      return `<div class="hero-train">
-        ${n.rpe ? `<span class="zone-badge">RPE <b>${esc(n.rpe)}</b></span>` : ""}
-        <span class="tag">${icon} ${esc(heroS.category || "훈련")} · 메인</span>
-        <h3>${esc(heroS.title)}</h3>
-        ${sub ? `<p class="sub">${sub}</p>` : ""}
-        ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
-        ${(n.hiText || (n.steps && n.steps.length) || n.alt || n.point) ? `<details class="hero-detail sess-more"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
-          <div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(heroS, n)}</div>
-          ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : "") : ""}
-          ${window.ZONE && n.z ? "" : ""}
-          ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
-          ${n.steps && n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps)}</div>` : ""}
-          ${n.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${({ 수영: "swim", 사이클: "bike", 브릭: "bike" })[heroS.category] || "run"}" data-focus="${esc(((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1] || "")}">📖 드릴 가이드</button>` : ""}
-          ${n.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
-          ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(heroS.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps)}</details></div>` : ""}
-          ${n.point ? `<p class="hint" style="margin:8px 0 0">💡 ${esc(n.point)}</p>` : ""}
-        </details>` : ""}
-        ${heroS.completed ? `<button class="start-btn" disabled style="opacity:.65;cursor:default">오늘 훈련 완료 ✓</button>`
-          : `<button type="button" class="start-btn" data-start="${esc(heroS.id)}">▶ ${heroS.category === "수영" ? "오늘 훈련 기록하기" : "오늘 훈련 시작"}</button>`}
-      </div>`;
-    })() : `<div class="hero-train rest"><h3>${plan.length ? "쉬는 날이에요 😴" : "이번 주 계획이 없어요"}</h3>
-        <p class="sub" style="margin-top:6px">${plan.length ? "회복도 훈련의 일부예요. 푹 쉬세요." : "아래 버튼으로 이번 주 계획을 만들어 보세요."}</p>
-        ${plan.length ? "" : '<button type="button" class="start-btn" id="hMakePlan2">📋 이번 주 계획 만들기</button>'}</div>`;
+    // ---- 고른 날의 훈련 ----
+    const nameDay = (dIso) => { const d = new Date(dIso + "T00:00:00"), g = Math.round((d - today0) / 864e5); return g === 0 ? "오늘" : g === 1 ? "내일" : g === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()} ${DAY[(d.getDay() + 6) % 7]}`; };
+    const byTime = (a, b) => String(a.start_time || "").localeCompare(String(b.start_time || ""));
+    const list = plan.filter((s) => s.date === homeDay).sort(byTime), lab = nameDay(homeDay);
+    const mainS = list.find((s) => !s.completed) || list[0] || null;
+    const sport = (s) => U.SPNAME[s.category] || s.category || "훈련";
+    const row = (s, top, mini) => `<div class="dc-r${s.completed ? " done" : ""}" data-view="${esc(s.id)}" role="button" tabindex="0">${U.chip(s)}<div class="dc-b"><span>${esc(top)}</span><b>${esc(U.bare(s))}</b></div>${mini || `<i class="dc-c">${ICO.chev}</i>`}</div>`;
+    const graph = (s) => { const b = U.blocksOf(s); return b.length ? `<div class="hm-g" data-view="${esc(s.id)}" aria-hidden="true">${b.map((x) => `<i style="flex:${x.m.toFixed(2)} 1 0;height:${Math.round(x.h * 100)}%;--c:${x.c}"></i>`).join("")}</div>` : ""; };
+    const jm = TS.journal && homeDay <= todayIso ? (TS.journal.mark(homeDay) || ICO.edit) : "";
+    const jBtn = jm ? `<button type="button" class="dc-j" data-jn="${homeDay}" aria-label="일지 쓰기">${jm}</button>` : "";
+    let hero, next = null;
+    if (mainS) {
+      const n = parseNotes(mainS), t = homeDay === todayIso;
+      const nums = [mainS.duration_min ? [mainS.duration_min, "분", "시간"] : 0, U.distOf(mainS) ? [...(/^([\d.,~]+)\s*(.*)$/.exec(U.distOf(mainS)) || [0, esc(U.distOf(mainS)), ""]).slice(1), "거리"] : 0, n.z ? [U.FEEL[n.z], "", "강도"] : 0].filter(Boolean);
+      hero = `${row(mainS, [lab, U.slotOf(mainS), sport(mainS), mainS.completed ? "완료" : ""].filter(Boolean).join(" · "))}${graph(mainS)}${nums.length ? numRow(nums) : ""}
+        <div class="dc-a">${mainS.completed ? "" : t ? `<button type="button" class="primary" data-start="${esc(mainS.id)}">${mainS.category === "수영" ? "기록하기" : `${ICO.play}시작하기`}</button>` : homeDay < todayIso ? `<button type="button" class="primary" data-hdone="${esc(mainS.id)}">완료로 표시</button>` : ""}<button type="button" data-view="${esc(mainS.id)}">자세히</button>${jBtn}</div>
+        ${list.filter((s) => s !== mainS).map((s) => `<div class="hm-x">${row(s, [U.slotOf(s), sport(s), s.duration_min ? s.duration_min + "분" : "", s.completed ? "완료" : ""].filter(Boolean).join(" · "))}</div>`).join("")}`;
+    } else if (plan.length) { // 쉬는 날: 다음 훈련을 미리 보여줘요
+      next = plan.concat((TS.getSessions ? TS.getSessions() : []).filter((s) => !plan.some((q) => q.id === s.id))).filter((s) => s.date > homeDay && !s.completed).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))[0] || null;
+      hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.moon}</span><div class="dc-b"><span>${lab}</span><b>휴식</b></div></div>
+        ${next ? `<div class="hm-x">${row(next, ["다음", nameDay(next.date), `${sport(next)} ${next.duration_min ? next.duration_min + "분" : ""}`.trim()].join(" · "))}${graph(next)}</div>` : ""}
+        <div class="dc-a"><button type="button" data-hadd="${homeDay}">훈련 추가</button>${jBtn}</div>`;
+    } else hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.plan}</span><div class="dc-b"><span>이번 주</span><b>아직 계획이 없어요</b></div></div>
+        <div class="dc-a"><button type="button" class="primary" id="hMakePlan">자동 계획 만들기</button><button type="button" data-hadd="${homeDay}">직접 추가</button></div>`;
 
-    const raceList = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
-    const raceCard = raceList.length
-      ? `<div class="card">${raceList.slice(0, 4).map(([r, i], idx) => { const dd = Math.round((new Date(r.date + "T00:00:00") - today0) / 864e5); return `<div class="race"${idx ? ' style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"' : ""}>
-          <div class="dcnt"><div class="num">${dd}</div><small>${dd === 0 ? "오늘" : "D-DAY"}</small></div>
-          <div class="rc"><h4>${esc(r.name || "대회")}</h4><p class="muted">${[esc(r.event || ""), r.date ? esc(r.date.slice(5).replace("-", "/")) : "", dd <= 14 && dd > 0 ? "조정기" : ""].filter(Boolean).join(" · ")}</p></div>
-          <button type="button" class="link" data-racerm="${i}" aria-label="삭제" style="color:var(--muted);background:none;border:0;font-size:16px;cursor:pointer">✕</button></div>`; }).join("")}</div>`
-      : `<div class="card"><p class="hint" style="margin:0">올해 나가는 대회를 추가하면, 대회 날짜에 맞춰 조정기·회복까지 스케줄을 짜 드려요.</p></div>`;
+    // ---- 이번 주 요약 ----
+    const wk = inRange(acts, mon, addDays(mon, 7)), wkKm = sum(wk, km), totMin = Math.round(sum(wk, (a) => a.duration_s || 0) / 60);
+    const mKm = sum(inRange(acts, new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)), km);
+    const doneN = plan.filter((s) => s.completed).length, { ring, lg } = U.weekRings(plan);
+    const kmT = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1)), cur = streaks().cur;
+
+    // ---- 다가오는 대회 ----
+    const races = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
+    const raceHtml = races.length
+      ? `<section class="hm-c"><div class="hm-t"><h3>다가오는 대회</h3><button type="button" data-raceadd="1">${ICO.plus}추가</button></div>${races.slice(0, 4).map(([r, i]) => { const dd = Math.round((new Date(r.date + "T00:00:00") - today0) / 864e5);
+        return `<div class="hm-r"><b class="hm-d${dd <= 14 ? " hot" : ""}">${dd ? `D-${dd}` : "오늘"}</b><div class="dc-b"><b>${esc(r.name || "대회")}</b><span>${[r.date.slice(5).replace("-", "/"), esc(r.event || ""), dd <= 14 && dd > 0 ? "조정기" : ""].filter(Boolean).join(" · ")}</span></div><button type="button" class="hm-del" data-racerm="${i}" aria-label="${esc(r.name || "대회")} 삭제">${ICO.x}</button></div>`; }).join("")}</section>`
+      : `<button type="button" class="hm-c hm-add" data-raceadd="1"><span class="hm-i">${ICO.flag}</span><span class="dc-b"><b>대회 추가</b><span>날짜에 맞춰 훈련을 조절해요</span></span>${ICO.plus}</button>`;
 
     const homeHtml = `
-      <div class="home-head"><div><p class="eyebrow">${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY[(now.getDay() + 6) % 7]}요일</p>
-        <h1>${name}${greet}</h1></div>
-        ${curStreak > 0 ? `<span class="streak-chip">🔥 ${curStreak}</span>` : ""}</div>
-
-      ${p && p.detail === "quick" ? `<div class="card detail-nudge"><b>📋 계획을 더 정확하게 만들어 볼까요?</b>
-        <p class="hint" style="margin:6px 0 10px">지금은 '빨리 끝내기'로 만든 기본 계획이에요. 자세히 작성하면 내 기록·주간 거리·대회에 맞춰 <b>더욱 디테일한 연습 스케줄</b>을 짜 드려요.</p>
-        <button type="button" class="primary" data-detail-go="1" style="width:100%">자세히 작성하기 (약 5분) ›</button></div>` : ""}
-      ${(() => { // 🏁 대회 2주 전부터: 조정기 안내
-        if (!race || !TS.E || !TS.E.prepAdvice) return "";
-        const dd = Math.round((new Date(race.date + "T00:00:00") - today0) / 864e5);
-        const a = TS.E.prepAdvice(race, dd, TS.E.sportKey ? TS.E.sportKey(p.sport) : "run");
-        if (!a || dd < 1) return "";
-        return `<details class="card prep-home"><summary><div class="spread"><b>🏁 ${esc(race.name || "대회")} D-${dd}</b><span class="zb" style="background:#ef4444">${esc(a.stage)}</span></div>
-          <div class="hint" style="margin-top:2px">대회 준비기간(조정기)이에요 — 양은 줄이고 컨디션을 끌어올려요. <u>코치 안내 ${a.lines.length}가지 보기</u></div></summary>
-          <ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
-      })()}
-
-      <div class="week-strip">${stripHtml}</div>
-      ${plan.length ? "" : `<button type="button" class="primary" id="hMakePlan" style="width:100%;padding:14px;margin-top:10px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px">${ICO.plan}자동 훈련 계획 만들기</button>`}
-
-      <div class="section-title"><h3>${dayTitle}</h3><a data-goplan="1">주간 계획 ›</a></div>
-      ${heroCard}
-
-      <div class="section-title"><h3>운동 시작 · 기록</h3></div>
-      <div class="quick-acts">
-        <button type="button" class="qa main" data-qa="track"><span class="qe">▶</span>운동 시작</button>
-        <button type="button" class="qa" data-qa="manual"><span class="qe">＋</span>직접 기록</button>
-        <button type="button" class="qa" data-qa="import"><span class="qe">⌚</span>시계 기록</button>
+      <div class="hm-hi"><div><span>${now.getMonth() + 1}월 ${now.getDate()}일 ${DAY[(now.getDay() + 6) % 7]}요일</span><h1>${nick ? `${esc(nick)}님, ` : ""}${greet}</h1></div>
+        ${cur > 1 ? `<span class="hm-st" aria-label="${cur}일 연속 기록">${ICO.fire}${cur}일</span>` : ""}</div>
+      ${TS.isRecording && TS.isRecording() ? '<button type="button" class="primary hm-rec" id="hGo"><i></i>기록 중 · 돌아가기</button>' : ""}
+      ${U.raceBannerHtml(14)}
+      <div class="hm-wk"><div class="cw-h" aria-hidden="true">${DAY.map((x) => `<span>${x}</span>`).join("")}</div><div class="cw cur${plan.length ? "" : " no"}"><div>${cells}</div></div></div>
+      <section class="hm-c hm-h">${hero}</section>
+      <div class="hm-q">
+        <button type="button" data-qa="track"><i>${ICO.play}</i>운동 시작</button>
+        <button type="button" data-qa="manual"><i>${ICO.edit}</i>직접 기록</button>
+        <button type="button" data-qa="import"><i>${ICO.watch}</i>시계 기록</button>
+        ${TS.coach ? `<button type="button" data-coach="chat"><i>${ICO.coach}</i>AI 코치</button>` : ""}
       </div>
-
-      <div class="section-title"><h3>이번 주</h3><a data-goplan="1">계획 보기 ›</a></div>
-      <div class="card"><div class="week-prog">
-        <div class="ring-p" style="--p:${plan.length ? Math.round((doneN / plan.length) * 100) : 0}"><b class="num">${doneN}<small>/${plan.length}</small></b></div>
-        <div class="wp-text"><h4>${plan.length ? (doneN >= plan.length ? "이번 주 완료! 🎉" : "잘하고 있어요!") : "계획을 만들어 볼까요?"}</h4>
-          <p class="muted">${plan.length ? `이번 주 ${plan.length}회 중 ${doneN}회 완료 · 남은 ${plan.length - doneN}회` : "주간 계획이 아직 없어요"}</p></div>
-      </div></div>
-      <div class="mini-row">
-        <div class="mini"><div class="v num">${wkKm >= 100 ? wkKm.toFixed(0) : wkKm.toFixed(1)}<span>km</span></div><div class="k">이번 주 거리</div></div>
-        <div class="mini"><div class="v num">${Math.floor(totMin / 60)}<span>:${String(totMin % 60).padStart(2, "0")}</span></div><div class="k">총 훈련시간</div></div>
-        <div class="mini"><div class="v num">${mKm >= 100 ? mKm.toFixed(0) : mKm.toFixed(1)}<span>km</span></div><div class="k">이번 달 거리</div></div>
-      </div>
-
-      ${TS.isRecording && TS.isRecording() ? `<button type="button" class="primary" id="hGo" style="width:100%;padding:14px;font-size:15px;border-radius:14px;margin:12px 0">⏺ 기록 중 — 돌아가기</button>` : ""}
-
-      <div class="section-title"><h3>다가오는 대회</h3><a data-raceadd="1">+ 추가</a></div>
-      ${raceCard}
-
-      ${acts[0] ? `<div class="section-title"><h3>최근 활동</h3></div>${actCard(acts[0])}` : ""}
+      <section class="hm-c wk big hm-w"><div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>이번 주</h2><span>${plan.length ? `${plan.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div><button type="button" class="wk-o" data-goplan="1">계획 보기${ICO.chev}</button>${lg}</div>
+        ${numRow([[kmT(wkKm), "km", "이번 주 거리"], [totMin >= 60 ? `${Math.floor(totMin / 60)}<i>시간</i>${totMin % 60 ? ` ${totMin % 60}` : ""}` : totMin, totMin >= 60 && !(totMin % 60) ? "" : "분", "이번 주 시간"], [kmT(mKm), "km", `${now.getMonth() + 1}월 거리`]])}</section>
+      ${raceHtml}
+      ${p && p.detail === "quick" ? `<button type="button" class="hm-c hm-add" data-detail-go="1"><span class="hm-i">${ICO.clipboard}</span><span class="dc-b"><b>계획을 더 정확하게</b><span>기록·거리를 적으면 딱 맞게 짜 드려요 · 약 5분</span></span>${ICO.chev}</button>` : ""}
+      ${acts[0] ? `<section class="hm-c"><div class="hm-t"><h3>최근 활동</h3><button type="button" data-goact="1">전체${ICO.chev}</button></div>${acts.slice(0, 2).map(actCard).join("")}</section>` : ""}
     `;
-    const homeKey = (TS.explain ? TS.explain.mode() : "") + homeHtml; // 초보용·고급용을 바꾸면 다시 그려요
-    if (homeKey === homeLast && $("homeBody").firstElementChild) return; // 똑같으면 그대로 둬요
+    const box = $("homeBody"), homeKey = (TS.explain ? TS.explain.mode() : "") + homeHtml; // 초보용·고급용을 바꾸면 다시 그려요
+    if (homeKey === homeLast && box.firstElementChild) return; // 똑같으면 그대로 둬요
     homeLast = homeKey;
-    $("homeBody").innerHTML = homeHtml;
-    if ($("hGo")) $("hGo").onclick = () => TS.openTracker();
-    if ($("hMakePlan")) $("hMakePlan").onclick = () => TS.openPlan();
-    if ($("hMakePlan2")) $("hMakePlan2").onclick = () => TS.openPlan();
-    if ($("hToPlan")) $("hToPlan").onclick = () => showTab("plan");
-    $("homeBody").querySelectorAll("[data-qa]").forEach((b) => {
-      b.onclick = () => { const k = b.dataset.qa; if (k === "track") TS.openTracker(); else if (k === "manual") TS.openManual(); else if (k === "import") { const ib = document.getElementById("importBtn"); if (ib) ib.click(); } };
-    });
-    $("homeBody").querySelectorAll("[data-goplan]").forEach((b) => { b.onclick = () => showTab("plan"); });
-    if (TS.journal) TS.journal.bind($("homeBody"));
-    $("homeBody").querySelectorAll("[data-raceadd]").forEach((b) => { b.onclick = () => TS.openRaceAdd(); });
-    $("homeBody").querySelectorAll("[data-racerm]").forEach((b) => { b.onclick = () => TS.removeRace(+b.dataset.racerm); });
-    $("homeBody").querySelectorAll("[data-coach]").forEach((b) => {
-      b.onclick = () => b.dataset.coach === "chat" ? TS.coach.openChat() : TS.coach.openAdjust(homeDay, list.find((s) => !s.completed) || null);
-    });
-    $("homeBody").querySelectorAll("[data-hday]").forEach((b) => { b.onclick = () => { homeDay = b.dataset.hday; renderHome(); }; });
-    $("homeBody").querySelectorAll("[data-start]").forEach((b) => {
-      b.onclick = () => startSession(list.find((x) => x.id === b.dataset.start));
-    });
-    bindActCards($("homeBody"));
+    box.innerHTML = homeHtml;
+    const on = (sel, fn) => box.querySelectorAll(sel).forEach((b) => { b.onclick = () => fn(b); });
+    const find = (id) => plan.find((x) => String(x.id) === id) || (next && String(next.id) === id ? next : null);
+    on("#hGo", () => TS.openTracker());
+    on("#hMakePlan", () => TS.openPlan());
+    on("[data-qa]", (b) => { const k = b.dataset.qa; if (k === "track") TS.openTracker(); else if (k === "manual") TS.openManual(); else { const ib = $("importBtn"); if (ib) ib.click(); } });
+    on("[data-goplan]", () => showTab("plan"));
+    on("[data-goact]", () => showTab("activity"));
+    on("[data-raceadd]", () => TS.openRaceAdd());
+    on("[data-racerm]", (b) => TS.removeRace(+b.dataset.racerm));
+    on("[data-coach]", () => TS.coach.openChat());
+    on("[data-hday]", (b) => { homeDay = b.dataset.hday; renderHome(); });
+    on("[data-start]", (b) => startSession(find(b.dataset.start)));
+    on("[data-hdone]", (b) => U.done(find(b.dataset.hdone)));
+    on("[data-hadd]", (b) => U.add(b.dataset.hadd));
+    on("[data-view]", (b) => { const s = find(b.dataset.view); if (s) U.view(s); });
+    box.querySelectorAll('.dc-r[role="button"]').forEach((el) => { el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } }; });
+    if (TS.journal) TS.journal.bind(box);
+    bindActCards(box);
+    fitHome();
   }
+  // 탭바에 반쯤 걸치는 카드가 있으면, 훈련 그래프와 카드 사이를 조금씩 키워서 그 카드가 탭바 아래에서 시작하게 해요
+  function fitHome() {
+    const box = $("homeBody"), g = box.querySelector(".hm-g"), bar = document.querySelector(".tabbar");
+    if (!box.offsetWidth || !bar) return;
+    if (g) g.style.height = ""; box.style.gap = "";
+    let y0 = 0; for (let e = box; e; e = e.offsetParent) y0 += e.offsetTop;
+    const line = innerHeight - (parseFloat(getComputedStyle(bar).bottom) || 14) - (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) - 6;
+    const kids = [...box.children], top = (el) => y0 + el.offsetTop - box.offsetTop, k = kids.findIndex((el) => top(el) < line && top(el) + el.offsetHeight > line);
+    if (k < 1) return;
+    const mine = g && kids.slice(0, k + 1).some((el) => el.contains(g)), over = top(kids[k]) + kids[k].offsetHeight - line;
+    if (over <= k * 4 + (mine ? 24 : 0)) { // 조금만 넘치면 살짝 줄여서 다 보이게
+      const less = Math.ceil(Math.min(4, over / k));
+      box.style.gap = `${10 - less}px`; if (over > less * k) g.style.height = `${g.offsetHeight - (over - less * k)}px`;
+      return;
+    }
+    const need = line + 8 - top(kids[k]), up = mine && !kids[k].contains(g) ? Math.min(110, Math.max(0, need - (k > 2 ? k * 2 : 0))) : 0, each = Math.ceil((need - up) / k);
+    if (each > 15) return; // 많이 모자라면 그대로 둬요
+    if (up) g.style.height = `${g.offsetHeight + up}px`;
+    box.style.gap = `${10 + each}px`;
+  }
+  addEventListener("resize", () => { if (current === "home") fitHome(); });
 
   // ---------- 활동 목록·통계 ----------
   function actCard(a) {
-    const d = dateOf(a);
-    const route = a.route && a.route.length > 1 ? TS.routeSvg(a.route, 64, 64) : SP[a.sport].icon;
+    const d = dateOf(a), S = TS.ui.act(a.sport), m = /^([\d.,]+)(.*)$/.exec(distText(a)) || [0, distText(a), ""];
+    const route = a.route && a.route.length > 1 ? TS.routeSvg(a.route, 64, 64) : S.ico;
     return `<button type="button" class="act" data-act="${esc(a.id)}">
-      <div class="route">${route}</div>
-      <div class="main"><div class="d">${d.getMonth() + 1}/${d.getDate()} ${DAY[(d.getDay() + 6) % 7]} · ${esc(a.title || SP[a.sport].name)}</div>
-        <div class="km num">${distText(a)}</div>
-        <div class="meta">${speedText(a)} · ${fmtDur(a.duration_s)}${a.rpe ? ` · RPE ${a.rpe}` : ""}${a.local ? " · 이 기기에만 저장" : ""}</div></div>
+      <span class="route" style="--z:${S.col}">${route}</span>
+      <span class="dc-b"><b>${esc(a.title || SP[a.sport].name)}</b><span>${[`${d.getMonth() + 1}/${d.getDate()} ${DAY[(d.getDay() + 6) % 7]}`, fmtDur(a.duration_s), speedText(a), a.local ? "이 기기에만 저장" : ""].filter(Boolean).join(" · ")}</span></span>
+      <span class="act-k">${m[1].includes(".") ? m[1].replace(/\.?0+$/, "") : m[1]}<i>${m[2]}</i></span>
     </button>`;
   }
   function bindActCards(root) {
@@ -775,22 +721,15 @@
     $("actBody").innerHTML = `
       <div class="seg">${[["week", "주"], ["month", "월"], ["year", "년"], ["all", "전체"]].map(([k, l]) =>
         `<button type="button" data-period="${k}" class="${period === k ? "on" : ""}">${l}</button>`).join("")}</div>
-      <div class="chips act-filter" style="margin-bottom:12px">${[["all", "전체"], ["run", "🏃 달리기"], ["bike", "🚴 자전거"], ["swim", "🏊 수영"], ["tri", "🏅 철인"]].map(([k, l]) =>
+      <div class="act-filter">${[["all", "전체"], ["run", "달리기"], ["bike", "자전거"], ["swim", "수영"], ["tri", "철인"]].map(([k, l]) =>
         `<button type="button" class="chip${filter === k ? " on" : ""}" data-filter="${k}">${l}</button>`).join("")}</div>
-      <div class="card">
-        <div class="spread">${period !== "all" ? `<button type="button" class="icon" data-off="-1">‹</button>` : "<span></span>"}
-          <b>${periodLabel(s)}</b>
-          ${period !== "all" ? `<button type="button" class="icon" data-off="1" ${offset >= 0 ? "disabled" : ""}>›</button>` : "<span></span>"}</div>
-        ${list.length ? `<div class="hero-pair"><div><div class="num hero">${totKm.toFixed(1)}</div><div class="hero-unit">킬로미터</div></div><div><div class="num hero">${fmtDur(totT)}</div><div class="hero-unit">시간</div></div></div>
-        <div class="trio" style="text-align:center;grid-template-columns:1fr 1fr">
-          <div><b class="num">${list.length}</b><span>활동</span></div>
-          <div><b class="num">${runs.length ? fmtPace(runPace) : "-"}</b><span>평균 페이스</span></div>
-        </div>
-        ${vals.length ? bars(vals, labels) : ""}` : `<p class="hint" style="text-align:center;margin:10px 0 0">이 기간에 기록이 없어요 — 0km · 0회</p>`}
-      </div>
+      <section class="hm-c">
+        <div class="act-p">${period !== "all" ? `<button type="button" class="pl-ic nav prev" data-off="-1" aria-label="이전">${ICO.chev}</button>` : ""}<b>${periodLabel(s)}</b>${period !== "all" ? `<button type="button" class="pl-ic nav" data-off="1" aria-label="다음" ${offset >= 0 ? "disabled" : ""}>${ICO.chev}</button>` : ""}</div>
+        ${list.length ? `${numRow([[totKm.toFixed(1), "km", "거리"], [fmtDur(totT), "", "시간"], [list.length, "회", "활동"], ...(runs.length ? [[fmtPace(runPace), "", "평균 페이스"]] : [])])}
+        ${vals.length ? bars(vals, labels) : ""}` : `<p class="act-no">이 기간에는 기록이 없어요</p>`}
+      </section>
       ${TS.store.cloud ? "" : `<div class="note" style="margin-bottom:12px">⚠️ 활동 기록이 이 기기에만 저장되고 있어요. ${TS.auth && TS.auth.user ? "서버 저장이 잠시 안 되고 있어요 — 연결되면 계정에 저장돼요." : "로그인하면 계정에 저장돼요 (나 → 로그인)."}</div>`}
-      ${list.length ? list.map(actCard).join("") : `<div class="card" style="text-align:center;padding:14px">
-        <button type="button" class="primary" id="aGo">▶ 첫 기록 시작하기</button></div>`}
+      ${list.length ? `<section class="hm-c">${list.map(actCard).join("")}</section>` : '<button type="button" class="primary act-first" id="aGo">운동 시작하기</button>'}
     `;
     $("actBody").querySelectorAll("[data-period]").forEach((b) => { b.onclick = () => { period = b.dataset.period; offset = 0; renderActivity(); }; });
     $("actBody").querySelectorAll("[data-filter]").forEach((b) => { b.onclick = () => { filter = b.dataset.filter; renderActivity(); }; });
@@ -1011,110 +950,80 @@
       return;
     }
     if (!(TS.auth && TS.auth.user)) { // 로그아웃 상태: 기록·레벨·최고 기록 없이 로그인 안내만
-      $("meBody").innerHTML = `<div class="card" style="text-align:center;padding:28px 18px">
-        <div style="font-size:44px">🙂</div><h3 style="margin:8px 0">로그인하면 내 기록이 보여요</h3>
-        <p class="hint">레벨 · 개인 최고 기록 · 연속 기록 · 설정은 로그인한 뒤에 보여요.</p>
-        <button type="button" class="primary" id="meLogin" style="padding:12px 24px;margin-top:6px">로그인 · 회원가입</button></div>`;
+      $("meBody").innerHTML = `<div class="pg-hd"><h1>나</h1></div><section class="hm-c hm-empty"><span class="hm-i">${ICO.user}</span><h3>로그인하면 내 기록이 보여요</h3>
+        <p>레벨 · 최고 기록 · 배지 · 설정</p><button type="button" class="primary" id="meLogin">로그인 · 회원가입</button></section>`;
       $("meLogin").onclick = () => TS.auth && TS.auth.open("login");
       return;
     }
     if (TS.invite) await TS.invite.load(); // 🎁 친구 초대 · 💎 멤버십 (서버 설정 전이면 카드 없이)
     const p = TS.getProfile ? TS.getProfile() : null;
-    const s = stats();
-    const lv = levelOf(s.total);
-    const st = streaks();
-    const mon = mondayOf(new Date());
-    const { data: wkSess } = await TS.weekSessions(mon);
-    const ws = wkSess || [];
-    const done = ws.filter((x) => x.completed).length;
-    const now = new Date();
-    const mKm = sum(inRange(acts, new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)), km);
-    const mTarget = monthTargetKm(p);
+    const s = stats(), lv = levelOf(s.total), st = streaks(), now = new Date();
+    const mActs = inRange(acts, new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1));
+    const mMin = Math.round(sum(mActs, (a) => a.duration_s || 0) / 60), num = (v) => Math.round(v).toLocaleString("en-US");
+
+    // 최근 8주 운동 시간 (맨 오른쪽 = 이번 주)
+    const mon = mondayOf(now), weeks = Array.from({ length: 8 }, (_, i) => { const w = addDays(mon, (i - 7) * 7); return { w, m: Math.round(sum(inRange(acts, w, addDays(w, 7)), (a) => a.duration_s || 0) / 60) }; });
+    const top = Math.max(1, ...weeks.map((x) => x.m)), hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
+    const chart = `<div class="me-ch" role="img" aria-label="최근 8주 운동 시간. 이번 주 ${hm(weeks[7].m)}">${weeks.map((x, i) => `<div class="${i === 7 ? "now" : ""}"><em>${x.m ? (x.m >= 60 ? `${(x.m / 60).toFixed(1).replace(".0", "")}h` : `${x.m}분`) : ""}</em><i style="height:${x.m ? Math.max(6, Math.round((x.m / top) * 100)) : 0}%"></i><span>${i === 7 ? "이번 주" : i % 2 ? `${x.w.getMonth() + 1}/${x.w.getDate()}` : ""}</span></div>`).join("")}</div>`;
 
     const myPR = p ? Object.entries(p.records || {}).filter(([, r]) => r && r.pr) : [];
-    const appPR = appPRs();
-    const badgeList = BADGES.map((b) => {
-      const [c, g] = b.p(s);
-      const ok = c >= g;
-      return [`<div class="badge${ok ? "" : " locked"}" title="${esc(b.desc)}"><div class="em">${b.icon}</div><div class="bn">${b.name}</div>
-        <div class="bp">${ok ? "획득 ✓" : g > 1 ? `${Math.floor(Math.min(c, g) * 10) / 10}/${g}` : esc(b.desc)}</div></div>`, ok, c / g];
-    }).sort((a, b) => (b[1] - a[1]) || (b[2] - a[2])); // 받은 배지 → 거의 다 된 배지 순
-    const badgeHtml = badgeList.slice(0, 6).map((x) => x[0]).join("") + (badgeList.length > 6 ? `<div class="badges-more" style="display:none">${badgeList.slice(6).map((x) => x[0]).join("")}</div>` : "");
-    const earned = BADGES.filter((b) => { const [c, g] = b.p(s); return c >= g; }).length;
-
-    // 이번 달 운동 수·시간 (mKm는 위에서 계산됨) · 배지 4개 · 개인기록 줄 — ZONE 리디자인 시안(Planfit) 프로필
-    const monStart = new Date(now.getFullYear(), now.getMonth(), 1), monEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const monActs = inRange(acts, monStart, monEnd), mCount = monActs.length, mSec = sum(monActs, (a) => a.duration_s || 0);
-    const badge4 = BADGES.map((b) => { const [c, g] = b.p(s); return { icon: b.icon, name: b.name, desc: b.desc, ok: c >= g, r: g ? c / g : 0 }; }).sort((a, b) => (b.ok - a.ok) || (b.r - a.r)).slice(0, 4);
-    const recTiles = appPR.map((x) => ({ d: x.label, t: fmtDur(x.sec), s: "앱 기록", m: "🥇" })).concat(myPR.map(([k, r]) => ({ d: prLabel(k), t: r.pr, s: r.year ? `목표 ${r.year}` : "내 기록", m: "" })));
+    const badge4 = BADGES.map((b) => { const [c, g] = b.p(s); return { b, c, g, ok: c >= g, r: g ? c / g : 0 }; }).sort((a, b) => (b.ok - a.ok) || (b.r - a.r)), earned = badge4.filter((x) => x.ok).length;
+    const shown = badge4.filter((x) => x.ok).slice(-2).concat(badge4.filter((x) => !x.ok)).slice(0, 4); // 받은 것 2개 + 곧 받을 것
+    const run = p && /수영|자전거|철인/.test(p.sport || "") ? "" : "달리기 "; // 육상만 하면 '달리기'는 빼고 거리만
+    const recTiles = appPRs().map((x) => ({ d: x.label, t: fmtDur(x.sec), s: "앱 기록" })).concat(myPR.map(([k, r]) => ({ d: prLabel(k), t: r.pr, s: r.year ? `목표 ${r.year}` : "내 기록" }))).map((r) => (run ? { ...r, d: r.d.replace(run, "") } : r));
+    const item = (attr, ico, label, sub, cls) => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ""}>${ico}<span>${label}</span>${sub ? `<em>${sub}</em>` : ""}<i>${ICO.chev}</i></button>`;
+    const nickT = TS.auth && TS.auth.member ? TS.auth.member.nickname : (p && p.nickname) || "나";
     $("meBody").innerHTML = `
-      <div class="me-topbar"><button type="button" class="me-gear" id="meGear" aria-label="앱 설정 · 설치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1A1.6 1.6 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg></button></div>
-      <div class="me-head">
-        <button type="button" class="me-av" id="meAvatar" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="프로필 사진" />` : (p && p.sport && TS.SPORTS[p.sport] ? TS.SPORTS[p.sport].icon : "🏁")}</button>
+      <div class="pg-hd"><h1>나</h1><button type="button" class="pg-ic" id="meGear" aria-label="앱 설정">${ICO.gear}</button></div>
+      <section class="hm-c me-p">
+        <div class="me-id">
+          <button type="button" class="me-av" id="meAvatar" aria-label="프로필 사진 바꾸기">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="" />` : `<b>${esc(nickT.slice(0, 1))}</b>`}<span>${ICO.camera}</span></button>
+          <div class="me-nm"><h2><span>${esc(nickT)}</span>${TS.isOwner && TS.isOwner(TS.auth.user.id) ? '<i class="obadge" title="ZONE 운영자">ZONE</i>' : ""}</h2><p>${p && p.sport ? esc(p.sport) : "종목을 골라 주세요"}</p></div>
+          <button type="button" class="me-e" id="meEdit" aria-label="프로필 편집"><span>프로필 </span>편집</button>
+        </div>
         <input type="file" id="meAvCam" accept="image/*" capture="user" hidden /><input type="file" id="meAvAlb" accept="image/*" hidden />
-        <div class="chips" id="meAvPick" hidden style="justify-content:center;margin:6px 0"><button type="button" class="pill" data-avp="meAvCam">📷 카메라로 찍기</button><button type="button" class="pill" data-avp="meAvAlb">🖼️ 앨범에서 고르기</button></div>
-        <h2>${TS.auth && TS.auth.member ? `${esc(TS.auth.member.nickname)}` : esc((p && p.nickname) || "나")}${TS.isOwner && TS.auth && TS.auth.user && TS.isOwner(TS.auth.user.id) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE</span>' : ""}</h2>
-        <span class="lvl">🚀 레벨 ${lv.n} · ${esc(lv.name)}</span>
-      </div>
-      <div class="me-social">
-        <button type="button" class="s" id="meSocPosts"><b id="meSocP">–</b><span>게시물</span></button>
-        <button type="button" class="s" id="meSocFollowers"><b id="meSocFer">–</b><span>팔로워</span></button>
-        <button type="button" class="s" id="meSocFollowing"><b id="meSocFing">–</b><span>팔로잉</span></button>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:14px">
-        <button type="button" class="me-edit" id="meEdit" style="flex:1;width:auto;margin-top:0">프로필 편집</button>
-        <button type="button" class="me-edit" id="meAvEdit" style="flex:0 0 auto;width:auto;margin-top:0;padding-left:16px;padding-right:16px;white-space:nowrap">📷 ${avatarSrc() ? "사진 변경" : "사진 추가"}</button>
-      </div>
-      ${avatarSrc() ? `<div style="text-align:center;margin:8px 0 2px"><button type="button" class="link" id="meAvatarDel">프로필 사진 삭제</button></div>` : ""}
-      <div class="me-statcard">
-        <div class="me-stats">
-          <div class="s"><div class="v num">${s.total < 10000 ? s.total.toLocaleString("en-US", { maximumFractionDigits: 0 }) : Math.round(s.total).toLocaleString("en-US")}<span>km</span></div><div class="k">총 거리</div></div>
-          <div class="s"><div class="v num">${s.count}</div><div class="k">총 훈련</div></div>
-          <div class="s"><div class="v num">${st.cur}<span>일</span></div><div class="k">연속 기록</div></div>
+        <div class="me-pick" id="meAvPick" hidden><button type="button" data-avp="meAvCam">카메라</button><button type="button" data-avp="meAvAlb">앨범</button>${avatarSrc() ? '<button type="button" id="meAvatarDel">사진 삭제</button>' : ""}</div>
+        <button type="button" class="me-lv" id="meLvTable" aria-label="레벨 기준표 보기"><span><b>레벨 ${lv.n}</b> ${esc(lv.name)}</span><em>${lv.next ? `${esc(lv.next[1])}까지 ${num(Math.ceil(lv.next[0] - s.total))}km` : "최고 레벨"}</em><i><u style="width:${Math.max(2, Math.min(100, lv.pct)).toFixed(0)}%"></u></i></button>
+        <div class="me-so">
+          <button type="button" id="meSocPosts"><b id="meSocP">–</b>게시물</button>
+          <button type="button" id="meSocFollowers"><b id="meSocFer">–</b>팔로워</button>
+          <button type="button" id="meSocFollowing"><b id="meSocFing">–</b>팔로잉</button>
         </div>
+      </section>
+      <div class="me-q">
+        <button type="button" id="meSurvey"><i>${ICO.clipboard}</i>문진표</button>
+        <button type="button" id="meGoal"><i>${ICO.target}</i>목표 대회</button>
+        ${TS.coach ? `<button type="button" id="meCoach"><i>${ICO.coach}</i>AI 코치</button>` : ""}
+        <button type="button" id="meJournal"><i>${ICO.journal}</i>훈련 일지</button>
       </div>
-      <div class="section-title"><h3>배지</h3><button type="button" class="allbtn" id="meBadgeAll">전체 (${earned}/${BADGES.length}) ›</button></div>
-      <div class="me-badges">${badge4.map((x) => `<div class="me-badge${x.ok ? "" : " locked"}" title="${esc(x.desc || x.name)}"><div class="e">${x.icon}</div><div class="l">${esc(x.name)}</div></div>`).join("")}</div>
-      <details class="me-fold">
-        <summary class="me-fold-sum"><h3>개인 기록</h3><span class="hint me-fold-cue">눌러서 보기 ›</span></summary>
-        <div class="me-fold-body">
-        ${recTiles.length ? `<div class="card me-reclist">${recTiles.map((r) => `<div class="rec"><div class="rdist">${esc(r.d)}</div><div class="rt"><div class="num">${esc(r.t)}</div><small>${esc(r.s)}</small></div><span>${r.m}</span></div>`).join("")}</div>` : `<div class="t-rest">아직 기록이 없어요. 문진표에서 최고 기록을 적거나 달리기를 기록해 보세요.</div>`}
-        </div>
-      </details>
-      <div class="section-title"><h3>활동 통계</h3><button type="button" class="allbtn" id="meActAll">전체 ›</button></div>
-      <div class="me-statcard">
-        <div class="me-stats">
-          <div class="s"><div class="v num">${mCount}</div><div class="k">이번 달 운동</div></div>
-          <div class="s"><div class="v num">${mKm.toFixed(0)}<span>km</span></div><div class="k">이번 달 거리</div></div>
-          <div class="s"><div class="v num">${Math.round(mSec / 3600)}<span>h</span></div><div class="k">이번 달 시간</div></div>
-        </div>
+      <section class="hm-c"><div class="hm-t"><h3>활동</h3><button type="button" id="meActAll">전체${ICO.chev}</button></div>
+        ${acts.length ? `${numRow([[num(sum(mActs, km)), "km", `${now.getMonth() + 1}월 거리`], [mActs.length, "회", `${now.getMonth() + 1}월 운동`], [mMin >= 60 ? (mMin / 60).toFixed(1).replace(".0", "") : mMin, mMin >= 60 ? "시간" : "분", `${now.getMonth() + 1}월 시간`]])}${chart}
+        <p class="me-all">지금까지 <b>${num(s.total)}km</b> · <b>${s.count}회</b>${st.cur > 1 ? ` · <b>${st.cur}일</b> 연속` : ""}</p>`
+        : `<div class="me-no"><p>운동을 기록하면 거리와 시간이 여기에 쌓여요</p><button type="button" class="primary" id="meFirst">첫 기록 시작하기</button></div>`}
+      </section>
+      <section class="hm-c me-rc">
+        <details class="me-fold"><summary>${ICO.medal}<span>개인 기록</span><em>${recTiles.length ? `${esc(recTiles[0].d)} ${esc(recTiles[0].t)}` : ""}</em><i>${ICO.chev}</i></summary>
+          ${recTiles.length ? `<div class="me-rl">${recTiles.map((r) => `<div><span>${esc(r.d)}</span><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div>`).join("")}</div>` : '<p class="me-nr">아직 기록이 없어요. 문진표에 최고 기록을 적거나 달리기를 기록해 보세요.</p>'}</details>
+        <div class="me-menu">${item('data-predict="1"', ICO.predict, "대회 기록 예측")}</div>
+      </section>
+      <section class="hm-c"><div class="hm-t"><h3>배지 <small>${earned}/${BADGES.length}</small></h3><button type="button" id="meBadgeAll">전체${ICO.chev}</button></div><div class="md-g">${shown.map((x) => medal(x.b, x.c, x.g)).join("")}</div></section>
+      <h3 class="me-h">배우기</h3>
+      <div class="hm-c me-menu">
+        ${item('data-zguide="0"', ICO.heart, "심박 존 가이드")}
+        ${item('data-drills="swim"', ICO.drill, "드릴 가이드", "수영·자전거·달리기")}
+        ${item('data-drills="str"', ICO.strength, "보강 가이드", "맨몸·서킷")}
+        ${item('id="meExplain"', ICO.abc, "설명 수준", "쉬운 말·전문 용어")}
       </div>
-      <button type="button" class="me-predict" data-predict="1"><span class="mi">${ICO.predict}</span>내 훈련으로 대회 기록 예측하기 <span class="chev">›</span></button>
-      <div class="section-title"><h3>내 훈련 설정</h3></div>
-      <div class="me-menu">
-        <button type="button" id="meSurvey"><span class="mi">${ICO.clipboard}</span>문진표 · 프로필 수정<span class="chev">›</span></button>
-        <button type="button" id="meGoal"><span class="mi">${ICO.target}</span>목표 대회 · 기록<span class="chev">›</span></button>
-        <button type="button" id="meLvTable"><span class="mi">${ICO.medal}</span>레벨 기준표<span class="chev">›</span></button>
-        <button type="button" data-zguide="0"><span class="mi">${ICO.heart}</span>심박 존 가이드<span class="chev">›</span></button>
+      <h3 class="me-h">앱 · 계정</h3>
+      <div class="hm-c me-menu">
+        ${item('id="meDevice"', ICO.watch, "기기 · 센서 연결")}
+        ${item('id="meNoti"', ICO.bell, "알림 설정")}
+        ${TS.invite ? item('id="meInvite"', ICO.gift, "친구 초대", "", "pro") + item('id="mePremium"', ICO.crown, "ZONE 멤버십", "", "pro") : ""}
+        ${item('id="meAppset"', ICO.gear, "앱 설정", "설치·차단 목록")}
+        ${item('id="meLogout"', ICO.logout, "로그아웃")}
       </div>
-      <div class="section-title"><h3>배우기 · 기록</h3></div>
-      <div class="me-menu">
-        ${TS.coach ? `<button type="button" id="meCoach"><span class="mi">${ICO.coach}</span>AI 코치 — 컨디션 맞춤 · 질문<span class="chev">›</span></button>` : ""}
-        <button type="button" data-drills="swim"><span class="mi">${ICO.drill}</span>드릴 가이드 (수영·자전거·달리기)<span class="chev">›</span></button>
-        <button type="button" data-drills="str"><span class="mi">${ICO.strength}</span>보강 가이드 (맨몸 · 서킷)<span class="chev">›</span></button>
-        <button type="button" id="meJournal"><span class="mi">${ICO.journal}</span>훈련 일지 (컨디션 · 일기)<span class="chev">›</span></button>
-        <button type="button" id="meExplain"><span class="mi">${ICO.abc}</span>설명 수준 (쉬운 말 · 전문 용어)<span class="chev">›</span></button>
-      </div>
-      <div class="section-title"><h3>앱 · 계정</h3></div>
-      <div class="me-menu">
-        <button type="button" id="meDevice"><span class="mi">${ICO.watch}</span>기기 · 센서 연결<span class="chev">›</span></button>
-        <button type="button" id="meNoti"><span class="mi">${ICO.bell}</span>알림 설정<span class="chev">›</span></button>
-        ${TS.invite ? `<button type="button" id="meInvite"><span class="mi">🎁</span><span class="pro">친구 초대</span><span class="chev">›</span></button>
-        <button type="button" id="mePremium"><span class="mi">${ICO.crown}</span><span class="pro">ZONE 멤버십</span><span class="chev">›</span></button>` : ""}
-        <button type="button" id="meAppset"><span class="mi">${ICO.gear}</span>앱 설정 · 설치 · 차단 목록<span class="chev">›</span></button>
-        <button type="button" id="meLogout"><span class="mi">${ICO.logout}</span>로그아웃<span class="chev">›</span></button>
-      </div>
-      <p class="hint" style="text-align:center;margin:18px 0 4px"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
+      <p class="me-ft"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
+    if ($("meFirst")) $("meFirst").onclick = () => TS.openTracker();
     bindAvatar();
     if ($("meGear")) $("meGear").onclick = () => openAppset();
     if ($("meEdit")) $("meEdit").onclick = () => TS.openWizard(1);
@@ -1312,7 +1221,6 @@
   function bindAvatar() {
     const pick = () => { const b = $("meAvPick"); b.hidden = !b.hidden; }; // 카메라 · 앨범 · 파일 중 고르기
     $("meAvatar").onclick = pick;
-    if ($("meAvEdit")) $("meAvEdit").onclick = pick; // 프로필 편집 옆 '📷 사진' 버튼도 같은 사진 고르기
     if ($("meLvTable")) $("meLvTable").onclick = () => TS.openLevel && TS.openLevel();
     if ($("mePrMore")) $("mePrMore").onclick = () => { const m = $("meBody").querySelector(".pr-more"), open = m.style.display === "none"; m.style.display = open ? "contents" : "none"; $("mePrMore").textContent = open ? "▲ 접기" : `▼ 나머지 기록 ${m.children.length}개 보기`; };
     if ($("meBadgeAll")) $("meBadgeAll").onclick = () => openBadges();
