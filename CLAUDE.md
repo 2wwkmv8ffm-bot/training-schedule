@@ -23,9 +23,11 @@
 - 나 탭에서 여는 창(앱 설정·알림·설명 수준·기기·친구 초대·멤버십)은 hub.js `meSheet()` 하나로 아래에서 올라옴. 안쪽은 `.sh-t` 제목 + `.sh-g` 카드 + `TS.shRow(아이콘, 이름, 작은 설명, 오른쪽)` 줄, 스위치는 `shSw()`. 친구 초대·멤버십 맨 위 남색 카드는 `.vc`(invite.js `cardsHtml()`). 이모지 대신 `TS.ICO` 선 아이콘. CSS는 index.html "🪟 나 탭 창" 묶음.
 - 진동은 hub.js `haptic()` 한 곳(`TS.haptic("tap"|"strong"|"tick"|"ok")`, 기록 알림은 `TS.buzz(ms)`). 누를 수 있는 건 전부 window click에서 자동으로 울리니 버튼마다 따로 부르지 않음. 아이폰은 `@capacitor/haptics`(native/package.json)가 있어야 울림 → **네이티브 빌드를 새로 해야** 반영.
 - 커뮤니티 추천 회원 줄은 community.js `loadRec()`·`recHtml()`(글 두 개 다음, CSS `.rec*`), 사진 오른쪽 위 ZONE은 `zMark()`(사진 파일은 안 바꾸고 위에 얹음, CSS `.zmk`).
-- 불러오는 중 화면은 app.js `loadingHtml()`(가운데에서 달리는 그림 `.rn` + 꿀팁), 커뮤니티·나·프로필이 같이 씀.
+- 불러오는 중 화면은 app.js `loadingHtml()`(가운데에서 달리는 그림 `.rn` + 꿀팁), 커뮤니티·나·프로필이 같이 씀. 그림 자체는 index.html 맨 위 `#boot`에 한 번만 있음(app.js `RUNNER`가 가져다 씀).
+- 앱 켤 때 화면은 index.html `#boot`(달리는 그림 + ZONE): 로그인 확인과 홈 그리기가 끝나면 사라짐(최소 0.9초, 최대 8초). 아이폰이 그보다 먼저 보여 주는 시작 그림은 `native/splash.png`(= `#boot` 첫 장면, `node tools/splash.js`로 다시 만듦) + `@capacitor/splash-screen`이 화면이 뜰 때까지 붙잡음 → **네이티브 빌드를 새로 해야** 반영.
 - 훈련 계획 화면(profile.js `renderPlan()`, 시안 '흐름'): 주간·월간·3개월 → 기간·총 시간(`flowTop`) → 곡선(`flowCurve`) → 강도 막대(`ratioCtl`) → 주/날 목록(`flowWeek`·`flowDay`, `openSess`로 훈련 하나만 펼침) → 아래 고정 '달력에 넣기'(`.fl-cta`).
 - 문진표는 **스크롤 없이 한 화면**: `#wizard`가 세로 flex(위 막대·`.ov-inner`·아래 버튼), 넘치면 profile.js `fitStep()`이 `#wzBody`에 f1→f4 클래스를 붙여 줄임(CSS는 index.html `.f1`~`.f4`). 질문을 바꾸면 폭 297·352·375px에서 안 넘치는지 확인. 요일(하루 2번)·대회는 아래로 늘리지 않고 버튼으로 하나씩 바꿔 봄.
+- 문진표 끝 "더 정확한 기록"(profile.js `qRecords()`, CSS `.rq-*`): 고른 종목만 물음(종목 버튼은 철인3종만). 거리 → 돌림판(한 칸 44px, `rcWheel`) 또는 타자(`#rcIn`) → 결과 칸. `draft.records`에 저장하고 `tests.recFirst[종목]`이 켜지면 engine.js가 고른 수준보다 이 기록을 먼저 씀(이 표시가 없는 기존 사용자는 예전 그대로).
 - 드릴·보강 가이드(drills.js `open()`, CSS `.mv-*`): 누르면 그 자리에서 동작 영상이 열림(한 번에 하나, 1x/0.5x). 영상 `moves/키.mp4`·첫 장면 `키.webp`·목록 그림 `키-t.webp`(항목의 `mv`가 키). 영상을 바꾸면 drills.js의 `MV` 숫자를 올림. sw.js는 mp4를 건드리지 않음(아이폰 재생용). 근육 파란색은 맨몸·서킷만, 수영·자전거·달리기 드릴은 움직임만. 직접 만든 3D 그림이고(남의 사진 아님) 만드는 법은 `tools/moves/README.md`.
 - 스크롤하면 따라오는 ✕(`.fx-close`, index.html 하단)는 창 안에 떠 있기만 하고 자리를 차지하지 않아야 함.
 - 로그인/동의 디자인은 auth.js의 `ensureLandingCss()`·`ensureConsentCss()` 안 CSS 문자열에 있음(블루로 전환 완료).

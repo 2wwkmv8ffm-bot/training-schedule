@@ -12,6 +12,15 @@
   "ios": {
     "contentInset": "never",
     "limitsNavigationsToAppBoundDomains": false,
-    "zoomEnabled": true
+    "zoomEnabled": true,
+    "backgroundColor": "#2a2f3a"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 5000,
+      "launchAutoHide": true,
+      "backgroundColor": "#2a2f3a",
+      "showSpinner": false
+    }
   }
 }

@@ -1425,7 +1425,7 @@
     const [a, b, c] = k.split(".");
     if (a === "swim") return `수영 ${b} ${c}m`;
     if (a === "run") return `달리기 ${b}`;
-    if (a === "bike") return { ftp: "FTP (W)", wkg: "FTP (W/kg)", tt40: "자전거 40km" }[b] || b;
+    if (a === "bike") return { ftp: "FTP (W)", ftp20: "20분 최대 파워 (W)", wkg: "FTP (W/kg)", tt40: "자전거 40km" }[b] || b;
     if (a === "tri") return `철인3종 ${{ sprint: "스프린트", olympic: "올림픽", half: "하프", full: "아이언맨" }[b] || b} · ${{ swim: "수영", bike: "자전거", run: "달리기", total: "총" }[c] || c}`;
     return k;
   }

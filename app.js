@@ -787,10 +787,7 @@
     "나 → 계정 · 공개 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
   ];
   // 🏃 화면 가운데에서 달리는 그림 (앱 아이콘과 같은 선 그림 · 움직임은 index.html .rn 묶음)
-  const LIMB = (c, x, y, a, b, foot) => `<g transform="translate(${x} ${y})"><g class="${c[0]}"><path d="M0 0V${a}"/><g transform="translate(0 ${a})"><path class="${c[1]}" d="M0 0V${b}${foot ? "h6.500" : ""}"/></g></g></g>`;
-  const RUNNER = `<svg class="rn" viewBox="0 0 120 116" aria-hidden="true"><path class="rn-g" d="M8 111H112"/><g class="rn-b">
-    <g class="rn-f">${LIMB(["rn-u", "rn-e"], 64, 44, 13.500, 12.500)}${LIMB(["rn-t", "rn-k"], 57.500, 67, 20, 19.500, 1)}</g>
-    <g class="rn-n">${LIMB(["rn-t", "rn-k"], 57.500, 67, 20, 19.500, 1)}<path d="M57.500 67 63.500 44"/><circle cx="68.500" cy="30" r="8.600"/>${LIMB(["rn-u", "rn-e"], 64, 44, 13.500, 12.500)}</g></g></svg>`;
+  const RUNNER = (document.querySelector("#boot .rn") || {}).outerHTML || ""; // 그림은 index.html 맨 위 #boot에 한 번만 적어 두고 같이 써요
   function loadingHtml() {
     return `<div class="ld" role="status">${RUNNER}<b>불러오는 중…</b><p class="zone-tip"></p></div>`;
   }
