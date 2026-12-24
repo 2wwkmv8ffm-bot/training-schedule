@@ -178,7 +178,7 @@
     let html = `<div class="spread"><b style="font-size:17px">🔮 대회 기록 예측</b><button type="button" class="link" data-p="x" style="font-size:20px">✕</button></div>`;
     if (o.runs.length) html += `<p class="hint" style="margin:6px 0 0">최근 ${o.weeks}주 달리기 <b>${o.n}회</b> · 주 평균 <b>${r1(o.K)}km</b> · 평균 페이스 <b>${fmt(o.P)}/km</b> · 가장 긴 달리기 ${r1(o.longest)}km</p>`;
     else html += `<p class="hint" style="margin:6px 0 0">최근 8주 달리기 기록이 없어요. 문진표의 최고기록·테스트로만 예측해요 — 앱으로 기록하거나 시계 기록(FIT)을 가져오면 훨씬 정확해져요.</p>`;
-    if (!o.vdot) html += `<div class="note">예측할 정보가 부족해요. 문진표에 5K·10K 기록이나 테스트 결과를 넣거나, 달리기 기록을 3회 이상 쌓아 주세요.</div>`;
+    if (!o.vdot) html += `<div class="note">예측할 정보가 부족해요. 문진표에서 달리기 페이스를 고르거나, 달리기 기록을 3회 이상 쌓아 주세요.</div>`;
     else {
       html += `<div class="pred-head"><div><span>종합 VDOT</span><b>${r1(o.vdot)}</b></div><div><span>신뢰도</span><b style="color:${o.conf[1]}">${o.conf[0]}</b></div>${o.trend ? `<div><span>최근 8주 변화</span><b style="color:${o.trend.delta >= 0 ? "#16a34a" : "#dc2626"}">${o.trend.delta >= 0 ? "▲" : "▼"} ${Math.abs(r1(o.trend.delta))}</b></div>` : ""}</div>`;
       html += H("🏃 달리기 예상 기록");
@@ -205,7 +205,7 @@
       html += H("🔍 어떻게 계산했나요") + `<table class="pred-t"><tr><th>방법</th><th>VDOT</th><th>반영</th></tr>${o.methods.map((m) => `<tr><td><b>${esc(m.name)}</b><br><span class="hint">${esc(m.why)}</span></td><td>${r1(m.vdot)}</td><td>${Math.round((m.w / o.methods.reduce((s, x) => s + x.w, 0)) * 100)}%</td></tr>`).join("")}</table>`;
       const tips = [...o.notes];
       if (!o.methods.some((m) => m.key === "hr")) tips.push("심박이 들어간 기록(시계 FIT 파일)과 최대·안정시 심박을 넣으면 훈련 페이스로도 예측해서 더 정확해져요.");
-      if (!o.methods.some((m) => m.key === "rec")) tips.push("문진표에 최근 5K·10K 기록이나 테스트 결과를 넣어 주세요 — 가장 믿을 만한 기준이에요.");
+      if (!o.methods.some((m) => m.key === "rec")) tips.push("문진표에서 달리기 페이스를 골라 주세요 — 가장 믿을 만한 기준이에요.");
       if ((o.n || 0) < 8) tips.push("최근 8주 기록이 적어요. 기록이 쌓일수록 범위가 좁아져요.");
       if (tips.length) html += H("💡 더 정확하게 하려면") + `<ul class="pred-ul">${tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
     }

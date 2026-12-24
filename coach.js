@@ -45,7 +45,7 @@
     if (c.swim) { const s = c.swim.css; out.push(`🏊 수영 (CSS ${mmss(s)}/100m)\n· 지구력 ${mmss(s + 5)}–${mmss(s + 10)}/100m\n· CSS 세트 ${mmss(s)}/100m (휴식 15초)\n· 스피드 ${mmss(s - 6)}–${mmss(s - 3)}/100m`); }
     const H = c.H || {};
     if (H.lthrRun || H.maf) out.push(`❤️ 심박\n${H.lthrRun ? `· 달리기 LTHR ${H.lthrRun} → 쉬운 날은 ${Math.round(H.lthrRun * 0.85)} 이하\n` : ""}${H.maf ? `· MAF 상한 ${H.maf}` : ""}`.trim());
-    if (!out.length) out.push("기록(5K·10K 기록, FTP, CSS 테스트)을 문진표에 넣으면 페이스·파워를 계산해 드려요.");
+    if (!out.length) out.push("문진표에서 수영·자전거·달리기 수준을 고르면 페이스·파워를 계산해 드려요.");
     return out;
   }
 
@@ -119,7 +119,7 @@
       case "predict": {
         if (!TS.predict) return "기록 예측 기능을 불러오지 못했어요.";
         const o = await TS.predict.compute();
-        if (!o.rows) return "예측할 정보가 부족해요. 문진표에 5K·10K 기록을 넣거나 달리기 기록을 3회 이상 쌓아 주세요.";
+        if (!o.rows) return "예측할 정보가 부족해요. 문진표에서 달리기 페이스를 고르거나 달리기 기록을 3회 이상 쌓아 주세요.";
         const lines = [`🔮 지금 예상 기록 (VDOT ${o.vdot.toFixed(1)} · 신뢰도 ${o.conf[0]})`, ...o.rows.map((r) => `· ${r.nm} ${fmtT(r.t)} (${fmtT(r.pace)}/km)`)];
         if (o.race) lines.push(`🏁 ${o.race.r.name || "목표 대회"}: ${fmtT(o.race.row.t)}${o.race.goal ? ` — 목표 ${fmtT(o.race.goal)} ${o.race.goal >= o.race.row.t ? "가능 ✅" : `까지 ${fmtT(o.race.row.t - o.race.goal)} 더 필요`}` : ""}`);
         lines.push("자세한 분석(방법별 계산·구간 기록표·주간 거리를 늘리면?)은 활동 탭 위 '🔮 기록 예측'에서 볼 수 있어요.");
@@ -133,7 +133,7 @@
       }
       case "level": {
         const L = plan && plan.level;
-        if (!L) return "문진표에 기록(5K·FTP·CSS 등)이나 주간 거리를 넣으면 레벨(1~10)을 알려드려요.";
+        if (!L) return "문진표에서 수준을 고르거나 주간 거리를 넣으면 레벨(1~10)을 알려드려요.";
         return `레벨 ${L.lv}/10 · ${L.name}${L.comeback ? ` (🔄 ${L.comeback.name} — 복귀 기간이라 낮춰 잡았어요)` : ""}\n${Object.entries(L.per).map(([x, v]) => `· ${{ run: "달리기", bike: "자전거", swim: "수영" }[x]} 레벨 ${v.lv} — ${v.perf != null ? `${v.perfTxt} → ${v.perf}` : "기록 없음"}, ${v.volLv != null ? `주 ${x === "swim" ? v.vol.toLocaleString() + "m" : v.vol + "km"} → ${v.volLv}` : "주간 거리 없음"}`).join("\n")}\n레벨 = 기록 60% + 주간 거리 40%. 1은 처음 시작, 10은 엘리트 상위 그룹이에요.\n질 훈련 ${L.q} · 고강도 최대 ${TS.E.LEVEL_HI_MAX[L.lv]}%. ${L.desc}\n${L.next}\n계획 화면의 '레벨 기준표'에서 종목별 1~10레벨 기록을 볼 수 있어요.`;
       }
       case "today": {

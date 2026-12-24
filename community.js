@@ -16,7 +16,7 @@
   const BUCKET = "media";
   const MAX_PHOTOS = 6;
   let scope = "all"; // 커뮤니티에 들어오면 항상 🌏 전체부터
-  let feed = [], maps = [];
+  let feed = [];
   let noticeP = null; // 📢 운영자가 '공지'로 올린 글 하나 (피드 맨 위에 고정)
   const fr = { accepted: [], incoming: [], outgoing: [], names: {} };
 
@@ -90,7 +90,6 @@
   const dist = (a) => (a.sport === "swim" ? `${Math.round(a.distance_m || 0)}m` : `${((a.distance_m || 0) / 1000).toFixed(2)}km`);
   const speed = (a) => (a.sport === "bike" || a.sport === "tri" ? `${(((a.distance_m || 0) / Math.max(a.duration_s, 1)) * 3.6).toFixed(1)}km/h`
     : a.sport === "swim" ? `${fmtDur(((a.duration_s || 0) * 100) / Math.max(a.distance_m || 1, 1))}/100m` : fmtPace(a.distance_m ? (a.duration_s * 1000) / a.distance_m : 0));
-  function clearMaps() { maps.forEach((m) => { try { m.remove(); } catch (e) { /* 무시 */ } }); maps = []; }
   function avatar(m, size = 40) {
     const s = `width:${size}px;height:${size}px`;
     return m && m.avatar_url ? `<img class="av" style="${s};object-fit:cover" src="${esc(avUrl(m.avatar_url))}" alt="" />`
@@ -226,12 +225,13 @@
     // 인스타처럼 아래에서 올라오는 짧은 메뉴: 첫 화면은 줄 몇 개, '신고하기'를 누르면 이유 목록으로 바뀌어요
     const main = () => `<div class="cm-grab"></div>
       <div class="as-list">
-        <button type="button" class="as-row" data-m="share">↗ 공유하기</button>
-        ${mineP ? "" : `<button type="button" class="as-row danger" data-m="rep">🚩 신고하기<span>›</span></button>
-        <button type="button" class="as-row danger" data-m="block">🚫 이 사람 차단</button>`}
-        ${owner ? `<button type="button" class="as-row" data-m="notice">📢 (운영자) ${noticeP && String(noticeP.id) === String(postId) ? "공지 내리기" : "공지로 올리기"}</button>` : ""}
-        ${owner ? '<button type="button" class="as-row danger" data-m="adel">🛡️ (운영자) 이 글 지우기</button>' : ""}
-        ${owner && !mineP ? `<button type="button" class="as-row danger" data-m="ban">🛡️ (운영자) ${banned.has(uid) ? "이 회원 정지 풀기" : "이 회원 이용 정지"}</button>` : ""}
+        <button type="button" class="as-row" data-m="share">공유하기</button>
+        ${mineP ? `<button type="button" class="as-row" data-m="pin">${pins.has(String(postId)) ? "프로필 고정 풀기" : "내 프로필 맨 위에 고정"}</button><button type="button" class="as-row danger" data-m="del">글 지우기</button>` : ""}
+        ${mineP ? "" : `<button type="button" class="as-row danger" data-m="rep">신고하기<span>›</span></button>
+        <button type="button" class="as-row danger" data-m="block">이 사람 차단</button>`}
+        ${owner ? `<button type="button" class="as-row" data-m="notice">(운영자) ${noticeP && String(noticeP.id) === String(postId) ? "공지 내리기" : "공지로 올리기"}</button>` : ""}
+        ${owner && !mineP ? '<button type="button" class="as-row danger" data-m="adel">(운영자) 이 글 지우기</button>' : ""}
+        ${owner && !mineP ? `<button type="button" class="as-row danger" data-m="ban">(운영자) ${banned.has(uid) ? "이 회원 정지 풀기" : "이 회원 이용 정지"}</button>` : ""}
         <button type="button" class="as-row" data-m="x">취소</button>
       </div><p class="warn as-msg" id="moreMsg"></p>`;
     const reasons = () => `<div class="cm-grab"></div>
@@ -243,6 +243,8 @@
     const bind = () => {
       d.querySelectorAll('[data-m="x"]').forEach((b) => { b.onclick = () => d.close(); });
       const sh = d.querySelector('[data-m="share"]'); if (sh) sh.onclick = () => { d.close(); const P = findPost(postId); if (P) openShare(P); };
+      const pn = d.querySelector('[data-m="pin"]'); if (pn) pn.onclick = () => { d.close(); togglePin(postId); };
+      const dl = d.querySelector('[data-m="del"]'); if (dl) dl.onclick = () => { d.close(); deletePost(postId); };
       const rep = d.querySelector('[data-m="rep"]'); if (rep) rep.onclick = () => { d.innerHTML = reasons(); bind(); };
       const back = d.querySelector('[data-m="back"]'); if (back) back.onclick = () => { d.innerHTML = main(); bind(); };
       d.querySelectorAll("[data-rep]").forEach((b) => { b.onclick = async () => {
@@ -349,7 +351,7 @@
   TS.blocks = { list: async () => { const { data } = await db.from("user_blocks").select("blocked").eq("blocker", me()); const ids = (data || []).map((r) => r.blocked); if (!ids.length) return []; const { data: ms } = await db.from("members").select("id,nickname").in("id", ids); return ids.map((id) => ({ id, nickname: ((ms || []).find((m) => m.id === id) || {}).nickname || "?" })); },
     unblock: async (uid) => { await db.from("user_blocks").delete().eq("blocker", me()).eq("blocked", uid); blocked.delete(uid); } };
 
-  // ---------- 🔔 알림: 내 글에 좋아요·댓글이 달리면 (schema_notify.sql 실행 후) ----------
+  // ---------- 알림: 내 글에 좋아요·댓글이 달리면 (schema_notify.sql 실행 후) ----------
   const notif = { ok: true, unread: 0, rows: [] };
   async function loadNotifs() {
     if (!notif.ok || !me()) { notif.unread = 0; navDot(); return; }
@@ -374,12 +376,12 @@
     await loadNotifs();
     const off = TS.auth && TS.auth.member && TS.auth.member.notify_on === false;
     d.innerHTML = `<div style="padding:16px;max-height:85vh;overflow:auto;display:grid;gap:10px">
-      <div class="spread"><b style="font-size:17px">🔔 알림</b><button type="button" class="link" data-nx="x" style="font-size:20px">✕</button></div>
+      <div class="spread"><b style="font-size:17px">알림</b><button type="button" class="link" data-nx="x" style="font-size:20px">✕</button></div>
       ${!notif.ok ? '<p class="hint" style="margin:0">알림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'
         : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 탭 → 계정에서 다시 켤 수 있어요.</p>' : ""}
       ${notif.rows.length ? notif.rows.map((r) => { const m = fr.names[r.actor_id] || {};
         return `<button type="button" class="pr-row" data-npost="${esc(r.post_id || "")}" style="text-align:left;width:100%;background:${r.read ? "transparent" : "var(--soft, #eff6ff)"};border:0;border-radius:10px;padding:8px">
-          <span>${avatar(m, 30)} <b>${nameTag(m.nickname, r.actor_id)}</b>님이 ${r.kind === "like" ? "내 글을 좋아해요 ❤️" : `댓글을 남겼어요 💬 <span class="hint">${esc(r.body || "")}</span>`}</span>
+          <span>${avatar(m, 30)} <b>${nameTag(m.nickname, r.actor_id)}</b>님이 ${r.kind === "like" ? "내 글을 좋아해요 ❤️" : `댓글을 남겼어요 💬 <span class="hint">${spText(r.body || "")}</span>`}</span>
           <span class="hint">${ago(r.created_at)}</span></button>`; }).join("")
         : notif.ok ? '<p class="hint" style="margin:0;text-align:center">아직 알림이 없어요.</p>' : ""}</div>`;
     d.querySelector('[data-nx="x"]').onclick = () => d.close();
@@ -390,7 +392,7 @@
     }; });
     if (!d.open) d.showModal();
     const unread = notif.rows.filter((r) => !r.read).map((r) => r.id);
-    if (unread.length) { await db.from("notifications").update({ read: true }).in("id", unread); notif.rows.forEach((r) => { r.read = true; }); notif.unread = 0; navDot(); const bb = $("comBell"); if (bb) bb.innerHTML = "🔔 알림"; }
+    if (unread.length) { await db.from("notifications").update({ read: true }).in("id", unread); notif.rows.forEach((r) => { r.read = true; }); notif.unread = 0; navDot(); const bb = $("comBell"); if (bb) bb.innerHTML = "알림"; }
   }
   window.addEventListener("ts:auth", () => { notif.ok = true; loadNotifs(); });
   setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 120000); // 2분마다 새 알림 확인
@@ -541,22 +543,19 @@
   async function render() {
     const box = $("comBody");
     if (!box) return;
-    clearMaps();
     const A = TS.auth;
     if (!A || !A.ready) { comLoading(box); return; }
     if (!A.user) {
-      box.innerHTML = `<div class="card" style="text-align:center">
-        <div style="font-size:44px">👟</div><h3>친구들의 운동을 같이 봐요</h3>
-        <p class="hint">로그인하면 사진·운동 기록을 올리고, 스토리·좋아요·댓글·친구 랭킹을 함께 할 수 있어요.</p>
-        <button type="button" class="primary" id="comLogin" style="padding:12px 24px">로그인 · 회원가입</button></div>`;
+      box.innerHTML = `<div class="com-one"><div class="pg-hd"><h1>커뮤니티</h1></div><section class="hm-c hm-empty"><span class="hm-i">${IC_FRIEND}</span><h3>친구들의 운동을 같이 봐요</h3>
+        <p>기록 공유 · 좋아요 · 댓글 · 번개 모임</p><button type="button" class="primary" id="comLogin">로그인 · 회원가입</button></section></div>`;
       $("comLogin").onclick = () => A.open("login");
       return;
     }
     if (A.memberError) {
       const offline = TS.isNetErr(A.memberError); // 인터넷이 끊긴 거면 그대로 알려요 (개발자용 오류 글은 보여 주지 않아요)
-      box.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:40px">📡</div><h3>${offline ? "인터넷 연결이 끊어졌어요" : "커뮤니티를 불러오지 못했어요"}</h3>
-        <p class="txt">${offline ? "연결을 확인하고 다시 접속해 주세요." : "잠시 뒤 다시 시도해 주세요."}</p>
-        <button type="button" class="primary" id="comRetry">다시 접속</button></div>`;
+      box.innerHTML = `<div class="com-one"><div class="pg-hd"><h1>커뮤니티</h1></div><section class="hm-c hm-empty"><span class="hm-i">${TS.ICO.again}</span><h3>${offline ? "인터넷 연결이 끊어졌어요" : "커뮤니티를 불러오지 못했어요"}</h3>
+        <p>${offline ? "연결을 확인하고 다시 접속해 주세요." : "잠시 뒤 다시 시도해 주세요."}</p>
+        <button type="button" class="primary" id="comRetry">다시 접속</button></section></div>`;
       $("comRetry").onclick = async () => { await A.reloadMember(); render(); };
       return;
     }
@@ -566,17 +565,15 @@
     let agreed = isReview ? reviewOk : !!(A.user.user_metadata && A.user.user_metadata.comRules); // 계정에 저장된 동의 — 한 번 동의하면 다시 묻지 않아요
     if (!agreed && !isReview) { try { agreed = !!localStorage.getItem(RK); } catch (e) { agreed = true; } if (agreed) { const t = new Date().toISOString(); A.user.user_metadata = Object.assign({}, A.user.user_metadata, { comRules: t }); db.auth.updateUser({ data: { comRules: t } }).catch(() => {}); } } // 먼저 화면용으로 기억해 둬요 (계정 저장이 끝나면 앱 전체를 다시 그리던 문제)
     if (!agreed) {
-      box.innerHTML = `<div class="card rules-card"><h3>📜 커뮤니티 이용 규칙</h3>
-        <p class="hint" style="margin-top:0">모두가 즐겁게 운동 이야기를 나눌 수 있도록 아래 규칙을 지켜 주세요.</p>
-        <ul class="rules-list">
-          <li>욕설·비하·혐오·괴롭힘·성적인 글과 사진은 올릴 수 없어요.</li>
-          <li>다른 사람의 개인정보(얼굴·연락처·집 위치 등)를 허락 없이 올리지 마세요.</li>
-          <li>광고·도배·불법적인 내용은 올릴 수 없어요.</li>
-          <li>불쾌한 글은 ⋯ 메뉴에서 <b>신고</b>하거나 그 사람을 <b>차단</b>할 수 있어요.</li>
-          <li>신고된 글은 24시간 안에 확인해서 지우고, 규칙을 어긴 계정은 이용을 막아요.</li>
-        </ul>
-        <label class="check" style="font-size:13.5px"><input type="checkbox" id="rulesChk" /> 위 규칙과 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요</label>
-        <button type="button" class="primary" id="rulesOk" disabled style="width:100%;margin-top:10px">동의하고 커뮤니티 시작</button></div>`;
+      const R = TS.ui.svg, rule = (ic, t, s) => `<li><span class="hm-i">${ic}</span><div><b>${t}</b><p>${s}</p></div></li>`;
+      box.innerHTML = `<div class="com-one"><div class="pg-hd"><h1>커뮤니티</h1></div>
+        <section class="hm-c com-rules"><h3>서로 지키는 이용 규칙</h3><ul>
+          ${rule(ICON.heart, "서로 존중해요", "욕설·비하·혐오·괴롭힘·성적인 글과 사진은 올릴 수 없어요.")}
+          ${rule(R('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>'), "개인정보를 지켜요", "다른 사람의 얼굴·연락처·집 위치를 허락 없이 올리지 마세요.")}
+          ${rule(R('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'), "광고·도배는 안 돼요", "불법적인 내용도 올릴 수 없어요.")}
+          ${rule(TS.ICO.flag, "불쾌한 글은 ⋯ 메뉴에서", "<b>신고</b>하거나 그 사람을 <b>차단</b>할 수 있어요. 신고된 글은 24시간 안에 확인해서 지우고, 규칙을 어긴 계정은 이용을 막아요.")}</ul>
+        <label class="check"><input type="checkbox" id="rulesChk" /><span>위 규칙과 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의해요</span></label>
+        <button type="button" class="primary" id="rulesOk" disabled>동의하고 시작하기</button></section></div>`;
       $("rulesChk").onchange = (e) => { $("rulesOk").disabled = !e.target.checked; };
       $("rulesOk").onclick = () => { if (isReview) { reviewOk = true; render(); return; } const t = new Date().toISOString(); try { localStorage.setItem(RK, t); } catch (e) { /* 무시 */ } A.user.user_metadata = Object.assign({}, A.user.user_metadata, { comRules: t }); db.auth.updateUser({ data: { comRules: t } }).catch(() => {}); render(); };
       return;
@@ -629,35 +626,33 @@
     const list = noticeP ? feed.filter((p) => String(p.id) !== String(noticeP.id)) : feed; // 공지 글은 아래 목록에서 한 번만
     let panel;
     if (tab === "notice") panel = noticePanel();
-    else if (tab === "hot") panel = list.length ? `<div class="pf-grid">${list.map((p) => gridCell(p)).join("")}</div>` : emptyCom("hot");
+    else if (tab === "hot") panel = list.length ? `<p class="com-sub">${hotFb ? "이번 주 글이 아직 없어서 최근 글을 보여줘요" : "이번 주에 하트를 많이 받은 글"}</p><div class="pc-grid">${list.map((p, i) => gridCell(p, !hotFb && i < 3 && (p.post_likes || []).length ? i + 1 : 0)).join("")}</div>` : emptyCom("hot");
     else panel = noticeBanner() + (list.length ? list.map(card).join("") : emptyCom("follow"));
     box.innerHTML = `
       <div class="com-stick">
-        <header class="com-hd">
-          <h2>커뮤니티</h2>
-          <div class="com-ic">
-            <button type="button" id="comFriends" aria-label="친구 찾기">${IC_FRIEND}${nIn ? `<span class="zb z5">${nIn}</span>` : ""}</button>
-            <button type="button" id="comBell" aria-label="알림">${IC_BELL}${notif.unread ? '<span class="ndot"></span>' : ""}</button>
-            <button type="button" id="comWrite" aria-label="올리기">${IC_PLUS}</button>
-          </div>
+        <header class="pg-hd">
+          <h1>커뮤니티</h1>
+          <button type="button" class="pg-ic" id="comFriends" aria-label="친구 찾기${nIn ? ` (받은 요청 ${nIn})` : ""}">${IC_FRIEND}${nIn ? `<u>${nIn}</u>` : ""}</button>
+          <button type="button" class="pg-ic" id="comBell" aria-label="알림${notif.unread ? " (새 알림)" : ""}">${IC_BELL}${notif.unread ? "<u></u>" : ""}</button>
+          <button type="button" class="pg-ic hi" id="comWrite" aria-label="글 올리기">${TS.ICO.plus}</button>
         </header>
-        <div class="com-tabs" id="comTabs">
-          <button type="button" data-ct="follow" class="${tab === "follow" ? "on" : ""}">팔로잉</button>
-          <button type="button" data-ct="hot" class="${tab === "hot" ? "on" : ""}">인기</button>
-          <button type="button" data-ct="notice" class="${tab === "notice" ? "on" : ""}">공지</button>
-        </div>
+        <div class="seg" id="comTabs">${[["follow", "팔로잉"], ["hot", "인기"], ["notice", "공지"]].map(([k, l]) => `<button type="button" data-ct="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       </div>
-      ${err ? '<div class="note" style="margin:12px 16px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
-      <div class="ct-panel">${scope === "hot" ? '<p class="hint" style="margin:10px 16px 2px;font-size:12.5px">💗 이번 주(월요일~) 글 중 하트 많은 순</p>' : ""}${panel}</div>`;
+      ${err ? '<div class="note" style="margin:0 0 12px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
+      <div class="ct-panel">${panel}</div>`;
     bindFeed(box);
   }
   // 시안 헤더 아이콘 (친구 찾기 · 알림 · 올리기)
   const IC_FRIEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.3 20c.7-3.3 3-5 5.7-5 1 0 2 .2 2.8.7"/><circle cx="17" cy="16" r="3"/><path d="m21.5 20.5-1.9-1.9"/></svg>';
   const IC_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
-  const IC_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
+  const IC_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  const IC_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12v6.500A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V12"/></svg>';
+  const IC_HORN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1.500 1.500 0 0 0 1.500 1.500H8l8.500 4V4.500L8 8.500H5.500A1.500 1.500 0 0 0 4 10ZM8 15.500V20h2.500v-3.300M19.500 10a3 3 0 0 1 0 4"/></svg>';
+  const emptyBox = (ic, h, s, btn) => `<section class="hm-c hm-empty"><span class="hm-i">${ic}</span><h3>${h}</h3>${s ? `<p>${s}</p>` : ""}${btn || ""}</section>`;
   function emptyCom(sc) {
-    const msg = sc === "hot" ? "아직 인기 글이 없어요." : (fr.accepted.length || fol.following.size) ? "팔로잉한 사람의 글이 아직 없어요." : "아직 팔로우한 사람이 없어요. 위 아이콘으로 친구를 찾아보세요.";
-    return `<div style="text-align:center;color:var(--sub);padding:48px 24px;font-size:14px;line-height:1.6">${msg}</div>`;
+    if (sc === "hot") return emptyBox(ICON.heart, "아직 인기 글이 없어요", "첫 글을 올려 보세요", '<button type="button" class="primary" data-cw="1">글 올리기</button>');
+    const has = fr.accepted.length || fol.following.size;
+    return emptyBox(IC_FRIEND, has ? "아직 새 글이 없어요" : "팔로우한 사람이 없어요", has ? "내 운동을 먼저 올려 보세요" : "친구를 찾으면 여기에 글이 모여요", has ? '<button type="button" class="primary" data-cw="1">글 올리기</button>' : '<button type="button" class="primary" data-cf="1">친구 찾기</button>');
   }
   // 📢 공지 탭 — 운영자만 글을 올릴 수 있고, 회원은 읽기만 해요
   function noticePanel() {
@@ -665,13 +660,13 @@
     let h = "";
     if (owner) {
       h += `<div class="notice-compose">
-        <div class="nc-hd">📢 공지 작성 <span>운영자만 보여요</span></div>
-        <textarea id="ncText" rows="3" maxlength="1000" placeholder="회원들에게 알릴 공지를 입력하세요. (공지는 하나만 떠요 — 새로 올리면 이전 공지는 내려가요)"></textarea>
+        <div class="nc-hd">공지 작성 <span>운영자만 보여요</span></div>
+        <textarea id="ncText" rows="3" maxlength="1000" placeholder="회원들에게 알릴 내용 (새로 올리면 이전 공지는 내려가요)"></textarea>
         <div class="nc-go"><button type="button" class="primary" id="ncPost">공지 올리기</button></div>
       </div>`;
     }
     if (noticeP) h += `<div class="notice-full">${card(noticeP)}</div>`;
-    else h += `<div style="text-align:center;color:var(--sub);padding:48px 24px;font-size:14px;line-height:1.6">아직 공지가 없어요.${owner ? " 위에서 새 공지를 올려 보세요." : ""}</div>`;
+    else h += emptyBox(IC_HORN, "아직 공지가 없어요");
     return h;
   }
   // 운영자가 공지 칸에 쓴 글을 올리고 바로 '공지'로 띄워요
@@ -695,27 +690,27 @@
   function noticeBanner() {
     if (!noticeP) return "";
     const m = noticeP.members || {};
-    const txt = String(noticeP.body || "").replace(/\s+/g, " ").trim();
-    const snip = txt ? esc(txt.slice(0, 90)) + (txt.length > 90 ? "…" : "") : "📷 사진 공지 — 눌러서 보기";
+    const txt = String(noticeP.body || "").replace(/\s+/g, " ").replace(/^📢\s*/, "").replace(/^\[공지\]\s*/, "").trim();
+    const snip = txt ? esc(txt.slice(0, 90)) + (txt.length > 90 ? "…" : "") : "사진 공지 · 눌러서 보기";
     const pic = Array.isArray(noticeP.media) && noticeP.media[0];
-    return `<button type="button" class="notice-card" data-notice="1">
-      ${pic ? `<span class="nt-thumb">${isVidPath(pic) ? "▶" : `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />`}</span>` : "<span class=\"nt-thumb\">📢</span>"}
-      <span class="nt-main"><span class="nt-hd">📢 공지<span class="nt-by">${esc(m.nickname || "운영자")}</span></span><span class="nt-bd">${snip}</span></span>
-      <span class="nt-go">📅 신청 ›</span></button>`;
+    return `<button type="button" class="hm-c nt" data-notice="1" aria-label="공지 보기">
+      <span class="hm-i">${pic && !isVidPath(pic) ? `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />` : IC_HORN}</span>
+      <span class="dc-b"><b>공지 <i>${esc(m.nickname || "운영자")}</i></b><span>${snip}</span></span>${TS.openMeetSignup ? "<em>신청</em>" : TS.ICO.chev}</button>`;
   }
-  function gridCell(p) {
+  // 숫자와 단위를 나눠서: "10.20km" → 10.2 + km
+  const nu = (t) => { const m = /^([\d.,:]+)\s*([a-z/\d]*)$/i.exec(String(t)); return m ? `${/\.\d*0$/.test(m[1]) ? m[1].replace(/\.?0+$/, "") : m[1]}${m[2] ? `<i>${esc(m[2])}</i>` : ""}` : esc(t); };
+  const actNums = (a) => `<div class="hm-n">${[[nu(dist(a)), "거리"], [fmtDur(a.duration_s), "시간"], [nu(speed(a)), a.sport === "bike" ? "평균 속도" : "페이스"], a.avg_hr ? [`${a.avg_hr}<i>bpm</i>`, "평균 심박"] : 0].filter(Boolean).slice(0, 4).map(([v, k]) => `<div><b>${v}</b><span>${k}</span></div>`).join("")}</div>`;
+  const actName = (a) => (a ? a.title || (SP[a.sport] ? SP[a.sport].name : "운동") : "");
+  function gridCell(p, rank) {
     const ph = Array.isArray(p.media) && p.media[0], a = p.activities, n = (p.post_likes || []).length;
     const nCmt = (p.post_comments && p.post_comments[0] && p.post_comments[0].count) || 0;
-    const multi = Array.isArray(p.media) && p.media.length > 1;
-    const g = SPORT_GRAD[a ? a.sport : "_"] || SPORT_GRAD._;
-    const emo = a && SP[a.sport] ? SP[a.sport].icon : "🏅";
-    const title = a ? (a.title || (SP[a.sport] ? SP[a.sport].name : "운동")) : (p.body || "").slice(0, 24);
-    return `<button type="button" class="pf-cell" data-open="${esc(p.id)}">
-      <div class="ph"${ph ? "" : ` style="--g1:${g[0]};--g2:${g[1]}"`}>${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(pubUrl(ph))}" alt="" loading="lazy" />`) : emo}
-        <span class="wm">ZONE</span>${multi ? '<span class="multi">❐</span>' : ""}
-        ${a ? `<div class="ov"><span class="big">${dist(a)}</span> · ${fmtDur(a.duration_s)}</div>` : ""}</div>
-      <div class="tt">${esc(title)}</div>
-      <div class="rc"><span>❤️ ${n}</span><span>💬 ${nCmt}</span></div>
+    const S = TS.ui.act(a ? a.sport : "_"), who = (p.members && p.members.nickname) || "";
+    return `<button type="button" class="pc-cell" data-open="${esc(p.id)}">
+      <span class="ph${ph ? "" : " no"}" style="--z:${S.col}">${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(pubUrl(ph))}" alt="" loading="lazy" />`) : a ? `<i class="si">${S.ico}</i>` : `<q>${esc((p.body || "").slice(0, 60))}</q>`}
+        ${rank ? `<b class="rk">${rank}</b>` : ""}${ph && p.media.length > 1 ? `<span class="multi">${p.media.length}</span>` : ""}
+        ${a ? `<span class="km"><b>${nu(dist(a))}</b>${fmtDur(a.duration_s)}</span>` : ""}</span>
+      <span class="tt">${esc(actName(a) || (p.body || "").slice(0, 24) || "사진")}</span>
+      <span class="rc"><em>${esc(who)}</em><span>${ICON.heart}${n}</span><span>${ICON.cmt}${nCmt}</span></span>
     </button>`;
   }
   function bindFeed(box) {
@@ -724,12 +719,13 @@
     box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; scope = ct === "hot" ? "hot" : ct === "notice" ? "notice" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
     if ($("comFriends")) $("comFriends").onclick = openFriends;
     if ($("comBell")) $("comBell").onclick = openNotifs;
+    box.querySelectorAll("[data-cw]").forEach((b) => { b.onclick = () => openComposer("post"); });
+    box.querySelectorAll("[data-cf]").forEach((b) => { b.onclick = openFriends; });
     if ($("ncPost")) $("ncPost").onclick = postNotice; // 📢 운영자 공지 올리기
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
     // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
     box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = () => { if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
-    drawMaps(box);
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
       const el = box.querySelector(`[data-postid="${CSS.escape(deepPost)}"]`);
       if (el) { const art = el.closest("article"); art.scrollIntoView({ block: "center" }); art.style.boxShadow = "0 0 0 3px var(--accent)"; }
@@ -771,7 +767,7 @@
           e.preventDefault();
           const p = findPost(el.dataset.dbl);
           if (p && !(p.post_likes || []).some((l) => l.user_id === me())) toggleLike(el.dataset.dbl);
-          const h = document.createElement("span"); h.className = "heart-pop"; h.innerHTML = ICON.heartOn; el.appendChild(h); setTimeout(() => h.remove(), 800);
+          // (큰 하트 팝업 제거 — 사용자 요청) 좋아요만 조용히 토글
         }
         last = now;
       });
@@ -795,7 +791,7 @@
     d.innerHTML = `<div style="padding:12px;max-height:90vh;overflow:auto"><div class="spread" style="margin-bottom:6px"><b>게시물</b><button type="button" class="link" style="font-size:20px" id="pvX">✕</button></div>${card(p)}</div>`;
     $("pvX").onclick = () => d.close();
     if (!d.open) d.showModal();
-    bindPosts(d); drawMaps(d);
+    bindPosts(d);
   }
   // 👤 프로필: 글 수 · 친구 수 · 이번 달 운동 · 글 모아보기(3칸 격자)
   let profView = "posts"; // posts: 게시물 격자 · photos: 사진만 모아보기
@@ -830,22 +826,17 @@
     const nFol = fol.count[uid] || 0, nextB = [10, 100, 1000].find((k) => nFol < k);
     const isF = fol.following.has(uid);
     d.innerHTML = `<div style="padding:16px;max-height:90vh;overflow:auto;display:grid;gap:12px">
-      <div class="spread" style="gap:8px"><b class="nm-row" style="flex:1;font-size:16px">${nameTag(m.nickname, uid)}${badge(uid)}</b><button type="button" class="link" style="font-size:20px" data-pf="x">✕</button></div>
-      <div class="prof-hd">${avatar(m, 76)}<div class="prof-st"><div><b>${posts.length}</b><span>게시물</span></div><div><b>${fol.ok ? nFol : "-"}</b><span>팔로워</span></div><div><b>${fol.ok ? nFing : "-"}</b><span>팔로잉</span></div><div><b>${likes}</b><span>받은 ❤️</span></div></div></div>
-      ${m.sport ? `<div class="hint">${esc(m.sport)}</div>` : ""}
-      ${actPosts.length ? `<div class="prof-sum">🔥 총 <b>${workDays}</b>일 운동 · <b>${actPosts.length}</b>회 기록${totalKm >= 1 ? ` · <b>${totalKm.toFixed(totalKm >= 100 ? 0 : 1)}</b>km` : ""}</div>` : ""}
-      <div style="display:flex;gap:8px">
-        ${st === "me" ? "" : `<button type="button" class="${isF ? "pill" : "primary"}" data-pf="follow" style="flex:1">${isF ? "✓ 팔로잉" : "👣 팔로우"}</button>`}
-        ${st === "me" ? "" : st === "friend" ? '<button type="button" class="pill" disabled style="flex:1">✓ 친구</button>' : st === "sent" ? '<button type="button" class="pill" disabled style="flex:1">친구 요청 보냄</button>'
-        : st === "got" ? `<button type="button" class="primary" data-pf="acc" style="flex:1">친구 요청 수락</button>` : `<button type="button" class="pill" data-pf="ask" style="flex:1">＋ 친구 요청</button>`}</div>
+      <div class="pf-id">${avatar(m, 64)}<div style="min-width:0"><b class="nm-row" style="font-size:17px">${nameTag(m.nickname, uid)}${badge(uid)}</b><p>${[m.sport ? esc(m.sport) : "", fol.ok ? `팔로워 ${nFol} · 팔로잉 ${nFing}` : ""].filter(Boolean).join(" · ")}</p></div><button type="button" class="link" style="font-size:20px" data-pf="x" aria-label="닫기">✕</button></div>
+      ${st === "me" ? "" : `<div class="pf-bt"><button type="button" class="${isF ? "" : "primary"}" data-pf="follow">${isF ? "팔로잉" : "팔로우"}</button>
+        ${st === "friend" ? '<button type="button" disabled>친구</button>' : st === "sent" ? '<button type="button" disabled>친구 요청 보냄</button>' : st === "got" ? '<button type="button" class="primary" data-pf="acc">친구 요청 수락</button>' : '<button type="button" data-pf="ask">친구 요청</button>'}</div>`}
       ${champOf[uid] ? `<p class="hint" style="margin:0">🏅 지금 <b>${champOf[uid].all.map((k) => CHAMP_LABEL[k]).join(" · ")}</b> — 다른 사람이 좋아요를 더 받으면 배지가 옮겨 가요.</p>` : ""}
-      ${isMe ? `<details class="wbox"><summary><b>🏅 내 좋아요 1등 배지</b></summary><div class="wb-grid">${winBadges()}</div></details>` : ""}
-      <div class="seg" style="margin:0"><button type="button" data-pv="posts" class="${profView === "posts" ? "on" : ""}">▦ 게시물 ${posts.length}</button><button type="button" data-pv="photos" class="${profView === "photos" ? "on" : ""}">🖼️ 사진 ${photos.length}</button></div>
-      ${isMe && posts.length ? `<p class="hint" style="margin:0">사진을 누르면 크게 보고 <b>📌 고정</b>·<b>삭제</b>할 수 있어요. 고정한 글은 맨 위에 보여요 (최대 ${MAX_PINS}개).</p>` : ""}
+      ${isMe ? `<details class="wbox"><summary><b>내 좋아요 1등 배지</b></summary><div class="wb-grid">${winBadges()}</div></details>` : ""}
+      <div class="seg" style="margin:0"><button type="button" data-pv="posts" class="${profView === "posts" ? "on" : ""}">게시물 ${posts.length}</button><button type="button" data-pv="photos" class="${profView === "photos" ? "on" : ""}">사진 ${photos.length}</button></div>
+      ${isMe && posts.length ? `<p class="hint" style="margin:0">글을 누르고 ⋯ 에서 <b>고정</b>(최대 ${MAX_PINS}개)하거나 <b>지울</b> 수 있어요.</p>` : ""}
       ${profView === "photos"
-        ? (photos.length ? `<div class="ex-grid">${photos.map((x) => `<button type="button" class="ex-cell" data-open="${esc(x.id)}">${isVidPath(x.ph) ? `<video src="${esc(pubUrl(x.ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">▶</span>` : `<img src="${esc(pubUrl(x.ph))}" alt="" loading="lazy" />`}${pins.has(String(x.id)) ? '<i class="ex-pin">📌</i>' : ""}</button>`).join("")}</div>`
+        ? (photos.length ? `<div class="ex-grid">${photos.map((x) => `<button type="button" class="ex-cell" data-open="${esc(x.id)}">${isVidPath(x.ph) ? `<video src="${esc(pubUrl(x.ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">▶</span>` : `<img src="${esc(pubUrl(x.ph))}" alt="" loading="lazy" />`}${pins.has(String(x.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`).join("")}</div>`
           : `<p class="hint" style="text-align:center">${isMe ? "아직 올린 사진이 없어요." : "볼 수 있는 사진이 없어요."}</p>`)
-        : (posts.length ? `<div class="ex-grid">${posts.map((p) => gridCell(p).replace("</button>", `${pins.has(String(p.id)) ? '<i class="ex-pin">📌</i>' : ""}</button>`)).join("")}</div>`
+        : (posts.length ? `<div class="ex-grid">${posts.map((p) => gridCell(p).replace("</button>", `${pins.has(String(p.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`)).join("")}</div>`
           : `<p class="hint" style="text-align:center">${isMe ? "아직 올린 글이 없어요." : "볼 수 있는 글이 없어요 (친구가 되면 친구 공개 글도 보여요)."}</p>`)}</div>`;
     d.querySelector('[data-pf="x"]').onclick = () => d.close();
     d.querySelectorAll("[data-pv]").forEach((b) => { b.onclick = () => openProfile(uid, b.dataset.pv); });
@@ -1043,19 +1034,6 @@
   // 해시태그는 원래 글에서 먼저 찾아요 — 예전엔 따옴표(')가 &#39; 로 바뀐 뒤 '#39'를 태그로 잘못 읽어서 글이 깨졌어요
   const withTags = (s) => String(s == null ? "" : s).split(/(#[0-9A-Za-zㄱ-ㅎ가-힣_]{1,30})/g)
     .map((x, i) => (i % 2 ? `<a href="#" class="htag" data-tag="${esc(x.slice(1))}">${esc(x)}</a>` : esc(x))).join("");
-  // 🎨 종목별 그라데이션 (사진 없는 운동 글의 배경)
-  const SPORT_GRAD = { run: ["#3b82f6", "#1e3a8a"], bike: ["#22c55e", "#15803d"], swim: ["#06b6d4", "#0e7490"], tri: ["#a855f7", "#6d28d9"], _: ["#3b82f6", "#1e3a8a"] };
-  const CICON = {
-    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
-    heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21 4.3 13.3a5 5 0 0 1 7-7l.7.7.7-.7a5 5 0 0 1 7 7Z"/></svg>',
-  };
-  function statsOverlay(a) {
-    return `<div class="pf-stats">
-      <span class="st">${CICON.clock}<b>${fmtDur(a.duration_s)}</b></span>
-      <span class="st">${CICON.pin}<b>${dist(a)}</b></span>
-      ${a.avg_hr ? `<span class="st">${CICON.heart}<b>${a.avg_hr}</b><small>bpm</small></span>` : ""}</div>`;
-  }
   function card(p) {
     const m = p.members || {};
     const a = p.activities;
@@ -1064,52 +1042,27 @@
     const nCmt = (p.post_comments && p.post_comments[0] && p.post_comments[0].count) || 0;
     const mine = p.user_id === me();
     const photos = Array.isArray(p.media) ? p.media : [];
-    const id = esc(p.id);
-    const following = fol.following.has(p.user_id);
-    const showFollow = !mine && fol.ok && !following && !fr.accepted.includes(p.user_id);
-    const g = SPORT_GRAD[a ? a.sport : "_"] || SPORT_GRAD._;
-    const sportEmoji = a && SP[a.sport] ? SP[a.sport].icon : "🏅";
-    const hasPhoto = photos.length > 0;
-    const showMedia = hasPhoto || !!a;
-    const cap = p.body ? withTags(p.body) : "";
-    return `<article class="pf-post" data-postid="${id}">
-      <div class="pf-hd">
-        <button type="button" class="av" data-prof="${esc(p.user_id)}">${avatar(m, 42)}</button>
-        <button type="button" class="pf-who" data-prof="${esc(p.user_id)}"><b>${esc(m.nickname || "알 수 없음")}${mine ? " (나)" : ""}</b><span>${ago(p.created_at)}${a && SP[a.sport] ? ` · ${SP[a.sport].icon} ${SP[a.sport].name}` : ""} · ${VIS[p.visibility] || ""}</span></button>
-        ${showFollow ? `<button type="button" class="pf-follow${following ? " on" : ""}" data-follow="${esc(p.user_id)}">${following ? "팔로잉" : "팔로우"}</button>` : ""}
-        <button type="button" class="pf-more" data-more="${id}" data-uid="${esc(p.user_id)}" aria-label="더보기">⋯</button>
-      </div>
-      ${cap ? `<div class="pf-cap">${cap}</div>` : ""}
-      ${showMedia ? `<div class="pf-photo" data-dbl="${id}">
-        <div class="car">${hasPhoto ? photos.map((ph) => `<div class="slide">${mediaTag(ph)}</div>`).join("") : `<div class="slide grad" style="--g1:${g[0]};--g2:${g[1]}">${sportEmoji}</div>`}</div>
-        <div class="wm">ZONE</div>
-        ${a ? statsOverlay(a) : ""}
-        ${hasPhoto && photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}
-        <div class="heart-pop">❤️</div>
-        ${a && a.route && a.route.length > 1 ? `<div class="post-map" data-map="${id}" style="position:absolute;inset:auto 0 0 0;height:0;overflow:hidden"></div>` : ""}
-      </div>` : ""}
-      <div class="pf-foot">
-        <button type="button" class="clap${liked ? " on" : ""}" data-like="${id}"><span class="ic">${liked ? "❤️" : "🤍"}</span> <b class="clapN">${nLikes}</b> 좋아요</button>
-        <button type="button" class="cmt" data-cmt="${id}">💬 <b>${nCmt || ""}</b> 댓글</button>
-      </div>
+    const id = esc(p.id), uid = esc(p.user_id);
+    const showFollow = !mine && fol.ok && !fol.following.has(p.user_id) && !fr.accepted.includes(p.user_id);
+    const S = TS.ui.act(a ? a.sport : "_");
+    return `<article class="pc" data-postid="${id}">
+      <header class="pc-h">
+        <button type="button" class="pc-av" data-prof="${uid}" aria-label="${esc(m.nickname || "")} 프로필">${avatar(m, 40)}</button>
+        <button type="button" class="pc-w" data-prof="${uid}"><b>${esc(m.nickname || "알 수 없음")}${mine ? "<i>나</i>" : ""}</b><span>${ago(p.created_at)}${p.visibility && p.visibility !== "public" ? ` · ${VIS[p.visibility] || ""}` : ""}</span></button>
+        ${showFollow ? `<button type="button" class="pc-fo" data-follow="${uid}">팔로우</button>` : ""}
+        <button type="button" class="pc-m" data-more="${id}" data-uid="${uid}" aria-label="더보기">${IC_DOTS}</button>
+      </header>
+      ${p.body ? `<div class="pc-c">${withTags(p.body)}</div>` : ""}
+      ${photos.length ? `<div class="pc-ph" data-dbl="${id}"><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}</div>`).join("")}</div>
+        ${photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : ""}
+      ${a ? `<div class="pc-a" style="--z:${S.col}" data-dbl="${id}"><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
+      <footer class="pc-f">
+        <button type="button" class="ic-svg${liked ? " on" : ""}" data-like="${id}" aria-label="좋아요">${liked ? ICON.heartOn : ICON.heart}<b class="n">${nLikes || ""}</b></button>
+        <button type="button" data-cmt="${id}" aria-label="댓글">${ICON.cmt}<b class="n">${nCmt || ""}</b></button>
+        <button type="button" data-share="${id}" aria-label="공유하기">${IC_SHARE}</button>
+      </footer>
       <div class="post-cmts" id="cm-${id}" hidden></div>
     </article>`;
-  }
-
-  function drawMaps(root) {
-    if (!window.L) return;
-    (root || document).querySelectorAll("[data-map]").forEach((el) => {
-      if (el._map) return;
-      const p = findPost(el.dataset.map);
-      if (!p || !p.activities) return;
-      const map = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false });
-      el._map = map;
-      map.attributionControl.setPrefix(false);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap" }).addTo(map);
-      const line = L.polyline(p.activities.route.map((r) => [r[0], r[1]]), { color: "#e11d48", weight: 4, opacity: 0.95 }).addTo(map);
-      map.fitBounds(line.getBounds(), { padding: [16, 16] });
-      maps.push(map);
-    });
   }
 
   const liking = new Set();
@@ -1134,11 +1087,9 @@
     const on = (p.post_likes || []).some((l) => l.user_id === me()), n = (p.post_likes || []).length;
     document.querySelectorAll(`[data-like="${CSS.escape(String(id))}"]`).forEach((b) => {
       b.classList.toggle("on", on);
-      const clapN = b.querySelector(".clapN"); // 시안 박수 버튼: 숫자만 바꾸고 👏 아이콘은 유지
-      if (clapN) { clapN.textContent = n; }
-      else if (b.classList.contains("ic-svg")) { b.innerHTML = on ? ICON.heartOn : ICON.heart; }
-      else { b.textContent = on ? "❤️" : "🤍"; }
-      const ic = b.querySelector(".ic") || b; // 👏 아이콘(없으면 버튼 자체)을 톡 튀게
+      if (b.classList.contains("ic-svg")) b.innerHTML = `${on ? ICON.heartOn : ICON.heart}<b class="n">${n || ""}</b>`; // 하트(채움) + 숫자
+      else b.textContent = on ? "❤️" : "🤍";
+      const ic = b.querySelector("svg") || b; // 하트를 톡 튀게
       if (on) { ic.classList.remove("pop"); void ic.offsetWidth; ic.classList.add("pop"); }
     });
     document.querySelectorAll(`[data-likes="${CSS.escape(String(id))}"]`).forEach((el) => { el.innerHTML = n ? `좋아요 <b>${n}</b>개` : "가장 먼저 좋아요를 눌러 보세요"; });
@@ -1190,6 +1141,9 @@
     };
     draw();
   }
+  // 댓글 속 수영·자전거·달리기 이모지는 달력과 같은 아이콘으로 보여줘요 (저장은 이모지 그대로)
+  const SPE = { swim: "🏊", bike: "🚴", run: "🏃" };
+  const spText = (t) => esc(t).replace(/([🏊🚴🏃])[\u{1F3FB}-\u{1F3FF}]?(?:\u200D[\u2640\u2642\u27A1]\uFE0F?)*/gu, (q, e) => TS.ui.em(Object.keys(SPE).find((k) => SPE[k] === e)));
   // 💬 댓글: 인스타그램처럼 아래에서 화면의 2/3 높이로 올라오는 창
   function commentSheet() {
     let d = $("cmSheet");
@@ -1217,15 +1171,26 @@
     if (error) { box.innerHTML = `<p class="hint">댓글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요</p>`; return; }
     const owner = (findPost(id) || {}).user_id === me() || (TS.isOwner && TS.isOwner(me())); // 글 주인 또는 앱 운영자는 댓글을 지울 수 있어요
     const list = (data || []).filter(notBlocked);
-    box.innerHTML = (list.length ? "" : '<p class="hint" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => `<div class="cmt">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> ${esc(c.body)}
+    box.innerHTML = (list.length ? "" : '<p class="hint" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => `<div class="cmt">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> ${spText(c.body)}
         <span class="hint">${ago(c.created_at)}</span>${c.user_id === me() || owner ? ` <button type="button" class="link" data-delc="${esc(c.id)}">삭제</button>` : ""}</div></div>`).join("") +
-      `<div class="emo-row">${["❤️", "🔥", "💪", "😍", "👍", "🏃"].map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}</div><form class="cmt-form"><input maxlength="500" placeholder="댓글 달기…" required /><button type="submit" class="primary pill">게시</button></form>`;
+      `<div class="emo-row">${["❤️", "🔥", "💪", "😍", "👍"].map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries({ swim: "수영", bike: "자전거", run: "달리기" }).map(([k, n]) => `<button type="button" data-spe="${k}" aria-label="${n}" aria-pressed="false">${TS.ui.em(k)}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><input maxlength="480" placeholder="댓글 달기…" /></div><button type="submit" class="primary pill">게시</button></form>`;
     box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => { const i = box.querySelector("form input"); i.value += b.dataset.emo; i.focus(); }; });
     const form = box.querySelector("form");
+    // 종목 아이콘: 누르면 입력칸 앞에 붙고, 한 번 더 누르면 빠져요 (글 없이 아이콘만 올려도 돼요)
+    let picks = [];
+    box.querySelectorAll("[data-spe]").forEach((b) => {
+      b.onmousedown = (e) => e.preventDefault(); // 글 쓰던 중이면 자판이 닫히지 않게
+      b.onclick = () => {
+        const k = b.dataset.spe; picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
+        box.querySelectorAll("[data-spe]").forEach((x) => { const on = picks.includes(x.dataset.spe); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+        box.querySelectorAll(".cmt-in .sp-em").forEach((x) => x.remove());
+        box.querySelector(".cmt-in").insertAdjacentHTML("afterbegin", picks.map((x) => TS.ui.em(x)).join(""));
+      };
+    });
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const body = form.querySelector("input").value.trim();
-      if (!body) return;
+      const body = `${picks.map((x) => SPE[x]).join("")} ${form.querySelector("input").value.trim()}`.trim();
+      if (!body) { form.querySelector("input").focus(); return; }
       if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 댓글을 쓸 수 없어요."); return; }
       const bad = TS.badText && TS.badText(body); if (bad) { toast(bad); return; }
       if (form.dataset.busy) return; // 🛡️ '게시'를 여러 번 눌러도 한 번만 올려요
@@ -1248,7 +1213,7 @@
     });
   }
   function bumpCount(id, d) {
-    document.querySelectorAll(`.cm-more[data-cmt="${CSS.escape(String(id))}"] span`).forEach((b) => { b.textContent = Math.max(0, +b.textContent + d); });
+    document.querySelectorAll(`[data-cmt="${CSS.escape(String(id))}"] .n`).forEach((b) => { b.textContent = Math.max(0, +b.textContent + d) || ""; });
     const p = findPost(id);
     if (p && p.post_comments && p.post_comments[0]) p.post_comments[0].count = Math.max(0, (p.post_comments[0].count || 0) + d);
   }
@@ -1283,7 +1248,7 @@
     const { error } = await db.from("posts").delete().eq("id", id);
     if (error) { toast("글을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요"); return; }
     if (Array.isArray(p.media) && p.media.length) await db.storage.from(BUCKET).remove(p.media);
-    render();
+    render(); window.dispatchEvent(new Event("ts:owner")); // 나 탭의 게시물 수도 다시
   }
 
   // ---------- 글쓰기 (사진 + 글 + 운동 기록 + 공개 범위) ----------
@@ -1388,9 +1353,9 @@
   function who(id) { const m = fr.names[id]; return m ? `<button type="button" class="link nm" data-frprof="${esc(id)}">${nameTag(m.nickname, id)}</button>${m.sport ? ` <span class="hint">${esc(m.sport)}</span>` : ""}` : "?"; }
   function renderFriends(results) {
     const myNick = (TS.auth && TS.auth.member && TS.auth.member.nickname) || "";
-    $("friendBody").innerHTML = `<div class="spread"><h2 style="margin:0">👥 친구</h2><button type="button" id="frClose" class="wide-x" aria-label="닫기">✕</button></div>
+    $("friendBody").innerHTML = `<div class="spread"><h2 style="margin:0">친구</h2><button type="button" id="frClose" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="card" style="margin:0;padding:12px;display:grid;gap:8px">
-        <div class="eyebrow" style="margin:0">➕ 친구 추가</div>
+        <div class="eyebrow" style="margin:0">친구 추가</div>
         <form id="frSearch" class="cmt-form"><input placeholder="닉네임 또는 닉네임#번호 (예: 박찬욱#1234)" maxlength="26" required /><button type="submit" class="primary pill">찾기</button></form>
         <p class="hint" style="margin:0">내 이름: <b>${nameTag(myNick, me())}</b> — 같은 닉네임이 있어도 #번호로 구분돼요. 친구에게 알려 주세요.</p></div>
       <div id="frResults"></div>

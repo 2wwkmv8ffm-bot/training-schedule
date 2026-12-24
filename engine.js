@@ -136,6 +136,29 @@
     for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (vdotFrom(d, mid) > vdot) lo = mid; else hi = mid; }
     return (lo + hi) / 2;
   }
+  // 🏃 달리기 수준 (기록을 모를 때 문진표에서 골라요): 30분 동안 꾸준히 달린 평균 페이스(초/km). 가운데 값으로 VDOT를 계산해요. m=남성·f=여성, mt·ft=화면 표기
+  const RUN_LV = [
+    { k: "beginner", name: "초보자", m: [420, 480], f: [450, 510], mt: "7:00+", ft: "7:30+" },
+    { k: "normal", name: "일반인", m: [360, 419], f: [390, 449], mt: "6:00~6:59", ft: "6:30~7:29" },
+    { k: "inter", name: "중급자", m: [300, 359], f: [330, 389], mt: "5:00~5:59", ft: "5:30~6:29" },
+    { k: "adv", name: "상급자", m: [240, 299], f: [270, 329], mt: "4:00~4:59", ft: "4:30~5:29" },
+    { k: "elite", name: "엘리트", m: [210, 239], f: [240, 269], mt: "4:00 미만", ft: "4:30 미만" },
+  ];
+  // 🏊 수영 수준: 자유형 100m 기록(초). 가운데 값 × 1.12 = CSS (아래 '100m 기록으로 추정'과 같은 식)
+  const SWIM_LV = [
+    { k: "beginner", name: "초보자", m: [150, 180], f: [160, 190], mt: "2:30 초과", ft: "2:40 초과" },
+    { k: "normal", name: "일반인", m: [120, 150], f: [130, 160], mt: "2:00~2:30", ft: "2:10~2:40" },
+    { k: "inter", name: "중급자", m: [100, 119], f: [110, 129], mt: "1:40~1:59", ft: "1:50~2:09" },
+    { k: "adv", name: "상급자", m: [80, 99], f: [90, 109], mt: "1:20~1:39", ft: "1:30~1:49" },
+    { k: "elite", name: "엘리트", m: [70, 79], f: [80, 89], mt: "1:20 미만", ft: "1:30 미만" },
+  ];
+  // 고른 수준 → { 가운데 값(초), 설명 }. 그 종목을 하지 않으면 쓰지 않아요
+  function lvPick(p, table, key, disc, unit) {
+    const L = table.find((x) => x.k === (p.tests || {})[key]);
+    if (!L || !discsOf(p.sport).includes(disc)) return null;
+    const fem = p.sex === "f", r = fem ? L.f : L.m;
+    return { mid: (r[0] + r[1]) / 2, src: `${L.name} 수준 (${fem ? "여성" : "남성"} 기준 ${fem ? L.ft : L.mt}${unit})` };
+  }
   function runInfo(p) {
     let best = null, src = "";
     const tt = p.tests || {};
@@ -145,6 +168,10 @@
       const x = vdotFrom(d, t);
       if (best == null || x > best) { best = x; src = `${l} 테스트 ${v}`; }
     });
+    if (best == null) { // 테스트 기록이 없고 수준을 골랐으면 그 수준으로 (자전거 FTP 수준과 같은 순서)
+      const L = lvPick(p, RUN_LV, "runLevel", "run", "/km");
+      if (L) return runFrom(vdotFrom(1800000 / L.mid, 1800), L.src);
+    }
     for (const [l, d] of RUN_EVENTS) {
       if (d < 1500) continue;
       const t = parseTime(rec(p, `run.${l}`));
@@ -184,19 +211,33 @@
   }
 
   // ---------- 자전거: 코건 FTP ----------
+  // 🚴 FTP 수준(문진표에서 FTP를 모를 때 고르는 값) → 성별별 W 범위. 중간값을 FTP로 써요 (profile.js BIKE_LV와 같은 숫자)
+  const BIKE_LV_W = {
+    beginner: { name: "초보자", m: [80, 120], f: [50, 80] }, normal: { name: "일반인", m: [120, 160], f: [80, 120] },
+    inter: { name: "중급자", m: [160, 220], f: [120, 160] }, adv: { name: "상급자", m: [220, 280], f: [160, 220] },
+    elite: { name: "엘리트 선수", m: [280, 350], f: [200, 280] },
+  };
   function bikeInfo(p) {
     const t = p.tests || {};
     let ftp = null, src = "";
     if (num(t.ftp)) { ftp = num(t.ftp); src = "직접 입력한 FTP"; }
     else if (num(t.ftp20)) { ftp = Math.round(num(t.ftp20) * 0.95); src = `20분 테스트 평균 ${t.ftp20}W × 0.95`; }
+    else if (t.ftpLevel && BIKE_LV_W[t.ftpLevel] && discsOf(p.sport).includes("bike")) { const L = BIKE_LV_W[t.ftpLevel], female = p.sex === "f", r = female ? L.f : L.m; ftp = Math.round((r[0] + r[1]) / 2 / 5) * 5; src = `${L.name} 수준 (${female ? "여성" : "남성"} 기준 ${r[0]}~${r[1]}W)`; }
     else if (num(rec(p, "bike.ftp"))) { ftp = num(rec(p, "bike.ftp")); src = "최고 기록의 FTP"; }
     else {
       const wkg = num(rec(p, "bike.wkg")), kg = num(p.weight);
       if (wkg && kg) { ftp = Math.round(wkg * kg); src = `${wkg}W/kg × 몸무게 ${kg}kg`; }
     }
-    if (!ftp) return null;
-    const kg = num(p.weight);
-    return { ftp, src, wkg: kg ? ftp / kg : null };
+    if (ftp) { const kg = num(p.weight); return { ftp, src, wkg: kg ? ftp / kg : null }; }
+    if (!discsOf(p.sport).includes("bike")) return null; // 자전거를 하지 않는 사용자는 FTP를 추정하지 않음(러닝·수영 화면에 자전거 내용이 새지 않게)
+    // 측정값(FTP·20분 테스트·W/kg)이 없으면 몸무게와 자전거 주행량으로 FTP를 추정 → 강도를 '%'가 아니라 와트(W)로 보여주기 위함
+    const female = p.sex === "f";
+    const kgE = num(p.weight) || (female ? 58 : 70);
+    const volKm = num((p.volume || {}).bike);
+    let wkgE = volKm >= 160 ? 3.0 : volKm >= 100 ? 2.6 : volKm >= 50 ? 2.3 : volKm >= 15 ? 2.0 : 1.8; // 입문~숙련 추정 (주간 거리 기준)
+    if (female) wkgE *= 0.9;
+    const est = Math.max(60, Math.round((wkgE * kgE) / 5) * 5);
+    return { ftp: est, src: `추정 FTP ${est}W · ${num(p.weight) ? `몸무게 ${kgE}kg` : `평균 몸무게 ${kgE}kg`} 기준 약 ${wkgE.toFixed(1)}W/kg`, wkg: est / kgE, estimated: true };
   }
   const COGGAN = [
     ["Z1", "회복", 0, 55, 1, "혈액순환으로 회복 촉진"],
@@ -216,6 +257,8 @@
     if (a && b && a > b) return { css: (a - b) / 2, src: `CSS 테스트 (400m ${t.css400} − 200m ${t.css200}) ÷ 2`, tested: true };
     const s15 = parseTime(t.swim1500);
     if (s15) return { css: s15 / 15, src: `1500m 대회 기록 ${t.swim1500} ÷ 15 (CSS ≈ 1500m 페이스)`, tested: true };
+    const L = lvPick(p, SWIM_LV, "swimLevel", "swim", "/100m");
+    if (L) return { css: L.mid * 1.12, src: L.src, tested: false };
     const g = (d) => parseTime(rec(p, `swim.자유형.${d}`));
     const r4 = g(400), r2 = g(200);
     if (r4 && r2 && r4 > r2) return { css: (r4 - r2) / 2, src: "자유형 400m·200m 최고 기록 (400 − 200) ÷ 2", tested: false };
@@ -1349,8 +1392,9 @@
       if (x === "run" && ctx.run) { const vd = ctx.run.vdot + (female ? 5 : 0); perf = lvCut(LV_RUN, vd); perfTxt = `기록 VDOT ${ctx.run.vdot.toFixed(1)}`; }
       if (x === "bike") {
         const wkgRec = num(rec(p, "bike.wkg")), tt = parseTime(rec(p, "bike.tt40"));
-        const wkg = ctx.bike && ctx.bike.wkg ? ctx.bike.wkg : wkgRec || (ctx.bike ? ctx.bike.ftp / (female ? 58 : 70) : null); // 몸무게를 안 적으면 평균 몸무게(남 70·여 58kg)로
-        if (wkg) { perf = lvCut(LV_BIKE, wkg / (female ? 0.85 : 1)); perfTxt = `FTP ${wkg.toFixed(2)}W/kg${ctx.bike && !ctx.bike.wkg && !wkgRec ? " (몸무게 추정)" : ""}`; }
+        const realBike = ctx.bike && !ctx.bike.estimated; // 추정 FTP는 레벨 계산에 쓰지 않음(실제 기록·거리만)
+        const wkg = realBike && ctx.bike.wkg ? ctx.bike.wkg : wkgRec || (realBike ? ctx.bike.ftp / (female ? 58 : 70) : null); // 몸무게를 안 적으면 평균 몸무게(남 70·여 58kg)로
+        if (wkg) { perf = lvCut(LV_BIKE, wkg / (female ? 0.85 : 1)); perfTxt = `FTP ${wkg.toFixed(2)}W/kg${realBike && !ctx.bike.wkg && !wkgRec ? " (몸무게 추정)" : ""}`; }
         else if (tt) { const kmh = 40 / (tt / 3600); perf = lvCut([26, 28.5, 30.5, 32.5, 34.5, 36.5, 38.5, 41, 44], kmh / (female ? 0.9 : 1)); perfTxt = `40km ${fmt(tt)} (시속 ${kmh.toFixed(1)}km)`; }
       }
       if (x === "swim" && ctx.swim) { perf = lvCut(LV_SWIM, ctx.swim.css / (female ? 1.08 : 1), true); perfTxt = `CSS ${fmt(Math.round(ctx.swim.css))}/100m`; }
@@ -1534,17 +1578,20 @@
     const want = allowExtra && LQ && !BASE_LIKE.includes(phase) ? clamp(want0, LQ[0], LQ[1]) : allowExtra && LQ ? Math.min(want0, LQ[1]) : want0;
     const candX = want > cand.length ? [...cand, ...days.filter((d) => d !== longDay && !cand.includes(d) && pref(d) !== "easy")] : cand; // ‘가볍게’로 정한 날에는 절대 강한 훈련을 넣지 않아요
     const hardN = Math.min(cbw ? Math.min(want, cbw.easy ? 0 : 1) : want, candX.length);
-    const hard = marked.slice(0, hardN);
-    const adjOK = tri || phil === "norwegian"; // 강한 훈련은 이틀 연속 안 넣어요 (철인3종은 다른 종목끼리, 노르웨이는 역치 바로 아래라 허용)
-    // 🗓️ 그 주 첫 훈련일엔 강한 세션을 몰지 않아요 — 앞에 쉬운 날을 두고 그 다음에 강도 (덜 부담스럽게). 첫 날을 후보 맨 뒤로 보내 '필요할 때만' 강도로 써요. (사용자가 '강하게'로 찍은 날은 그대로)
-    const firstTr = days.length ? Math.min(...days) : null;
-    const candPick = [...candX].sort((a, b) => (a === firstTr ? 1 : 0) - (b === firstTr ? 1 : 0));
-    for (const gap of adjOK ? [2, 1] : [2]) for (const d of candPick) {
-      if (hard.length >= hardN) break;
-      if (hard.includes(d)) continue;
-      if (hard.every((h) => Math.abs(h - d) >= gap) && (longDay == null || Math.abs(longDay - d) >= gap)) hard.push(d);
-    }
-    if (adjOK) for (const d of candPick) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
+    const adjOK = tri || phil === "norwegian"; // 강한 훈련 이틀 연속(강강) 허용? (철인3종은 종목이 달라서, 노르웨이식은 역치 바로 아래라 허용)
+    const firstTr = days.length ? Math.min(...days) : null; // 그 주 첫 훈련일
+    // 🗓️ 강도 배치 규칙 (사용자 요청): ① 운동 첫날은 '편하게' 시작 — 사용자가 '강하게'로 찍지 않는 한 자동으론 강한 날로 안 써요.
+    //    ② 강한 날끼리 이틀 연속(강강)으로 붙이지 않아요. 예) 주 5회 → 편·강·편·편·강
+    //    우선순위: 첫날 쉬움 > 강강 금지 > 롱데이와 간격 (충돌하면 뒤쪽을 먼저 양보)
+    const hard = marked.slice(0, hardN); // '강하게'로 직접 찍은 날은 무조건 포함 (첫날이어도 사용자 뜻대로)
+    const noAdj = (d) => adjOK || hard.every((h) => Math.abs(h - d) >= 2);   // 강강 금지
+    const farLong = (d) => (longDay == null || Math.abs(longDay - d) >= 2);   // 롱데이와 하루는 띄우기(가능하면)
+    const pool = candX.filter((d) => !hard.includes(d) && (d !== firstTr || pref(d) === "hard")).sort((a, b) => a - b); // 첫날은(사용자가 안 찍었으면) 후보에서 빼요
+    const fill = (ok) => { for (const d of pool) { if (hard.length >= hardN) break; if (!hard.includes(d) && ok(d)) hard.push(d); } };
+    fill((d) => noAdj(d) && farLong(d)); // 1순위: 강강 금지 + 롱데이 간격
+    fill((d) => noAdj(d));               // 2순위: 롱데이 간격은 양보하되 강강은 계속 금지
+    if (adjOK) fill(() => true);         // 철인3종·노르웨이식만: 연속까지 허용
+    // 그래도 모자라면(요일이 빽빽) 강도 횟수를 줄일지언정 첫날은 끝까지 비워 둬요 (사용자 우선순위)
     hard.sort((a, b) => a - b);
 
     // 훈련 다양성: 달력 주 번호(aw) + 겹칠 때 바꾸는 salt로 매주·매 4주 블록이 다르게
@@ -1616,7 +1663,10 @@
     const testDiscs = wk.recovery ? [discs[(wk.i || 0) % discs.length]]
       : (wk.i <= 2 && missing[wk.i]) ? [missing[wk.i]] : [];
     if (testDiscs.length && phase !== "race" && phase !== "taper") {
-      const free = days.filter((d) => d !== longDay && (!plan[d] || EASY.includes(plan[d][1])));
+      let free = days.filter((d) => d !== longDay && (!plan[d] || EASY.includes(plan[d][1])));
+      // 🟢 기준점 테스트(Z5)는 그 주 '첫 훈련일'에 두지 않아요 — 첫날은 편하게 시작 (대체할 날이 있으면 뒤로 미뤄요)
+      const firstTrD = days.length ? Math.min(...days) : null;
+      if (firstTrD != null) { const later = free.filter((d) => d !== firstTrD); if (later.length) free = later; }
       testDiscs.forEach((x) => {
         const d = free.find((dd) => fixedDisc(dd) === x) ?? free.find((dd) => !fixedDisc(dd));
         if (d != null) { plan[d] = [x, "Test"]; free.splice(free.indexOf(d), 1); }
@@ -2423,6 +2473,74 @@
         else if (/^고강도 0%/.test(s.hiText || "")) s.hiText = `고강도 0% 0km · 저강도 100% ${kmTxt(D)}`;
       });
     }
+    // 🚴 자전거 "운동 그대로 넣기": 모든 거리·시간 뒷처리가 끝난 뒤, 자전거 세션을 실제 운동(Zwift 라이브러리)으로 교체.
+    // 그날 쉬운(Z1·Z2)/강도 구분 + 초점 + 목표 시간에 가장 맞는 운동을 골라 시간 중심으로(거리 숨김) 넣어요. (수영·러닝·브릭·테스트·대회 제외)
+    let bikeZw = false, bikeMin = 0;
+    if (typeof window !== "undefined" && window.BIKELIB) {
+      const TAGKO = { recovery: "회복", endurance: "지구력", tempo: "템포", ss: "스윗스팟", threshold: "역치", vo2: "VO2max", anaerobic: "무산소", race: "레이스", mixed: "혼합" };
+      const CATOF = { recovery: "E", endurance: "E", tempo: "H", ss: "H", threshold: "H", vo2: "H", anaerobic: "H", race: "H", mixed: "H" };
+      const IOF = { recovery: 1, endurance: 2, tempo: 2.5, ss: 3, threshold: 4, vo2: 4.5, anaerobic: 3.5, race: 3.5, mixed: 3.5 };
+      const LVLOF = { recovery: 1, endurance: 2, tempo: 3, ss: 3, threshold: 4, vo2: 5, anaerobic: 4, race: 4, mixed: 4 };
+      // 주간 강도 밸런스(그라데이션): 요일 수별 [쉬움, 중강도(Z3 조금숨차게), 고강도(Z4+ 힘들게)] 개수 — 사용자 선택
+      const GRAD = { 2: [1, 1, 0], 3: [2, 0, 1], 4: [2, 1, 1], 5: [3, 1, 1], 6: [3, 2, 1], 7: [4, 2, 1] };
+      const MIDSEQ = ["tempo", "ss", "tempo", "ss"]; // 조금 숨차게(Z3)
+      const HIGHSEQ = ["threshold", "vo2", "threshold", "anaerobic", "threshold", "vo2", "race", "threshold", "mixed"]; // 힘들게(역치 위주 + VO2 가끔, 지금 수준 유지)
+      const ftp = ctx.bike && ctx.bike.ftp ? Math.max(60, ctx.bike.ftp - 20) : null; // 🚴 목표 와트를 FTP 기준보다 20W 낮춰 강도를 살짝 완화(사용자 요청)
+      const salt = (wk.aw || wk.i || 0);
+      // 대상 자전거 세션(요일 순). 대회·테스트·오프너·대회주는 제외.
+      const bk = sessions.filter((s) => s.disc === "bike" && s.minutes && !["Test", "Opener", "Race"].includes(s.type) && phase !== "race" && !raceDayIdx.has(s.day)).sort((a, b) => a.day - b.day);
+      const longIdx = bk.length ? bk.reduce((mi, s, i, a) => (s.minutes > a[mi].minutes ? i : mi), 0) : -1;
+      // 이번 주 요일 수에 맞는 개수 배분 (회복/전환/테이퍼 주는 고강도 축소)
+      const g = GRAD[Math.max(2, Math.min(7, bk.length))] || [bk.length, 0, 0];
+      let nMid = bk.length >= 2 ? g[1] : 0, nHigh = bk.length >= 2 ? g[2] : 0;
+      if (wk.recovery || phase === "trans") { nHigh = 0; nMid = Math.min(nMid, 1); }
+      else if (phase === "taper") { nHigh = Math.min(nHigh, 1); nMid = Math.min(nMid, 1); }
+      // 회복일(Rec)·롱라이드는 쉬움 고정, 나머지 후보에 고강도→중강도를 고르게 분산(연속 방지)
+      const tier = new Array(bk.length).fill("easy");
+      const cand = []; bk.forEach((s, i) => { if (s.type !== "Rec" && i !== longIdx) cand.push(i); });
+      // 🟢 계획 '첫 주'는 첫 자전거 날을 쉬운(초록) 지구력으로 시작 — 중·고강도를 맨 앞 날에 두지 않아요
+      if (wk.i === 0 && !wk.recovery && cand[0] === 0 && cand.length > nMid + nHigh) cand.shift();
+      const place = (count, label, off) => { const L = cand.length; for (let k = 0; k < count && L; k++) { const pos = Math.round((k + 0.5) * L / count) + off; for (let t = 0; t < L; t++) { const idx = cand[(((pos + t) % L) + L) % L]; if (tier[idx] === "easy") { tier[idx] = label; break; } } } }; // 고르게 분산(연속 방지, 첫날 피함)
+      place(nHigh, "high", 0); place(nMid, "mid", 1);
+      let hiN = 0, miN = 0;
+      bk.forEach((s, i) => {
+        // 초점 배정: 회복일=회복, 롱라이드·쉬움=지구력, 중강도=템포/스윗스팟, 고강도=역치/VO2(주마다 회전)
+        let focus;
+        if (s.type === "Rec") focus = "recovery";
+        else if (tier[i] === "high") { focus = HIGHSEQ[(salt + hiN) % HIGHSEQ.length]; hiN++; }
+        else if (tier[i] === "mid") { focus = MIDSEQ[(salt + miN) % MIDSEQ.length]; miN++; }
+        else focus = "endurance";
+        const cat = CATOF[focus], tgtI = IOF[focus];
+        const tMin = Math.max(35, Math.min(85, s.minutes)); // 🚴 자전거는 30~90분 — 목표 시간을 범위로
+        const w = window.BIKELIB.pick(cat, focus, tMin, vOf(s.day, s.s), tgtI);
+        if (!w) return;
+        // 실제 운동의 인터벌 구조(세그먼트) → 와트 스텝 + 파워존 분포 + 프로필 그래프 (내 FTP 기준)
+        const M0 = Math.max(30, Math.min(90, w.m)); // 생성형 운동은 30~90분 목표로 구성
+        const segs = window.BIKELIB.segsFor(w, M0);
+        const wm = window.BIKELIB.total(segs); // 실제 세그먼트 합(= 그래프·스텝·시간이 서로 일치)
+        bikeZw = true; bikeMin += wm;
+        const z6 = window.BIKELIB.zones(segs);
+        const koNm = window.BIKELIB.koName ? window.BIKELIB.koName(w, segs) : w.n; // 영어 이름을 쉬운 한국어로
+        s.name = koNm;
+        s.minutes = wm;
+        s.range = [wm, wm];
+        s.dist = null;
+        s.tag = TAGKO[w.f] || s.tag;
+        s.lvl = LVLOF[w.f] || s.lvl; // 카드 색·강도 표시가 실제 운동 강도와 맞게
+        s.hiFrac = (z6[3] + z6[4] + z6[5]) / 100;
+        s.hiMin = Math.round(wm * s.hiFrac);
+        s.tss = tssOf(wm, s.lvl, s.hiFrac);
+        s.hiText = null;
+        s.zwift = { zones: z6, segs, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: wm, focus: w.f };
+        s.steps = window.BIKELIB.stepsText(segs, ftp)
+          .concat([`요약: ${wm}분 · 운동 강도 ${w.i}/5 · ${s.zwift.sp} SP${ftp ? ` · FTP ${ftp}W 기준` : ""} — 이 운동 그대로 라이딩`]); // 요약은 맨 아래(쿨다운 밑)에
+        s.point = `오늘은 '${koNm}'. ${cat === "E" ? "쉬운 강도로 유산소 기초를 쌓는 날이에요." : "강도가 들어가는 날 — 목표 파워존을 지켜 완주해요."}`;
+        s.effect = cat === "E" ? "유산소 기초·회복 (Z1~Z2 지구력)." : `${TAGKO[w.f] || "강도"} 자극 — 파워존 Z${LVLOF[w.f] || 4} 중심.`;
+        if (s.alt) delete s.alt;
+        s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${koNm}`);
+      });
+    }
+    if (bikeZw && ctx.bike && ctx.bike.estimated) notes.push(`🚴 자전거 목표 와트는 ${ctx.bike.src} (추정)으로 잡았어요. 문진표에서 자전거 FTP 수준을 고르면 와트가 더 정확해져요.`);
     // 목표 거리 요약 · 시간 확인
     const tkeys = Object.keys(targets);
     const doubles = days.filter((d) => plan2[d]).length;
@@ -2433,7 +2551,7 @@
       tkeys.forEach((k) => { targets[k] = act[k] || 0; });
       notes.unshift(`🎯 대회 주간: 대회 빼고 ${tkeys.filter((k) => act[k]).map((k) => `${DISC[k].icon} ${DISC[k].name} 약 ${fmtVol(k, act[k])}`).join(" · ") || "가벼운 훈련만"} — 이번 주는 거리보다 컨디션이 먼저예요 (쌓인 피로를 빼고 대회 날 가장 가볍게)`);
     } else if (tkeys.length) {
-      notes.unshift(`🎯 이번 주 목표 거리: ${tkeys.map((k) => `${DISC[k].icon} ${DISC[k].name} ${fmtVol(k, targets[k])}`).join(" · ")}${distFactor * timeK < 0.995 ? ` (설정한 거리의 ${Math.round(distFactor * timeK * 100)}% — ${timeK < 1 && distFactor >= 1 ? "가능한 시간에 맞춤" : wk.comeback ? `복귀 ${wk.comeback.k}/${wk.comeback.n}주차` : wk.recovery ? "회복 주" : PHASES[phase].name})` : " — 설정한 거리를 계획에 모두 넣었어요"}`);
+      notes.unshift(`🎯 이번 주 목표 ${bikeZw && tkeys.every((k) => k === "bike") ? "시간" : "거리"}: ${tkeys.map((k) => `${DISC[k].icon} ${DISC[k].name} ${k === "bike" && bikeZw ? `약 ${minLabel(bikeMin)}` : fmtVol(k, targets[k])}`).join(" · ")}${distFactor * timeK < 0.995 ? ` (설정한 거리의 ${Math.round(distFactor * timeK * 100)}% — ${timeK < 1 && distFactor >= 1 ? "가능한 시간에 맞춤" : wk.comeback ? `복귀 ${wk.comeback.k}/${wk.comeback.n}주차` : wk.recovery ? "회복 주" : PHASES[phase].name})` : " — 설정한 거리를 계획에 모두 넣었어요"}`);
       if (estV.length) notes.splice(1, 0, `📐 ${estV.map((x) => DISC[x].name).join("·")} 주간 거리를 안 적어서, ${opt.level ? `내 레벨(${opt.level.lv})에 맞는 거리로 정했어요` : "운동 가능한 시간으로 계산했어요"} (${estV.map((x) => `${DISC[x].name} 약 ${fmtVol(x, V[x])}`).join(" · ")}). 문진표 '주간 훈련량'에 실제 거리를 적으면 더 정확해져요.`);
       const totalMin = sessions.reduce((a, s) => a + (s.minutes || 0), 0);
       const availMin = Math.min(days.reduce((a, d) => a + avail(d) + (plan2[d] ? num((dO[d] || {}).min2) || 45 : 0), 0), wh ? wh * 60 : Infinity);
@@ -2484,7 +2602,7 @@
     });
     const lowTarget0 = clamp(num(p.lowPct) || 80, 50, 100); // 저강도 목표 % (추천 80) = A안(폴라리제드) 비율
     // 레벨이 낮으면(1~5) 고강도 비중 상한을 지켜요 (레벨 1: 5% · 2: 8% · 3: 10% · 4: 12% · 5: 15%). 레벨 6 이상은 설정한 비율 그대로
-    // 레벨별 강도: 1~3 고강도 5·8·10%까지 (Z3까지만) · 4~6 10·12·15%까지 (본인이 '강도 올리기'를 켜면 설정 비율 그대로) · 7~10 설정 비율 그대로
+    // 레벨별 강도: 1~3 고강도 5·8·10%까지 (Z3까지만) · 4~6 10·12·15%까지 (본인이 강도 비율을 상한보다 세게 고르면 그 비율 그대로) · 7~10 설정 비율 그대로
     const hiMax = level ? LEVEL_HI_MAX[level.lv] : null;
     const capOn = !!(level && hiMax != null && (level.lv <= 3 || !p.allowHi));
     const baseLow = capOn ? Math.max(lowTarget0, 100 - hiMax) : lowTarget0;
@@ -2542,10 +2660,10 @@
       if (cw.bike && progB && cw.bike.ftp !== ctx.bike.ftp) r.notes.unshift(`🎯 이번 주 자전거 파워는 FTP ${cw.bike.ftp}W 기준이에요 — 지금 ${Math.round(progB.now)}W에서 목표 ${Math.round(progB.need)}W까지 4주마다 약 ${Math.round(progB.step)}W씩 올려요.`);
       if (progT && i === 0) r.notes.unshift(`🎯 목표 ${fmt(Math.round(gT))} — 지금 실력 예상 ${fmt(Math.round(progT.T0))}보다 ${Math.round((1 - progT.f) * 100)}% 빨라야 해서 수영·자전거·달리기 페이스를 같이 단계적으로 올려요.`);
       if (wk.comeback) r.notes.unshift(`🔄 복귀 ${wk.comeback.k}/${wk.comeback.n}주차 (${wk.comeback.name}) — 평소 양의 약 ${wk.comeback.pct}%. ${wk.comeback.easy ? "이번 주는 강한 훈련 없이 쉬운 강도(Z1~Z2)로만 몸을 다시 깨워요." : "가벼운 질 훈련(템포·언덕·파틀렉) 1회만 넣어요. 인터벌은 복귀가 끝나고 시작해요."} 페이스·파워는 쉰 기간만큼 낮춰 잡았고, 4주마다 다시 올라가요.`);
-      if (level && level.lv <= 3 && p.allowHi && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 Z4·Z5 훈련을 넣었어요. 몸이 아직 강한 훈련에 익숙하지 않은 단계라 Z3까지만 하는 걸 적극 추천해요 — 통증·피로가 쌓이면 문진표에서 다시 'Z3까지만'으로 바꿔 주세요.`);
+      if (level && level.lv <= 3 && p.allowHi && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 Z4·Z5 훈련을 넣었어요. 몸이 아직 강한 훈련에 익숙하지 않은 단계라 Z3까지만 하는 걸 적극 추천해요 — 문진표를 다시 저장하면 Z3까지만으로 돌아가요.`);
       if (level && level.lv <= 3 && !p.allowHi && i === 0) r.notes.push(`🌱 레벨 ${level.lv}(${level.name})은 Z3까지만 훈련해요 — Z4(역치)·Z5(최대 산소) 훈련은 레벨 4부터 넣어요. 이유: ① 지금 단계에서 실력이 가장 많이 느는 건 쉬운 강도(Z1~Z2)로 쌓는 시간이에요 — 심장·혈관·근육 속 에너지 공장(미토콘드리아)이 이 강도에서 가장 많이 자라요. ② 심폐는 몇 주 만에 좋아지지만 힘줄·인대·뼈는 몇 달이 걸려서, 강한 훈련을 일찍 넣으면 숨은 버텨도 몸이 다치기 쉬워요(정강이·무릎·아킬레스건). ③ Z4·Z5는 회복에 2~3일이 걸려 다음 운동을 망치고, 꾸준함이 무너지기 쉬워요. ④ Z3(말은 짧게 할 수 있는 정도)만으로도 처음 몇 달은 기록이 충분히 좋아져요. 주간 거리를 늘리거나 기록이 좋아져 레벨 4가 되면 강한 훈련이 자동으로 들어가요.`);
-      if (level && level.lv >= 4 && level.lv <= 6 && capOn && i === 0) r.notes.push(`🔥 레벨 ${level.lv}(${level.name})이라 고강도를 최대 ${hiMax}%까지만 넣어요 (설정 ${100 - lowTarget0}%보다 적게). 이유: ① 이 단계는 역치·인터벌을 막 시작한 때라, 강도를 한 번에 올리면 심폐보다 늦게 적응하는 힘줄·관절에 부상이 잘 와요. ② 쉬운 날 양을 충분히 쌓아야 강한 훈련의 효과도 커져요. ③ 레벨이 오르면 상한도 자동으로 올라가요. 더 올리고 싶으면 계획 화면의 '강도 올리기'를 켜세요.`);
-      if (level && level.lv >= 4 && level.lv <= 6 && !capOn && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 설정한 비율(${lowTarget0}:${100 - lowTarget0})대로 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 '천천히 올리기'로 돌려 주세요.`);
+      if (level && level.lv >= 4 && level.lv <= 6 && capOn && i === 0) r.notes.push(`🔥 레벨 ${level.lv}(${level.name})이라 고강도를 최대 ${hiMax}%까지만 넣어요 (설정 ${100 - lowTarget0}%보다 적게). 이유: ① 이 단계는 역치·인터벌을 막 시작한 때라, 강도를 한 번에 올리면 심폐보다 늦게 적응하는 힘줄·관절에 부상이 잘 와요. ② 쉬운 날 양을 충분히 쌓아야 강한 훈련의 효과도 커져요. ③ 레벨이 오르면 상한도 자동으로 올라가요. 더 올리고 싶으면 계획 화면의 '강도 비율 조절'에서 비율을 직접 고르세요.`);
+      if (level && level.lv >= 4 && level.lv <= 6 && !capOn && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 설정한 비율(${lowTarget0}:${100 - lowTarget0})대로 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 '강도 비율 조절'에서 90:10으로 낮춰 주세요.`);
       if (level && level.lv >= 7 && i === 0) r.notes.push(`🚀 레벨 ${level.lv}(${level.name}) — 강한 훈련에 적응된 단계라 설정한 비율(${lowTarget0}:${100 - lowTarget0}) 그대로 넣어요.`);
       if (prog && prog.pace && ["r4", "taper", "race", "peak", "build2"].includes(wk.key)) r.notes.push(`🏁 목표 레이스 페이스 ${fmt(prog.pace)}/km — 레이스 특화 시기라 M·T 세션 일부와 오프너를 이 페이스로 연습해요.`);
       return { ...wk, ...r, sig, hardSigs, total: m.tot, lowPct: m.low, lowTarget: wkLow, planLow: lowTarget, userLow: lowTarget0, levelCap: capOn && baseLow > lowTarget0, byDist: m.byDist, vdotWeek: cw.run ? cw.run.vdot : null, tss: r.sessions.reduce((a, s) => a + (s.tss || 0), 0) };
@@ -2667,7 +2785,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom,
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom,
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
   TS.parseTime = parseTime;

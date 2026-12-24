@@ -126,25 +126,14 @@
   }
 
   // ---------- 주간 / 월간(캘린더) 보기 ----------
-  const VIEW_KEY = "training.planView";
-  let view = "month"; // 계획 탭은 언제나 월간부터 보여요
   let monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  let selDay = null;
+  let selDay = null, calFold = false; // calFold: 달력을 고른 주 한 줄로 접기 (아래 목록은 그 주 전체)
   function monthGrid() {
     const y = monthCursor.getFullYear(), m = monthCursor.getMonth();
     const start = mondayOf(monthCursor);
     const end = addDays(mondayOf(new Date(y, m + 1, 0)), 6);
     return { y, m, start, end };
   }
-  function setView(v) {
-    view = v;
-    try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* 무시 */ }
-    if (v === "month") monthCursor = new Date(weekStart.getFullYear(), weekStart.getMonth(), 1);
-    else if (selDay) weekStart = mondayOf(new Date(selDay + "T00:00:00"));
-    load();
-  }
-  document.querySelectorAll("#viewSeg [data-view]").forEach((b) => { b.onclick = () => setView(b.dataset.view); });
-  setTimeout(() => { window.TS.planMonth = () => { if (view !== "month") setView("month"); }; }, 0); // 계획 탭에 들어가면 월간부터
 
   // ---------- 데이터 ----------
   // 🔁 달력을 여러 곳에서 연달아 새로 그려 달라고 해도 서버에는 한 번만 물어요
@@ -172,9 +161,8 @@
     return p;
   }
   async function loadNow() {
-    const g = view === "month" ? monthGrid() : null;
-    const from = iso(g ? g.start : weekStart);
-    const to = iso(g ? g.end : addDays(weekStart, 6));
+    const g = monthGrid();
+    const from = iso(g.start), to = iso(g.end);
     wkCache.clear(); // 일정이 바뀌었을 수 있으니 나눠 쓰던 이번 주 일정은 버려요
     if (!session.user) { sessions = []; render(); return; } // 로그인 전에는 서버의 손님 일정을 불러오지 않아요
     const { data, error } = await mine(db
@@ -238,166 +226,234 @@
     return { races, raceOn, taperOn, next, dd: next ? Math.round((new Date(next.date + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5) : null };
   }
   // 달력 위 대회 카운트다운 (D-14부터는 조정기 안내를 크게)
+  function raceBannerHtml(max) {
+    const { next, dd } = raceCtx();
+    if (!next || dd > max) return "";
+    const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
+    if (dd === 0) return `<div class="race-banner today"><div class="rb-big">🏁 오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅! 💪</div></div>`;
+    if (dd > 14) return `<div class="race-banner line"><b>🏁 ${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`;
+    const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
+    const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
+    return `<details class="race-banner hot"><summary><b>🏁 ${nm}</b><span>조정기 ${15 - dd}/14일</span><em>D-${dd}</em></summary>
+      <div class="rb-sub">${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올리는 <b>조정기</b>예요.</div>
+      ${a ? `<ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}</details>`;
+  }
   function renderRaceBanner() {
     const box = $("raceBanner");
     if (!box) return;
-    const { next, dd } = raceCtx();
-    if (!next || dd > 60) { box.innerHTML = ""; return; }
-    const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
-    if (dd === 0) { box.innerHTML = `<div class="race-banner today"><div class="rb-big">🏁 오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅! 💪</div></div>`; return; }
-    if (dd > 14) { box.innerHTML = `<div class="race-banner soft"><b>🏁 다음 대회 ${nm}</b> · ${dt} · <b>D-${dd}</b><span class="hint"> — ${dd - 14}일 뒤부터 2주 조정기가 시작돼요</span></div>`; return; }
-    const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
-    const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
-    box.innerHTML = `<div class="race-banner hot">
-      <div class="spread"><div class="rb-big">🏁 ${nm} D-${dd}</div><span class="rb-stage">${escapeHtml(a ? a.stage : "조정기")}</span></div>
-      <div class="rb-sub">대회까지 ${dd < 7 ? "일주일도 안" : dd === 7 ? "딱 일주일" : "2주도 안"} 남았어요 — 지금은 <b>대회 준비기간(조정기)</b>이에요. ${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올려요.</div>
-      <div class="rb-bar"><i style="width:${Math.round(((14 - dd) / 14) * 100)}%"></i><span>조정기 ${15 - dd}/14일째</span></div>
-      ${a ? `<details><summary>코치 안내 보기 (${a.lines.length}가지)</summary><ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
+    box.innerHTML = raceBannerHtml(60);
+    const d = box.querySelector("details"); if (d) d.addEventListener("toggle", fitPlan);
   }
-  function render() {
-    document.querySelectorAll("#viewSeg [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
-    renderRaceBanner();
-    { // 📅 월간은 캘린더 먼저 + 아래 요약. 주간은 시안 wk-sum 카드로 대체하니 기존 요약 띠는 숨겨요.
-      const sum = document.querySelector("#tab-plan .summary"), wk = $("week"), rb = $("raceBanner");
-      if (sum && wk && rb) { if (view === "month") { wk.after(sum); sum.style.display = ""; } else { rb.before(sum); sum.style.display = "none"; } }
-    }
-    if (view === "month") { renderMonth(); return; }
-    const end = addDays(weekStart, 6);
-    $("range").textContent = `${weekStart.getFullYear()}. ${label(weekStart)} – ${label(end)}`;
-
-    const todayIso = iso(new Date());
-    const visible = sessions.slice(); // 홈과 똑같이: 종목을 바꿔도 달력의 일정은 모두 보여요
-    const week = $("week");
-    week.className = "week-list";
-
-    // 종목별 막대·칸 색 (시안: 자전거 주황 · 수영 청록 · 러닝 보라 · 브릭 분홍)
-    const SPCOL = { 러닝: "#8b5cf6", 사이클: "#f59e0b", 수영: "#06b6d4", 브릭: "#e0457b", 근력: "#f43f5e", 유연성: "#2ed6a0", 휴식: "#9aa6b4", 기타: "#9aa6b4" };
-    const tItem = (s) => {
-      const z = zoneOf(s);
-      const col = SPCOL[s.category] || "#9aa6b4";
-      const distLine = (s.notes || "").split("\n").find((l) => l.startsWith("목표: 권장 거리 "));
-      const dist = distLine ? distLine.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : "";
-      const det = [z ? "존 " + z : "", dist, s.duration_min ? s.duration_min + "분" : ""].filter(Boolean).join(" · ");
-      return `<div class="t-item${s.completed ? " done" : ""}" data-id="${s.id}">
-        <div class="bar" style="background:${col}"></div>
-        <div class="ic" style="background:${col}22">${SICON[s.category] || "•"}</div>
-        <div class="body"><h4>${escapeHtml(s.title)}</h4><p>${escapeHtml(det || s.category || "")}</p></div>
-        <div class="chk" data-done="${s.id}">✓</div>
-      </div>`;
-    };
-    let groups = "", restDays = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = addDays(weekStart, i), dIso = iso(d);
-      const items = visible.filter((s) => s.date === dIso);
-      const isT = dIso === todayIso;
-      if (!items.length) restDays++;
-      groups += `<div class="day-group">
-        <div class="day-label${isT ? " today" : ""}"><span class="dow">${DAYS[i]}${isT ? " · 오늘" : ""}</span><span class="date">${d.getMonth() + 1}/${d.getDate()}</span></div>
-        ${items.length ? items.map(tItem).join("") : '<div class="t-rest">😴 휴식일 · 완전 회복</div>'}
-      </div>`;
-    }
-    const done = visible.filter((s) => s.completed).length;
-    const total = visible.length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    const totMin = visible.reduce((a, s) => a + (s.duration_min || 0), 0);
-    const byCat = {};
-    visible.forEach((s) => { byCat[s.category] = (byCat[s.category] || 0) + 1; });
-    const chips = Object.keys(byCat).map((c) => `<span>${SICON[c] || "•"} ${escapeHtml(c)} ${byCat[c]}</span>`).join("") + (restDays ? `<span>😴 휴식 ${restDays}</span>` : "");
-    week.innerHTML = `<div class="card wk-sum">
-        <div class="wk-top"><div><b>이번 주</b><span>${total}세션 · 총 ${Math.floor(totMin / 60)}시간${totMin % 60 ? " " + (totMin % 60) + "분" : ""}</span></div>
-          <div class="wk-pct">${pct}%<small>${done}/${total} 완료</small></div></div>
-        <div class="wk-bar"><i style="width:${pct}%"></i></div>
-        ${chips ? `<div class="wk-chips">${chips}</div>` : ""}
-      </div>${groups}`;
-    week.querySelectorAll(".t-item").forEach((el) => {
-      el.onclick = (e) => { if (e.target.closest("[data-done]")) return; const s = sessions.find((x) => String(x.id) === el.dataset.id); if (s) (TS.sessHtml ? openView(s) : openForm(s)); };
-    });
-    week.querySelectorAll("[data-done]").forEach((c) => {
-      c.onclick = (e) => { e.stopPropagation(); const s = sessions.find((x) => String(x.id) === c.dataset.done); if (s) toggleDone(s); };
-    });
-    if (TS.journal) TS.journal.bind(week);
-    $("sCount").textContent = total; $("sDone").textContent = done; $("sMin").textContent = totMin + "분";
+  function render() { renderRaceBanner(); renderMonth(); }
+  addEventListener("resize", () => fitPlan());
+  if (window.ResizeObserver) { // 탭을 열 때(숨김 → 보임)·탭바 크기가 정해졌을 때 다시 맞춤
+    const bar = document.querySelector(".tabbar"); let k0 = "";
+    const ro = new ResizeObserver(() => { if (bar && bar.classList.contains("tb-mini")) return; const k = $("week").offsetWidth + "|" + (bar ? bar.offsetHeight : 0); if (k !== k0) { k0 = k; fitPlan(); } });
+    ro.observe($("week")); if (bar) ro.observe(bar);
   }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPlan());
 
-  // 월간 캘린더: 한 달을 칸으로, 날짜를 누르면 아래에 그날 훈련이 보여요
+  // 📅 계획 탭 = 위는 한 달 달력, 아래는 고른 날이 들어 있는 주의 훈련 목록
   // 강도(존) 색: Z1 파랑 · Z2 초록 · Z3 노랑 · Z4 주황 · Z5 빨강
   const ZCOL = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"];
   const zoneOf = (s) => (window.ZONE ? window.ZONE.zoneOfSession(s) : null);
-  // 종목 표시 (철인3종은 한 주에 세 종목이 섞여서 아이콘·테두리로 바로 구분돼요)
-  const SICON = { 수영: "🏊", 사이클: "🚴", 러닝: "🏃", 브릭: "🚴🏃" };
-  const SKEY = { 수영: "swim", 사이클: "bike", 러닝: "run", 브릭: "brick" };
+  const SICON = { 수영: "🏊", 사이클: "🚴", 러닝: "🏃", 브릭: "🚴🏃" }; // 공유 글·한눈에 보기용
+  const SPNAME = { 수영: "수영", 사이클: "자전거", 러닝: "달리기", 브릭: "브릭" };
+  const SPCOL = { 수영: "#22d3ee", 사이클: "#3b82f6", 러닝: "#c7d7fe" }; // 이번 주 링 색
+  const FEEL = { 1: "아주 가볍게", 2: "편하게", 3: "조금 숨차게", 4: "힘들게", 5: "아주 힘들게" };
+  const svgI = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const SP_ICO = {
+    러닝: '<circle cx="14.5" cy="4" r="1.7"/><path d="M8 9.5l3.5-2 3 2.2-2.5 4 3 2.3-1 5M12 13.7L9.5 17h-4M14.5 9.7l2 2h2.7"/>',
+    사이클: '<circle cx="18" cy="16.5" r="3.7"/><circle cx="6" cy="16.5" r="3.7"/><path d="M6 16.5l3.5-7h6l2.5 7M9.5 9.5l3 7 3-7M8 9.5h2.5M15.5 9.5l-.7-3H17"/>',
+    수영: '<circle cx="17" cy="8" r="1.9"/><path d="M4 12.5l5.5-5 4.5 4.5M2.5 16.5c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3 1.3M2.5 20.5c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3 1.3"/>',
+    기타: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
+  };
+  const spIco = (cat) => svgI(SP_ICO[cat === "브릭" ? "사이클" : cat] || SP_ICO.기타);
+  // 제목에서 이모지·종목 이름을 뺀 훈련 이름 ("오전 · 🏊 수영 · 지구력 수영" → "지구력 수영"), 시간대는 따로
+  const slotOf = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title || "") || [])[1] || "";
+  const bare = (s) => String(s.title || "").replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^[^\wㄱ-힣]+/, "").replace(/^(달리기|자전거|수영|브릭)\s*·\s*/, "");
+  // 달력 칸에 넣는 2~3글자 이름 — 무슨 훈련인지 한눈에
+  const WORDS = [[/테스트|타임트라이얼/, "테스트"], [/(대회|레이스) (후|뒤)/, "회복"], [/브릭/, "브릭"], [/회복/, "회복"], [/컨디션/, "가볍게"], [/롱런/, "롱런"], [/장거리/, "장거리"], [/빌드업/, "빌드업"], [/^이지/, "이지"], [/기술/, "기술"],
+    [/언덕/, "언덕"], [/파틀렉/, "파틀렉"], [/역치|크루즈|CSS|FTP/, "역치"], [/VO2|인터벌/, "인터벌"], [/스프린트|스피드|반복/, "스피드"], [/템포|지속주|스윗스팟/, "템포"], [/레이스|대회/, "레이스"], [/지구력|Z2/, "지구력"]];
+  const ZWORD = { 1: "회복", 2: "이지", 3: "템포", 4: "역치", 5: "인터벌" };
+  function wordOf(s) {
+    const t = bare(s), hit = WORDS.find(([re]) => re.test(t));
+    return hit ? hit[1] : ZWORD[zoneOf(s)] || (SPNAME[s.category] ? t.slice(0, 3) : s.category) || "훈련";
+  }
+  const distOf = (s) => { const l = (s.notes || "").split("\n").find((x) => x.startsWith("목표: 권장 거리 ")); return l ? l.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : ""; };
+  const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
+  // 강도 색 동그라미 + 종목 아이콘 (끝낸 훈련은 옅게)
+  const chip = (s, cls) => { const z = zoneOf(s), c = z ? ZCOL[z - 1] : "#94a3b8"; return `<span class="cx-ic${s.completed ? " dn" : ""}${cls || ""}" style="--z:${c}">${spIco(s.category)}</span>`; };
+
+  // 종목별로 이번 주에 얼마나 채웠는지 (분) — 하는 종목만큼만 링이 생겨요
+  // 이번 주 요약: 링 + 종목별 분 → { ring, lg }
+  function weekRings(list) {
+    const cats = ["수영", "사이클", "러닝"].map((c) => {
+      const L = list.filter((s) => s.category === c || (s.category === "브릭" && c === "사이클"));
+      const min = (a) => a.reduce((q, s) => q + (s.duration_min || 0), 0);
+      return { c, tot: min(L), done: min(L.filter((s) => s.completed)) };
+    }).filter((x) => x.tot);
+    if (!cats.length) return { ring: "", lg: "" };
+    const one = cats.length === 1, w = one ? 9 : 7.5;
+    const arcs = cats.map((x, i) => {
+      const r = 38 - i * 10.5, L = 2 * Math.PI * r, p = Math.min(1, x.done / x.tot);
+      return `<circle cx="44" cy="44" r="${r}" stroke="${SPCOL[x.c]}" stroke-opacity=".18"/>${p ? `<circle cx="44" cy="44" r="${r}" stroke="${SPCOL[x.c]}" stroke-linecap="round" stroke-dasharray="${(L * p).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 44 44)"/>` : ""}`;
+    }).join("");
+    const pct = one ? `<text x="44" y="44" text-anchor="middle" dominant-baseline="central" font-weight="800" fill="var(--text)" stroke="none">${Math.round((cats[0].done / cats[0].tot) * 100)}%</text>` : "";
+    return { ring: `<svg class="wk-r" viewBox="0 0 88 88" fill="none" stroke-width="${w}" aria-hidden="true">${arcs}${pct}</svg>`,
+      lg: `<div class="wr-lg">${cats.map((x) => `<div><span style="color:${SPCOL[x.c]}">${spIco(x.c)}</span><b>${SPNAME[x.c]}</b><em><b>${x.done}</b> / ${x.tot}분</em></div>`).join("")}</div>` };
+  }
+  // 훈련을 구간으로: [{ m: 분, lv: 강도 1~5, rest }] — 계획 탭의 작은 막대와 홈의 큰 그래프가 같이 써요
+  function blocksOf(s) {
+    const n = TS.parseNotes && TS.parseNotes(s); if (!n) return [];
+    let b = [];
+    if (n.ride && n.ride.segs && window.BIKELIB) b = window.BIKELIB.blocksOf(n.ride.segs).map((x) => ({ m: x.m, lv: x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5 }));
+    else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.blocks; }
+    b = b.filter((x) => x.m > 0);
+    const top = Math.max(3, ...b.map((x) => (x.rest ? 0 : x.lv)));
+    return b.map((x) => ({ m: x.m, lv: x.lv, rest: !!x.rest, h: x.rest ? 0.08 : Math.max(0.14, x.lv / top), c: x.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(x.lv - 0.5))) - 1] }));
+  }
+  // 고른 날 카드 오른쪽의 작은 강도 막대 (가로 = 시간, 높이·색 = 강도)
+  function miniBars(s) {
+    const b = blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
+    const W = 84, H = 36; let x = 0;
+    return `<svg class="dc-g" viewBox="0 0 ${W} ${H}" aria-hidden="true">${b.map((q) => {
+      const w = (q.m / T) * W, hh = q.h * H, g = w > 3 ? 1 : w > 1.6 ? 0.5 : 0;
+      const r = `<rect x="${(x + g / 2).toFixed(2)}" y="${(H - hh).toFixed(1)}" width="${Math.max(0.6, w - g).toFixed(2)}" height="${hh.toFixed(1)}" rx="${Math.min(3, w / 3).toFixed(1)}" fill="${q.c}"/>`;
+      x += w; return r; }).join("")}</svg>`;
+  }
+  // 📅 계획 탭은 한 화면에 딱 맞게: 남는 높이를 재서 달력 칸 높이와 아래 카드 크기를 정해요 (탭바 뒤로 잘려 보이는 부분이 없게)
+  function fitPlan() {
+    const week = $("week"), wk = week && week.querySelector(".wk"), bar = document.querySelector(".tabbar");
+    if (!wk || !week.offsetWidth) return;
+    const barTop = (bar && parseFloat(getComputedStyle(bar).bottom) || 14) + (bar ? (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) : 0);
+    let y = 0; for (let e = week; e; e = e.offsetParent) y += e.offsetTop; // 탭 전환 애니메이션 중에도 맞는 자리
+    const room = Math.floor(innerHeight - barTop - 10 - y) - 26 - 10; // 요일 줄 26 · 카드 위 틈 10
+    const rows = [...week.querySelectorAll(".cw")], fold = calFold;
+    const nE = fold ? 0 : rows.filter((r) => r.classList.contains("no")).length, nF = fold ? 1 : rows.length - nE;
+    const H = (cls) => { wk.className = `wk ${cls}`; return wk.offsetHeight; };
+    let ch = 75, eh = 40, h;
+    const tab = week.closest(".tab"), hideBar = (v) => tab.classList.toggle("nobar", v);
+    hideBar(false);
+    if (fold) {
+      // 목록이 길면 차례로: 큰 링 → 작은 링 → 낮은 줄 → 달력 줄 숨김 → 대회 배너도 숨김. 그래도 넘치면 달력 줄은 두고 스크롤
+      const bn = $("raceBanner").offsetHeight + ($("raceBanner").firstElementChild ? 8 : 0), fit = [["big", 75, 0], ["", 75, 0], ["tight", 75, 0], ["tight mini", 75, 0], ["solo", -36, 0], ["tight solo", -36, 0], ["tight mini solo", -36, 0], ["tight mini solo", -36, bn]].find(([c, k, more]) => { h = H(c); ch = k; return h + k <= room + more; });
+      if (!fit) { h = H("tight"); ch = 75; } else hideBar(fit[2] > 0);
+      if (fit && fit[2]) h -= fit[2];
+    }
+    else {
+      h = H("big"); if (h + nE * 38 + nF * 70 > room) h = H(""); if (h + nE * 34 + nF * 55 > room) h = H("xs");
+      const left = room - h;
+      ch = nF ? Math.max(54, Math.min(86, Math.floor((left - nE * 38) / nF))) : 75;
+      eh = nE ? Math.max(34, Math.min(nF ? 58 : 75, Math.floor((left - nF * ch) / nE))) : 40;
+    }
+    week.style.setProperty("--ch", Math.max(ch, 54) + "px"); week.style.setProperty("--eh", eh + "px");
+    const used = h + nF * ch + nE * eh;
+    wk.style.marginTop = `${ch < 0 ? 0 : 10 + (fold ? 0 : Math.max(0, room - used))}px`; // 카드는 늘 탭바 바로 위
+    const pad = parseFloat(getComputedStyle(week.closest(".app")).paddingBottom) || 0;
+    week.style.marginBottom = used <= room ? `${Math.min(0, Math.floor(barTop + 10 - pad) - 1)}px` : "0px"; // 딱 맞으면 스크롤도 생기지 않게
+  }
+
   function renderMonth() {
-    const { y, m, start, end } = monthGrid();
-    $("range").textContent = `${y}년 ${m + 1}월`;
-    const todayIso = iso(new Date());
-    const cats = sportCats();
-    const visible = sessions.slice(); void cats;
-    if (!selDay || selDay.slice(0, 7) !== `${y}-${String(m + 1).padStart(2, "0")}`) {
-      selDay = todayIso.slice(0, 7) === `${y}-${String(m + 1).padStart(2, "0")}` ? todayIso : iso(monthCursor);
+    const { y, m, start, end } = monthGrid(), ym = `${y}-${String(m + 1).padStart(2, "0")}`;
+    const now = new Date(), todayIso = iso(now);
+    $("range").innerHTML = `${m + 1}월${y === now.getFullYear() ? "" : ` <small>${y}</small>`}`;
+    $("today").hidden = todayIso.slice(0, 7) === ym;
+    if (!selDay || selDay.slice(0, 7) !== ym) selDay = todayIso.slice(0, 7) === ym ? todayIso : iso(monthCursor);
+    const visible = sessions.slice(), on = (d) => visible.filter((s) => s.date === d); // 종목을 바꿔도 달력의 일정은 모두 보여요
+    const { raceOn, taperOn } = raceCtx();
+    const selMon = iso(mondayOf(new Date(selDay + "T00:00:00")));
+    let rows = "";
+    for (let mon = new Date(start); mon <= end; mon = addDays(mon, 7)) {
+      let cells = "";
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(mon, i), dIso = iso(d), items = on(dIso), rc = raceOn[dIso], tp = !rc && taperOn[dIso];
+        const jm = TS.journal && TS.journal.mark(dIso), hardest = items.slice().sort((a, b) => (zoneOf(b) || 0) - (zoneOf(a) || 0))[0];
+        const say = [`${d.getMonth() + 1}월 ${d.getDate()}일`, rc ? `대회 ${rc.name || ""}` : tp ? `대회 ${tp.k}일 전` : "", ...items.map((s) => `${SPNAME[s.category] || s.category} ${bare(s)} ${s.duration_min || ""}분${s.completed ? " 완료" : ""}`)].filter(Boolean).join(", ");
+        cells += `<button type="button" class="cx${d.getMonth() !== m ? " out" : ""}${dIso === todayIso ? " today" : ""}${dIso === selDay ? " sel" : ""}${tp ? " tp" : ""}" data-day="${dIso}" aria-label="${escapeHtml(say)}">
+          <span class="cx-n">${d.getDate()}</span>${jm ? `<span class="cx-j">${jm}</span>` : ""}
+          ${rc ? '<span class="cx-ic race">🏁</span><span class="cx-t">대회</span>'
+            : items.length ? `<span class="cx-g${items.length > 1 ? " two" : ""}">${items.slice(0, 2).map((s) => chip(s)).join("")}</span><span class="cx-t">${items.length > 2 ? `+${items.length - 2}` : escapeHtml(wordOf(hardest))}</span>` : ""}</button>`;
+      }
+      rows += `<div class="cw${iso(mon) === selMon ? " cur" : ""}${/cx-t/.test(cells) ? "" : " no"}"><div>${cells}</div></div>`;
     }
-    const week = $("week");
-    week.className = "mcal-wrap";
-    let cells = "";
-    // 🏁 대회 날·조정기(대회 2주 전) 표시
-    const races = ((TS.getProfile && TS.getProfile() && TS.getProfile().races) || []).filter((r) => r.date);
-    const raceOn = {}, taperOn = {};
-    races.forEach((r) => { raceOn[r.date] = r; const rd = new Date(r.date + "T00:00:00"); if (r.priority !== "C") for (let k = 1; k <= 14; k++) { const t = iso(addDays(rd, -k)); if (!taperOn[t] || taperOn[t].k > k) taperOn[t] = { r, k }; } });
-    for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
-      const dIso = iso(d);
-      const items = visible.filter((s) => s.date === dIso);
-      const wd = (d.getDay() + 6) % 7;
-      const rc = raceOn[dIso], tp = !rc && taperOn[dIso];
-      cells += `<button type="button" class="mc${d.getMonth() !== m ? " out" : ""}${dIso === todayIso ? " today" : ""}${dIso === selDay ? " sel" : ""}${rc ? " race" : tp ? " taper" : ""}" data-day="${dIso}" title="${rc ? escapeHtml("🏁 " + (rc.name || "대회")) : tp ? `${escapeHtml(tp.r.name || "대회")} D-${tp.k}` : ""}">
-        <span class="mn ${wd === 6 ? "sun" : wd === 5 ? "sat" : ""}">${d.getDate()}</span>${TS.journal && TS.journal.mark(dIso) ? `<span class="jm">${TS.journal.mark(dIso)}</span>` : ""}${rc ? `<span class="rflag">🏁</span><span class="rc">${escapeHtml(rc.name || rc.event || "대회")}</span>` : tp ? `<span class="dd">D-${tp.k}</span>` : ""}
-        ${items.slice(0, 3).map((s) => { const z = zoneOf(s); return `<i class="${s.completed ? "dn" : ""}" data-sp="${SKEY[s.category] || ""}" style="background:${s.completed ? "#cbd5e1" : z ? ZCOL[z - 1] : COLORS[s.category] || COLORS.기타};color:${s.completed ? "#475569" : z === 3 ? "#422006" : "#fff"}"><span class="si">${SICON[s.category] || ""}</span><span class="mt">${z ? `<b>Z${z}</b> ` : ""}${escapeHtml(s.title.replace(/^[^\wㄱ-힣]+/, "").replace(/^(달리기|자전거|수영|브릭)\s*·\s*/, ""))}</span>${s.duration_min ? `<span class="mm">${s.duration_min}분</span>` : ""}</i>`; }).join("")}
-        ${items.length > 3 ? `<em>+${items.length - 3}</em>` : ""}</button>`;
-    }
-    const dayItems = visible.filter((s) => s.date === selDay);
-    const sd = new Date(selDay + "T00:00:00");
-    week.innerHTML = `${window.ZONE ? window.ZONE.legend() : ""}${sport === "철인3종" ? `<div class="race-legend sp-legend"><span class="sp-k" data-sp="swim">🏊 수영</span><span class="sp-k" data-sp="bike">🚴 자전거</span><span class="sp-k" data-sp="run">🏃 달리기</span><span class="sp-k" data-sp="brick">🚴🏃 브릭</span></div>` : ""}${races.length ? `<div class="race-legend"><span><i style="background:linear-gradient(160deg,#ef4444,#facc15)"></i>🏁 대회 날</span><span><i style="background:#ffedd5"></i>조정기 (대회 2주 전)</span></div>` : ""}<div class="mcal">${DAYS.map((x, i) => `<div class="mh ${i === 6 ? "sun" : i === 5 ? "sat" : ""}">${x}</div>`).join("")}${cells}</div>
-      <section class="day mday"><div class="day-head"><span>${sd.getMonth() + 1}월 ${sd.getDate()}일 ${DAYS[(sd.getDay() + 6) % 7]}요일</span><button title="이 날에 추가">+</button></div><div class="items"></div></section>`;
-    week.querySelectorAll(".mc").forEach((b) => { b.onclick = () => { selDay = b.dataset.day; renderMonth(); }; });
-    week.querySelector(".mday .day-head button").onclick = () => openForm(null, selDay);
-    const list = week.querySelector(".mday .items");
-    if (!dayItems.length) list.innerHTML = `<div class="empty">일정 없음 — + 를 눌러 추가하세요</div>`;
-    dayItems.forEach((s) => list.appendChild(itemEl(s)));
-    if (TS.journal) { const jd = document.createElement("div"); jd.innerHTML = TS.journal.dayCard(selDay); const jc = jd.firstElementChild; jc.classList.add("jn-sep"); week.querySelector(".mday").after(jc); TS.journal.bind(jc); } // 📝 일지는 날짜 칸과 따로 떨어진 카드로
 
-    const inMonth = visible.filter((s) => s.date.slice(0, 7) === `${y}-${String(m + 1).padStart(2, "0")}`);
-    $("sCount").textContent = inMonth.length;
-    $("sDone").textContent = inMonth.filter((s) => s.completed).length;
-    const mins = inMonth.reduce((a, s) => a + (s.duration_min || 0), 0);
-    $("sMin").textContent = mins >= 60 ? `${Math.floor(mins / 60)}시간${mins % 60 ? ` ${mins % 60}분` : ""}` : mins + "분";
-    $("sCount").nextElementSibling.textContent = "이번 달 훈련";
+    // 고른 날이 들어 있는 주
+    const wMon = new Date(selMon + "T00:00:00"), wkList = visible.filter((s) => s.date >= selMon && s.date <= iso(addDays(wMon, 6)));
+    const isNow = selMon === iso(mondayOf(now)), doneN = wkList.filter((s) => s.completed).length;
+    let list = "";
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(wMon, i), dIso = iso(d), items = on(dIso), sel = dIso === selDay;
+      const day = `<div class="wr-d"><small>${dIso === todayIso ? "오늘" : DAYS[i]}</small><b>${d.getDate()}</b>${!raceOn[dIso] && taperOn[dIso] ? `<em>D-${taperOn[dIso].k}</em>` : ""}</div>`;
+      const cls = `wr${sel ? " sel" : ""}`;
+      list += items.length ? items.map((s, k) => { const z = zoneOf(s);
+        return `<div class="${cls}${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}${chip(s)}
+          <div class="wr-b"><b>${escapeHtml(bare(s))}</b><span>${escapeHtml([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "))}</span></div>
+          <button type="button" class="wr-c" data-done="${s.id}" aria-label="${s.completed ? "완료 취소" : "완료로 표시"}" aria-pressed="${!!s.completed}">${svgI('<path d="M5 12.500l4.5 4.500L19 7.5"/>', 2.8)}</button></div>`; }).join("")
+        : `<div class="${cls} rest" data-add="${dIso}" role="button" tabindex="0" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일에 훈련 추가">${day}<span class="wr-b">${raceOn[dIso] ? `🏁 ${escapeHtml(raceOn[dIso].name || "대회")}` : "휴식"}</span><span class="wr-p">${svgI('<path d="M12 5v14M5 12h14"/>', 2)}</span></div>`;
+    }
+    // 고른 날 카드
+    const wLab = isNow ? "이번 주" : `${label(wMon)}–${label(addDays(wMon, 6))}`;
+    const sd = new Date(selDay + "T00:00:00"), gap = Math.round((sd - new Date(todayIso + "T00:00:00")) / 864e5), dItems = on(selDay).slice().sort((p, q) => String(p.start_time || "").localeCompare(String(q.start_time || "")));
+    const dLab = gap === 0 ? "오늘" : gap === 1 ? "내일" : gap === -1 ? "어제" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAYS[(sd.getDay() + 6) % 7]}`;
+    const race = raceOn[selDay], tpr = !race && taperOn[selDay], one = dItems.length === 1 && !race, todo = dItems.find((s) => !s.completed);
+    const dLine = (s) => [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
+    const chev = svgI('<path d="M9 6l6 6-6 6"/>', 2.2);
+    let dc = race ? `<div class="dc-r"><span class="cx-ic race">🏁</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
+    dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b"><span>${k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `}${escapeHtml(dLine(s))}</span><b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
+    if (!dc) dc = `<div class="dc-r rest"><span class="cx-ic">${svgI('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', 1.9)}</span><div class="dc-b"><span>${dLab}${tpr ? ` D-${tpr.k}` : ""}</span><b>${wkList.length ? "휴식" : "훈련이 없어요"}</b></div></div>`;
+    const more = dItems.length - (race ? 1 : 2), jm = TS.journal && gap <= 0 ? (TS.journal.mark(selDay) || svgI('<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>', 1.9)) : "";
+    const acts = [
+      !wkList.length ? '<button type="button" class="primary" data-plan="1">자동 계획 넣기</button>' : "",
+      gap === 0 && todo ? `<button type="button" class="primary" data-go="${todo.id}">${todo.category === "수영" ? "" : svgI('<path d="M8 5.500v13l10.500-6.500z" fill="currentColor" stroke="none"/>')}${todo.category === "수영" ? "기록하기" : "시작하기"}</button>` : "",
+      gap < 0 && one && todo ? `<button type="button" data-done="${todo.id}">완료로 표시</button>` : "",
+      one ? `<button type="button" data-view="${dItems[0].id}">자세히</button>` : "",
+      more > 0 ? `<button type="button" data-fold="1">${more}개 더 보기</button>` : "",
+      !dItems.length ? `<button type="button" data-add="${selDay}">${wkList.length ? "훈련 추가" : "직접 추가"}</button>` : "",
+      jm ? `<button type="button" class="dc-j" data-jn="${selDay}" aria-label="일지 쓰기">${jm}</button>` : ""].join("");
+
+    const { ring, lg } = weekRings(wkList), week = $("week");
+    week.className = `pl${calFold ? " fold" : ""}`;
+    week.innerHTML = `<div class="cal"><div class="cw-h">${DAYS.map((x) => `<span>${x}</span>`).join("")}</div>${rows}</div>
+      <section class="wk"><button type="button" class="wk-grab" aria-label="달력 접기 펼치기"><i></i></button>
+        <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${wkList.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>
+          ${wkList.length ? '<button type="button" class="wk-o" data-fold="1"></button>' : ""}${lg}</div>
+        <div class="wk-d">${dc}<div class="dc-a">${acts}</div></div>
+        <div class="wk-l">${list}</div>
+      </section>`;
+    const byId = (id) => sessions.find((x) => String(x.id) === id);
+    week.querySelectorAll(".cx").forEach((b) => { b.onclick = () => { selDay = b.dataset.day; if (selDay.slice(0, 7) !== ym) { monthCursor = new Date(+selDay.slice(0, 4), +selDay.slice(5, 7) - 1, 1); load(); } else renderMonth(); }; });
+    week.querySelectorAll("[data-done]").forEach((c) => { c.onclick = (e) => { e.stopPropagation(); const s = byId(c.dataset.done); if (s) toggleDone(s); }; });
+    const press = (el, fn) => { el.onclick = fn; if (el.tagName !== "BUTTON") el.onkeydown = (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fn(); } }; };
+    const show = (id) => { const s = byId(id); if (s) (TS.sessHtml ? openView(s) : openForm(s)); };
+    week.querySelectorAll("[data-id]").forEach((el) => press(el, () => show(el.dataset.id)));
+    week.querySelectorAll("[data-view]").forEach((el) => press(el, () => show(el.dataset.view)));
+    week.querySelectorAll("[data-go]").forEach((el) => press(el, () => TS.startSession(byId(el.dataset.go))));
+    week.querySelectorAll("[data-add]").forEach((el) => press(el, () => openForm(null, el.dataset.add)));
+    const pb = week.querySelector("[data-plan]"); if (pb) pb.onclick = () => $("planBtn").click();
+    if (TS.journal) TS.journal.bind(week);
+    // '스케줄 보기' = 달력은 이번 주 한 줄로 접고, 그 주 훈련을 모두 보여줘요 · 손잡이를 위아래로 밀어도 같아요
+    const grab = week.querySelector(".wk-grab"), sec = week.querySelector(".wk"), wo = week.querySelector(".wk-o");
+    const say = () => { grab.setAttribute("aria-expanded", String(!calFold)); if (!wo) return; wo.innerHTML = `${calFold ? "달력 보기" : "스케줄 보기"}${svgI(calFold ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>', 2.4)}`; wo.setAttribute("aria-label", calFold ? "한 달 달력 보기" : `${wLab} 스케줄 보기`); };
+    const fold = (v) => { if (v && !wkList.length) return; calFold = v; week.classList.toggle("fold", v); say(); if (scrollY) scrollTo(0, 0); fitPlan(); };
+    if (calFold && !wkList.length) { calFold = false; week.classList.remove("fold"); }
+    say();
+    let y0 = null, moved = false;
+    [grab, week.querySelector(".wk-h")].forEach((el) => {
+      el.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; moved = false; }, { passive: true });
+      el.addEventListener("touchend", (e) => { const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dy) > 14) { moved = true; fold(dy < 0); } }, { passive: true });
+    });
+    grab.onclick = () => { if (moved) { moved = false; return; } fold(!calFold); };
+    week.querySelectorAll("[data-fold]").forEach((b) => { b.onclick = () => { if (moved) { moved = false; return; } fold(!calFold); }; });
+    fitPlan();
+
+    const inMonth = visible.filter((s) => s.date.slice(0, 7) === ym), mins = inMonth.reduce((a, s) => a + (s.duration_min || 0), 0);
+    $("planStat").textContent = inMonth.length ? `${m + 1}월 훈련 ${inMonth.length}회 · 완료 ${inMonth.filter((s) => s.completed).length}회 · ${hm(mins)}` : `${m + 1}월에는 훈련이 없어요`;
   }
 
-  function itemEl(s) {
-    const el = document.createElement("div");
-    el.className = "item" + (s.completed ? " done" : "");
-    if (!s.completed) { const z = zoneOf(s); el.style.borderLeftColor = z ? ZCOL[z - 1] : COLORS[s.category] || COLORS.기타; }
-    const distLine = (s.notes || "").split("\n").find((l) => l.startsWith("목표: 권장 거리 "));
-    const meta = [
-      s.start_time ? s.start_time.slice(0, 5) : null,
-      s.category,
-      distLine ? distLine.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : null,
-      TS.setSummary ? (TS.setSummary(s.notes) || null) : null,
-      s.duration_min ? s.duration_min + "분" : null,
-      s.intensity ? "강도 " + s.intensity : null,
-    ].filter(Boolean).join(" · ");
-    el.innerHTML = `<div class="row"><input type="checkbox" ${s.completed ? "checked" : ""} title="완료 표시" />` +
-      `<div>${SKEY[s.category] ? `<span class="sp-tag" data-sp="${SKEY[s.category]}">${SICON[s.category]} ${{ swim: "수영", bike: "자전거", run: "달리기", brick: "브릭" }[SKEY[s.category]]}</span>` : ""}<div class="t">${escapeHtml(SKEY[s.category] ? s.title.replace(/^((?:🌅 오전|🌇 오후) · )?\S+ (?:수영|자전거|달리기) · /, "$1") : s.title)}</div><div class="meta">${escapeHtml(meta)}</div></div></div>`;
-    const cb = el.querySelector("input");
-    cb.onclick = (e) => { e.stopPropagation(); toggleDone(s); };
-    el.onclick = () => (TS.sessHtml ? openView(s) : openForm(s));
-    return el;
-  }
-
-  // ---------- 📤 스케줄 공유 · 🔍 한눈에 보기 (지금 보고 있는 주/달) ----------
+  // ---------- 📤 스케줄 공유 · 🔍 한눈에 보기 (지금 보고 있는 달) ----------
   function shownList() {
-    const cats = sportCats();
-    let from, to;
-    if (view === "month") { const g = monthGrid(); from = iso(new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1)); to = iso(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0)); void g; }
-    else { from = iso(weekStart); to = iso(addDays(weekStart, 6)); }
+    const from = iso(new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1)), to = iso(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0));
     return { from, to, list: sessions.filter((s) => s.date >= from && s.date <= to).sort((a, b) => (a.date + (a.start_time || "")).localeCompare(b.date + (b.start_time || ""))) };
   }
   const dayLab = (d) => { const t = new Date(d + "T00:00:00"); return `${t.getMonth() + 1}/${t.getDate()}(${"일월화수목금토"[t.getDay()]})`; };
@@ -418,7 +474,7 @@
     if (!d) { d = document.createElement("dialog"); d.id = "wideDlg"; d.className = "wide-dlg"; document.body.appendChild(d); }
     const days = []; for (let t = new Date(from + "T00:00:00"); iso(t) <= to; t = addDays(t, 1)) days.push(iso(t));
     const today = iso(new Date());
-    d.innerHTML = `<div class="wide-hd"><b>🔍 ${view === "month" ? "이번 달" : "이번 주"} 한눈에 보기</b><span class="hint">${dayLab(from)} ~ ${dayLab(to)}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
+    d.innerHTML = `<div class="wide-hd"><b>${monthCursor.getMonth() + 1}월 한눈에 보기</b><span class="hint">${dayLab(from)} ~ ${dayLab(to)}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="wide-body">${days.map((dd) => { const its = list.filter((s) => s.date === dd);
         return `<div class="wide-row${dd === today ? " today" : ""}"><div class="wide-day">${dayLab(dd)}</div><div class="wide-items">${its.length ? its.map((s) => { const z = zoneOf(s); return `<span class="wide-it${s.completed ? " dn" : ""}" style="border-left-color:${z ? ZCOL[z - 1] : COLORS[s.category] || COLORS.기타}">${escapeHtml(lineOf(s))}</span>`; }).join("") : '<span class="hint">휴식</span>'}</div></div>`; }).join("")}</div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
@@ -454,8 +510,7 @@
     const when = `${dt.getMonth() + 1}/${dt.getDate()} (${"일월화수목금토"[dt.getDay()]})${s.start_time ? " · " + s.start_time.slice(0, 5) : ""}`;
     d.innerHTML = `<div style="padding:18px 18px 16px;max-height:85vh;overflow:auto">
       <div class="spread" style="margin-bottom:4px"><span class="eyebrow" style="margin:0">${isToday ? "오늘 · " : ""}${escapeHtml(when)}</span>
-        <span class="view-tools"><button type="button" data-v="share" aria-label="이날 훈련 공유" title="이날 훈련 공유">📤</button><button type="button" data-v="big" aria-label="크게 보기" title="크게 보기">⛶</button>
-        <button type="button" class="link" data-v="x" aria-label="닫기" style="font-size:20px;line-height:1">✕</button></span></div>
+        <span class="view-tools"><button type="button" data-v="share" aria-label="이날 훈련 공유" title="이날 훈련 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button><button type="button" data-v="big" aria-label="크게 보기" title="크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5"/></svg></button><button type="button" class="x-btn" data-v="x" aria-label="닫기">✕</button></span></div>
       ${TS.sessHtml(s, isToday, true)}
       <div class="view-acts">
         <button type="button" data-v="edit">✏️ 수정</button>
@@ -472,7 +527,7 @@
     const st = d.querySelector("[data-start]");
     if (st) st.onclick = () => { d.close(); TS.startSession(s); };
     d.onclick = (e) => { if (e.target === d) d.close(); };
-    d.showModal();
+    d.tabIndex = -1; d.showModal(); d.focus({ preventScroll: true }); // 첫 버튼(공유)에 파란 테두리가 켜진 채 열리지 않게
   }
 
   // ---------- 입력 폼 ----------
@@ -528,10 +583,18 @@
     if (await remove(editingId)) { $("dlg").close(); load(); }
   };
   $("cancel").onclick = () => $("dlg").close();
-  $("add").onclick = () => openForm(null);
-  const shiftMonth = (k) => { monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + k, 1); selDay = null; };
-  $("prev").onclick = () => { if (view === "month") shiftMonth(-1); else weekStart = addDays(weekStart, -7); load(); };
-  $("next").onclick = () => { if (view === "month") shiftMonth(1); else weekStart = addDays(weekStart, 7); load(); };
+  $("add").onclick = () => openForm(null, selDay);
+  const shiftMonth = (k) => { monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + k, 1); selDay = null; load(); };
+  $("prev").onclick = () => shiftMonth(-1);
+  $("next").onclick = () => shiftMonth(1);
+  // ⋯ 메뉴: 자주 안 쓰는 버튼은 여기로 (자동 계획 보기 #planBtn 은 profile.js가 연결)
+  $("planMore").onclick = () => $("planMoreDlg").showModal();
+  $("planMoreDlg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b && e.target !== $("planMoreDlg")) return;
+    $("planMoreDlg").close();
+    if (b && b.dataset.pm === "wide") openWide();
+    if (b && b.dataset.pm === "share") shareSchedule();
+  });
   $("today").onclick = () => { weekStart = mondayOf(new Date()); monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1); selDay = iso(new Date()); load(); };
 
   // ---------- 활동 기록 저장소 (Supabase, 테이블이 없으면 이 기기에 저장) ----------
@@ -753,6 +816,11 @@
 
   // 다른 파일(profile.js, tracker.js, hub.js)에서 쓰는 공용 도구
   window.TS = {
+    spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
+    // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
+    ui: { svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s) => openView(s), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
+      act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; }, // 기록(활동)의 종목 아이콘·색
+      em: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return `<span class="sp-em" style="color:${SPCOL[c]}">${spIco(c)}</span>`; } }, // 글자 옆에 붙이는 종목 아이콘 (달력과 같은 그림)
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
     iso, addDays, mondayOf, escapeHtml, explainError,
     fmtDur, fmtPace, fmtKm, hav, pad,
@@ -766,7 +834,7 @@
       notifyActs();
     },
     getWeekStart: () => weekStart,
-    setWeek(d) { weekStart = mondayOf(d); monthCursor = new Date(d.getFullYear(), d.getMonth(), 1); selDay = iso(d); load(); },
+    setWeek(d) { weekStart = mondayOf(d); const now = new Date(), t = iso(weekStart) === iso(mondayOf(now)) ? now : d; monthCursor = new Date(t.getFullYear(), t.getMonth(), 1); selDay = iso(t); load(); }, // 이번 주면 오늘을 골라 보여줘요
     reload: load,
     weekSessions,
     getSessions: () => sessions,

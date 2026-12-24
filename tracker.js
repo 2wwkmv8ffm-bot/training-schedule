@@ -604,3 +604,222 @@
   });
   TS.RPE_TXT = RPE_TXT;
 })();
+
+// ===================================================================
+// 🚴 자전거 라이딩 가이드 (즈위프트식 인라이드) — "이 훈련 시작"에서 열림
+//   · 몇 초에 몇 W 밟아야 하는지 구간을 한 개씩, 카운트다운과 함께 보여줘요
+//   · 강도 구간(Z2~Z5)에는 유지할 심박을 옆에 적어요 (워밍업·회복은 생략)
+// ===================================================================
+(function () {
+  const TS = window.TS; if (!TS) return;
+  const $ = (id) => document.getElementById(id);
+  const B = () => window.BIKELIB;
+  const HZ = [0, 1, 2, 3, 4, 5, 5]; // 파워존(1~6) → 심박존(1~5) 대응
+  let ov, state = null, timer = null;
+
+  function esc(s) { return (s == null ? "" : String(s)).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function fmtClock(sec) { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+  function fmtDur(sec) { sec = Math.round(sec); if (sec < 60) return sec + "초"; const m = Math.floor(sec / 60), s = sec % 60; return s ? m + "분 " + s + "초" : m + "분"; }
+  const wattOf = (pct, ftp) => (ftp ? Math.max(5, Math.round((pct / 100 * ftp) / 5) * 5) : null);
+  const zoneOf = (pct) => (B() ? B().zoneOf(pct) : 1);
+  const PZ = () => (B() ? B().PZ : []);
+  function powerTxt(pct, ftp) { const w = wattOf(pct, ftp); return w ? w + "W" : pct + "%"; }
+  // 강도 구간에 유지할 심박 (워밍업·Z1 회복은 생략 — 사용자 요청)
+  function hrGuide(pct, kind) {
+    if (kind === "wu") return "";
+    const pz = zoneOf(pct); if (pz < 2 || pz > 5) return ""; // Z2~Z5만 심박 안내 (워밍업·회복 Z1·전력 Z6 제외)
+    if (!window.ZONE || !window.ZONE.maxHr) return "";
+    const M = window.ZONE.maxHr(); if (!M || !M.v) return "";
+    return "심박 Z" + HZ[pz] + " " + window.ZONE.bpm(HZ[pz], M.v);
+  }
+  // 세그먼트를 1개씩(반복·시퀀스 펼침)으로 — 각 블록 {sec, pct, kind, label}
+  function expand(segs) {
+    const out = []; const add = (sec, pct, kind) => { sec = Math.round(sec * 60); if (sec > 0) out.push({ sec, pct, kind }); };
+    (segs || []).forEach((s) => {
+      if (s.w) add(s.m, 60, "wu");
+      else if (s.cd) add(s.m, s.p || 50, "cd");
+      else if (s.r) { for (let i = 0; i < s.r; i++) { if (s.seq) s.seq.forEach(([m, p]) => add(m, p, "work")); else { add(s.on[0], s.on[1], "on"); add(s.off[0], s.off[1], "off"); } } }
+      else add(s.m, s.p, "steady");
+    });
+    return out;
+  }
+  function kindLabel(b) {
+    const pz = zoneOf(b.pct);
+    if (b.kind === "wu") return "워밍업";
+    if (b.kind === "cd") return "쿨다운";
+    if (pz >= 4) return "강하게";
+    if (pz === 3) return "템포";
+    if (pz <= 1) return "회복";
+    return "지구력";
+  }
+
+  function ensure() {
+    if (ov) return;
+    ov = document.createElement("div"); ov.id = "bgOv"; document.body.appendChild(ov);
+    const css = document.createElement("style"); css.textContent = `
+      #bgOv{position:fixed;inset:0;z-index:4000;display:none;flex-direction:column;
+        background:var(--bg,#2a2f3a);color:var(--text,#f2f5fa);
+        padding-top:var(--safe-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+      #bgOv.show{display:flex}
+      .bg-top{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line,#3b4250);flex:0 0 auto}
+      .bg-top .x{display:flex;align-items:center;justify-content:center;background:var(--panel2,#434b5b);color:var(--text,#f2f5fa);border:0;border-radius:10px;width:34px;height:34px;font-size:17px;line-height:1;padding:0;cursor:pointer;flex:0 0 auto}
+      .bg-name{font-weight:800;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .bg-total{font-size:13px;color:var(--muted,#a4aec0);flex:0 0 auto}
+      .bg-total b{color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
+      .bg-now{flex:0 0 auto;margin:8px 16px 4px;border:2px solid var(--accent,#3b82f6);border-radius:14px;padding:10px 14px;text-align:center;background:var(--panel,#363d4b)}
+      .bg-zline{font-size:13px;font-weight:800;letter-spacing:.3px}
+      .bg-watt{font-size:42px;font-weight:900;line-height:1.02;margin:1px 0;font-variant-numeric:tabular-nums}
+      .bg-left{font-size:17px;font-weight:700;color:var(--text,#f2f5fa);font-variant-numeric:tabular-nums}
+      .bg-hr{margin-top:5px;font-size:13px;font-weight:800;color:var(--hr-col,#bae6fd)}
+      .bg-hr .live{color:var(--muted,#a4aec0);font-weight:600;margin-left:6px}
+      .bg-rh{color:var(--hr-col,#bae6fd);font-weight:700;font-size:12px;flex:0 0 auto}
+      .bg-cad{margin-top:4px;font-size:12.5px;color:var(--muted,#a4aec0)}
+      .bg-next{flex:0 0 auto;margin:4px 16px 0;font-size:13px;color:var(--muted,#a4aec0);text-align:center}
+      .bg-next b{color:var(--text,#f2f5fa)}
+      .bg-list{flex:1 1 auto;min-height:0;overflow-y:auto;margin:6px 0 0;padding:0 12px 8px}
+      .bg-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;font-size:13px;opacity:.6}
+      .bg-row.cur{opacity:1;background:var(--panel2,#434b5b);box-shadow:inset 0 0 0 1.5px var(--line2,#4b5465)}
+      .bg-row.done{opacity:.32}
+      .bg-dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+      .bg-rl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .bg-rl b{font-weight:800}
+      .bg-rt{color:var(--muted,#a4aec0);font-variant-numeric:tabular-nums;flex:0 0 auto}
+      .bg-ctrl{flex:0 0 auto;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line,#3b4250)}
+      .bg-ctrl button{flex:1;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;cursor:pointer}
+      .bg-ctrl .pause{background:var(--panel2,#434b5b);color:var(--text,#f2f5fa)}
+      .bg-ctrl .stop{background:#ef4444;color:#fff}
+      .bg-done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+      .bg-done .big{font-size:46px}
+      .bg-done .t{font-size:20px;font-weight:800}
+      .bg-done .s{color:var(--muted,#a4aec0);font-size:14px}
+      .bg-chart{flex:0 0 auto;margin:6px 16px 2px}
+    `;
+    document.head.appendChild(css);
+  }
+
+  function show() { ov.classList.add("show"); document.body.style.overflow = "hidden"; }
+  function hide() { ov.classList.remove("show"); document.body.style.overflow = ""; }
+  function release() { try { if (state && state.lock) state.lock.release(); } catch (e) { /* 무시 */ } }
+  function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 무시 */ } }
+
+  TS.openBikeGuide = function (plan) {
+    if (!B() || !plan || !plan.segs) return;
+    ensure();
+    const blocks = expand(plan.segs); if (!blocks.length) return;
+    const cum = []; let acc = 0; blocks.forEach((b) => { acc += b.sec; cum.push(acc); });
+    state = { plan, blocks, cum, total: acc, elapsed: 0, paused: true, i: 0, hrs: [], lock: null, sessionId: plan.sessionId || null };
+    renderShell(); show();
+    try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then((l) => { if (state) state.lock = l; }).catch(() => {}); } catch (e) { /* 무시 */ }
+  };
+
+  function renderShell() {
+    const p = state.plan, ftp = p.ftp;
+    const chart = B().chart ? B().chart({ segs: p.segs, ftp: ftp, zones: B().zones(p.segs) }) : "";
+    const rows = state.blocks.map((b, i) => {
+      const z = zoneOf(b.pct), col = (PZ()[z - 1] || {}).c || "#888", hr = hrGuide(b.pct, b.kind);
+      return `<div class="bg-row" data-i="${i}"><span class="bg-dot" style="background:${col}"></span>
+        <span class="bg-rl"><b>${esc(powerTxt(b.pct, ftp))}</b> · ${esc(kindLabel(b))}</span>
+        ${hr ? `<span class="bg-rh">${esc(hr)}</span>` : ""}<span class="bg-rt">${esc(fmtDur(b.sec))}</span></div>`;
+    }).join("");
+    ov.innerHTML = `
+      <div class="bg-top"><button type="button" class="x" id="bgX" aria-label="닫기">✕</button>
+        <div class="bg-name">🚴 ${esc(p.name || "라이딩")}</div>
+        <div class="bg-total">종료까지 <b id="bgTotal">${fmtClock(state.total)}</b></div></div>
+      ${chart ? `<div class="bg-chart">${chart}</div>` : ""}
+      <div class="bg-now" id="bgNow"></div>
+      <div class="bg-next" id="bgNext"></div>
+      <div class="bg-list" id="bgList">${rows}</div>
+      <div class="bg-ctrl"><button type="button" class="pause" id="bgPause">▶ 시작</button>
+        <button type="button" class="stop" id="bgStop">종료</button></div>`;
+    state.rows = Array.prototype.slice.call(ov.querySelectorAll(".bg-row"));
+    $("bgX").onclick = () => quit(true);
+    $("bgStop").onclick = () => finish();
+    $("bgPause").onclick = togglePause;
+    paint();
+  }
+
+  function curIndex() { const e = state.elapsed; for (let i = 0; i < state.cum.length; i++) if (e < state.cum[i]) return i; return state.cum.length - 1; }
+
+  function paint() {
+    if (!state) return;
+    const ftp = state.plan.ftp, i = curIndex(), b = state.blocks[i];
+    const z = zoneOf(b.pct), pz = PZ()[z - 1] || { c: "#888", name: "" };
+    const segStart = i === 0 ? 0 : state.cum[i - 1];
+    const left = Math.max(0, state.cum[i] - state.elapsed);
+    const hr = hrGuide(b.pct, b.kind);
+    const liveBpm = (TS.HR && TS.HR.status === "on" && TS.HR.current()) ? TS.HR.current() : null;
+    const now = $("bgNow");
+    now.style.borderColor = pz.c;
+    now.innerHTML = `<div class="bg-zline" style="color:${pz.c}">Z${z} ${esc(pz.name)}${b.kind === "wu" ? " · 워밍업" : b.kind === "cd" ? " · 쿨다운" : ""}</div>
+      <div class="bg-watt">${esc(powerTxt(b.pct, ftp))}</div>
+      <div class="bg-left">${fmtClock(left)} 남음</div>
+      ${hr ? `<div class="bg-hr">${esc(hr)} 유지${liveBpm ? `<span class="live">지금 ${liveBpm}</span>` : ""}</div>` : (liveBpm ? `<div class="bg-hr"><span class="live">심박 ${liveBpm}</span></div>` : "")}`;
+    const nb = state.blocks[i + 1];
+    $("bgNext").innerHTML = nb ? `다음 ▸ <b>${esc(powerTxt(nb.pct, ftp))}</b> · ${esc(fmtDur(nb.sec))} (${esc(kindLabel(nb))})` : "마지막 구간이에요 — 끝까지!";
+    $("bgTotal").textContent = fmtClock(state.total - state.elapsed);
+    if (state.rows) state.rows.forEach((r, k) => { r.classList.toggle("cur", k === i); r.classList.toggle("done", k < i); });
+    if (state.rows && state.rows[i] && state.lastCur !== i) { try { state.rows[i].scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* 무시 */ } }
+    state.lastCur = i;
+  }
+
+  function tick() {
+    if (!state || state.paused) return;
+    state.elapsed++;
+    if (TS.HR && TS.HR.status === "on") { const v = TS.HR.current(); if (v) state.hrs.push(v); }
+    const prev = state.i; const now = curIndex();
+    if (now !== prev) { state.i = now; vib(70); } // 구간이 바뀌면 짧게 진동
+    if (state.elapsed >= state.total) { paint(); finish(); return; }
+    paint();
+  }
+
+  function togglePause() {
+    if (!state) return;
+    state.paused = !state.paused;
+    $("bgPause").textContent = state.paused ? "▶ 계속" : "⏸ 일시정지";
+    if (!state.paused && !timer) timer = setInterval(tick, 1000);
+    if (state.paused && timer) { clearInterval(timer); timer = null; }
+  }
+
+  function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+  async function quit(ask) {
+    if (ask && state && state.elapsed > 5 && !state.done) { if (!await TS.ask("라이딩을 끝낼까요? 기록은 저장되지 않아요.", "끝내기")) return; }
+    stopTimer(); release(); state = null; hide();
+  }
+
+  function hrStat() {
+    const a = (state.hrs || []).filter((x) => x > 0); if (!a.length) return {};
+    return { avg: Math.round(a.reduce((x, y) => x + y, 0) / a.length), max: Math.max.apply(null, a) };
+  }
+
+  async function finish() {
+    if (!state) return;
+    stopTimer(); release(); state.done = true;
+    const dur = Math.max(1, Math.round(state.elapsed));
+    const list = $("bgList"); if (list) list.remove();
+    const now = $("bgNow"); const next = $("bgNext"); if (next) next.remove();
+    ov.querySelector(".bg-ctrl").innerHTML = `<button type="button" class="stop" id="bgSave" style="background:var(--accent,#3b82f6)">기록 저장</button>
+      <button type="button" class="pause" id="bgClose">닫기</button>`;
+    if (now) now.outerHTML = `<div class="bg-done"><div class="big">🎉</div><div class="t">라이딩 완료!</div>
+      <div class="s">${esc(state.plan.name || "")} · ${fmtClock(dur)}${hrStat().avg ? ` · 평균 ❤️ ${hrStat().avg}bpm` : ""}</div></div>`;
+    $("bgClose").onclick = () => quit(false);
+    $("bgSave").onclick = async () => {
+      $("bgSave").disabled = true;
+      const row = {
+        started_at: new Date(Date.now() - dur * 1000).toISOString(),
+        sport: "bike", title: state.plan.title || ("🚴 " + (state.plan.name || "라이딩")),
+        distance_m: 0, duration_s: dur, rpe: 5, route: null, splits: null,
+        notes: "라이딩 가이드로 완료: " + (state.plan.name || ""),
+        visibility: (TS.privacy && TS.privacy().visibility) || "all",
+        source: "guide", session_id: state.sessionId || null,
+      };
+      const hs = hrStat(); if (hs.avg) Object.assign(row, { avg_hr: hs.avg, max_hr: hs.max, hr_series: state.hrs, device: (TS.HR && TS.HR.name) || "심박 센서" });
+      const saved = await TS.addActivity(row);
+      if (!saved || saved.unsaved) { $("bgSave").disabled = false; alert("기록을 아직 저장하지 못했어요. 인터넷 연결을 확인한 뒤 다시 눌러 주세요."); return; }
+      if (state.sessionId) { try { await TS.db.from(TS.TABLE).update({ completed: true }).eq("id", state.sessionId); TS.reload(); } catch (e) { /* 무시 */ } }
+      quit(false);
+      if (TS.showTab) TS.showTab("activity");
+      if (TS.openActivity) TS.openActivity(saved, true);
+    };
+  }
+})();

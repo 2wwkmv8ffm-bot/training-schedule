@@ -203,10 +203,9 @@
   const monthKo = (p) => (p ? `${+p.slice(5, 7)}월 ` : "");
   const cpName0 = (c) => (c.source === "launch" ? "🎟️ 모임 멤버십 체험" : c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "❤️ 주간 좋아요 1등" : `❤️ ${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
   const cpName = (c) => `${cpName0(c)}${c.days >= 365 ? " · 1년권" : ""}${c.plan === "meet" ? ` · ${TIERS.meet.name} (${TIERS.meet.price} 상당)` : ""}`;
-  function cardsHtml() {
+  function cardsHtml(section) {
     if (!me() || !st.loaded) return "";
     const code = codeOf(me());
-    const pct = Math.min(100, Math.round((st.left / NEED) * 100));
     const recent = (c) => c.used_at && Date.now() - new Date(c.used_at) < 40 * 864e5;
     // ⏳ 가입 선물(모임 멤버십 체험) 사용 기한: 받은 날부터 6개월
     const giftLive = (c) => !c.expires_at || new Date(c.expires_at) > Date.now();
@@ -237,30 +236,34 @@
         <div class="tier-sub">${t.sub}</div>
         <div class="tier-items">${t.items.map(([i, n]) => `<div><b class="tk-ck">✓</b> ${n}</div>`).join("")}</div>
         <button type="button" class="${k === "meet" ? "pill" : "primary"} tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
-    return `
-      <div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 149,000원 혜택</span></div>
-        <div class="inv-value"><b class="inv-main">🎁 친구 ${NEED}명 = 149,000원</b><span class="inv-sub1">정가 149,000원짜리 코칭 멤버십 한 달을 그냥 드려요</span><span class="inv-sub2">모임 + 카톡 피드백 + 주 1회 코치 통화</span>${tkOpen() ? `<span class="inv-sub2" style="margin-top:4px;color:#b45309;font-weight:700">🎟️ 친구도 ${md(tkLast())}까지 가입하면 모임 멤버십 체험 0원</span>` : ""}</div>
-        <div class="inv-code"><span class="hint">내 추천 코드</span><b id="invCode">${esc(code)}</b></div>
-        <div class="inv-bar" aria-label="추천 ${st.left}/${NEED}명"><i style="width:${pct}%"></i></div>
-        <div class="spread hint" style="margin-top:4px"><span>무료까지 <b style="color:var(--text)">${st.left}/${NEED}명</b></span><span>지금까지 ${st.total}명 초대</span></div>
-        <div class="inv-btns"><button type="button" class="inv-kakao" id="invKakao">💬 카카오톡으로 초대</button><button type="button" class="pill" id="invCopy">문구 복사</button></div></div>
-      <div class="card ms-card"><h3 style="margin:0">💎 ZONE 코칭 멤버십</h3>
+    const svg = TS.ui.svg, GIFT = '<rect x="3.5" y="8.5" width="17" height="4" rx="1.2"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5M12 8.5v12M12 8.5S10.8 4 8.4 4a2.2 2.2 0 0 0 0 4.5zM12 8.5S13.2 4 15.6 4a2.2 2.2 0 0 1 0 4.5z"/>';
+    const inviteCard = `<div class="iv">
+        <div class="iv-tk"><span class="iv-free">${svg(GIFT)}10명 = 149,000원 혜택</span><b class="iv-main">친구 ${NEED}명 = 149,000원</b><span class="iv-s1">정가 149,000원짜리 코칭 멤버십 한 달을 그냥 드려요</span><i></i><span class="iv-s2">모임 + 카톡 피드백 + 주 1회 코치 통화</span></div>
+        ${tkOpen() ? `<p class="iv-s3">🎟️ 친구도 ${md(tkLast())}까지 가입하면 모임 멤버십 체험 0원</p>` : ""}
+        <div class="iv-c"><div class="iv-st" aria-label="추천 ${st.left}/${NEED}명">${Array.from({ length: NEED }, (_, k) => `<i${k < st.left ? ' class="on"' : ""}>${k < st.left ? svg('<path d="M6 12.5l4 4 8-9"/>', 2.8) : k === NEED - 1 ? svg(GIFT) : ""}</i>`).join("")}</div>
+          <div class="iv-n"><span>무료까지 <b>${st.left}/${NEED}명</b></span><span>지금까지 ${st.total}명 초대</span></div></div>
+        <div class="iv-c iv-code"><span>내 추천 코드</span><b id="invCode">${esc(code)}</b></div>
+        <div class="iv-b"><button type="button" class="iv-k" id="invKakao"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>카카오톡으로 초대</button><button type="button" id="invCopy">문구 복사</button></div></div>`;
+    const msCard = `<div class="card ms-card"><h3 style="margin:0">💎 ZONE 코칭 멤버십</h3>
         <p style="margin:6px 0 0">${msLine}</p>
         ${onSale() && !isMember() ? `<div class="sale-band">🔥 출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : ""}
         ${ticketHtml}
         ${isMember() ? `<button type="button" class="pill" id="msOpen" style="width:100%;margin-top:10px">멤버십 혜택 · 이메일 남기기</button>
-          <details class="tier-more"><summary>💎 멤버십 종류 · 가격 보기</summary>${onSale() ? `<div class="sale-band">🔥 출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : ""}${TIER_ORDER.map(tierHtml).join("")}</details>` : TIER_ORDER.map(tierHtml).join("")}</div>
-      ${usable.length || ready.length || pend.length || used.length ? `<div class="card cp-card"><div class="spread"><h3 style="margin:0">🎟️ 내 쿠폰</h3><span class="hint">1장 = 멤버십 30일</span></div>
+          <details class="tier-more"><summary>💎 멤버십 종류 · 가격 보기</summary>${onSale() ? `<div class="sale-band">🔥 출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : ""}${TIER_ORDER.map(tierHtml).join("")}</details>` : TIER_ORDER.map(tierHtml).join("")}</div>`;
+    const couponCard = (usable.length || ready.length || pend.length || used.length) ? `<div class="card cp-card"><div class="spread"><h3 style="margin:0">🎟️ 내 쿠폰</h3><span class="hint">1장 = 멤버십 30일</span></div>
         ${ready.map((c) => `<div class="set-row"><span><b>🎉 친구 10명 초대 달성!</b><br><span class="hint">[쿠폰 받기]를 누르면 운영자 확인 후 쿠폰함에 들어와요</span></span><button type="button" class="primary pill" data-reqcp="${c.id}">쿠폰 받기</button></div>`).join("")}
         ${usable.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}</span></span><button type="button" class="primary pill" data-usecp="${c.id}">사용하기</button></div>`).join("")}
         ${pend.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">운영자 확인 중 · 승인되면 메일로 알려 드려요</span></span><span class="hint">승인 대기</span></div>`).join("")}
-        ${used.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">${c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일"}</span></span><span class="hint">✔ 사용함</span></div>`).join("")}</div>` : ""}
-      ${isAdmin() ? `<div class="card"><h3>🛡️ 운영자 · 멤버십</h3>
+        ${used.map((c) => `<div class="set-row"><span><b>${esc(cpName(c))}</b><br><span class="hint">${c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일"}</span></span><span class="hint">✔ 사용함</span></div>`).join("")}</div>` : "";
+    const adminCard = isAdmin() ? `<div class="card"><h3>🛡️ 운영자 · 멤버십</h3>
         <div class="set-row"><span>🎟️ 가입 선물 기간 <span class="hint">${tkLast() ? `${md(st.tk.ticket_from)} ~ ${md(tkLast())} 가입자 (${st.tk.ticket_days}일)${tkOpen() ? " · 진행 중" : today() > tkLast() ? " · 끝남" : " · 시작 전"}` : "아직 안 정했어요 (아무도 못 받아요)"}</span></span><button type="button" class="pill" id="admTk">정하기</button></div>
         <div class="set-row"><span>📅 다음 모임 일정 적기 <span class="hint">(체험 가진 회원이 보고 쓸지 정해요)</span></span><button type="button" class="pill" id="admMeet">적기</button></div>
         <div class="set-row"><span>새 멤버십 신청 <b style="color:#dc2626">${st.adminReq}건</b></span><button type="button" class="pill" id="admMsReq">보기</button></div>
         <div class="set-row"><span>쿠폰 승인 대기 <b style="color:#dc2626">${st.adminCp}건</b> <span class="hint">(추천 · 좋아요 1등)</span></span><button type="button" class="pill" id="admCp">보기</button></div>
-        <div class="set-row"><span>💝 쿠폰 직접 보내기 <span class="hint">(내가 고른 회원에게 · 메일 같이 가요)</span></span><button type="button" class="pill" id="admGift">보내기</button></div></div>` : ""}`;
+        <div class="set-row"><span>💝 쿠폰 직접 보내기 <span class="hint">(내가 고른 회원에게 · 메일 같이 가요)</span></span><button type="button" class="pill" id="admGift">보내기</button></div></div>` : "";
+    if (section === "invite") return inviteCard;
+    if (section === "membership") return msCard + couponCard + adminCard;
+    return inviteCard + msCard + couponCard + adminCard;
   }
   // ⚙️ 설정의 "내 요금제" 줄 → 멤버십 줄 (누르면 안내 · 신청)
   function msRowHtml() { return ""; } // 멤버십은 친구 초대 카드 밑으로 옮겼어요

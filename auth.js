@@ -375,7 +375,14 @@
       + "#consentOv .primary{padding:14px;border:0;border-radius:13px;background:linear-gradient(100deg,#2563eb,#1d4ed8);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px -10px rgba(16,185,129,.6)}"
       + "#consentOv .primary[disabled]{opacity:.45;cursor:default;box-shadow:none}"
       + "#consentOv .link{background:none;border:0;color:#747f90;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}"
-      + "#consentOv .warn{color:#ff6b6b;font-size:13px;margin:0;min-height:1em;white-space:pre-line}";
+      + "#consentOv .warn{color:#ff6b6b;font-size:13px;margin:0;min-height:1em;white-space:pre-line}"
+      + "#consentOv .c-sub{padding:13px;border:1px solid rgba(255,255,255,.14);border-radius:13px;background:rgba(255,255,255,.05);color:#eaf1ff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}"
+      + "#consentOv .c-note{color:#8f9aad;font-size:12px;text-align:center;margin:-4px 0 0;line-height:1.5}"
+      + "#consentOv .c-detail{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.02)}"
+      + "#consentOv .c-detail>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:13.5px;font-weight:700;color:#a4aec0;display:flex;align-items:center;justify-content:space-between}"
+      + "#consentOv .c-detail>summary::-webkit-details-marker{display:none}"
+      + "#consentOv .c-detail[open]>summary{border-bottom:1px solid rgba(255,255,255,.08);color:#eaf1ff}"
+      + "#consentOv .c-detail .c-all{margin:12px 14px 0}#consentOv .c-detail .c-list{padding:0 14px}#consentOv .c-detail #cOk{margin:12px;width:calc(100% - 24px)}";
     document.head.appendChild(s);
   }
   function hideConsent() { if (consentEl) consentEl.classList.remove("show"); document.body.style.overflow = ""; }
@@ -388,18 +395,24 @@
       <span><span class="${req ? "c-req" : "c-opt"}">[${req ? "필수" : "선택"}]</span> ${label}${hint ? ` <span class="c-hint">${hint}</span>` : ""}</span></label>`;
     consentEl.innerHTML = `<div class="consent-card">
       <h2>시작하기 전에 동의가 필요해요</h2>
-      <p class="c-hint">ZONE은 운동·건강 기록으로 나에게 맞는 훈련 계획을 만들어요. 아래 항목을 확인하고 동의해 주세요.</p>
-      <label class="c-all"><input type="checkbox" id="cAll" /> <b>전체 동의</b> <span class="c-hint">(선택 항목 포함)</span></label>
-      <div class="c-list">
-        ${row("age", true, "만 14세 이상이에요")}
-        ${row("terms", true, '<a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의')}
-        ${row("privacy", true, '<a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의')}
-        ${row("health", true, "건강정보(민감정보) 처리에 동의", "운동·심박·체중 등 — 훈련 계획 계산에 사용")}
-        ${row("location", false, "위치정보 이용에 동의", "GPS로 거리·페이스·경로 기록 (기기에서 따로 허용)")}
-        ${row("marketing", false, "마케팅·이벤트 정보 수신에 동의")}
-      </div>
+      <p class="c-hint">ZONE은 운동·건강 기록으로 나에게 맞는 훈련 계획을 만들어요.</p>
+      <button type="button" class="primary" id="cAllGo">전체 동의하고 시작</button>
+      <button type="button" class="c-sub" id="cReqGo">필수 항목만 동의하고 시작</button>
+      <p class="c-note">필수 항목에는 <b>건강정보(민감정보)</b> 처리가 포함돼요. 선택 항목(위치·마케팅)은 동의하지 않아도 앱을 쓸 수 있어요. 자세한 내용은 아래에서 확인하거나 하나씩 고를 수 있어요.</p>
+      <details class="c-detail">
+        <summary>항목 하나씩 선택 · 내용 보기 <span class="c-hint">›</span></summary>
+        <label class="c-all"><input type="checkbox" id="cAll" /> <b>전체 동의</b> <span class="c-hint">(선택 항목 포함)</span></label>
+        <div class="c-list">
+          ${row("age", true, "만 14세 이상이에요")}
+          ${row("terms", true, '<a href="terms.html" target="_blank" rel="noopener">이용약관</a>에 동의')}
+          ${row("privacy", true, '<a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의')}
+          ${row("health", true, "건강정보(민감정보) 처리에 동의", "운동·심박·체중 등 — 훈련 계획 계산에 사용")}
+          ${row("location", false, "위치정보 이용에 동의", "GPS로 거리·페이스·경로 기록 (기기에서 따로 허용)")}
+          ${row("marketing", false, "마케팅·이벤트 정보 수신에 동의")}
+        </div>
+        <button type="button" class="primary" id="cOk" disabled>선택한 대로 동의하고 시작</button>
+      </details>
       <div class="c-med">⚕️ <b>의학적 안내</b> — ZONE의 계획·조언은 참고용이며 의학적 진단·치료를 대신하지 않아요. 운동 중 통증·어지럼증 등 이상이 있으면 즉시 멈추고 전문가와 상의하세요. 지병이 있거나 오랜만에 운동을 시작한다면 시작 전 의사와 상담하세요.</div>
-      <button type="button" class="primary" id="cOk" disabled>동의하고 시작</button>
       <div style="text-align:center"><button type="button" class="link" id="cOut">동의하지 않고 로그아웃</button></div>
       <p class="warn" id="cMsg"></p></div>`;
     consentEl.classList.add("show");
@@ -410,10 +423,10 @@
     const sync = () => { cOk.disabled = !reqs.every((c) => c.checked); cAll.checked = all.every((c) => c.checked); };
     all.forEach((c) => { c.onchange = sync; });
     cAll.onchange = () => { all.forEach((c) => { c.checked = cAll.checked; }); sync(); };
-    cOk.onclick = async () => {
-      cOk.disabled = true;
-      const get = (k) => !!consentEl.querySelector(`[data-c="${k}"]`).checked;
-      const payload = { v: CONSENT_V, at: new Date().toISOString(), age: get("age"), terms: get("terms"), privacy: get("privacy"), health: get("health"), location: get("location"), marketing: get("marketing") };
+    // 동의 저장 (어느 버튼이든 공통) — 필수 항목(건강 포함)은 반드시 true, 선택 항목은 전달된 값 그대로
+    const saveConsent = async (flags, btn) => {
+      if (btn) btn.disabled = true;
+      const payload = { v: CONSENT_V, at: new Date().toISOString(), age: true, terms: true, privacy: true, health: true, location: !!flags.location, marketing: !!flags.marketing };
       try {
         const { error } = await db.auth.updateUser({ data: { consent: payload } });
         if (error) throw error;
@@ -421,8 +434,14 @@
         hideConsent();
       } catch (err) {
         const m = consentEl.querySelector("#cMsg"); if (m) m.textContent = korAuthErr((err && err.message) || String(err));
-        cOk.disabled = false;
+        if (btn) btn.disabled = false;
       }
+    };
+    consentEl.querySelector("#cAllGo").onclick = (e) => saveConsent({ location: true, marketing: true }, e.currentTarget); // 전체 동의 (선택 포함)
+    consentEl.querySelector("#cReqGo").onclick = (e) => saveConsent({ location: false, marketing: false }, e.currentTarget); // 필수만 (선택 거부)
+    cOk.onclick = (e) => { // 하나씩 고른 경우: 필수는 모두 체크돼야 활성화됨 (sync)
+      const get = (k) => !!consentEl.querySelector(`[data-c="${k}"]`).checked;
+      saveConsent({ location: get("location"), marketing: get("marketing") }, e.currentTarget);
     };
     consentEl.querySelector("#cOut").onclick = async () => { try { await db.auth.signOut(); } catch (e) { /* 무시 */ } hideConsent(); };
   }
