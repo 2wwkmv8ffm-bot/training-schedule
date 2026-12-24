@@ -1675,6 +1675,7 @@
     btn.disabled = false;
     if (error) { alert(TS.explainError(error).replace(/<[^>]+>/g, "")); return; }
     if (stay) { TS.reload && TS.reload(); return rows.length; } // A안·B안 바꾸기: 계획 화면 안에 그대로 있어요
+    if (TS.haptic) TS.haptic("ok");
     closePlan();
     TS.setWeek(plan.week(first).start);
     if (TS.showTab) TS.showTab("plan");

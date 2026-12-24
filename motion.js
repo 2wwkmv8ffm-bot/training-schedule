@@ -215,7 +215,7 @@
       if (e.cancelable) e.preventDefault(); // 브라우저 자체 새로고침 대신 우리 것만
       tune(P, 900, 50); P.t = rubber(d); kick(c);
       const over = P.t >= TH;
-      if (over !== armed) { armed = over; drop.classList.toggle("armed", over); if (over && navigator.vibrate) navigator.vibrate(8); }
+      if (over !== armed) { armed = over; drop.classList.toggle("armed", over); if (over && TS.haptic) TS.haptic("tap"); }
     }, { passive: false });
     const end = () => {
       if (start == null) return;
@@ -250,7 +250,7 @@
       };
       function finish() {
         done = true; cur = null;
-        if (navigator.vibrate) navigator.vibrate(18);
+        if (TS.haptic) TS.haptic("strong");
         pop(btn, 1.06);
         holdOk = btn; btn.click(); holdOk = null;
         setTimeout(() => { fill.style.transition = "transform .3s ease"; fill.style.transform = "scaleX(0)"; setTimeout(() => (fill.style.transition = ""), 320); }, 250);

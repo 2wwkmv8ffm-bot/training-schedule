@@ -160,37 +160,64 @@
   function hapticsOn() { try { return localStorage.getItem(HAPTIC_KEY) !== "off"; } catch (e) { return true; } }
   TS.hapticsOn = hapticsOn;
   TS.setHaptics = (on) => { try { localStorage.setItem(HAPTIC_KEY, on ? "on" : "off"); } catch (e) { /* 무시 */ } };
-  // 📳 탭 이동 햅틱 — 네이티브 앱은 Capacitor Haptics(선택감), 그 외엔 진동 폴백
-  //    (iOS Safari 미리보기엔 진동이 없어 조용히 넘어가요. 실제 앱은 네이티브 햅틱으로 동작)
-  function tapHaptic() {
-    if (!hapticsOn()) return;
-    try {
-      const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
-      if (H) { if (H.selectionChanged) H.selectionChanged(); else if (H.impact) H.impact({ style: "LIGHT" }); return; }
-    } catch (e) { /* 무시 */ }
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* 무시 */ }
+  // 📳 진동 — 앱의 모든 진동은 여기 haptic() 한 곳을 거쳐요 (세기를 바꾸려면 여기만 고치면 돼요)
+  //  · 아이폰은 웹만으로는 진동을 못 울려요(navigator.vibrate 없음) → 앱에 넣은 @capacitor/haptics(native/package.json)가 울려요. 네이티브 빌드를 새로 해야 들어가요.
+  //  · 그 부품이 없는 옛 앱·사파리에서는 아이폰이 스위치를 켤 때 주는 '톡'을 빌려 써요 (되는 iOS 버전에서만, 안 되면 조용히 넘어가요)
+  const hapP = () => { const P = window.Capacitor && window.Capacitor.Plugins; return (P && P.Haptics) || null; };
+  const hush = (p) => { if (p && p.catch) p.catch(() => {}); };
+  const VIB_MS = { tick: 8, tap: 14, strong: 22, ok: [18, 70, 30] }; // 안드로이드 웹
+  let hapAt = 0, hapSel = false, hapSw = null;
+  function switchTick() {
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+    const l = document.createElement("label"), c = document.createElement("input");
+    l.setAttribute("aria-hidden", "true"); l.style.display = "none";
+    c.type = "checkbox"; c.setAttribute("switch", ""); l.appendChild(c); document.head.appendChild(l);
+    hapSw = l; try { l.click(); } finally { hapSw = null; l.remove(); }
   }
-  TS.tapHaptic = tapHaptic;
-  // 📳 버튼 탭 햅틱 (Planfit 수준) — 버튼·링크·칩을 누를 때 가벼운 선택감 한 번
-  function btnHaptic() {
+  // kind: tap(보통 버튼) · strong(큰 파란 버튼) · tick(막대를 밀 때) · ok(완료했을 때)
+  function haptic(kind = "tap") {
     if (!hapticsOn()) return;
+    const now = performance.now();
+    if (kind !== "ok" && now - hapAt < 45) return; // 한 번 누른 게 두 번 울리지 않게
+    hapAt = now;
+    const H = hapP();
     try {
-      const P = window.Capacitor && window.Capacitor.Plugins, H = P && P.Haptics;
-      if (H && H.impact) { H.impact({ style: "LIGHT" }); return; } // 네이티브: 가벼운 임팩트
-      if (H && H.selectionChanged) { H.selectionChanged(); return; }
-    } catch (e) { /* 무시 */ }
-    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) { /* 무시 */ } // 웹 폴백
+      if (H) {
+        if (kind === "ok") hush(H.notification({ type: "SUCCESS" }));
+        else if (kind === "tick") { if (!hapSel) { hapSel = true; hush(H.selectionStart()); } hush(H.selectionChanged()); }
+        else hush(H.impact({ style: kind === "strong" ? "MEDIUM" : "LIGHT" }));
+      } else if (navigator.vibrate) navigator.vibrate(VIB_MS[kind] || VIB_MS.tap);
+      else switchTick();
+    } catch (e) { /* 진동이 안 돼도 버튼은 그대로 눌려요 */ }
   }
-  TS.btnHaptic = btnHaptic;
-  // 누르는 즉시(pointerdown) 한 번만. 글자 입력/선택 컨트롤·비활성 버튼은 제외.
-  document.addEventListener("pointerdown", (e) => {
-    const el = e.target && e.target.closest && e.target.closest('button, a[href], .pill, .qa, .chip, [role="button"], [data-haptic]');
+  TS.haptic = haptic;
+  TS.tapHaptic = TS.btnHaptic = () => haptic("tap");
+  // 🏃 기록 중 알림 진동(랩·목표 달성·구간 바뀜) — 길이(ms) 또는 [울림, 쉼, 울림…]
+  TS.buzz = (p) => {
+    const H = hapP();
+    try {
+      if (!H) { if (navigator.vibrate) navigator.vibrate(p); return; }
+      let at = 0;
+      [].concat(p).forEach((ms, i) => { if (i % 2 === 0) setTimeout(() => hush(H.vibrate({ duration: ms })), at); at += ms; });
+    } catch (e) { /* 무시 */ }
+  };
+  // 누를 수 있는 건 전부: 버튼·링크·칩·스위치·접었다 펴는 줄·체크칸 + 손가락 모양(cursor:pointer)인 카드. 손을 뗄 때 한 번이라 스크롤하다가는 안 울려요
+  const HAP_SEL = "button, a[href], summary, select, input[type=checkbox], input[type=radio], [role=button], [role=switch], [role=tab], [role=radio], .pill, .qa, .chip, [data-haptic]";
+  window.addEventListener("click", (e) => {
+    const t = e.target;
+    if (hapSw && t && (t === hapSw || t.parentNode === hapSw)) { e.stopPropagation(); return; } // 빌려 쓰는 스위치의 가짜 클릭은 앱에 안 보이게
+    if (!e.isTrusted || !t || !t.closest || t.closest("[data-no-haptic]")) return;
+    if (t.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit])")) return; // 글자 쓰는 칸
+    const lb = t.closest("label"), el = t.closest(HAP_SEL) || (lb && lb.querySelector("input[type=checkbox], input[type=radio]")) || (!lb && getComputedStyle(t).cursor === "pointer" ? t : null);
     if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return;
-    if (el.closest("input, textarea, select")) return;
-    if (el.dataset && el.dataset.noHaptic != null) return;
-    btnHaptic();
-  }, { passive: true });
-  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => { if (b.dataset.tab !== current) tapHaptic(); showTab(b.dataset.tab); }; });
+    haptic(el.matches(".primary, [data-haptic=strong]") ? "strong" : "tap");
+  }, true);
+  window.addEventListener("input", (e) => { if (e.isTrusted && e.target.type === "range") haptic("tick"); }, true);
+  window.addEventListener("change", (e) => {
+    if (!e.isTrusted) return;
+    if (e.target.type === "range") { if (hapSel) { hapSel = false; const H = hapP(); if (H) hush(H.selectionEnd()); } } else if (e.target.tagName === "SELECT") haptic("tap");
+  }, true);
+  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
   $("manualBtn").onclick = () => TS.openManual();
 
   // ---------- ⌚ 가민 기록 가져오기 (FIT · GPX · TCX · ZIP) ----------

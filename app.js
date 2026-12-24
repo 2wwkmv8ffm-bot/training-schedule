@@ -206,7 +206,7 @@
 
   async function toggleDone(s) {
     const { error } = await db.from(TABLE).update({ completed: !s.completed }).eq("id", s.id);
-    if (error) alert(explainError(error).replace(/<[^>]+>/g, ""));
+    if (error) alert(explainError(error).replace(/<[^>]+>/g, "")); else if (!s.completed && TS.haptic) TS.haptic("ok");
     load();
   }
 

@@ -134,6 +134,8 @@
   }
   // 사진·동영상 한 칸 그리기
   const mediaTag = (ph, cls = "") => isVidPath(ph) ? `<video class="${cls}" src="${esc(pubUrl(ph))}" playsinline muted loop controls preload="metadata"></video>` : `<img class="${cls}" src="${esc(pubUrl(ph))}" alt="운동 사진" loading="lazy" />`;
+  // 🏷️ 커뮤니티 사진 오른쪽 위 ZONE — 사진 파일은 그대로 두고 위에 얹어요 (정사각형으로 잘려 보여도 늘 제자리, 예전 사진에도 보여요). 동영상은 그 자리에 소리 버튼이 있어서 빼요
+  const zMark = (ph) => (isVidPath(ph) ? "" : '<b class="zmk" aria-hidden="true">Z<i>O</i>NE</b>');
   // ⭕ 스토리는 'stories/' 폴더에 저장된 글이에요 (게시물과 따로, 24시간만 보여요)
   const isStoryPost = (p) => Array.isArray(p.media) && /^stories\//.test(String(p.media[0] || ""));
   async function uploadImage(file, path, max) {
@@ -191,7 +193,7 @@
     if (error) { toast("팔로우를 저장하지 못했어요"); return; }
     if (on) fol.following.delete(uid); else fol.following.add(uid);
     fol.count[uid] = Math.max(0, (fol.count[uid] || 0) + (on ? -1 : 1));
-    toast(on ? "팔로우를 취소했어요" : "👣 팔로우했어요 — 친구 탭에서 이 사람 글이 보여요");
+    toast(on ? "팔로우를 취소했어요" : "팔로우했어요");
   }
 
   // ---------- 🚩 신고 · 🚫 차단 (schema_report.sql 실행 후) ----------
@@ -602,10 +604,57 @@
     stories = clean(st.data).filter(isStoryPost); // 스토리로 올린 것만
     board = rank(bd.data || []);
     await loadFollows([...feed, ...stories].map((p) => p.user_id).concat(board.map((o) => o.id)));
-    await Promise.all([loadBlocks(), loadHidden()]); // 🚫 내가 차단한 사람 글 · 신고로 숨겨진 글은 빼요
+    await Promise.all([loadBlocks(), loadHidden(), scope === "hot" || scope === "notice" ? null : loadRec()]); // 🚫 내가 차단한 사람 글 · 신고로 숨겨진 글은 빼요
     await loadChamps(); // 🏅 지금 1등 (좋아요가 바뀌면 다음에 불러올 때 배지가 옮겨 가요)
     feed = feed.filter(notBlocked); stories = stories.filter(notBlocked); board = board.filter((o) => !blocked.has(o.id));
     paint(box, main.error);
+  }
+  // ---------- 👋 추천 회원 (피드를 내리다 보면 나오는 카드 줄) ----------
+  // 아직 팔로우하지 않은 회원을 '운동한 날이 많은 순'으로. 전체 공개로 올린 기록만 세요 (나만·친구 공개 기록은 서버가 주지 않아요)
+  const REC_MAX = 10, REC_FILL = 6; // 활동한 회원은 10명까지, 모자라면 새 회원으로 6명까지만 채워요
+  let rec = { uid: null, at: 0, list: [] };
+  const recSkip = (id) => !id || id === me() || fol.following.has(id) || fr.accepted.includes(id) || blocked.has(id) || banned.has(id);
+  const dayKey = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+  async function loadRec() {
+    if (!me() || !fol.ok) { rec = { uid: null, at: 0, list: [] }; return; }
+    if (rec.uid === me() && Date.now() - rec.at < 600e3) return; // 10분에 한 번만 새로 골라요
+    try {
+      const M = "id,nickname,sport,avatar_url,created_at";
+      const pubActs = () => db.from("activities").select("user_id,started_at,source").eq("visibility", "public");
+      const [ac, ps, ms] = await Promise.all([
+        pubActs().neq("user_id", me()).order("started_at", { ascending: false }).limit(1000),
+        db.from("posts").select("user_id").eq("visibility", "public").neq("user_id", me()).order("created_at", { ascending: false }).limit(500),
+        db.from("members").select(M).neq("id", me()).order("created_at", { ascending: false }).limit(40),
+      ]);
+      const days = {}, posts = {}, who = {};
+      const count = (rows) => (rows || []).forEach((a) => { if (a.source !== "strava" && a.started_at) (days[a.user_id] = days[a.user_id] || new Set()).add(dayKey(a.started_at)); });
+      count(ac.data);
+      (ps.data || []).forEach((p) => { posts[p.user_id] = (posts[p.user_id] || 0) + 1; });
+      (ms.data || []).forEach((m) => { who[m.id] = m; });
+      const nd = (id) => (days[id] ? days[id].size : 0);
+      const act = [...new Set([...Object.keys(days), ...Object.keys(posts)])].filter((id) => !recSkip(id)).sort((a, b) => nd(b) - nd(a) || (posts[b] || 0) - (posts[a] || 0)).slice(0, REC_MAX);
+      const ids = [...act, ...Object.keys(who).filter((id) => !act.includes(id) && !recSkip(id)).slice(0, Math.max(0, REC_FILL - act.length))];
+      // 한 번에 1000줄까지만 받으니, 꽉 찼으면 고른 사람만 따로 세요 (적게 세지 않게)
+      if ((ac.data || []).length >= 1000) await Promise.all(act.map(async (id) => { const { data } = await pubActs().eq("user_id", id).order("started_at", { ascending: false }).limit(1000); count(data); }));
+      const miss = ids.filter((id) => !who[id]);
+      if (miss.length) { const { data } = await db.from("members").select(M).in("id", miss); (data || []).forEach((m) => { who[m.id] = m; }); }
+      rec = { uid: me(), at: Date.now(), list: ids.filter((id) => who[id]).map((id) => ({ id, m: who[id], days: nd(id), posts: posts[id] || 0 })) };
+    } catch (e) { /* 못 불러오면 이 줄만 안 보여요 */ }
+  }
+  const recLine = (r) => (r.days ? `${r.days}일 운동을 완료했어요` : r.posts ? `글 ${r.posts}개를 올렸어요`
+    : Date.now() - new Date(r.m.created_at || 0) < 30 * 864e5 ? "새로 온 회원이에요" : r.m.sport ? `${esc(r.m.sport)} 회원이에요` : "ZONE 회원이에요");
+  const REC_HUE = ["#5b7fd0", "#7a6bbd", "#3f8fa6", "#a96f7f", "#5c8c78"]; // 사진 없는 회원의 동그라미 색 (사람마다 늘 같은 색)
+  const recSport = (s) => (/철인/.test(s || "") ? "tri" : /수영/.test(s || "") ? "swim" : /자전거|사이클/.test(s || "") ? "bike" : /육상|러닝|달리기/.test(s || "") ? "run" : "");
+  function recHtml() {
+    const l = rec.uid === me() ? rec.list.filter((r) => !recSkip(r.id)) : [];
+    if (!l.length) return "";
+    return `<section class="rec" aria-label="추천 회원"><h2>추천 회원</h2><div class="rec-l">${l.map((r) => {
+      const id = esc(r.id), sp = recSport(r.m.sport), S = sp && (sp === "tri" ? { ico: IC_TRI, col: "#a5b4fc" } : TS.ui.act(sp)), hue = REC_HUE[tagNo(r.id) % REC_HUE.length] || REC_HUE[0];
+      return `<div class="rec-c"><button type="button" class="rec-p" data-prof="${id}">
+        <span class="rec-a" style="--h:${hue}">${r.m.avatar_url ? `<img src="${esc(avUrl(r.m.avatar_url))}" alt="" loading="lazy" />` : IC_PERSON}${S ? `<i class="si" style="--z:${S.col}">${S.ico}</i>` : ""}</span>
+        <b>${esc(r.m.nickname || "회원")}</b><small>${recLine(r)}</small></button>
+        <button type="button" class="rec-f" data-follow="${id}" aria-label="${esc(r.m.nickname || "")} 팔로우">팔로우</button></div>`;
+    }).join("")}</div></section>`;
   }
   // 이번 주 친구 랭킹: 운동 시간 기준 (종목이 달라도 공평하게) + 거리
   function rank(rows) {
@@ -627,7 +676,7 @@
     let panel;
     if (tab === "notice") panel = noticePanel();
     else if (tab === "hot") panel = list.length ? `<p class="com-sub">${hotFb ? "이번 주 글이 아직 없어서 최근 글을 보여줘요" : "이번 주에 하트를 많이 받은 글"}</p><div class="pc-grid">${list.map((p, i) => gridCell(p, !hotFb && i < 3 && (p.post_likes || []).length ? i + 1 : 0)).join("")}</div>` : emptyCom("hot");
-    else panel = noticeBanner() + (list.length ? list.map(card).join("") : emptyCom("follow"));
+    else { const c = list.length ? list.map(card) : [emptyCom("follow")]; c.splice(2, 0, recHtml()); panel = noticeBanner() + c.join(""); } // 추천 회원은 글 두 개 다음에
     box.innerHTML = `
       <div class="com-stick">
         <header class="pg-hd">
@@ -645,6 +694,8 @@
   // 시안 헤더 아이콘 (친구 찾기 · 알림 · 올리기)
   const IC_FRIEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.3 20c.7-3.3 3-5 5.7-5 1 0 2 .2 2.8.7"/><circle cx="17" cy="16" r="3"/><path d="m21.5 20.5-1.9-1.9"/></svg>';
   const IC_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  const IC_PERSON = '<svg viewBox="0 0 100 100" fill="#fff" aria-hidden="true"><circle cx="50" cy="37" r="16"/><path d="M21 82c0-12 8-18 18-18h22c10 0 18 6 18 18-8 7-18 11-29 11s-21-4-29-11Z"/></svg>';
+  const IC_TRI = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6.800" r="3.600"/><circle cx="6.300" cy="16.400" r="3.600"/><circle cx="17.700" cy="16.400" r="3.600"/></svg>'; // 철인3종: 세 종목 = 점 세 개
   const IC_DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const IC_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M5 12v6.500A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V12"/></svg>';
   const IC_HORN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1.500 1.500 0 0 0 1.500 1.500H8l8.500 4V4.500L8 8.500H5.500A1.500 1.500 0 0 0 4 10ZM8 15.500V20h2.500v-3.300M19.500 10a3 3 0 0 1 0 4"/></svg>';
@@ -706,7 +757,7 @@
     const nCmt = (p.post_comments && p.post_comments[0] && p.post_comments[0].count) || 0;
     const S = TS.ui.act(a ? a.sport : "_"), who = (p.members && p.members.nickname) || "";
     return `<button type="button" class="pc-cell" data-open="${esc(p.id)}">
-      <span class="ph${ph ? "" : " no"}" style="--z:${S.col}">${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(pubUrl(ph))}" alt="" loading="lazy" />`) : a ? `<i class="si">${S.ico}</i>` : `<q>${esc((p.body || "").slice(0, 60))}</q>`}
+      <span class="ph${ph ? "" : " no"}" style="--z:${S.col}">${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(pubUrl(ph))}" alt="" loading="lazy" />${zMark(ph)}`) : a ? `<i class="si">${S.ico}</i>` : `<q>${esc((p.body || "").slice(0, 60))}</q>`}
         ${rank ? `<b class="rk">${rank}</b>` : ""}${ph && p.media.length > 1 ? `<span class="multi">${p.media.length}</span>` : ""}
         ${a ? `<span class="km"><b>${nu(dist(a))}</b>${fmtDur(a.duration_s)}</span>` : ""}</span>
       <span class="tt">${esc(actName(a) || (p.body || "").slice(0, 24) || "사진")}</span>
@@ -753,7 +804,7 @@
     root.querySelectorAll("[data-save]").forEach((b) => { b.onclick = () => toggleSave(b.dataset.save); });
     root.querySelectorAll("[data-tag]").forEach((b) => { b.onclick = (e) => { e.preventDefault(); closeOverlays(); tag = b.dataset.tag; if (scope === "saved") scope = "all"; render(); }; });
     root.querySelectorAll("[data-prof]").forEach((b) => { b.onclick = () => openProfile(b.dataset.prof); });
-    root.querySelectorAll("[data-follow]").forEach((b) => { b.onclick = async () => { b.disabled = true; await toggleFollow(b.dataset.follow); const on = fol.following.has(b.dataset.follow); document.querySelectorAll(`[data-follow="${CSS.escape(b.dataset.follow)}"]`).forEach((x) => { x.textContent = on ? "팔로잉" : "팔로우"; x.classList.toggle("on", on); x.disabled = false; }); }; });
+    root.querySelectorAll("[data-follow]").forEach((b) => { b.onclick = async () => { b.disabled = true; await toggleFollow(b.dataset.follow); const on = fol.following.has(b.dataset.follow); document.querySelectorAll(`[data-follow="${CSS.escape(b.dataset.follow)}"]`).forEach((x) => { x.textContent = on ? "팔로잉" : "팔로우"; if (x.classList.contains("rec-f")) x.removeAttribute("aria-label"); x.classList.toggle("on", on); x.disabled = false; }); }; });
     root.querySelectorAll(".car").forEach((c) => { // 사진 넘기기 점 표시
       const dots = c.parentElement.querySelectorAll(".car-dots i, .pf-dots i");
       const cnt = c.parentElement.querySelector(".car-n"), total = c.children.length;
@@ -1053,7 +1104,7 @@
         <button type="button" class="pc-m" data-more="${id}" data-uid="${uid}" aria-label="더보기">${IC_DOTS}</button>
       </header>
       ${p.body ? `<div class="pc-c">${withTags(p.body)}</div>` : ""}
-      ${photos.length ? `<div class="pc-ph" data-dbl="${id}"><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}</div>`).join("")}</div>
+      ${photos.length ? `<div class="pc-ph" data-dbl="${id}"><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
         ${photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : ""}
       ${a ? `<div class="pc-a" style="--z:${S.col}" data-dbl="${id}"><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
       <footer class="pc-f">
@@ -1338,6 +1389,7 @@
       const { error } = await db.from("posts").insert({ user_id: me(), body: text || null, media: paths, activity_id: actId, visibility: vis });
       if (error) throw error;
       posted = true;
+      if (TS.haptic) TS.haptic("ok");
       $("postDlg").close();
       if (scope === "all" && vis !== "public") scope = "friends";
       render();

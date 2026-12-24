@@ -212,7 +212,7 @@
     }
   }
   function announce(sp) {
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (TS.buzz) TS.buzz([200, 100, 200]);
     const unit = splitUnit() / 1000;
     const per = sp.sec / unit;
     if (st.sport === "bike") speak(`${sp.km}킬로미터. 구간 평균 시속 ${Math.round((unit * 3600) / sp.sec)}킬로미터`);
@@ -246,7 +246,7 @@
       const el = document.createElement("div"); el.className = "toast";
       el.textContent = `⚠️ 화면이 꺼져 있던 ${gap >= 60 ? Math.round(gap / 60) + "분" : Math.round(gap) + "초"} 동안은 GPS가 끊겼을 수 있어요. 기록 중에는 화면을 켜 두세요.`;
       document.body.appendChild(el); setTimeout(() => el.remove(), 6000);
-      try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { /* 무시 */ }
+      if (TS.buzz) TS.buzz([200, 100, 200]);
     }
   });
 
@@ -309,7 +309,7 @@
     st.startedAt = new Date().toISOString();
     st.acc = 0;
     st.lastResume = Date.now();
-    if (navigator.vibrate) navigator.vibrate(150);
+    if (TS.buzz) TS.buzz(150);
     lock();
     renderLive();
     if (st.fix && st.fix.accuracy <= 40) addPoint(st.fix.lat, st.fix.lng);
@@ -389,7 +389,7 @@
       $("tkGoalTxt").textContent = `목표 ${fmtKm(st.goalM)}km 중 ${Math.round(pct)}%`;
       $("tkGoalLeft").textContent = left > 0 ? `남은 ${fmtKm(left)}km${avgV > 0.5 ? ` · 약 ${fmtDur(left / avgV)} 더` : ""}` : "목표 달성! 🎉";
       if (!st.half && pct >= 50) { st.half = true; speak("목표 거리의 절반을 지났어요"); }
-      if (!st.goalDone && left <= 0) { st.goalDone = true; if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); speak("목표 거리 달성! 수고했어요"); }
+      if (!st.goalDone && left <= 0) { st.goalDone = true; if (TS.buzz) TS.buzz([300, 150, 300, 150, 300]); speak("목표 거리 달성! 수고했어요"); }
     }
     if ($("tkLapT")) { $("tkLapT").textContent = fmtDur(sec - st.lapT); $("tkLapD").textContent = ((st.dist - st.lapD) / 1000).toFixed(2); const lb = $("tkLaps"), h = lapsHtml(st.laps, bike); if (lb.dataset.n !== String(st.laps.length)) { lb.innerHTML = h; lb.dataset.n = st.laps.length; const tS = st.laps.reduce((a, l) => a + l.sec, 0), tM = st.laps.reduce((a, l) => a + l.m, 0); $("tkLapA").textContent = st.laps.length && tM > 20 ? (bike ? ((tM / tS) * 3.6).toFixed(1) : fmtPace((tS * 1000) / tM)) : "-"; $("tkLapAL").textContent = (bike ? "랩 평균 속도 km/h" : "랩 평균 페이스") + (st.laps.length ? ` · ${st.laps.length}랩` : " · 랩을 찍으면 보여요"); } }
     const box = $("tkSplits");
@@ -407,7 +407,7 @@
     const L = { lap: st.laps.length + 1, sec: Math.round(t - st.lapT), m: Math.round(st.dist - st.lapD) };
     st.laps.push(L); st.lapT = t; st.lapD = st.dist;
     if (quiet === true) return;
-    if (navigator.vibrate) navigator.vibrate(150);
+    if (TS.buzz) TS.buzz(150);
     speak(`랩 ${L.lap}. ${fmtDur(L.sec)}`);
     if ($("tkLapN")) $("tkLapN").textContent = st.laps.length;
     updateLive();
@@ -700,7 +700,7 @@
   function show() { ov.classList.add("show"); document.body.style.overflow = "hidden"; }
   function hide() { ov.classList.remove("show"); document.body.style.overflow = ""; }
   function release() { try { if (state && state.lock) state.lock.release(); } catch (e) { /* 무시 */ } }
-  function vib(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 무시 */ } }
+  function vib(ms) { if (TS.buzz) TS.buzz(ms); }
 
   TS.openBikeGuide = function (plan) {
     if (!B() || !plan || !plan.segs) return;
