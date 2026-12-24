@@ -25,6 +25,8 @@
 - 공지 탭의 공지 작성 칸(운영자만)은 community.js `noticePanel()`·`bindNotice()`·`postNotice()`: 글 + 사진 6장까지, 쓰던 내용은 `nc`에 남음(CSS `.nc-*`).
 - 공지로 올라온 글은 community.js `card()`가 글과 사진만 그림(프로필·하트 줄 없음, ⋯는 운영자에게만, CSS `.pc-n`). 글에 '멤버십'이 있으면 신청하기 버튼이 붙고 invite.js `openApply()`로 이어짐: 고르기 → 카카오페이·토스·계좌이체 열기 → '결제했어요' → 신청 접수(CSS `.ap*`). 이미 멤버여도 바로 결제로 가고, 남은 기간에 30일이 더해짐. 운영자 '멤버 시작'은 회원이 고른 종류 그대로 주는 서버 기능 `admin_grant_plan`(schema_grant_plan.sql)을 씀. 신청이 오면 메일 함수(coupon-mail `apply`)가 회원·운영자 메일 + 운영자 카톡(`talkOwner()`, 카카오 알림톡, 비밀 값이 없으면 건너뜀)을 보냄. 설정 순서는 docs/카톡_알림_설정.md.
 - 커뮤니티 추천 회원 줄은 community.js `loadRec()`·`recHtml()`(글 두 개 다음, CSS `.rec*`), 사진 오른쪽 위 ZONE은 `zMark()`(사진 파일은 안 바꾸고 위에 얹음, CSS `.zmk`).
+- 댓글창은 community.js `toggleComments()`: 이모티콘 줄과 입력칸은 항상 맨 아래(CSS `.cm-sheet .emo-row`·`.cmt-form`). 이모티콘(`EMO` 7개 + 오른쪽 끝 종목 3개)은 누르면 자판 없이 바로 올라가고, 연달아 누르면 0.7초 안의 것이 댓글 하나로 묶임(`quickAdd`·`quickSend`). 쓰던 글이 있으면 그 글에 붙음.
+- 안드로이드에서 '앨범'이 사진 선택창으로 열리는 건 native/MainActivity.java(사진·동영상만 받는 `<input type="file">`이면 앨범, `capture`나 확장자가 적힌 칸은 원래대로). patch-android.js가 복사함 → **안드로이드 빌드를 새로 해야** 반영.
 - 불러오는 중 화면은 app.js `loadingHtml()`(가운데에서 달리는 그림 `.rn` + 꿀팁), 커뮤니티·나·프로필이 같이 씀. 그림 자체는 index.html 맨 위 `#boot`에 한 번만 있음(app.js `RUNNER`가 가져다 씀).
 - 앱 켤 때 화면은 index.html `#boot`(달리는 그림 + ZONE): 로그인 확인과 홈 그리기가 끝나면 사라짐(최소 0.9초, 최대 8초). 아이폰이 그보다 먼저 보여 주는 시작 그림은 `native/splash.png`(= `#boot` 첫 장면, `node tools/splash.js`로 다시 만듦) + `@capacitor/splash-screen`이 화면이 뜰 때까지 붙잡음 → **네이티브 빌드를 새로 해야** 반영.
 - 훈련 계획 화면(profile.js `renderPlan()`, 시안 '흐름'): 주간·월간·3개월 → 기간·총 시간(`flowTop`) → 곡선(`flowCurve`) → 강도 막대(`ratioCtl`) → 주/날 목록(`flowWeek`·`flowDay`, `openSess`로 훈련 하나만 펼침) → 아래 고정 '달력에 넣기'(`.fl-cta`).
