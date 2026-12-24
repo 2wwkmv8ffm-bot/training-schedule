@@ -31,7 +31,6 @@
     { k: "adv", name: "상급자", m: [220, 280], f: [160, 220], mkg: [3.5, 4.5], fkg: [2.8, 3.8] },
     { k: "elite", name: "엘리트 선수", m: [280, 350], f: [200, 280], mkg: [4.5, 5.5], fkg: [3.8, 4.8], plus: true },
   ];
-  const bikeLvWatt = (l, fem) => Math.round(((fem ? l.f : l.m)[0] + (fem ? l.f : l.m)[1]) / 2 / 5) * 5; // 수준의 대표 FTP(중간값, 5W 단위)
 
   let profile = null, draft = null, step = 0, cloudOk = true;
   // ⚡ 빠른 시작: 처음 쓰는 사람은 3장(종목 → 나이 → 요일)만 묻고 바로 계획을 보여 줘요. 나머지는 나중에 '설정'에서
@@ -339,11 +338,14 @@
   }
   function stepTests() {
     const ds = discsOf(draft.sport);
-    const fem = draft.sex === "f", curFtp = num((draft.tests || {}).ftp);
-    // 🚴 FTP 수준 선택 칩 (성별 기준 W·W/kg 범위). 고르면 그 범위 중간값을 FTP로 써서 계획을 짜요.
-    const bikeLvPicker = `<p class="hint" style="margin:10px 0 2px">FTP를 모르면 <b>지금 수준</b>을 골라주세요 — 그 범위로 계획을 짜드려요. <span style="color:var(--muted,#a4aec0)">(${fem ? "여성" : "남성"} 기준)</span></p>
-      <div class="ftplv">${BIKE_LV.map((l) => { const w = fem ? l.f : l.m, kg = fem ? l.fkg : l.mkg, plus = l.plus ? "+" : "", on = curFtp && curFtp >= w[0] && (l.plus || curFtp <= w[1]); return `<button type="button" class="ftplv-b${on ? " on" : ""}" data-ftplv="${l.k}"><b>${l.name}</b><span class="ftplv-w">${w[0]}~${w[1]}${plus}W</span><span class="ftplv-kg">${kg[0].toFixed(1)}~${kg[1].toFixed(1)}${plus} W/kg</span></button>`; }).join("")}</div>
-      <p class="hint" style="margin:6px 0 0;text-align:center">— 또는 아래에 테스트 값을 직접 넣기 —</p>`;
+    const fem = draft.sex === "f", curFtp = num((draft.tests || {}).ftp), lvSel = (draft.tests || {}).ftpLevel;
+    // 🚴 FTP 수준 선택 칩 (성별 기준 W·W/kg 범위). 고른 수준으로 계획 강도를 맞춰요.
+    const bikeLvPicker = `<p class="hint" style="margin:10px 0 6px">FTP를 모르면 <b>지금 수준</b>을 골라주세요 — 고른 수준에 맞게 강도를 짜드려요. <span style="color:var(--muted,#a4aec0)">(${fem ? "여성" : "남성"} 기준)</span></p>
+      <div class="ftplv">${BIKE_LV.map((l) => { const w = fem ? l.f : l.m, kg = fem ? l.fkg : l.mkg, plus = l.plus ? "+" : "", on = lvSel === l.k; return `<button type="button" class="ftplv-b${on ? " on" : ""}" data-ftplv="${l.k}"><b>${l.name}</b><span class="ftplv-w">${w[0]}~${w[1]}${plus}W</span><span class="ftplv-kg">${kg[0].toFixed(1)}~${kg[1].toFixed(1)}${plus} W/kg</span></button>`; }).join("")}</div>`;
+    // 수준 선택/직접 입력 상태에 맞춘 FTP 질문
+    const ftpQ = curFtp ? `✅ FTP <b>${curFtp}W</b> 기준으로 계획을 짜요.`
+      : lvSel ? `✅ <b>${(BIKE_LV.find((x) => x.k === lvSel) || {}).name || ""}</b> 수준으로 강도를 맞췄어요. <b>정확한 FTP를 아시나요?</b> 알면 넣으면 더 정확해져요.`
+      : `<b>정확한 FTP를 아시나요?</b> 알면 넣으세요. 모르면 위에서 수준을 골라주세요.`;
     const card = {
       run: `<div class="card"><h3>🏃 달리기 — VDOT · LTHR</h3>
         <p class="hint" style="margin-top:0">최근 5K·10K를 <b>최대로 달린 기록</b>을 적으면 VDOT와 E/M/T/I/R 페이스를 계산해요. 대회 기록이나 혼자 잰 타임트라이얼 모두 괜찮아요.</p>
@@ -352,10 +354,11 @@
         <div class="fields">${field("러닝 LTHR", "tests.lthrRun", "bpm", "예: 172")}</div></div>`,
       bike: `<div class="card"><h3>🚴 자전거 — FTP</h3>
         ${bikeLvPicker}
-        <p class="hint" style="margin-top:12px">정확히 알고 싶으면: 충분히 워밍업 → <b>20분 최대</b>로 타기 → 평균 파워 × 0.95 = FTP. 예: 260W → 247W.</p>
-        <div class="fields">${field("20분 테스트 평균", "tests.ftp20", "W", "예: 260")}${field("또는 FTP 직접", "tests.ftp", "W", "예: 247")}
-        ${field("사이클 LTHR", "tests.lthrBike", "bpm", "예: 165")}</div>
-        <p class="hint">사이클 LTHR: 20분(또는 30분) 테스트 마지막 20분 평균 심박. 러닝과 따로 재야 해요.</p></div>`,
+        <p class="hint" style="margin:14px 0 6px">${ftpQ}</p>
+        <div class="fields">${field("FTP", "tests.ftp", "W", "예: 247")}</div>
+        <details class="q-detail"><summary>20분 테스트로 재는 법 · 심박</summary>
+        <p class="hint" style="margin-top:8px">충분히 워밍업 → <b>20분 최대</b>로 타기 → 평균 파워 × 0.95 = FTP. 예: 260W → 247W.</p>
+        <div class="fields">${field("20분 테스트 평균", "tests.ftp20", "W", "예: 260")}${field("사이클 LTHR", "tests.lthrBike", "bpm", "예: 165")}</div></details></div>`,
       swim: `<div class="card"><h3>🏊 수영 — CSS</h3>
         <p class="hint" style="margin-top:0">다이빙 없이 벽을 밀고 <b>400m 최대 → 완전 회복 → 200m 최대</b>. (400 − 200) ÷ 2 = 100m당 CSS. 예: 6:30, 3:10 → 1:40/100m</p>
         <div class="fields">${field("400m 테스트", "tests.css400", "", "예: 6:30", "time")}${field("200m 테스트", "tests.css200", "", "예: 3:10", "time")}</div>
@@ -446,8 +449,7 @@
     const ds = discsOf(draft.sport);
     const isBike = ds.includes("bike");
     return qHead("요즘 주간 거리는 얼마나 되나요?", "지금 일주일에 실제로 하는 양이에요. 강도별 상한 계산에 써요. 모르면 비워두세요.") +
-      `<div class="qform">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name} 주간 거리${d === "bike" ? " · 레벨 판정용" : ""}`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
-      (isBike ? `<p class="hint" style="margin:8px 2px 0">🚴 자전거 거리는 지금 실력(레벨)을 가늠하는 데만 써요. 스케줄은 거리 대신 <b>시간·와트(파워존)</b>로 짜드려요.</p>` : "") +
+      `<div class="qform">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name} 주간 거리`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
       `<div class="card mt" id="lvPreview">${levelCard(E.levelOf(draft))}${hiAsk(draft, E.levelOf(draft))}</div>`;
   }
   // 🚴 자전거/철인3종 자전거 안내 스텝 (문진표 끝부분) — 담백·임팩트
@@ -457,7 +459,7 @@
         <div style="font-size:18px;font-weight:800">30~90분 · 파워존 기반</div>
         <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⏱️</span><span><b>시간 기반 스케줄</b><br><span style="color:var(--muted,#a4aec0)">거리 대신 시간으로 짜드려요.</span></span></div>
-          <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⚡</span><span><b>FTP 테스트 → 와트 입력</b><br><span style="color:var(--muted,#a4aec0)">와트를 넣으면 더 정밀하게 맞춰드려요.</span></span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⚡</span><span><b>FTP 테스트 → 입력</b><br><span style="color:var(--muted,#a4aec0)">직접 테스트해서 FTP를 넣으면 <b style="color:var(--text,#f2f5fa)">더욱 정확한 스케줄</b>이 나와요. (기준점 테스트 화면에서 입력)</span></span></div>
         </div>
       </div>`;
   }
@@ -487,7 +489,7 @@
       `<details class="card" open><summary>종목별 기록 <span class="hint">(VDOT·CSS 계산에 쓰여요)</span></summary>
         ${recTable([["#", "🏊 수영 (자유형)"], ...swimRows("자유형", [100, 200, 400, 1500]), ["#", "🚴 자전거"], ...bikeRows(), ["#", "🏃 달리기"], ...runRows(["5km", "10km", "하프마라톤", "마라톤"])])}</details>`;
     return `<h2>기록과 목표</h2>
-      <p class="sub">적을 수 있는 칸만. 숫자만 쳐도 돼요 — <b>3100</b> → 31:00, <b>13000</b> → 1:30:00, 수영은 <b>105.32</b> → 1:05.32</p>${body}`;
+      <p class="sub">적을 수 있는 칸만 적어주세요.</p>${body}`;
   }
 
   function qPhil() {
@@ -758,9 +760,10 @@
     if (d.explain !== undefined) return; // 용어 수준은 easy.js가 처리 (선택 표시)
     if (d.lvtable) { openLevel(draft); return; }
     if (d.hi !== undefined) { draft.allowHi = d.hi === "1"; const lp = $("lvPreview"); if (lp) { const L = E.levelOf(draft); lp.innerHTML = levelCard(L) + hiAsk(draft, L); } return; }
-    if (d.ftplv) { // 🚴 FTP 수준 선택 → 그 범위 중간값을 FTP로 (성별 기준)
-      const l = BIKE_LV.find((x) => x.k === d.ftplv);
-      if (l) { draft.tests = draft.tests || {}; draft.tests.ftp = String(bikeLvWatt(l, draft.sex === "f")); draft.tests.ftp20 = ""; draft.tests.ftpLevel = l.k; }
+    if (d.ftplv) { // 🚴 FTP 수준 선택 → 성별별 범위 중간값으로 강도 설정(엔진에서 계산). 정확한 FTP 칸은 비워 '아시나요?'로 물어봄
+      draft.tests = draft.tests || {};
+      draft.tests.ftpLevel = draft.tests.ftpLevel === d.ftplv ? "" : d.ftplv; // 다시 누르면 해제
+      draft.tests.ftp = ""; draft.tests.ftp20 = "";
       const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
     }
     if (d.sex || d.purpose || d.cb !== undefined) {

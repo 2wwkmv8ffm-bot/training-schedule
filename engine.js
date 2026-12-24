@@ -184,11 +184,18 @@
   }
 
   // ---------- 자전거: 코건 FTP ----------
+  // 🚴 FTP 수준(문진표에서 FTP를 모를 때 고르는 값) → 성별별 W 범위. 중간값을 FTP로 써요 (profile.js BIKE_LV와 같은 숫자)
+  const BIKE_LV_W = {
+    beginner: { name: "초보자", m: [80, 120], f: [50, 80] }, normal: { name: "일반인", m: [120, 160], f: [80, 120] },
+    inter: { name: "중급자", m: [160, 220], f: [120, 160] }, adv: { name: "상급자", m: [220, 280], f: [160, 220] },
+    elite: { name: "엘리트 선수", m: [280, 350], f: [200, 280] },
+  };
   function bikeInfo(p) {
     const t = p.tests || {};
     let ftp = null, src = "";
     if (num(t.ftp)) { ftp = num(t.ftp); src = "직접 입력한 FTP"; }
     else if (num(t.ftp20)) { ftp = Math.round(num(t.ftp20) * 0.95); src = `20분 테스트 평균 ${t.ftp20}W × 0.95`; }
+    else if (t.ftpLevel && BIKE_LV_W[t.ftpLevel] && discsOf(p.sport).includes("bike")) { const L = BIKE_LV_W[t.ftpLevel], female = p.sex === "f", r = female ? L.f : L.m; ftp = Math.round((r[0] + r[1]) / 2 / 5) * 5; src = `${L.name} 수준 (${female ? "여성" : "남성"} 기준 ${r[0]}~${r[1]}W)`; }
     else if (num(rec(p, "bike.ftp"))) { ftp = num(rec(p, "bike.ftp")); src = "최고 기록의 FTP"; }
     else {
       const wkg = num(rec(p, "bike.wkg")), kg = num(p.weight);
