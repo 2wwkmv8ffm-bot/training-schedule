@@ -6,7 +6,7 @@
 create table if not exists public.gift_codes (
   id bigint generated always as identity primary key,
   buyer uuid references auth.users(id) on delete set null,   -- 산 사람이 탈퇴해도 받은 사람의 선물은 남아요
-  plan text not null check (plan in ('meet', 'coach')),
+  plan text not null check (plan in ('meet', 'coach', 'private')),
   days int not null default 30 check (days between 1 and 366),
   payer text not null default '',                            -- 입금한 이름 (운영자가 통장과 맞춰 봐요)
   amount int,                                                -- 운영자가 확인한 금액
@@ -43,7 +43,7 @@ language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); gid bigint;
 begin
   if uid is null then raise exception 'login'; end if;
-  if p is null or p not in ('meet', 'coach') then raise exception 'bad plan'; end if;
+  if p is null or p not in ('meet', 'coach', 'private') then raise exception 'bad plan'; end if;
   if m is null or m not in (1, 12) then raise exception 'bad months'; end if;
   perform pg_advisory_xact_lock(hashtext('gift_buy:' || uid::text));
   if (select count(*) from public.gift_codes where buyer = uid and status = 'new') >= 5 then return null; end if;

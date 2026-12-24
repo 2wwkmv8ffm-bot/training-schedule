@@ -1531,8 +1531,9 @@
       : low > tg ? (easyWk ? (W.recovery ? "회복 주라 쉬운 강도로만 짰어요 — 쌓인 피로를 빼고 다음 주에 다시 비율대로 해요" : "전환기·복귀 초기라 쉬운 강도로만 짰어요") : "거리 목표가 없는 종목은 시간 기준이라 조금 차이가 날 수 있어요")
       : `고강도 비중이 목표(${100 - tg}%)보다 높은 주예요 — 쉬운 날은 꼭 쉽게`;
     const fv = (x, v) => (x === "swim" ? `${(Math.round(v / 50) * 50).toLocaleString()}m` : `${Math.round(v * 10) / 10}km`);
-    const rows = W && W.ratio ? Object.entries(W.ratio).map(([x, r]) => `<div class="ratio-row"><span>${E.DISC[x].icon} ${E.DISC[x].name} ${fv(x, r.total)}</span>
-        <span><b style="color:#16a34a">저강도 ${fv(x, r.total - r.hi)}</b> · <b style="color:#ea580c">고강도 ${fv(x, r.hi)}</b> <span class="hint">(질 훈련 ${r.n}회에 나눠서)</span></span></div>`).join("") : "";
+    const rv = (x, r, v) => (r.min ? minLabel(Math.round(v)) : fv(x, v)); // 자전거는 시간
+    const rows = W && W.ratio ? Object.entries(W.ratio).map(([x, r]) => `<div class="ratio-row"><span>${E.DISC[x].icon} ${E.DISC[x].name} ${rv(x, r, r.total)}</span>
+        <span><b style="color:#16a34a">저강도 ${rv(x, r, r.total - r.hi)}</b> · <b style="color:#ea580c">고강도 ${rv(x, r, r.hi)}</b> <span class="hint">${r.n ? `(질 훈련 ${r.n}회에 나눠서)` : ""}</span></span></div>`).join("") : "";
     return `<div class="spread" style="font-size:13px;margin-bottom:4px"><span>저강도 <b>${low}%</b></span><span class="hint">목표 ${tg} : ${100 - tg}${W && W.byDist ? " · 거리 기준" : " · 시간 기준"}</span><span>중·고강도 <b>${100 - low}%</b></span></div>
       <div class="progress" style="height:10px;background:#fde68a;position:relative"><i style="width:${low}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></i>
         <span style="position:absolute;left:${tg}%;top:-3px;bottom:-3px;width:2px;background:#0f172a" title="목표"></span></div>
@@ -1610,9 +1611,9 @@
     const first = qIdx * 13, all = [];
     for (let i = first; i < Math.min(52, first + 13); i++) all.push(plan.week(i));
     const totMin = all.reduce((a, w) => a + w.total, 0), maxT = Math.max(...all.map((w) => w.total), 1);
-    const fv = (x, v) => (x === "swim" ? `${(Math.round(v / 100) * 100).toLocaleString()}m` : `${Math.round(v)}km`);
+    const fv = (x, v) => (x === "swim" ? `${(Math.round(v / 100) * 100).toLocaleString()}m` : x === "bike" ? minLabel(Math.round(v)) : `${Math.round(v)}km`); // 자전거는 시간
     const disc = {}; // 종목별 3개월 거리 · 저강도/고강도
-    all.forEach((w) => Object.entries(w.ratio || {}).forEach(([x, r]) => { const d = disc[x] = disc[x] || { total: 0, hi: 0 }; d.total += r.total; d.hi += r.hi; }));
+    all.forEach((w) => Object.entries(w.ratio || {}).forEach(([x, r]) => { if (x === "bike" && !r.min) return; const d = disc[x] = disc[x] || { total: 0, hi: 0 }; d.total += r.total; d.hi += r.hi; }));
     const lowAvg = Math.round(all.reduce((a, w) => a + w.lowPct * w.total, 0) / Math.max(1, totMin));
     const tg = all[0].lowTarget || 80;
     const trn = all.filter((w) => !w.recovery && !["trans", "taper", "race", "prep"].includes(w.key) && !w.races.length);

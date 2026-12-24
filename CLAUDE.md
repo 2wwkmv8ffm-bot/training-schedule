@@ -42,6 +42,9 @@
 - 로그인: 가입은 카카오·애플·구글만. 맨 아래 '이메일로 로그인'(auth.js `renderMail()`)은 예전 이메일 회원과 **앱 심사관**이 쓰니 없애지 않음. 애플은 아이폰 앱에서만(`appleKit()` → `appleLogin()`, `@capacitor-community/apple-sign-in` + patch-ios.js가 넣는 권한, 서버에는 Client IDs만·Secret 없음). 카카오·구글은 `@capacitor/browser`로 앱 안에서 열림. 부품이 바뀌면 **네이티브 빌드를 새로 해야** 반영. 심사 순서와 메모는 docs/애플_심사_순서.md.
 - 로그인/동의 디자인은 auth.js의 `ensureLandingCss()`·`ensureConsentCss()` 안 CSS 문자열에 있음(블루로 전환 완료).
 
+- 훈련 엔진을 고치면 `node tools/engine-check/audit.js 씨앗 사람수`로 전수 점검(무작위 사람 × 13주). 규칙: 첫 훈련일은 편하게, 레벨 1~3은 Z3까지, 하루 한도(달리기 35km·자전거 180km·수영 6,000m), 대회 앞뒤로 강한 훈련 없음, 시간 = 거리 × 페이스. 자전거는 bikelib.js 운동으로 바뀌어 거리 대신 시간으로 셈.
+- 멤버십 선물하기는 모임·코칭·프라이빗 3종(schema_gift_private.sql을 실행해야 프라이빗 카드가 보임: invite.js `giftPriv`). 같은 파일이 공지 표시(`posts.notice_at`)를 운영자만 바꾸게 막음.
+
 ## 캐시 규칙 (꼭 지킬 것)
 `sw.js`가 `?v=` 파일을 cache-first로 캐싱 → **JS 파일을 고치면 index.html의 그 파일 `?v=` 숫자를 꼭 올릴 것** (예: `auth.js?v=YYYYMMDDHHMM`). 안 올리면 사용자 기기에 안 반영됨.
 

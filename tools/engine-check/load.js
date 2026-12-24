@@ -1,0 +1,6 @@
+// 엔진을 화면 없이 불러오기 (audit.js 가 써요)
+const fs=require('fs'),vm=require('vm');
+exports.load=f=>{const w={TS:{},addEventListener(){},localStorage:{getItem(){return null},setItem(){}}};w.window=w;w.TS.mondayOf=(d)=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};w.TS.addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};w.document={addEventListener(){}};const c=vm.createContext(Object.assign(w,{console,Math,Date,JSON}));if(!process.env.NOBK)vm.runInContext(fs.readFileSync(__dirname+'/../../bikelib.js','utf8'),c);vm.runInContext(fs.readFileSync(f,'utf8'),c);return w.TS.E};
+if(require.main===module){const E=exports.load(__dirname+'/../../engine.js');
+const p={sport:'철인3종',sex:'m',age:32,weight:'68',days:[0,1,2,3,5,6],sessionMin:60,volume:{swim:'6000',bike:'120',run:'30'},tests:{runLevel:'normal',swimLevel:'normal',ftpLevel:'normal'},records:{},races:[{date:'2027-04-18',name:'통영',event:'올림픽',priority:'A'}],goal:{}};
+const P=E.buildPlan(p);const W=P.week(5);console.log(Object.keys(W),W.key,JSON.stringify(W.ratio));W.sessions.forEach(s=>console.log(JSON.stringify(s).slice(0,900)));console.log(P.level&&P.level.lv,P.season.weeks.length, P.season.weeks.slice(0,20).map(w=>w.key+(w.recovery?'*':'')+w.factor.toFixed(2)).join(' '));}

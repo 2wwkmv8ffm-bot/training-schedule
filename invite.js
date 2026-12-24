@@ -378,6 +378,7 @@
   const REFUND_GIFT = refund(`<li>선물권은 코드를 받은 날부터 <b>1년</b> 동안 등록할 수 있어요.</li>
             <li>아직 등록하지 않은 선물권은 기한 안에 언제든 <b>전액 환불</b>해 드려요. 기한이 지나도 산 날부터 5년 안에는 결제 금액의 <b>95%</b>를 돌려드려요.</li>
             <li>등록한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (1개월은 30일, 12개월은 365일 기준). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
+            <li>프라이빗 코칭은 자리가 정해져 있어요. 자리가 없으면 코드를 만들지 않고 <b>전액 환불</b>해 드려요.</li>
             <li>환불은 선물을 산 사람에게 해 드리고, 환불한 코드는 쓸 수 없어요.</li>`);
   const REFUND = refund(`<li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
             <li>혜택을 받기 시작한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (낸 금액을 1개월은 30일, 12개월은 365일로 나눠 계산). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
@@ -401,7 +402,7 @@
   // 송금은 앱이 알 수 없어서, 돌아와서 '결제했어요'를 눌러야 운영자에게 신청이 가요. 그 사이 앱이 꺼져도 이어지게 WAIT에 적어 둬요
   const WAIT = "zone.pay.wait", AP_SUB = { meet: "월 1회 모임 2시간", coach: "모임 + 피드백 + 통화", private: "코칭 전부 + 훈련표 수정" };
   const AP_ICO = { meet: "people", coach: "gem", private: "crown" };
-  const GIFT_ORDER = ["coach", "meet"]; // 선물은 자리 확인이 필요 없는 두 가지만
+  let giftPriv = null; // 서버가 프라이빗 선물을 받을 준비가 됐는지 (schema_gift_private.sql 실행 전에는 프라이빗 카드를 숨겨요 → 결제만 하고 신청이 막히는 일이 없게)
   const num = (t) => +String(t).replace(/\D/g, "");
   const cost = (k, y) => (y ? TIERS[k].year : num(nowPrice(TIERS[k]))), wonT = (n) => `${n.toLocaleString("en-US")}원`;
   const term = (days) => (days === 365 ? "12개월" : days === 30 ? "1개월" : `${days}일`);
@@ -425,6 +426,7 @@
   async function loadGifts() {
     const { data, error } = await db.from("gift_codes").select("id,plan,days,code,status,created_at,expires_on").eq("buyer", me()).order("id", { ascending: false }).limit(50);
     st.gifts = error ? null : (data || []).filter((g) => g.status !== "void" && TIERS[g.plan]);
+    if (!error && !giftPriv) { const r = await db.rpc("gift_buy", { p: "private", payer_name: "", m: 0 }); giftPriv = /months/.test((r.error && r.error.message) || ""); } // 기간 0 = 아무것도 만들지 않고 받을 수 있는지만 물어봐요
   }
   const giftOver = (g) => g.status === "paid" && g.expires_on < today();
   function giftListHtml() {
@@ -440,10 +442,10 @@
   async function openPay(gift, tab) {
     if (!me()) { toast("로그인이 필요해요."); return; }
     await Promise.all([st.loaded ? 0 : load(), gift ? loadGifts() : 0]);
-    const ways = payWays(gift), order = gift ? GIFT_ORDER : TIER_ORDER;
+    const ways = payWays(gift), order = gift && !giftPriv ? TIER_ORDER.filter((x) => x !== "private") : TIER_ORDER;
     const mail0 = (TS.auth.user && TS.auth.user.email) || "", nick = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 12);
     let k = !gift && isMember() && TIERS[st.plan] ? st.plan : "coach", m = ways[0], y = false, lv = 0, sent = false, agree = false; // y = 12개월 · lv = 작은 폰에서 위쪽 카드를 줄인 정도
-    const w = waitGet(gift); if (w) { k = w.k; m = ways.includes(w.m) ? w.m : m; y = !!w.y; }
+    const w = waitGet(gift); if (w && order.includes(w.k)) { k = w.k; m = ways.includes(w.m) ? w.m : m; y = !!w.y; }
     const show = (title, html, foot, top) => { const d = TS.meSheet(gift ? "giftDlg" : "applyDlg", title, `<div class="ap">${html}</div>`, foot ? `<div class="ap">${foot}</div>` : ""); if (top) d.querySelector(".sh-b").scrollTop = 0; return d; };
     const NAME = gift ? "멤버십 선물하기" : "ZONE 멤버십";
     const copyBank = async () => { try { await navigator.clipboard.writeText(`${PAY.bank} ${PAY.account}`); toast("계좌번호를 복사했어요"); } catch (e) { /* 화면에 적혀 있어요 */ } };
@@ -471,18 +473,18 @@
     // 고르는 카드: 종류마다 색이 달라요 (모임 = 은색 · 코칭 = 파랑 · 프라이빗 = 금색). 고르면 받는 것이 그 자리에서 펼쳐져요
     const card = (x) => { const t = TIERS[x], on = x === k, now = cost(x, y), was = y ? cost(x) * 12 : num(t.was), cut = now < was;
       return `<button type="button" role="radio" aria-checked="${on}" class="ap-t t-${x}${on ? " on" : ""}" data-k="${x}"><i class="ap-i">${I(AP_ICO[x])}<u>${I("check")}</u></i>
-        <span class="ap-w"><b>${t.name.split(" ")[0]}${gift ? ` ${y ? "12개월" : "1개월"}` : t.badge ? `<mark>${t.badge}</mark>` : ""}</b>${gift || !y ? `<small>${AP_SUB[x]}</small>` : ""}${y ? `<small>한 달 ${wonT(now / 12)}꼴</small>` : ""}</span>
+        <span class="ap-w"><b>${t.name.split(" ")[0]}${gift ? ` ${y ? "12개월" : "1개월"}` : t.badge ? `<mark>${t.badge}</mark>` : ""}</b>${y ? "" : `<small>${AP_SUB[x]}</small>`}${y ? `<small>한 달 ${wonT(now / 12)}꼴</small>` : ""}</span>
         <em>${cut ? `<small><s>${wonT(was)}</s> ${Math.round((1 - now / was) * 100)}%</small>` : ""}<b>${wonT(now)}</b></em>
         ${gift ? "" : `<span class="ap-x"><span>${t.items.map(([ic, h, , p]) => `<span class="ap-b">${I(ic)}<span><b>${h}</b><small>${p}</small></span></span>`).join("")}</span></span>`}</button>`; };
     const note = () => (m === "card" ? "매달 자동 결제 · 언제든 해지" : isMember() ? `남은 기간에 ${y ? 365 : 30}일이 더해져요 · 자동 결제 없음` : `${y ? 365 : 30}일 이용 · 자동으로 결제되지 않아요`);
-    const terms = () => `<div class="ap-m" role="radiogroup" aria-label="기간">${[[false, "1개월"], [true, `12개월<small>${gift ? "20%" : "최대 25%"} 할인</small>`]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === y}" class="${v === y ? "on" : ""}" data-y="${v ? 1 : ""}">${t}</button>`).join("")}</div>`;
-    const giftHd = () => `${k === "meet" ? "모임" : "코칭"} ${y ? "1년을" : "한 달을"}<br>선물하세요`;
-    const foot = () => { const priv = k === "private";
+    const terms = () => `<div class="ap-m" role="radiogroup" aria-label="기간">${[[false, "1개월"], [true, `12개월<small>${order.includes("private") ? "최대 25%" : "20%"} 할인</small>`]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === y}" class="${v === y ? "on" : ""}" data-y="${v ? 1 : ""}">${t}</button>`).join("")}</div>`;
+    const giftHd = () => `${TIERS[k].name.split(" ")[0]} ${y ? "1년을" : "한 달을"} <br>선물하세요`;
+    const foot = () => { const priv = !gift && k === "private", gold = gift && k === "private";
       if (priv && st.ask) return `${goBtn("disabled", "문의 확인 중").replace("ap-go", "ap-go t-private")}<p class="ap-n">자리를 확인하고 코치가 연락드려요</p>`;
       return `${priv ? "" : `<div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.filter((x) => !(y && x === "card")).map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
         <label class="ap-ck"><input type="checkbox"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
-        ${priv ? goBtn("data-ask", "자리 문의하기").replace("ap-go", "ap-go t-private") : opener("primary ap-go", gift ? `${wonT(cost(k, y))} 선물권 구매하기` : `${wonT(cost(k, y))} 결제하기`)}
-        ${priv || gift ? `<p class="ap-n">${priv ? "자리가 차면 신청을 받지 않아요 · 아직 돈이 나가지 않아요" : "받은 사람은 1년 안에 등록하면 돼요"}</p>` : ""}`; };
+        ${priv ? goBtn("data-ask", "자리 문의하기").replace("ap-go", "ap-go t-private") : opener(`primary ap-go${gold ? " t-private" : ""}`, gift ? `${wonT(cost(k, y))} 선물권 구매하기` : `${wonT(cost(k, y))} 결제하기`)}
+        ${priv || gift ? `<p class="ap-n">${priv ? "자리가 차면 신청을 받지 않아요 · 아직 돈이 나가지 않아요" : gold ? "1년 안에 등록 · 자리가 없으면 전액 돌려드려요" : "받은 사람은 1년 안에 등록하면 돼요"}</p>` : ""}`; };
     const pick = () => {
       const giftTabs = gift ? tabs("data-gt", [["buy", "구매하기"], ["my", "관리하기", st.gifts ? st.gifts.filter((g) => g.status === "new" || (g.status === "paid" && !giftOver(g))).length : 0]], tab === "my" ? "my" : "buy") : "";
       let d;
@@ -505,7 +507,9 @@
       d.querySelectorAll("[data-k]").forEach((b) => { b.onclick = () => { if (k === b.dataset.k) return; k = b.dataset.k; again(); if (!gift) setTimeout(() => { fit(); b.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 290); }; });
       d.querySelectorAll("[data-y]").forEach((b) => { b.onclick = () => { y = !!b.dataset.y; if (y && m === "card") m = ways.find((x) => x !== "card") || m; pick(); }; });
       // 카드 세 장이 아래 버튼에 걸쳐 잘리지 않게, 자리가 모자라면 위쪽 남색 카드부터 줄여요 (한 줄 → 숨김)
-      const fit = () => { const l = d.querySelector(".ap-l"), box = d.querySelector(".sh-b"); if (!l || gift) return; const ap = l.parentElement; for (;; lv++) { ap.dataset.lv = lv; if (lv >= 3 || box.scrollTop || l.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom) break; }
+      const fit = () => { const l = d.querySelector(".ap-l"), box = d.querySelector(".sh-b"); if (!l) return; const ap = l.parentElement, over = () => l.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom - (gift ? 8 : 0);
+        if (gift) { const g = d.querySelector(".gf-top"); if (over()) g.classList.add("s"); if (over()) g.style.display = "none"; } // 선물하기: 선물 상자를 한 줄로 → 그래도 모자라면 숨겨요
+        else for (;; lv++) { ap.dataset.lv = lv; if (lv >= 3 || box.scrollTop || !over()) break; }
         if (!box.scrollTop) ap.querySelectorAll("[data-n], .ms-ft").forEach((e) => { e.style.marginTop = ""; const r = e.getBoundingClientRect(), b = box.getBoundingClientRect().bottom; if (r.top < b - 1 && r.bottom > b) e.style.marginTop = `${b - r.top}px`; }); // 반쯤 걸치는 글은 아래로 (밀어 올리면 보여요)
       };
       fit();
@@ -595,7 +599,7 @@
     const again = async () => { await load(); openAdminGifts(rerender); if (rerender) rerender(); };
     d.querySelectorAll("[data-gok]").forEach((b) => { b.onclick = async () => {
       const r = rows.find((x) => x.id === +b.dataset.gok), amt = cost(r.plan, r.days === 365);
-      if (!await TS.ask(`통장에 ${r.payer} 이름으로 ${wonT(amt)}이 들어왔나요? 확인하면 산 사람에게 선물권 코드가 보여요.`, "입금 확인", "취소")) return;
+      if (!await TS.ask(`통장에 ${r.payer} 이름으로 ${wonT(amt)}이 들어왔나요?${r.plan === "private" ? " 프라이빗 자리도 남아 있는지 확인해 주세요." : ""} 확인하면 산 사람에게 선물권 코드가 보여요.`, "입금 확인", "취소")) return;
       const { data: c, error: e } = await db.rpc("admin_gift_confirm", { gid: r.id, won: amt });
       if (e || !c) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       const ok = await giftMail(r.id); toast(ok ? "선물권 코드를 만들고 메일도 보냈어요" : "선물권 코드를 만들었어요"); await again();
