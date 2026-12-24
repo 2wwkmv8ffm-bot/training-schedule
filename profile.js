@@ -332,7 +332,7 @@
     const out = [], ds = discsOf(draft.sport); // 고른 종목의 기준점만 (수영이면 수영만, 철인3종은 세 종목)
     const b = E.bikeInfo(draft), s = E.swimInfo(draft);
     if (ds.includes("swim") && s && (s.tested || / 수준 /.test(s.src))) out.push(s.tested ? `🏊 CSS <b>${fmt(s.css)}/100m</b>` : `🏊 <b>${esc(s.src)}</b>`);
-    if (ds.includes("bike") && b) out.push(`🚴 FTP <b>${b.ftp}W</b>${b.wkg ? ` (${b.wkg.toFixed(2)}W/kg)` : ""}`);
+    if (ds.includes("bike") && b) out.push(/ 수준 /.test(b.src) ? `🚴 <b>${esc(b.src)}</b>` : `🚴 FTP <b>${b.ftp}W</b>${b.wkg ? ` (${b.wkg.toFixed(2)}W/kg)` : ""}`);
     if (ds.includes("bike") && num((draft.tests || {}).lthrBike)) out.push(`🚴 사이클 LTHR <b>${draft.tests.lthrBike}bpm</b>`);
     const r = ds.includes("run") ? E.runInfo(draft) : null;
     if (r && /테스트/.test(r.src)) out.push(`🏃 VDOT <b>${r.vdot.toFixed(1)}</b> (T ${fmt(r.T)}/km)`);
@@ -340,51 +340,15 @@
     if (ds.includes("run") && num((draft.tests || {}).lthrRun)) out.push(`🏃 러닝 LTHR <b>${draft.tests.lthrRun}bpm</b>`);
     return out.length ? out.join(" · ") : "아직 입력한 테스트가 없어요. 비워두면 기록·나이로 추정하고, 계획 첫 주에 테스트를 넣어 드려요.";
   }
-  function stepTests() {
-    const ds = discsOf(draft.sport);
-    const fem = draft.sex === "f", curFtp = num((draft.tests || {}).ftp), lvSel = (draft.tests || {}).ftpLevel;
-    const t = draft.tests || {}, sexTxt = fem ? "여성" : "남성";
-    // 수준 선택 버튼 (세 종목 같은 모양): 이름 · 큰 숫자 · 작은 설명
-    const lvPicker = (hint, attr, sel, rows) => `<p class="hint" style="margin:8px 0 6px"><b>지금 수준</b>을 골라주세요 — ${hint} <span style="color:var(--muted,#a4aec0)">(${sexTxt} 기준)</span></p>
-      <div class="ftplv">${rows.map(([k, name, big, small]) => `<button type="button" class="ftplv-b${sel === k ? " on" : ""}" ${attr}="${k}"><b>${name}</b><span class="ftplv-w">${big}</span><span class="ftplv-kg">${small}</span></button>`).join("")}</div>`;
-    const bikeLvPicker = lvPicker("맞게 강도를 짜드려요.", "data-ftplv", lvSel, BIKE_LV.map((l) => { const w = fem ? l.f : l.m, kg = fem ? l.fkg : l.mkg, plus = l.plus ? "+" : ""; return [l.k, l.name, `${w[0]}~${w[1]}${plus}W`, `${kg[0].toFixed(1)}~${kg[1].toFixed(1)}${plus} W/kg`]; }));
-    const runLvPicker = lvPicker("30분 동안 꾸준히 달렸을 때 평균 페이스예요.", "data-runlv", t.runLevel, E.RUN_LV.map((l) => [l.k, l.name, fem ? l.ft : l.mt, "/km"]));
-    const swimLvPicker = lvPicker("자유형 100m 기록이에요.", "data-swimlv", t.swimLevel, E.SWIM_LV.map((l) => [l.k, l.name, fem ? l.ft : l.mt, "/100m"]));
-    // 달리기·수영: 정확한 기록 > 고른 수준 > 안 고름
-    const recQ = (has, table, sel, what) => has ? `✅ 적어 주신 <b>${what}</b> 기준으로 계획을 짜요.`
-      : sel ? `✅ <b>${(table.find((x) => x.k === sel) || {}).name || ""}</b> 수준으로 강도를 맞췄어요. <b>정확한 ${what}을 아시나요?</b> 알면 넣으면 더 정확해져요.`
-      : `<b>정확한 ${what}을 아시나요?</b> 알면 넣으세요. 모르면 위에서 수준을 골라주세요.`;
-    const runQ = recQ(parseTime(t.run5k) || parseTime(t.run10k), E.RUN_LV, t.runLevel, "5K·10K 기록");
-    const swimQ = recQ((parseTime(t.css400) && parseTime(t.css200)) || parseTime(t.swim1500), E.SWIM_LV, t.swimLevel, "수영 기록");
-    // 수준 선택/직접 입력 상태에 맞춘 FTP 질문
-    const ftpQ = curFtp ? `✅ FTP <b>${curFtp}W</b> 기준으로 계획을 짜요.`
-      : lvSel ? `✅ <b>${(BIKE_LV.find((x) => x.k === lvSel) || {}).name || ""}</b> 수준으로 강도를 맞췄어요. <b>정확한 FTP를 아시나요?</b> 알면 넣으면 더 정확해져요.`
-      : `<b>정확한 FTP를 아시나요?</b> 알면 넣으세요. 모르면 위에서 수준을 골라주세요.`;
-    const card = {
-      run: `<div class="card"><h3>🏃 달리기 — 페이스</h3>
-        ${runLvPicker}
-        <p class="hint" style="margin:14px 0 6px">${runQ}</p>
-        <div class="fields">${field("5K 기록", "tests.run5k", "", "예: 22:30", "time")}${field("10K 기록", "tests.run10k", "", "예: 47:00", "time")}</div>
-        <details class="q-detail"><summary>심박(LTHR)으로 재는 법</summary>
-        <p class="hint" style="margin-top:8px">혼자 30분 최대로 달리기 → 10분째 랩 버튼 → <b>마지막 20분 평균 심박</b> = LTHR.</p>
-        <div class="fields">${field("러닝 LTHR", "tests.lthrRun", "bpm", "예: 172")}</div></details></div>`,
-      bike: `<div class="card"><h3>🚴 자전거 — FTP</h3>
-        ${bikeLvPicker}
-        <p class="hint" style="margin:14px 0 6px">${ftpQ}</p>
-        <div class="fields">${field("FTP", "tests.ftp", "W", "예: 247")}</div>
-        <details class="q-detail"><summary>20분 테스트로 재는 법 · 심박</summary>
-        <p class="hint" style="margin-top:8px">충분히 워밍업 → <b>20분 최대</b>로 타기 → 평균 파워 × 0.95 = FTP. 예: 260W → 247W.</p>
-        <div class="fields">${field("20분 테스트 평균", "tests.ftp20", "W", "예: 260")}${field("사이클 LTHR", "tests.lthrBike", "bpm", "예: 165")}</div></details></div>`,
-      swim: `<div class="card"><h3>🏊 수영 — 100m 기록</h3>
-        ${swimLvPicker}
-        <p class="hint" style="margin:14px 0 6px">${swimQ}</p>
-        <div class="fields">${field("400m 테스트", "tests.css400", "", "예: 6:30", "time")}${field("200m 테스트", "tests.css200", "", "예: 3:10", "time")}</div>
-        <details class="q-detail"><summary>CSS 테스트로 재는 법 · 1500m 기록</summary>
-        <p class="hint" style="margin-top:8px">다이빙 없이 벽을 밀고 <b>400m 최대 → 완전 회복 → 200m 최대</b>. (400 − 200) ÷ 2 = 100m당 CSS. 예: 6:30, 3:10 → 1:40/100m. 1500m 대회(또는 최대) 기록만 있어도 계산해요.</p>
-        <div class="fields">${field("1500m 대회 기록", "tests.swim1500", "", "예: 26:40", "time")}</div></details></div>`,
-    };
-    return `<h2>기준점 테스트</h2>
-      ${ds.map((d) => card[d]).join("")}`;
+  // 🏊🚴🏃 지금 수준 고르기 — 종목마다 한 화면, 질문 하나 + 버튼만 (철인3종은 수영 → 자전거 → 달리기)
+  function qLevel(disc) {
+    const t = draft.tests || {}, fem = draft.sex === "f";
+    const [title, attr, sel, rows] = {
+      swim: () => ["수영 100m 기록을 골라주세요", "data-swimlv", t.swimLevel, E.SWIM_LV.map((l) => [l.k, l.name, fem ? l.ft : l.mt, "/100m"])],
+      bike: () => ["자전거 FTP를 골라주세요", "data-ftplv", t.ftpLevel, BIKE_LV.map((l) => { const w = fem ? l.f : l.m, kg = fem ? l.fkg : l.mkg, plus = l.plus ? "+" : ""; return [l.k, l.name, `${w[0]}~${w[1]}${plus}W`, `${kg[0].toFixed(1)}~${kg[1].toFixed(1)}${plus} W/kg`]; })],
+      run: () => ["달리기 30분 평균 페이스를 골라주세요", "data-runlv", t.runLevel, E.RUN_LV.map((l) => [l.k, l.name, fem ? l.ft : l.mt, "/km"])],
+    }[disc]();
+    return qHead(title) + `<div class="qopts ftplv big">${rows.map(([k, name, big, small]) => `<button type="button" class="ftplv-b${sel === k ? " on" : ""}" ${attr}="${k}"><b>${name}</b><span class="ftplv-w">${big}</span><span class="ftplv-kg">${small}</span></button>`).join("")}</div>`;
   }
 
   const dayMin = (d) => num(((draft.dayOpts || {})[d] || {}).min) || num(draft.sessionMin) || 60;
@@ -651,7 +615,7 @@
     { id: "sex", render: qSex },
     { id: "body", render: qBody },
     { id: "hr", render: qHr, opt: 1 },
-    { id: "tests", render: stepTests, opt: 1 },
+    ...["swim", "bike", "run"].map((d) => ({ id: "lv_" + d, render: () => qLevel(d), opt: 1, when: () => discsOf(draft.sport).includes(d) })),
     { id: "dayopts", render: qDayOpts, valid: () => (draft.days && draft.days.length) ? "" : "운동할 날을 하나 이상 골라주세요." }, // 빈도·요일·시간을 한 화면(주간 캘린더)에서 — 최소 하루는 골라야 넘어가요
     { id: "stroke", render: qStroke, when: () => discsOf(draft.sport).includes("swim") },
     { id: "vol", render: qVol, opt: 1 },
@@ -664,31 +628,15 @@
   ];
   function qOn(q) { if (q.id === "welcome") return !profile; if (q.when && !q.when()) return false; return true; }
   function curList() { return QUESTIONS.filter(qOn); }
-  // 🔋 진행바: 다음 질문으로 넘어갈 때만 쭉 차오르고 → 도착하면 번쩍 + 불꽃 + 진동 (답을 고르는 중에는 가만히)
+  // 🔋 진행바: 다음 질문으로 넘어가면 탄력 있게 차오르고(CSS transition), 도착할 때 진동 한 번
   let barStep = 0, barTimer = null;
   function fillBar(r, quiet) {
-    const box = $("wzProg"), go = !quiet && step > barStep && $("wizard").classList.contains("show");
+    const go = !quiet && step > barStep && $("wizard").classList.contains("show");
     barStep = step;
     $("wzBar").style.width = `${r * 100}%`;
-    box.setAttribute("aria-valuenow", Math.round(r * 100));
-    box.classList.toggle("full", r >= 1);
-    clearTimeout(barTimer); box.classList.remove("go", "hit");
-    box.querySelectorAll("i").forEach((x) => x.remove());
-    if (!go) return;
-    void box.offsetWidth; // 연달아 눌러도 처음부터 다시 재생
-    box.classList.add("go");
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    barTimer = setTimeout(() => {
-      box.classList.add("hit");
-      const n = r >= 1 ? 18 : 9;
-      for (let k = 0; k < n; k++) {
-        const p = document.createElement("i"), a = (k / n) * Math.PI * 2 + Math.random() * 0.5, len = (r >= 1 ? 26 : 16) + Math.random() * 14;
-        p.style.cssText = `left:${r * 100}%;--x:${(Math.cos(a) * len).toFixed(1)}px;--y:${(Math.sin(a) * len).toFixed(1)}px`;
-        p.onanimationend = () => p.remove();
-        box.appendChild(p);
-      }
-      if (TS.tapHaptic) TS.tapHaptic();
-    }, 330);
+    $("wzProg").setAttribute("aria-valuenow", Math.round(r * 100));
+    clearTimeout(barTimer);
+    if (go) barTimer = setTimeout(() => { if (TS.tapHaptic) TS.tapHaptic(); }, 330);
   }
   function renderStep() {
     shareRecords();
@@ -1427,7 +1375,7 @@
     const S = E.swimInfo ? E.swimInfo(profile) : null;
     const css = S && S.css ? `${Math.floor(S.css / 60)}:${String(Math.round(S.css % 60)).padStart(2, "0")}/100m` : "";
     const rows = [
-      ["CSS", `'지치지 않고 오래 유지할 수 있는 가장 빠른 페이스'예요 (100m당 시간). 400m·200m 기록으로 계산해요.${css ? ` 내 CSS: <b>${css}</b>` : " 문진표에 400m·200m 기록을 적으면 계산돼요."}`],
+      ["CSS", `'지치지 않고 오래 유지할 수 있는 가장 빠른 페이스'예요 (100m당 시간). 400m·200m 기록으로 계산해요.${css ? ` 내 CSS: <b>${css}</b>` : " 문진표에서 수영 100m 기록을 고르면 계산돼요."}`],
       ["z1 · z2", "아주 편하게 ~ 편하게. 숨이 차지 않아요 (CSS보다 100m당 10초 이상 느리게)."],
       ["z3", "조금 힘들게. 길게 이어 갈 수 있는 정도 (CSS보다 100m당 3~6초 느리게)."],
       ["z4", "CSS 페이스 근처. 숨이 차지만 일정하게 버틸 수 있어요."],
@@ -1457,7 +1405,7 @@
     ];
     return `<details class="card" style="padding:12px"><summary><b>❓ 달리기 E · M · T · I · R 이 뭐예요?</b> <span class="hint">눌러서 보기</span></summary>
       <div style="display:grid;gap:8px;margin-top:10px">${rows.map(([k, n, d]) => `<div><b>${k} = ${n}</b>${k !== "RPE" ? P(k) : ""}<br><span class="hint">${d}</span></div>`).join("")}
-      ${R ? "" : '<p class="hint" style="margin:0">문진표에 5K·10K 기록을 적으면 내 페이스(분/km)도 같이 보여요.</p>'}</div></details>`;
+      ${R ? "" : '<p class="hint" style="margin:0">문진표에서 달리기 페이스를 고르면 내 페이스(분/km)도 같이 보여요.</p>'}</div></details>`;
   }
   function renderWeekTab() {
     const W = plan.week(weekIdx);

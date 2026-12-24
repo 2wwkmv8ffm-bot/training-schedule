@@ -2540,7 +2540,7 @@
         s.title = s.title.replace(/🚴 자전거 · .*$/, `🚴 자전거 · ${koNm}`);
       });
     }
-    if (bikeZw && ctx.bike && ctx.bike.estimated) notes.push(`🚴 자전거 목표 와트는 ${ctx.bike.src} (추정)으로 잡았어요. 실제 FTP나 20분 테스트 값을 '문진표 → 기록'에 넣으면 와트가 더 정확해져요.`);
+    if (bikeZw && ctx.bike && ctx.bike.estimated) notes.push(`🚴 자전거 목표 와트는 ${ctx.bike.src} (추정)으로 잡았어요. 문진표에서 자전거 FTP 수준을 고르면 와트가 더 정확해져요.`);
     // 목표 거리 요약 · 시간 확인
     const tkeys = Object.keys(targets);
     const doubles = days.filter((d) => plan2[d]).length;
