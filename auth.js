@@ -136,7 +136,7 @@
     if (A.user && !u) { // 🚪 로그아웃: 이 기기에 남은 내 기록을 모두 지우고, 처음 온 사람처럼 홈에서 빈 화면으로
       try {
         PERSONAL.concat(["zone.coachChat", "zone.maxHr", "training.feedScope", "training.planView", "training.privacy"]).forEach((k) => localStorage.removeItem(k));
-        Object.keys(localStorage).filter((k) => /^zone\.(planSig|likeWins)\./.test(k)).forEach((k) => localStorage.removeItem(k));
+        Object.keys(localStorage).filter((k) => /^zone\.(planSig\.|likeWins\.|pay\.wait)/.test(k)).forEach((k) => localStorage.removeItem(k));
         if (sessionStorage.getItem("zone.deleted") !== "1" && localStorage.getItem("zone.deleted") !== "1") sessionStorage.setItem("zone.afterLogout", "1"); // 탈퇴했으면 빈 홈 대신 회원가입 화면으로
         history.replaceState(null, "", location.pathname);
       } catch (e) { /* 무시 */ }

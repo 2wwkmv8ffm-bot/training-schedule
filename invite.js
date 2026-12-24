@@ -20,7 +20,7 @@
     account: "3560713935953",
     holder: "박찬욱",
   };
-  const payOn = () => !!(PAY.kakaoLink || (PAY.bank && PAY.account));
+  const KTALK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>'; // 카카오톡 말풍선
   const NEED = 10; // 추천 10명마다 1개월권
   const BENEFITS = [
     ["🏊", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요."],
@@ -42,9 +42,6 @@
   };
   const TIER_ORDER = ["meet", "coach", "private"];
   const onSale = () => today() <= SALE_END;
-  const priceHtml = (t) => onSale()
-    ? `<span class="tier-was"><s>정가 ${t.was}</s> <b>${Math.round((1 - parseInt(t.price.replace(/\D/g, "")) / parseInt(t.was.replace(/\D/g, ""))) * 100)}%</b></span><span><b class="tier-num">${t.price}</b><small>/월</small></span>`
-    : `<span><b class="tier-num">${t.was}</b><small>/월</small></span>`;
   const nowPrice = (t) => (onSale() ? t.price : t.was);
   // 🎟️ 가입 선물 기간: 시작일부터 며칠 (마지막 날 = 시작일 + 일수 - 1)
   const addDay = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -64,7 +61,7 @@
     ? `🚨 ${TIERS.meet.price} → 0원 🚨\n\n지금 ZONE 들어오면\n${TIERS.meet.price}짜리 멤버십 체험권을\n단돈 0원에 받아요 🎟️\n\n⏰ 딱 ${md(tkLast())}까지!\n지금 아니면 제값 다 내야 해요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
     : `🎁 친구 초대 = ${TIERS.meet.price} 🎁\n\nZONE 가입하고\n친구 초대만 하면\n${TIERS.meet.price} 혜택을 챙겨요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n혼자 하지 말고 같이 해요!\n\n👇 내 코드로 바로 시작\n추천인 코드  ${code}\n${inviteUrl(code)}`;
 
-  const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, meetups: null, usedMeets: {}, tk: null };
+  const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, adminReq: 0, adminCp: 0, adminGift: 0, gifts: null, meetups: null, usedMeets: {}, tk: null };
   const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); }; // 한국 날짜
   const daysLeft = () => (st.endsOn ? Math.round((new Date(st.endsOn + "T00:00:00Z") - new Date(today() + "T00:00:00Z")) / 864e5) : -1);
   const isMember = () => daysLeft() >= 0;
@@ -103,11 +100,12 @@
       st.usedMeets = {};
       if (ids.length && !me2) { const { data: um } = await db.from("meetups").select("*").in("id", ids); (um || []).forEach((m) => { st.usedMeets[m.id] = m; }); } }
     if (isAdmin()) {
-      const [a1, a2] = await Promise.all([
+      const [a1, a2, a3] = await Promise.all([
         db.from("membership_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
         db.from("coupons").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        db.from("gift_codes").select("id", { count: "exact", head: true }).eq("status", "new"),
       ]);
-      st.adminReq = a1.count || 0; st.adminCp = a2.count || 0;
+      st.adminReq = a1.count || 0; st.adminCp = a2.count || 0; st.adminGift = a3.count || 0;
     }
     st.loaded = true; loadedAt = Date.now(); loadedUid = uid;
     monthlyTick();
@@ -205,6 +203,12 @@
   const monthKo = (p) => (p ? `${+p.slice(5, 7)}월 ` : "");
   const cpName0 = (c) => (c.source === "launch" ? "🎟️ 모임 멤버십 체험" : c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "❤️ 주간 좋아요 1등" : `❤️ ${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
   const cpName = (c) => `${cpName0(c)}${c.days >= 365 ? " · 1년권" : ""}${c.plan === "meet" ? ` · ${TIERS.meet.name} (${TIERS.meet.price} 상당)` : ""}`;
+  let invTab = "inv"; // 친구 초대 창에서 보고 있는 칸: 초대하기(inv) · 쿠폰함(cp)
+  const usableCp = () => st.coupons.filter((c) => c.status === "approved" && c.source !== "launch");
+  const tabs = (attr, list, on) => `<div class="ap-tab" role="tablist">${list.map(([k, t, n]) => `<button type="button" role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" ${attr}="${k}">${t}${n ? `<b>${n}</b>` : ""}</button>`).join("")}</div>`;
+  // 칸을 바꿔도 창 높이가 출렁이지 않게, 바꾸기 전 높이보다 작아지지 않게 해요
+  const keepH = (id, redraw) => { const h = $(id).querySelector(".sh").offsetHeight; redraw(); $(id).querySelector(".sh").style.minHeight = `min(${h}px, calc(100dvh - var(--safe-top) - 16px))`; };
+  // section: hero(멤버십 창 위쪽) · invite(친구 초대 창) · admin(운영자)
   function cardsHtml(section) {
     if (!me() || !st.loaded) return "";
     const code = codeOf(me());
@@ -212,7 +216,7 @@
     // ⏳ 가입 선물(모임 멤버십 체험) 사용 기한: 받은 날부터 6개월
     const giftLive = (c) => !c.expires_at || new Date(c.expires_at) > Date.now();
     const giftDue = (c) => { if (!c.expires_at) return null; const dt = new Date(c.expires_at); return { days: Math.ceil((dt - Date.now()) / 864e5), ds: `${dt.getFullYear()}.${dt.getMonth() + 1}.${dt.getDate()}` }; };
-    const usable = st.coupons.filter((c) => c.status === "approved" && c.source !== "launch");
+    const usable = usableCp();
     const ready = st.coupons.filter((c) => c.status === "pending" && c.source === "referral" && !c.requested_at);
     const pend = st.coupons.filter((c) => c.status === "pending" && !(c.source === "referral" && !c.requested_at));
     const used = st.coupons.filter((c) => c.status === "used" && c.source !== "launch" && recent(c));
@@ -232,13 +236,6 @@
     const ticketHtml = hasGift || launchUsed.length || launchExpired.length || visMeets.length
       ? `<div class="tk-box">${giftHdr}${usedHdr}${expiredHdr}${visMeets.length ? `<p class="tk-n">다음 모임 — 보고 신청하세요</p>${visMeets.map(meetRowHtml).join("")}` : hasGift ? `<p>다음 모임 일정이 정해지면 여기에 떠요. 날짜 · 장소를 보고 신청하시면 돼요.</p>` : ""}</div>`
       : "";
-    const TI = { meet: "people", coach: "gem", private: "crown" };
-    const tierHtml = (k) => { const t = TIERS[k]; return `<div class="tier tier-${k}">
-        <div class="tier-top"><i>${I(TI[k])}</i><b class="tier-name">${t.name}${t.badge ? `<span class="tier-badge">${t.badge}</span>` : ""}</b><span class="tier-price">${priceHtml(t)}</span></div>
-        <p class="tier-sub">${t.sub}</p>
-        <div class="tier-items">${t.items.map(([, n]) => `<div>${I("check")}<span>${n}</span></div>`).join("")}</div>
-        <button type="button" class="tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
-    const sale = onSale() ? `<div class="sale-band">${I("fire")}출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : "";
     const inviteCard = `<section class="vc iv-tk"><span class="vc-k">${I("gift")}10명 = 149,000원 혜택</span>
           <b class="iv-main">친구 ${NEED}명 = <em>149,000원</em></b><p>정가 149,000원짜리 코칭 멤버십 한 달을 그냥 드려요</p>
           <div class="iv-g"><span><i>${I("people")}</i>모임</span><u>+</u><span><i>${I("chat")}</i>카톡 피드백</span><u>+</u><span><i>${I("call")}</i>주 1회 코치 통화</span></div></section>
@@ -246,38 +243,39 @@
         <section class="sh-c iv-c"><div class="iv-n"><span>무료까지<b>${st.left}<small>/${NEED}명</small></b></span><span>지금까지 ${st.total}명 초대</span></div>
           <div class="iv-st" role="img" aria-label="추천 ${st.left}/${NEED}명">${Array.from({ length: NEED }, (_, k) => `<i${k < st.left ? ' class="on"' : ""}></i>`).join("")}<u${st.left >= NEED ? ' class="on"' : ""}>${I("gift")}</u></div>
           <div class="iv-code"><span>내 추천 코드</span><b id="invCode">${esc(code)}</b></div></section>
-        <div class="iv-b"><button type="button" class="iv-k" id="invKakao"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>카카오톡으로 초대</button><button type="button" id="invCopy">${I("copy")}문구 복사</button></div>`;
-    const msHero = `<section class="vc mb"><span class="vc-k">${I("gem")}ZONE 코칭 멤버십</span>${member
-      ? `<b class="mb-t">${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><div class="mb-d"><b>${daysLeft()}일 <small>남음</small></b><span>${esc(st.endsOn)}까지</span></div>`
-      : st.req && st.req.status === "new" ? `<b class="mb-t">신청 완료</b><p>이메일로 안내드려요</p>` : `<b class="mb-t lg">앱이 짜 주는 훈련에 <em>전 국가대표</em>의 코칭이 더해져요</b>`}</section>`;
-    const msCard = msHero + (member ? "" : sale) + ticketHtml + (member
-      ? `<div class="sh-g"><button type="button" class="sh-r" id="msOpen">${I("mail")}<span class="sh-l">멤버십 혜택 · 이메일 남기기</span><i class="sh-go">${I("chev")}</i></button>
-          <details class="tier-more"><summary class="sh-r">${I("gem")}<span class="sh-l">멤버십 종류 · 가격 보기</span><i class="sh-go dn">${I("chev")}</i></summary><div>${sale}${TIER_ORDER.map(tierHtml).join("")}</div></details></div>`
-      : TIER_ORDER.map(tierHtml).join(""));
+        <div class="iv-b"><button type="button" class="iv-k" id="invKakao">${KTALK}카카오톡으로 초대</button><button type="button" id="invCopy">${I("copy")}문구 복사</button></div>`;
+    const mbK = `<span class="vc-k">${I("gem")}내 멤버십</span>`;
+    const msHero = `<section class="vc mb">${member
+      ? `${mbK}<b class="mb-t">${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><div class="mb-d"><b>${daysLeft()}일 <small>남음</small></b><span>${esc(st.endsOn)}까지</span></div>`
+      : st.req && st.req.status === "new" ? `${mbK}<b class="mb-t">신청 완료</b><p>입금을 확인하면 바로 시작돼요</p>` : `<b class="mb-t lg">앱이 짜 주는 훈련에 <em>전 국가대표</em>의 코칭이 더해져요</b>`}</section>`;
     const row = TS.shRow, noE = (t) => String(t).replace(/^[^\wㄱ-힣]+/, ""); // 앞 이모지 대신 선 아이콘
     const cpI = (c) => I({ launch: "ticket", referral: "gift", likes: "like", gift: "gift" }[c.source] || "crown");
     const go = (attr, t) => `<button type="button" class="primary pill" ${attr}>${t}</button>`;
+    const link = (id, ico, t, sub) => `<button type="button" class="sh-r" id="${id}">${I(ico)}<span class="sh-l">${t}${sub ? `<small>${sub}</small>` : ""}</span><i class="sh-go">${I("chev")}</i></button>`;
     const couponCard = (usable.length || ready.length || pend.length || used.length) ? `<h4 class="sh-t">내 쿠폰<span>1장 = 멤버십 30일</span></h4><div class="sh-g">
         ${ready.map((c) => row(I("gift"), "친구 10명 초대 달성!", "[쿠폰 받기]를 누르면 운영자 확인 후 쿠폰함에 들어와요", go(`data-reqcp="${c.id}"`, "쿠폰 받기"))).join("")}
         ${usable.map((c) => row(cpI(c), esc(noE(cpName(c))), `원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}`, go(`data-usecp="${c.id}"`, "사용하기"))).join("")}
         ${pend.map((c) => row(cpI(c), esc(noE(cpName(c))), "운영자 확인 중 · 승인되면 메일로 알려 드려요", '<span class="sh-v">승인 대기</span>')).join("")}
-        ${used.map((c) => row(cpI(c), esc(noE(cpName(c))), c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일", `<span class="sh-v">${I("check")}사용함</span>`)).join("")}</div>` : "";
+        ${used.map((c) => row(cpI(c), esc(noE(cpName(c))), c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일", `<span class="sh-v">${I("check")}사용함</span>`)).join("")}</div>` : `<section class="gf-no"><i>${I("ticket")}</i><p>아직 받은 쿠폰이 없어요</p></section>`;
     const pl = (id, t) => `<button type="button" class="pill" id="${id}">${t}</button>`;
-    const adminCard = isAdmin() ? `<h4 class="sh-t">운영자 · 멤버십</h4><div class="sh-g">
+    const adminCard = isAdmin() ? `<h4 class="sh-t">확인할 것</h4><div class="sh-g">
+        ${row(I("mail"), `새 멤버십 신청 <b class="hot">${st.adminReq}건</b>`, "", pl("admMsReq", "보기"))}
+        ${row(I("gift"), `선물권 입금 확인 <b class="hot">${st.adminGift}건</b>`, "확인하면 코드가 만들어져요", pl("admGifts", "보기"))}
+        ${row(I("medal"), `쿠폰 승인 대기 <b class="hot">${st.adminCp}건</b>`, "추천 · 좋아요 1등", pl("admCp", "보기"))}</div>
+      <h4 class="sh-t">하는 일</h4><div class="sh-g">
         ${row(I("ticket"), "가입 선물 기간", tkLast() ? `${md(st.tk.ticket_from)} ~ ${md(tkLast())} 가입자 (${st.tk.ticket_days}일)${tkOpen() ? " · 진행 중" : today() > tkLast() ? " · 끝남" : " · 시작 전"}` : "아직 안 정했어요 (아무도 못 받아요)", pl("admTk", "정하기"))}
         ${row(I("plan"), "다음 모임 일정 적기", "체험 가진 회원이 보고 쓸지 정해요", pl("admMeet", "적기"))}
-        ${row(I("mail"), `새 멤버십 신청 <b class="hot">${st.adminReq}건</b>`, "", pl("admMsReq", "보기"))}
-        ${row(I("medal"), `쿠폰 승인 대기 <b class="hot">${st.adminCp}건</b>`, "추천 · 좋아요 1등", pl("admCp", "보기"))}
         ${row(I("gift"), "쿠폰 직접 보내기", "내가 고른 회원에게 · 메일 같이 가요", pl("admGift", "보내기"))}</div>` : "";
-    if (section === "invite") return inviteCard;
-    if (section === "membership") return msCard + couponCard + adminCard;
-    return inviteCard + msCard + couponCard + adminCard;
+    if (section === "admin") return adminCard;
+    if (section === "invite") return tabs("data-ivt", [["inv", "초대하기"], ["cp", "쿠폰함", usable.length + ready.length]], invTab) + (invTab === "cp" ? `${couponCard}<div class="sh-g">${link("cpCode", "gift", "선물권 코드 등록하기")}</div>` : inviteCard);
+    return msHero + ticketHtml + (member || usable.length ? `<div class="sh-g">${usable.length ? link("msCp", "ticket", "쿠폰함", `쓸 수 있는 쿠폰 ${usable.length}장`) : ""}${member ? link("msOpen", "mail", "멤버십 혜택 · 이메일 남기기") : ""}</div>` : "");
   }
-  // ⚙️ 설정의 "내 요금제" 줄 → 멤버십 줄 (누르면 안내 · 신청)
-  function msRowHtml() { return ""; } // 멤버십은 친구 초대 카드 밑으로 옮겼어요
   function bind(rerender) {
-    if ($("msOpen")) $("msOpen").onclick = () => openMembership(rerender, "member");
-    document.querySelectorAll("[data-tier]").forEach((b) => { b.onclick = () => openMembership(rerender, b.dataset.tier); });
+    if ($("msOpen")) $("msOpen").onclick = () => openMemberInfo(rerender);
+    document.querySelectorAll("[data-ivt]").forEach((b) => { b.onclick = () => { invTab = b.dataset.ivt; keepH("meInvDlg", rerender); }; });
+    if ($("msCp")) $("msCp").onclick = () => { invTab = "cp"; $("applyDlg").close(); TS.openInvite("invite"); };
+    if ($("cpCode")) $("cpCode").onclick = () => { $("meInvDlg").close(); openRedeem(); };
+    if ($("admGifts")) $("admGifts").onclick = () => openAdminGifts(rerender);
     if ($("admMeet")) $("admMeet").onclick = () => openAdminMeetups(rerender);
     if ($("admTk")) $("admTk").onclick = () => openAdminTicket(rerender);
     if ($("invKakao")) {
@@ -310,11 +308,11 @@
   }
 
   // ---------- 복사 · 카톡 공유 ----------
-  async function copyText(t) {
+  async function copyText(t, done) {
     let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { /* 아래 방법으로 */ }
     if (!ok) { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e) { /* 무시 */ } ta.remove(); }
-    toast(ok ? "📋 초대 문구를 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요." : "복사하지 못했어요. 추천 코드를 길게 눌러 복사해 주세요.");
+    toast(ok ? done || "📋 초대 문구를 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요." : "복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.");
   }
   let kakaoP = null;
   function loadKakao() {
@@ -350,21 +348,36 @@
     }
   }
 
+  // 🎁 선물권 보내기: 카톡 카드(코드 + 앱 받는 곳). 카톡이 안 열리면 문구를 복사해요
+  async function shareGift(g) {
+    const code = codeFmt(g.code), url = new URL(`invite.html?g=${g.code}`, location.href).href, name = TIERS[g.plan].name;
+    const text = `ZONE ${name} ${g.days}일을 선물했어요\n\n선물권 코드  ${code}\n${dot(g.expires_on)}까지 등록해 주세요\n\n앱 → 나 → 선물권 등록하기\n${url}`;
+    try {
+      const K = window.Kakao || await loadKakao();
+      if (!K.isInitialized()) K.init(KAKAO_KEY);
+      K.Share.sendDefault({ objectType: "feed", content: { title: `ZONE ${name} ${g.days}일 선물이 도착했어요`, description: `선물권 코드 ${code}\n${dot(g.expires_on)}까지 등록해 주세요`, imageUrl: new URL("app-icon-1024.png", location.href).href, link: { mobileWebUrl: url, webUrl: url } }, buttons: [{ title: "선물 받기", link: { mobileWebUrl: url, webUrl: url } }] });
+    } catch (e) {
+      if (await TS.ask("카카오톡을 열지 못했어요. 대신 선물 문구를 복사할까요? 카톡 대화창에 붙여 넣으면 돼요.", "문구 복사", "닫기")) copyText(text, "선물 문구를 복사했어요");
+    }
+  }
+
   // ---------- 멤버십 안내 · 신청 ----------
   function dlg(id) {
     let d = $(id);
     if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "wide-dlg"; document.body.appendChild(d); }
     return d;
   }
-  const REFUND = `<div class="ms-ft"><a href="terms.html#biz" target="_blank" rel="noopener">사업자 정보</a><details class="ms-refund"><summary>환불 규정</summary>
-          <ol>
-            <li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
+  const REFUND_ASK = '<li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>';
+  const refund = (items) => `<div class="ms-ft"><a href="terms.html#biz" target="_blank" rel="noopener">사업자 정보</a><details class="ms-refund"><summary>환불 규정</summary><ol>${items}${REFUND_ASK}</ol></details></div>`;
+  const REFUND_GIFT = refund(`<li>선물권은 코드를 받은 날부터 <b>1년</b> 동안 등록할 수 있어요.</li>
+            <li>아직 등록하지 않은 선물권은 기한 안에 언제든 <b>전액 환불</b>해 드려요. 기한이 지나도 산 날부터 5년 안에는 결제 금액의 <b>95%</b>를 돌려드려요.</li>
+            <li>등록한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (30일 기준). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
+            <li>환불은 선물을 산 사람에게 해 드리고, 환불한 코드는 쓸 수 없어요.</li>`);
+  const REFUND = refund(`<li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
             <li>혜택을 받기 시작한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (30일 기준 일할 계산). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
             <li>운영자 사정으로 모임이 취소되면 다음 달로 미루거나, 원하시면 그만큼 환불해 드려요.</li>
-            <li>무료 쿠폰(친구 초대 · 1등 혜택 · 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
-            <li>쿠폰 · 상담 후 수동 결제로 시작한 멤버십은 <b>자동으로 연장되지 않아요</b> — 계속 이용하려면 다시 신청하시면 돼요. <b>카드 정기결제</b>로 등록한 경우에는 해지하기 전까지 매월 같은 금액이 <b>자동으로 결제 · 연장</b>되고, 앱 <b>멤버십</b> 화면에서 <b>언제든 해지</b>할 수 있어요 (해지하면 다음 결제일부터 청구되지 않고, 이미 결제한 기간은 그대로 이용해요).</li>
-            <li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>
-          </ol></details></div>`;
+            <li>무료 쿠폰(친구 초대 · 1등 혜택 · 운영자 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
+            <li>쿠폰 · 상담 후 수동 결제로 시작한 멤버십은 <b>자동으로 연장되지 않아요</b> — 계속 이용하려면 다시 신청하시면 돼요. <b>카드 정기결제</b>로 등록한 경우에는 해지하기 전까지 매월 같은 금액이 <b>자동으로 결제 · 연장</b>되고, 앱 <b>멤버십</b> 화면에서 <b>언제든 해지</b>할 수 있어요 (해지하면 다음 결제일부터 청구되지 않고, 이미 결제한 기간은 그대로 이용해요).</li>`);
   // 신청서 넣기 + 코치 연락처(카톡 · 전화) 메일 + 운영자 알림. 메일이 안 가면 운영자에게만 예전 알림
   async function sendApply(plan, contact, name) {
     const T = TIERS[plan];
@@ -377,122 +390,192 @@
     return { ok: true, sent };
   }
 
-  // ---------- 💳 신청하기 (멤버십 공지의 버튼) : 고르기 → 결제 앱 열기 → 결제했어요 → 끝 ----------
+  // ---------- 💳 결제 창 (내 멤버십 · 선물하기 같이 써요) : 고르기 → 결제 앱 열기 → 결제했어요 → 끝 ----------
   // 송금은 앱이 알 수 없어서, 돌아와서 '결제했어요'를 눌러야 운영자에게 신청이 가요. 그 사이 앱이 꺼져도 이어지게 WAIT에 적어 둬요
   const WAIT = "zone.pay.wait", AP_SUB = { meet: "월 1회 모임 2시간", coach: "월 1회 모임 + 피드백 + 통화", private: "코칭 전부 + 훈련표 수정" };
-  const won = (t) => +nowPrice(t).replace(/\D/g, "");
-  const waitGet = () => { try { const w = JSON.parse(localStorage.getItem(WAIT) || "null"); return w && TIERS[w.k] && Date.now() - w.at < 864e5 ? w : null; } catch (e) { return null; } };
-  const waitSet = (w) => { try { if (w) localStorage.setItem(WAIT, JSON.stringify(w)); else localStorage.removeItem(WAIT); } catch (e) { /* 무시 */ } };
+  const AP_BEN = { meet: ["월 1회 모임 2시간"], coach: ["월 1회 모임 2시간", "카톡 1:1 자세 피드백", "주 1회 코치 전화 상담"], private: ["코칭 멤버십 혜택 전부", "코치가 훈련표를 직접 수정", "대회 전략 · 대회 후 리뷰"] };
+  const GIFT_ORDER = ["coach", "meet"]; // 선물은 자리 확인이 필요 없는 두 가지만
+  const num = (t) => +String(t).replace(/\D/g, "");
+  const won = (t) => num(nowPrice(t));
+  const dot = (d) => String(d || "").slice(0, 10).replace(/-/g, "."); // 2027.12.24
+  const codeFmt = (c) => String(c || "").replace(/(.{4})(?=.)/g, "$1-"); // ABCD-EFGH-JKLM
+  const wKey = (gift) => WAIT + (gift ? ".gift" : "");
+  const waitGet = (gift) => { try { const w = JSON.parse(localStorage.getItem(wKey(gift)) || "null"); return w && TIERS[w.k] && Date.now() - w.at < 864e5 ? w : null; } catch (e) { return null; } };
+  const waitSet = (gift, w) => { try { if (w) localStorage.setItem(wKey(gift), JSON.stringify(w)); else localStorage.removeItem(wKey(gift)); } catch (e) { /* 무시 */ } };
   const PM = { card: "카드", kakao: "카카오페이", toss: "토스", bank: "계좌이체" };
-  const payWays = () => [TS.billing && TS.billing.ready() && "card", PAY.kakaoLink && "kakao", PAY.tossLink && "toss", PAY.bank && PAY.account && "bank"].filter(Boolean);
+  const payWays = (gift) => [!gift && TS.billing && TS.billing.ready() && "card", PAY.kakaoLink && "kakao", PAY.tossLink && "toss", PAY.bank && PAY.account && "bank"].filter(Boolean); // 카드는 매달 자동 결제라 선물엔 안 써요
   const payHref = (m, k) => (m === "kakao" ? PAY.kakaoLink : m === "toss" ? PAY.tossLink.replace(/amount=\d+/, "amount=" + won(TIERS[k])) : ""); // 토스는 금액까지 채워서 열어요
-  async function openApply() {
+  const okCard = (t, p) => `<section class="ap-ok"><i>${I("check")}</i><b>${t}</b><p>${p}</p></section>`;
+  const goBtn = (attr, t) => `<button type="button" class="primary ap-go" ${attr}>${t}</button>`;
+  // 직접 그린 선물 상자
+  const GIFT_ART = `<svg class="gf-art" viewBox="0 0 120 112" aria-hidden="true"><defs><linearGradient id="gfB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4f93ff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="gfL" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8fc2ff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient><linearGradient id="gfR" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bfdbfe"/></linearGradient></defs>
+    <ellipse cx="60" cy="105" rx="42" ry="5" fill="#050b1c" opacity=".45"/><rect x="24" y="54" width="72" height="50" rx="9" fill="url(#gfB)"/><rect x="24" y="54" width="72" height="9" fill="#12308a" opacity=".38"/><rect x="17" y="38" width="86" height="21" rx="7.500" fill="url(#gfL)"/><path d="M53 38h14v66H53z" fill="url(#gfR)"/><path d="M53 59h14v5H53z" fill="#1d4ed8" opacity=".25"/>
+    <path d="M59 38C45 40 28 34 31 22c3-11 22-5 28 16Z" fill="url(#gfR)"/><path d="M54 34c-7 0-15-3-14-8.500 1-5 9.500-1.500 14 8.500Z" fill="#3b76e8"/><path d="M61 38c14 2 31-4 28-16-3-11-22-5-28 16Z" fill="url(#gfR)"/><path d="M66 34c7 0 15-3 14-8.500-1-5-9.500-1.500-14 8.500Z" fill="#3b76e8"/><rect x="52.500" y="31" width="15" height="12" rx="5" fill="#fff"/>
+    <path d="m101 12 1.700 4.800 4.800 1.700-4.800 1.700L101 25l-1.700-4.800-4.800-1.700 4.800-1.700ZM14 24l1.200 3.300 3.300 1.200-3.300 1.200L14 33l-1.200-3.300-3.300-1.200 3.300-1.200Z" fill="#bfdbfe"/></svg>`;
+
+  // 내가 산 선물권 (서버 설정 schema_gift_code.sql 전이거나 연결이 안 되면 null → 결제 전에 막아요)
+  async function loadGifts() {
+    const { data, error } = await db.from("gift_codes").select("id,plan,days,code,status,created_at,expires_on").eq("buyer", me()).order("id", { ascending: false }).limit(50);
+    st.gifts = error ? null : (data || []).filter((g) => g.status !== "void" && TIERS[g.plan]);
+  }
+  const giftOver = (g) => g.status === "paid" && g.expires_on < today();
+  function giftListHtml() {
+    if (!st.gifts.length) return `<section class="gf-no"><i>${I("gift")}</i><p>아직 선물한 멤버십이 없어요</p></section>`;
+    return st.gifts.map((g) => {
+      const T = TIERS[g.plan], over = giftOver(g), live = g.status === "paid" && !over;
+      return `<section class="gf-c${live ? " vc" : ""}"><div class="gf-h"><b>${T.name}<small>${g.days}일</small></b><span>${live ? `${dot(g.expires_on)}까지` : g.status === "new" ? "입금 확인 중" : over ? "기한 지남" : `${I("check")}등록함`}</span></div>
+        ${live ? `<div class="gf-code">${codeFmt(g.code)}</div><div class="iv-b"><button type="button" class="iv-k" data-gsend="${g.id}">${KTALK}카카오톡으로 보내기</button><button type="button" data-gcopy="${g.id}">${I("copy")}복사</button></div>`
+          : g.status === "new" ? `<p>확인이 끝나면 여기에 선물권 코드가 생겨요</p>` : ""}</section>`;
+    }).join("");
+  }
+
+  async function openPay(gift, tab) {
     if (!me()) { toast("로그인이 필요해요."); return; }
-    if (!st.loaded) await load();
-    const ways = payWays(), mail0 = (TS.auth.user && TS.auth.user.email) || "", nick = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 12);
-    let k = "coach", m = ways[0], sent = false;
-    const w = waitGet(); if (w) { k = w.k; m = ways.includes(w.m) ? w.m : m; }
-    const show = (title, html) => TS.meSheet("applyDlg", title, `<div class="ap">${html}</div>`);
+    await Promise.all([st.loaded ? 0 : load(), gift ? loadGifts() : 0]);
+    const ways = payWays(gift), order = gift ? GIFT_ORDER : TIER_ORDER;
+    const mail0 = (TS.auth.user && TS.auth.user.email) || "", nick = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 12);
+    let k = !gift && isMember() && TIERS[st.plan] ? st.plan : "coach", m = ways[0], sent = false, agree = false;
+    const w = waitGet(gift); if (w) { k = w.k; m = ways.includes(w.m) ? w.m : m; }
+    const show = (title, html, foot, top) => { const d = TS.meSheet(gift ? "giftDlg" : "applyDlg", title, `<div class="ap">${html}</div>`, foot ? `<div class="ap">${foot}</div>` : ""); if (top) d.querySelector(".sh-b").scrollTop = 0; return d; };
+    const NAME = gift ? "멤버십 선물하기" : "ZONE 멤버십";
     const copyBank = async () => { try { await navigator.clipboard.writeText(`${PAY.bank} ${PAY.account}`); toast("계좌번호를 복사했어요"); } catch (e) { /* 화면에 적혀 있어요 */ } };
     const opener = (cls, label) => (payHref(m, k) ? `<a class="${cls}" data-pay href="${payHref(m, k)}"${m === "kakao" ? ' target="_blank"' : ""} rel="noopener">${label}</a>` : `<button type="button" class="${cls}" data-pay>${label}</button>`);
-    const done = () => { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>${k === "private" ? "문의를 보냈어요" : "신청됐어요"}</b><p>${k === "private" ? "자리를 확인하고 코치가 연락드려요" : isMember() ? "입금이 확인되면 남은 기간에 30일이 더해져요" : "입금이 확인되면 그날부터 30일 동안 멤버예요"}</p></section>
-      ${sent ? `<p class="ap-n">코치 연락처를 이메일로 보냈어요</p>` : ""}<button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); };
+    const done = () => {
+      const d = gift ? show(NAME, okCard("선물권을 준비하고 있어요", "입금이 확인되면 관리하기에 코드가 생겨요"), goBtn("data-ok", "관리하기 보기"), true)
+        : show(NAME, okCard(k === "private" ? "문의를 보냈어요" : "신청됐어요", k === "private" ? "자리를 확인하고 코치가 연락드려요" : isMember() ? "입금이 확인되면 남은 기간에 30일이 더해져요" : "입금이 확인되면 그날부터 30일 동안 멤버예요") + (sent ? `<p class="ap-n">코치 연락처를 이메일로 보냈어요</p>` : ""), goBtn("data-ok", "확인"), true);
+      d.querySelector("[data-ok]").onclick = async () => { if (!gift) { d.close(); return; } await loadGifts(); tab = "my"; pick(); };
+    };
     const submit = async (b, name) => {
       const t = b.textContent; b.disabled = true; b.textContent = "보내는 중…";
-      const r = await sendApply(k, mail0 || "이메일 없음", name.slice(0, 30));
-      if (!r.ok) { b.disabled = false; b.textContent = t; alert("신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      sent = r.sent; waitSet(null); if (TS.haptic) TS.haptic("ok"); load(); done();
+      const r = gift ? await sendGift(k, name) : await sendApply(k, mail0 || "이메일 없음", `${nick}${name ? ` · 입금 ${name}` : ""}`.slice(0, 30));
+      if (!r.ok) { b.disabled = false; b.textContent = t; alert(r.full ? "입금 확인을 기다리는 선물이 5개 있어요. 확인이 끝나면 다시 눌러 주세요." : "신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      sent = r.sent; waitSet(gift, null); if (TS.haptic) TS.haptic("ok"); load(); done();
     };
     const back = () => { // 결제 앱에 다녀온 뒤
-      const d = show("결제 확인", `<section class="ap-amt"><span>${TIERS[k].name} · 30일</span><b>${nowPrice(TIERS[k])}</b></section>
+      const d = show("결제 확인", `<section class="ap-amt"><span>${TIERS[k].name} 30일${gift ? " 선물권" : ""}</span><b>${nowPrice(TIERS[k])}</b></section>
         ${m === "bank" ? `<div class="sh-g"><div class="sh-r"><span class="sh-l">${esc(PAY.bank)} ${esc(PAY.account)}<small>${esc(PAY.holder)}</small></span><button type="button" class="pill" data-copy>복사</button></div></div>` : `<p class="ap-n">${PM[m]}에서 위 금액을 보내고 돌아와 주세요</p>`}
-        <label class="ap-in">보낸 사람 이름<input id="apName" maxlength="12" autocomplete="name" placeholder="입금 확인에만 써요" /></label>
-        <button type="button" class="primary ap-go" data-paid>결제했어요</button>
-        <div class="ap-re">${m === "bank" ? "" : opener("link", `${PM[m]} 다시 열기`)}<button type="button" class="link" data-back>처음으로</button></div>`);
+        <label class="ap-in">보낸 사람 이름<input id="apName" maxlength="12" autocomplete="name" placeholder="입금 확인에만 써요" /></label>`,
+        `${goBtn("data-paid", "결제했어요")}<div class="ap-re">${m === "bank" ? "" : opener("link", `${PM[m]} 다시 열기`)}<button type="button" class="link" data-back>처음으로</button></div>`, true);
       const c = d.querySelector("[data-copy]"); if (c) c.onclick = copyBank;
-      d.querySelector("[data-back]").onclick = () => { waitSet(null); pick(); };
-      d.querySelector("[data-paid]").onclick = (e) => { const n = $("apName").value.trim(); if (!n) { $("apName").focus(); toast("보낸 사람 이름을 적어 주세요."); return; } submit(e.currentTarget, `${nick} · 입금 ${n}`); };
+      d.querySelector("[data-back]").onclick = () => { waitSet(gift, null); pick(); };
+      d.querySelector("[data-paid]").onclick = (e) => { const n = d.querySelector("#apName").value.trim(); if (!n) { d.querySelector("#apName").focus(); toast("보낸 사람 이름을 적어 주세요."); return; } submit(e.currentTarget, n); };
     };
-    let agree = false;
+    const card = (x) => { const t = TIERS[x], on = x === k, off = Math.round((1 - num(t.price) / num(t.was)) * 100);
+      return `<button type="button" role="radio" aria-checked="${on}" class="ap-t${on ? " on" : ""}" data-k="${x}"><u>${I("check")}</u><span><b>${t.name.split(" ")[0]}${gift ? " 1개월" : ""}${x === "coach" && !gift ? "<i>추천</i>" : ""}</b>${on && !gift ? AP_BEN[x].map((y) => `<small class="ap-bn">${I("check")}${y}</small>`).join("") : `<small>${AP_SUB[x]}</small>`}</span><em>${onSale() ? `<s>${t.was}</s>` : ""}<b>${nowPrice(t)}</b></em>${onSale() ? `<mark>${off}% 할인</mark>` : ""}</button>`; };
     const pick = () => {
-      const priv = k === "private";
-      const d = show("멤버십 신청", `<div class="ap-l" role="radiogroup" aria-label="멤버십 고르기">${TIER_ORDER.map((x) => { const t = TIERS[x]; return `<button type="button" role="radio" aria-checked="${x === k}" class="ap-t${x === k ? " on" : ""}" data-k="${x}"><u>${I("check")}</u><span><b>${t.name.split(" ")[0]}${x === "coach" ? "<i>추천</i>" : ""}</b><small>${AP_SUB[x]}</small></span><em>${onSale() ? `<s>${t.was}</s>` : ""}<b>${nowPrice(t)}</b></em></button>`; }).join("")}</div>
-        ${priv ? "" : `<h4 class="sh-t">결제 방법</h4><div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
-        <label class="ap-ck"><input type="checkbox" id="apAgree"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
-        ${priv ? '<button type="button" class="primary ap-go" data-ask>자리 문의하기</button>' : opener("primary ap-go", `${nowPrice(TIERS[k])} 결제하기`)}
-        <p class="ap-n">${priv ? "아직 돈이 나가지 않아요" : m === "card" ? "매달 자동 결제 · 언제든 해지" : isMember() ? "남은 기간에 30일이 더해져요 · 자동 결제 없음" : "30일 이용 · 자동으로 결제되지 않아요"}</p>${REFUND}`);
+      const priv = k === "private", giftTabs = gift ? tabs("data-gt", [["buy", "구매하기"], ["my", "관리하기", st.gifts ? st.gifts.filter((g) => g.status === "new" || (g.status === "paid" && !giftOver(g))).length : 0]], tab === "my" ? "my" : "buy") : "";
+      let d;
+      if (gift && !st.gifts) d = show(NAME, `<section class="gf-no"><i>${I("gift")}</i><p>지금은 선물하기를 열 수 없어요<br>잠시 뒤 다시 열어 주세요</p></section>`);
+      else if (gift && tab === "my") d = show(NAME, giftTabs + giftListHtml());
+      else if (!gift && st.req && st.req.status === "new") d = show(NAME, cardsHtml("hero")); // 신청해 둔 게 있으면 확인을 기다려요
+      else d = show(NAME, `${gift ? `${giftTabs}<section class="vc gf-top"><div><b>코칭 한 달을<br>선물하세요</b><p>전 국가대표가 직접 봐 줘요</p></div>${GIFT_ART}</section>` : cardsHtml("hero")}
+        <div class="ap-l" role="radiogroup" aria-label="멤버십 고르기">${order.map(card).join("")}</div>
+        ${priv ? "" : `<div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
+        ${gift ? REFUND_GIFT : REFUND}`,
+        `<label class="ap-ck"><input type="checkbox"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
+        ${priv ? goBtn("data-ask", "자리 문의하기") : opener("primary ap-go", gift ? `${nowPrice(TIERS[k])} 선물권 구매하기` : `${nowPrice(TIERS[k])} 결제하기`)}
+        <p class="ap-n">${priv ? "아직 돈이 나가지 않아요" : gift ? "받은 사람은 1년 안에 등록하면 돼요" : m === "card" ? "매달 자동 결제 · 언제든 해지" : isMember() ? "남은 기간에 30일이 더해져요 · 자동 결제 없음" : "30일 이용 · 자동으로 결제되지 않아요"}</p>`);
+      if (!gift) bind(() => pick()); // 위쪽 카드의 모임 신청 · 쿠폰함 줄
+      d.querySelectorAll("[data-gt]").forEach((b) => { b.onclick = () => { tab = b.dataset.gt; keepH("giftDlg", pick); }; });
+      d.querySelectorAll("[data-gsend]").forEach((b) => { b.onclick = () => shareGift(st.gifts.find((g) => g.id === +b.dataset.gsend)); });
+      d.querySelectorAll("[data-gcopy]").forEach((b) => { b.onclick = () => copyText(codeFmt(st.gifts.find((g) => g.id === +b.dataset.gcopy).code), "선물권 코드를 복사했어요"); });
+      if (d.querySelector("[data-gsend]")) loadKakao().then((K) => { if (!K.isInitialized()) K.init(KAKAO_KEY); }).catch(() => {}); // 누르면 바로 열리게 미리 불러 둬요
       d.querySelectorAll("[data-k]").forEach((b) => { b.onclick = () => { k = b.dataset.k; pick(); }; });
       d.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { m = b.dataset.m; pick(); }; });
-      const ck = $("apAgree"), ok = () => { if (agree) return true; const l = ck.closest("label"); l.classList.remove("no"); void l.offsetWidth; l.classList.add("no"); toast("동의를 먼저 눌러 주세요."); return false; };
+      const ck = d.querySelector(".ap-ck input"); if (!ck) return;
+      const ok = () => { if (agree) return true; const l = ck.closest("label"); l.classList.remove("no"); void l.offsetWidth; l.classList.add("no"); toast("동의를 먼저 눌러 주세요."); return false; };
       ck.onchange = () => { agree = ck.checked; ck.closest("label").classList.remove("no"); };
-      const a = d.querySelector("[data-ask]"); if (a) a.onclick = () => { if (ok()) submit(a, nick); };
+      const a = d.querySelector("[data-ask]"); if (a) a.onclick = () => { if (ok()) submit(a, ""); };
       const p = d.querySelector("[data-pay]"); if (p) p.onclick = (e) => {
         if (!ok()) { e.preventDefault(); return; }
         if (m === "card") { d.close(); try { TS.billing.start(k); } catch (e2) { alert("결제를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요."); } return; }
-        waitSet({ k, m, at: Date.now() }); if (m === "bank") copyBank();
+        waitSet(gift, { k, m, at: Date.now() }); if (m === "bank") copyBank();
         setTimeout(back, m === "bank" ? 0 : 400); // 링크가 먼저 열리게
       };
     };
-    if (st.req && st.req.status === "new") { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>신청이 접수됐어요</b><p>코치가 확인하고 있어요</p></section><button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); return; }
-    if (w) back(); else pick();
+    if (w && tab !== "my" && (gift ? st.gifts : !(st.req && st.req.status === "new"))) back(); else pick();
+  }
+  // 선물권 신청 + 운영자 알림 (메일 함수가 예전 것이면 간단한 운영자 메일로)
+  async function sendGift(plan, payer) {
+    const { data: id, error } = await db.rpc("gift_buy", { p: plan, payer_name: payer });
+    if (error) return { ok: false };
+    if (!id) return { ok: false, full: true };
+    if (!await giftMail(id) && TS.notifyOwner) TS.notifyOwner("[ZONE] 멤버십 선물 결제", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 선물: `${TIERS[plan].name} 30일`, 금액: nowPrice(TIERS[plan]), 입금자: payer, 안내: "앱 → 나 → 멤버십 관리 → 선물권 입금 확인" });
+    return { ok: true };
+  }
+  const giftMail = async (id) => { try { const r = await db.functions.invoke(MAIL_FN, { body: { action: "gift", id } }); return !r.error && !!(r.data && r.data.ok); } catch (e) { return false; } };
+
+  // ---------- 🎟️ 선물권 등록하기 ----------
+  const RD_MSG = { notfound: "코드를 다시 확인해 주세요", used: "이미 등록된 선물권이에요", expired: "사용 기한이 지난 선물권이에요", many: "여러 번 틀려서 잠시 멈췄어요. 1시간 뒤에 다시 해 주세요", login: "로그인이 필요해요" };
+  function openRedeem() {
+    if (!me()) { toast("로그인이 필요해요."); return; }
+    const d = TS.meSheet("redeemDlg", "선물권 등록하기", `<div class="ap rd"><b>선물받은 코드를<br>입력해 주세요</b><input id="rdCode" type="text" lang="en" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="선물권 코드" placeholder="ABCD-EFGH-JKLM" /><p id="rdMsg" role="status"></p></div>`,
+      `<div class="ap">${goBtn("data-rd disabled", "선물권 등록하기")}<p class="ap-n">등록하면 바로 멤버십이 시작돼요</p></div>`);
+    const inp = d.querySelector("#rdCode"), b = d.querySelector("[data-rd]"), msg = (t) => { d.querySelector("#rdMsg").textContent = t || ""; };
+    const letters = () => inp.value.replace(/[^A-Z]/g, "");
+    const tidy = () => { // 문구째 붙여 넣어도 코드만 골라내고, 네 글자마다 줄표를 넣어요
+      const raw = inp.value; if (codeOk(raw) && /\d/.test(raw)) { msg("친구 추천 코드는 가입할 때 쓰는 코드예요"); return; }
+      const hit = raw.match(/[A-Za-z]{4}-[A-Za-z]{4}-[A-Za-z]{4}/), v = codeFmt((hit ? hit[0] : raw).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 12));
+      if (v !== raw) inp.value = v; msg(""); b.disabled = letters().length !== 12;
+    };
+    inp.oninput = (e) => { if (!e.isComposing) tidy(); }; inp.addEventListener("compositionend", tidy);
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !b.disabled) b.click(); };
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = "확인하는 중…";
+      const { data: r, error } = await db.rpc("gift_redeem", { c: letters() });
+      if (error || !r || !r.ok) {
+        b.textContent = "선물권 등록하기"; b.disabled = false; if (TS.haptic) TS.haptic("strong");
+        msg(error || !r ? "지금은 등록하지 못했어요. 잠시 뒤 다시 해 주세요" : r.reason === "busy" ? `지금 멤버십이 끝나는 ${md(r.ends_on)} 뒤에 등록할 수 있어요` : RD_MSG[r.reason] || RD_MSG.notfound); return;
+      }
+      if (TS.haptic) TS.haptic("ok"); inp.blur(); load();
+      const n = TS.meSheet("redeemDlg", "선물권 등록하기", `<div class="ap">${okCard(`${TIERS[r.plan].name} 시작`, `${+r.ends_on.slice(0, 4)}년 ${md(r.ends_on)}까지 이용할 수 있어요`)}</div>`, `<div class="ap">${goBtn("data-ok", "내 멤버십 보기")}</div>`);
+      n.querySelector("[data-ok]").onclick = async () => { await load(); n.close(); openPay(false); };
+      if (TS.notifyOwner) TS.notifyOwner("[ZONE] 선물권 등록 · 멤버십 시작", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 멤버십: TIERS[r.plan].name, 끝나는날: r.ends_on, 안내: "모임 · 피드백 일정을 이메일로 안내해 주세요" });
+    };
   }
 
-  function openMembership(rerender, tier) {
-    const d = dlg("msDlg");
-    const k = TIERS[tier] ? tier : "coach", T = TIERS[k];
-    const mv = isMember() && tier === "member"; // 멤버의 [멤버십 혜택 · 이메일 남기기] 창
-    const waiting = st.req && st.req.status === "new";
-    // 💛 송금 결제 안내 블록 (PAY 설정돼 있고, 일반 신청 창일 때만)
-    const payBlock = (!mv && payOn()) ? `<div class="pay-box">
-        <div class="pay-amt">💳 결제 금액 <b>${nowPrice(T)}</b> <span class="hint">· 송금 후 아래 신청</span></div>
-        ${PAY.kakaoLink ? `<a class="pay-kakao" href="${PAY.kakaoLink}" target="_blank" rel="noopener">💛 카카오페이로 결제하기</a>` : ""}
-        ${PAY.tossLink ? `<a class="pay-toss" href="${PAY.tossLink}" rel="noopener">🟦 토스로 결제하기</a>` : ""}
-        ${PAY.bank && PAY.account ? `<button type="button" class="pay-copy" id="payCopy">🏦 계좌이체하기</button>` : ""}
-      </div>` : "";
-    d.innerHTML =`<div class="wide-hd"><b>${mv ? "💎 ZONE 코칭 멤버십" : `${T.icon} ${T.name}`}</b><span class="hint">${mv ? "" : `월 ${nowPrice(T)}`}</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body">
-        ${mv ? "" : `<p style="margin:0 0 2px;line-height:1.6">${k === "meet" ? "한 달에 한 번, <b>전 국가대표</b>와 2시간 같이 운동해요. 피드백 · 통화 없이 모임만 가볍게 참여해요." : k === "private" ? "<b>극소수 정예</b>로만 받아요. 자리가 차면 신청을 받지 않아요. 신청하시면 코치가 직접 확인하고 연락드려요." : "ZONE 앱이 <b>매일 훈련</b>을 짜 준다면, 멤버십은 거기에 <b>전 국가대표</b>의 코칭이 더해지는 거예요. 혼자 하기 어려운 자세 교정과 훈련 방향을 직접 봐 드려요."}</p>
-          ${onSale() ? `<div class="sale-band" style="margin:8px 0 0">🔥 출시 기념가 <s style="opacity:.6;font-weight:500">정가 ${T.was}</s> → 월 ${T.price}</div>` : ""}`}
-        <div class="ms-ben">${(mv ? BENEFITS : T.items).map(([i, t, s]) => `<div><span>${i}</span><div><b>${t}</b><p class="hint">${s}</p></div></div>`).join("")}</div>
-        ${mv ? `<div class="note">✅ 멤버 이용 중이에요 · ${daysLeft()}일 남음 (${esc(st.endsOn)}까지). 모임 · 피드백 일정은 이메일로 안내해요.</div>
-          ${(TS.billing && TS.billing.ready()) ? `<button type="button" class="pill" id="msCancel" style="width:100%;margin-top:8px">정기결제 해지</button>` : ""}` : ""}
-        ${waiting ? `<div class="note">📨 ${mv ? "연락처를 받았어요." : "신청이 접수됐어요."} 적어 주신 <b>이메일</b>로 코치 카톡 · 전화번호를 보내 드렸어요. 메일이 안 보이면 스팸함도 확인해 주세요.</div>`
-          : `${payBlock}${(!mv && TS.billing && TS.billing.ready()) ? `<button type="button" class="primary" id="msPay" style="width:100%">💳 카드로 바로 시작 · 매달 ${nowPrice(T)}</button>
-            <p class="hint" style="margin:6px 0 0;text-align:center">카드 한 번 등록 → 매달 자동 결제 · 언제든 해지</p>
-            <div style="text-align:center;color:var(--muted);font-size:12px;margin:12px 0 2px">또는 상담 먼저 받기</div>` : ""}<form id="msForm" class="ms-form">
-            <p class="hint" style="margin:0">${mv ? "모임 · 피드백 안내를 받을 이메일을 남겨 주세요." : "신청하면 적어 주신 이메일로 <b>코치 카톡 · 전화번호</b>를 바로 보내 드려요. 연락 주시면 결제를 안내해 드리고, 결제가 확인되면 그날부터 30일 동안 멤버예요."}</p>
-            <label>이메일<input id="msContact" type="email" maxlength="60" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc((TS.auth && TS.auth.user && TS.auth.user.email) || "")}" readonly placeholder="예: zone@naver.com" /></label>
-            <p class="hint" style="margin:0">🔒 코치 연락처는 가입한 이메일로만 보내 드려요.</p>
-            <label class="check" style="font-size:13px"><input type="checkbox" id="msAgree" required /> 안내를 위해 이메일을 운영자에게 보내는 데 동의해요</label>
-            <button type="submit" class="primary" style="width:100%">${mv ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
-            ${mv ? "" : (payOn() ? '<p class="hint" style="margin:0">💛 위에서 송금하신 뒤 신청하면 접수돼요. 운영자가 입금을 확인하면 그날부터 30일 멤버예요.</p>' : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>')}</form>`}
-        ${REFUND}
-      </div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
-    // 💛 계좌 복사
-    const pc = d.querySelector("#payCopy");
-    if (pc) pc.onclick = async () => {
-      const t = `${PAY.bank} ${PAY.account} ${PAY.holder}`.trim();
-      try { await navigator.clipboard.writeText(t); toast("📋 복사됨 · " + t + " — 송금 후 신청해 주세요"); }
-      catch (e) { toast("계좌: " + t); }
+  // 멤버: 혜택 보기 · 안내받을 이메일 남기기
+  function openMemberInfo(rerender) {
+    const waiting = st.req && st.req.status === "new", T = TIERS[st.plan] || TIERS.coach, card = TS.billing && TS.billing.ready();
+    const d = TS.meSheet("msDlg", "멤버십 혜택", `<div class="sh-g">${T.items.map(([, t, s]) => TS.shRow(I("check"), t, s)).join("")}</div>
+      ${waiting ? `<p class="sh-n">이메일을 받았어요. 코치 연락처를 메일로 보내 드렸어요. 안 보이면 스팸함도 확인해 주세요.</p>`
+        : `<p class="sh-n">모임 · 피드백 안내를 가입한 이메일로 보내 드려요. 이름과 이메일은 안내에만 써요.</p>`}
+      ${card ? `<button type="button" class="pill" id="msCancel">정기결제 해지</button>` : ""}${REFUND}`,
+      waiting ? "" : `<div class="ap">${goBtn("data-mail", "동의하고 이메일 남기기")}</div>`);
+    const cx = d.querySelector("#msCancel"); if (cx) cx.onclick = async () => { if (await TS.billing.cancel()) { d.close(); await load(); if (rerender) rerender(); } };
+    const b = d.querySelector("[data-mail]"); if (b) b.onclick = async () => {
+      b.disabled = true; b.textContent = "보내는 중…";
+      const r = await sendApply("coach", (TS.auth.user && TS.auth.user.email) || "", ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 30));
+      if (!r.ok) { b.disabled = false; b.textContent = "동의하고 이메일 남기기"; alert("보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      await load(); openMemberInfo(rerender); if (rerender) rerender();
     };
-    // 💳 카드로 바로 결제(정기결제) — 토스 키가 들어와 있을 때만 버튼이 떠요
-    const pay = d.querySelector("#msPay");
-    if (pay) pay.onclick = () => { d.close(); try { TS.billing.start(k); } catch (e) { alert("결제를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요."); } };
-    const cx = d.querySelector("#msCancel");
-    if (cx) cx.onclick = async () => { if (await TS.billing.cancel()) { d.close(); await load(); if (rerender) rerender(); } };
-    const f = d.querySelector("#msForm");
-    if (f) f.onsubmit = async (e) => {
-      e.preventDefault();
-      const contact = $("msContact").value.trim(), name = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 30);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) { alert("이메일 주소를 확인해 주세요."); return; }
-      const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "보내는 중…";
-      const r = await sendApply(mv ? "coach" : k, contact, name);
-      if (!r.ok) { btn.disabled = false; btn.textContent = "멤버십 신청하기"; alert("신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      if (r.sent) toast("📨 신청했어요! 메일함에서 코치 연락처를 확인해 주세요.");
-      await load(); openMembership(rerender, tier); if (rerender) rerender();
-    };
-    if (!d.open) d.showModal();
+  }
+
+  // ---------- 운영자: 선물권 입금 확인 → 코드 만들기 ----------
+  async function openAdminGifts(rerender) {
+    if (!isAdmin()) return;
+    const { data, error } = await db.from("gift_codes").select("id,buyer,plan,days,payer,amount,code,status,created_at,expires_on").order("id", { ascending: false }).limit(100);
+    const rows = data || [], nm = await names([...new Set(rows.map((r) => r.buyer).filter(Boolean))]);
+    const line = (r) => { const T = TIERS[r.plan], wait = r.status === "new";
+      return `<section class="gf-c"><div class="gf-h"><b>${T.name}<small>${r.days}일</small></b><span>${wait ? dot(r.created_at) : r.status === "used" ? `${I("check")}등록함` : r.status === "void" ? "없앰" : `${dot(r.expires_on)}까지`}</span></div>
+        <p>${esc(nm[r.buyer] || "탈퇴한 회원")} · 입금자 <b class="sel">${esc(r.payer)}</b> · ${wait ? nowPrice(T) : r.amount ? `${r.amount.toLocaleString("en-US")}원` : ""}</p>
+        ${wait ? `<div class="gf-b"><button type="button" class="primary pill" data-gok="${r.id}">입금 확인 · 코드 만들기</button><button type="button" class="pill" data-gno="${r.id}">없애기</button></div>` : r.status === "paid" ? `<div class="gf-b"><button type="button" class="pill" data-gno="${r.id}">환불하고 코드 없애기</button></div>` : ""}</section>`; };
+    const d = TS.meSheet("admGiftsDlg", "선물권 관리", error ? `<p class="sh-n">서버 설정(schema_gift_code.sql)을 먼저 해 주세요.</p>` : rows.length ? rows.map(line).join("") : `<section class="gf-no"><i>${I("gift")}</i><p>아직 산 선물권이 없어요</p></section>`);
+    const again = async () => { await load(); openAdminGifts(rerender); if (rerender) rerender(); };
+    d.querySelectorAll("[data-gok]").forEach((b) => { b.onclick = async () => {
+      const r = rows.find((x) => x.id === +b.dataset.gok), T = TIERS[r.plan];
+      if (!await TS.ask(`통장에 ${r.payer} 이름으로 ${nowPrice(T)}이 들어왔나요? 확인하면 산 사람에게 선물권 코드가 보여요.`, "입금 확인", "취소")) return;
+      const { data: c, error: e } = await db.rpc("admin_gift_confirm", { gid: r.id, won: won(T) });
+      if (e || !c) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      const ok = await giftMail(r.id); toast(ok ? "선물권 코드를 만들고 메일도 보냈어요" : "선물권 코드를 만들었어요"); await again();
+    }; });
+    d.querySelectorAll("[data-gno]").forEach((b) => { b.onclick = async () => {
+      const r = rows.find((x) => x.id === +b.dataset.gno);
+      if (!await TS.ask(r.status === "new" ? "이 선물 신청을 없앨까요? 입금이 없을 때만 눌러 주세요." : "이 선물권 코드를 못 쓰게 할까요? 돈은 직접 돌려보내 주셔야 해요.", "없애기", "취소")) return;
+      const { data: v, error: e } = await db.rpc("admin_gift_void", { gid: r.id });
+      if (e || !v) { alert(e ? "처리하지 못했어요. 잠시 뒤 다시 시도해 주세요." : "이미 등록한 선물권이라 없앨 수 없어요."); return; }
+      await again();
+    }; });
   }
 
   // ---------- 운영자: 신청서 · 1개월권 ----------
@@ -716,7 +799,9 @@
   try { const c = new URLSearchParams(location.search).get("c"); if (c && codeOk(c)) localStorage.setItem("zone.refCode", cleanCode(c)); } catch (e) { /* 무시 */ }
   const savedRef = () => { try { return localStorage.getItem("zone.refCode") || ""; } catch (e) { return ""; } };
 
-  TS.invite = { savedRef, load: loadCached, reload: load, cardsHtml, msRowHtml, bind, codeOf, cleanCode, codeOk, inviteText };
-  TS.openApply = openApply; // 💳 멤버십 공지의 신청하기
+  // 나 탭 줄에 적을 것
+  const info = () => ({ member: st.loaded && isMember(), days: daysLeft(), coupons: st.loaded ? usableCp().length : 0, admin: isAdmin(), todo: st.adminReq + st.adminGift + st.adminCp });
+  TS.invite = { savedRef, load: loadCached, reload: load, info, tab: (t) => { invTab = t; }, openGiftShop: (tab) => openPay(true, tab), openRedeem, cardsHtml, bind, codeOf, cleanCode, codeOk, inviteText };
+  TS.openApply = () => openPay(false); // 💳 나 탭 · 멤버십 공지의 신청하기
   TS.openMeetSignup = openMeetSignup; // 📅 커뮤니티 공지 → 모임 신청 패널
 })();

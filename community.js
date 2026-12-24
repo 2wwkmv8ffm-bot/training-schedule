@@ -186,6 +186,7 @@
   }
   // 로그인 확인이 끝나면(ts:auth) 한 번만 불러요 — 앱을 켜자마자 로그인 전에 한 번 더 묻던 건 뺐어요
   window.addEventListener("ts:auth", loadOwners);
+  if (TS.auth && TS.auth.ready) loadOwners(); // 인터넷이 느려 이 파일이 늦게 오면 신호가 이미 지나갔어요 → 바로 불러요 (운영자 줄 · 차단 목록이 안 나오던 문제)
   TS.isBanned = (uid) => banned.has(uid || me());
   TS.isOwner = (uid) => owners.has(uid || me());
   function badge(uid) {
@@ -410,6 +411,7 @@
     if (unread.length) { await db.from("notifications").update({ read: true }).in("id", unread); notif.rows.forEach((r) => { r.read = true; }); notif.unread = 0; navDot(); const bb = $("comBell"); if (bb) bb.innerHTML = "알림"; }
   }
   window.addEventListener("ts:auth", () => { notif.ok = true; loadNotifs(); });
+  if (TS.auth && TS.auth.ready && me()) { notif.ok = true; loadNotifs(); } // 위와 같은 이유
   setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 120000); // 2분마다 새 알림 확인
 
   // ---------- 친구 ----------
