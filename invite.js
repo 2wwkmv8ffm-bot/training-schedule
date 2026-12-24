@@ -395,7 +395,7 @@
     const show = (title, html) => TS.meSheet("applyDlg", title, `<div class="ap">${html}</div>`);
     const copyBank = async () => { try { await navigator.clipboard.writeText(`${PAY.bank} ${PAY.account}`); toast("계좌번호를 복사했어요"); } catch (e) { /* 화면에 적혀 있어요 */ } };
     const opener = (cls, label) => (payHref(m, k) ? `<a class="${cls}" data-pay href="${payHref(m, k)}"${m === "kakao" ? ' target="_blank"' : ""} rel="noopener">${label}</a>` : `<button type="button" class="${cls}" data-pay>${label}</button>`);
-    const done = () => { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>${k === "private" ? "문의를 보냈어요" : "신청됐어요"}</b><p>${k === "private" ? "자리를 확인하고 코치가 연락드려요" : "입금이 확인되면 그날부터 30일 동안 멤버예요"}</p></section>
+    const done = () => { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>${k === "private" ? "문의를 보냈어요" : "신청됐어요"}</b><p>${k === "private" ? "자리를 확인하고 코치가 연락드려요" : isMember() ? "입금이 확인되면 남은 기간에 30일이 더해져요" : "입금이 확인되면 그날부터 30일 동안 멤버예요"}</p></section>
       ${sent ? `<p class="ap-n">코치 연락처를 이메일로 보냈어요</p>` : ""}<button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); };
     const submit = async (b, name) => {
       const t = b.textContent; b.disabled = true; b.textContent = "보내는 중…";
@@ -420,7 +420,7 @@
         ${priv ? "" : `<h4 class="sh-t">결제 방법</h4><div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
         <label class="ap-ck"><input type="checkbox" id="apAgree"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
         ${priv ? '<button type="button" class="primary ap-go" data-ask>자리 문의하기</button>' : opener("primary ap-go", `${nowPrice(TIERS[k])} 결제하기`)}
-        <p class="ap-n">${priv ? "아직 돈이 나가지 않아요" : m === "card" ? "매달 자동 결제 · 언제든 해지" : "30일 이용 · 자동으로 결제되지 않아요"}</p>${REFUND}`);
+        <p class="ap-n">${priv ? "아직 돈이 나가지 않아요" : m === "card" ? "매달 자동 결제 · 언제든 해지" : isMember() ? "남은 기간에 30일이 더해져요 · 자동 결제 없음" : "30일 이용 · 자동으로 결제되지 않아요"}</p>${REFUND}`);
       d.querySelectorAll("[data-k]").forEach((b) => { b.onclick = () => { k = b.dataset.k; pick(); }; });
       d.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { m = b.dataset.m; pick(); }; });
       const ck = $("apAgree"), ok = () => { if (agree) return true; const l = ck.closest("label"); l.classList.remove("no"); void l.offsetWidth; l.classList.add("no"); toast("동의를 먼저 눌러 주세요."); return false; };
@@ -433,7 +433,6 @@
         setTimeout(back, m === "bank" ? 0 : 400); // 링크가 먼저 열리게
       };
     };
-    if (isMember()) { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><p>${daysLeft()}일 남았어요</p></section><button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); return; }
     if (st.req && st.req.status === "new") { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>신청이 접수됐어요</b><p>코치가 확인하고 있어요</p></section><button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); return; }
     if (w) back(); else pick();
   }
@@ -516,12 +515,17 @@
         <div class="spread"><b>${esc(nm[r.user_id] || "알 수 없음")}${tag(r.user_id)}</b><span class="hint">${esc(String(r.created_at).slice(0, 10))}</span></div>
         ${r.plan && TIERS[r.plan] ? `<div style="margin:6px 0 0"><b>${TIERS[r.plan].icon} ${TIERS[r.plan].name}</b> <span class="hint">월 ${nowPrice(TIERS[r.plan])}</span></div>` : ""}
         <div style="margin:6px 0">이메일 <b class="sel">${esc(r.contact)}</b>${/ · 입금 /.test(r.name || "") ? `<br>입금자 <b class="sel">${esc(r.name.split(" · 입금 ")[1])}</b>` : ""}</div>
-        ${r.status === "new" ? `<div class="spread" style="gap:6px"><button type="button" class="primary pill" data-grant="${esc(r.user_id)}" data-req="${r.id}">결제 확인 · 멤버 시작</button><button type="button" class="pill" data-done="${r.id}">처리 완료만</button></div>` : '<span class="hint">✔ 처리 완료</span>'}
+        ${r.status === "new" ? `<div class="spread" style="gap:6px"><button type="button" class="primary pill" data-grant="${esc(r.user_id)}" data-plan="${TIERS[r.plan] ? r.plan : "coach"}" data-req="${r.id}">결제 확인 · 멤버 시작</button><button type="button" class="pill" data-done="${r.id}">처리 완료만</button></div>` : '<span class="hint">✔ 처리 완료</span>'}
       </div>`).join("") : '<div class="note">아직 신청이 없어요.</div>'}</div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
     d.querySelectorAll("[data-grant]").forEach((b) => { b.onclick = async () => {
-      if (!await TS.ask("결제를 확인했나요? 이 회원에게 멤버십 30일을 줄게요.", "멤버 시작", "취소")) return;
-      const { data: ends, error } = await db.rpc("admin_grant_month", { target: b.dataset.grant });
+      const pl = b.dataset.plan; // 회원이 고른 멤버십 그대로 시작해요
+      if (!await TS.ask(`결제를 확인했나요? 이 회원에게 ${TIERS[pl].name} 30일을 줄게요.`, "멤버 시작", "취소")) return;
+      let { data: ends, error } = await db.rpc("admin_grant_plan", { target: b.dataset.grant, p: pl });
+      if (error && /function|schema cache/i.test(error.message || "")) { // 서버 설정(schema_grant_plan.sql) 전에는 코칭으로만 시작돼요
+        if (pl !== "coach" && !await TS.ask(`서버 설정 전이라 ${TIERS[pl].name} 대신 코칭 멤버십으로 시작돼요. 그래도 시작할까요?`, "코칭으로 시작", "취소")) return;
+        ({ data: ends, error } = await db.rpc("admin_grant_month", { target: b.dataset.grant }));
+      }
       if (error) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       await db.from("membership_requests").update({ status: "done" }).eq("id", +b.dataset.req);
       toast(`✅ 멤버 시작 · ${ends}까지`);
