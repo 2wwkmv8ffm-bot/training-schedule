@@ -195,7 +195,7 @@
     const c = champOf[uid];
     return own + (c ? `<span class="cbadge cb-${c.top}" title="${c.all.map((k) => CHAMP_LABEL[k]).join(" · ")}">${CHAMP_ICON[c.top]} ${CHAMP_LABEL[c.top]}</span>` : "");
   }
-  // 🔢 이름 뒤 번호 (예: 박찬욱#4821) — 아이디로 자동으로 정해져서 바뀌지 않고, 같은 닉네임끼리 구분돼요
+  // 🔢 이름 뒤 번호 (예: 존러너#4821) — 아이디로 자동으로 정해져서 바뀌지 않고, 같은 닉네임끼리 구분돼요
   function tagNo(uid) { return uid ? String(parseInt(String(uid).replace(/-/g, "").slice(0, 8), 16) % 9000 + 1000) : ""; }
   function nameTag(nick, uid) { return `<span class="nm-t">${esc(nick || "?")}</span><span class="ntag">#${tagNo(uid)}</span>`; }
   TS.tagNo = tagNo;
@@ -274,7 +274,7 @@
       }; });
       const bl = d.querySelector('[data-m="block"]');
       if (bl) bl.onclick = async () => {
-        if (!await TS.ask("이 사람을 차단할까요? 이 사람의 글과 댓글이 더 이상 보이지 않아요. (나 탭 → 차단 목록에서 풀 수 있어요)", "차단")) return;
+        if (!await TS.ask("이 사람을 차단할까요? 이 사람의 글과 댓글이 더 이상 보이지 않아요. (나 → 앱 설정 → 차단한 사람에서 풀 수 있어요)", "차단")) return;
         const { error } = await db.from("user_blocks").insert({ blocker: me(), blocked: uid });
         if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "지금은 차단할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "차단하지 못했어요."); return; }
         blocked.add(uid); d.close(); toast("🚫 차단했어요"); render();
@@ -338,7 +338,7 @@
   TS.setBan = async (uid, on) => {
     if (!(TS.isOwner && TS.isOwner(me())) || !uid || uid === me()) return false;
     if (on) {
-      if (!await TS.ask("이 회원을 이용 정지할까요?\n정지하면 글·댓글·스토리를 올릴 수 없고, 이 사람의 글은 다른 사람에게 안 보여요. (나중에 풀 수 있어요)", "정지")) return false;
+      if (!await TS.ask("이 회원을 이용 정지할까요?\n정지하면 글과 댓글을 올릴 수 없고, 이 사람의 글은 다른 사람에게 안 보여요. (나중에 풀 수 있어요)", "정지")) return false;
       const { error } = await db.from("banned_users").insert({ user_id: uid });
       if (error && !/duplicate/i.test(error.message)) { toast(/relation|schema cache/i.test(error.message) ? "이용 정지는 서버 설정(SQL) 후에 쓸 수 있어요." : "정지하지 못했어요."); return false; }
       banned.add(uid); toast("🚫 이용 정지했어요");
@@ -394,7 +394,7 @@
     d.innerHTML = `<div style="padding:16px;max-height:85vh;overflow:auto;display:grid;gap:10px">
       <div class="spread"><b style="font-size:17px">알림</b><button type="button" class="link" data-nx="x" style="font-size:20px">✕</button></div>
       ${!notif.ok ? '<p class="hint" style="margin:0">알림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'
-        : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 탭 → 계정에서 다시 켤 수 있어요.</p>' : ""}
+        : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 → 앱 설정에서 다시 켤 수 있어요.</p>' : ""}
       ${notif.rows.length ? notif.rows.map((r) => { const m = fr.names[r.actor_id] || {};
         return `<button type="button" class="pr-row" data-npost="${esc(r.post_id || "")}" style="text-align:left;width:100%;background:${r.read ? "transparent" : "var(--soft, #eff6ff)"};border:0;border-radius:10px;padding:8px">
           <span>${avatar(m, 30)} <b>${nameTag(m.nickname, r.actor_id)}</b>님이 ${r.kind === "like" ? "내 글을 좋아해요 ❤️" : `댓글을 남겼어요 💬 <span class="hint">${spText(r.body || "")}</span>`}</span>
@@ -435,7 +435,7 @@
   const SAVE_KEY = "training.savedPosts";
   const saved = new Set((() => { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "[]"); } catch (e) { return []; } })());
   const keepSaved = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify([...saved])); } catch (e) { /* 무시 */ } };
-  let tag = null, stories = [], board = [], hotP = "week", champs = null, hotFb = false; let reviewOk = false; // 심사용 계정: 이번에 들어와서 동의했는지 (커뮤니티에 다시 들어오면 다시 물어요)
+  let tag = null, hotP = "week", champs = null, hotFb = false; let reviewOk = false; // 심사용 계정: 이번에 들어와서 동의했는지 (커뮤니티에 다시 들어오면 다시 물어요)
   // 🔒 남의 운동 경로는 출발·도착 200m를 잘라서 보여줘요 (예전에 자르지 않고 저장된 기록도 집 위치가 안 보이게)
   const safeAct = (p) => { const a = p.activities; if (!a || a.source === "strava") return null; if (p.user_id === me() || !Array.isArray(a.route) || !TS.trimRoute) return a; const r = TS.trimRoute(a.route); return { ...a, route: r && r.length > 1 ? r : null }; };
   const clean = (rows) => (rows || []).map((p) => ({ ...p, activities: safeAct(p) }));
@@ -597,9 +597,7 @@
     }
     if (!feed.length) comLoading(box);
     cleanupMyStories(); // 🧹 내 24시간 지난 스토리 파일 정리 (화면은 안 기다려요)
-    await loadFriends();
-    await loadNotifs();
-    await loadFollows([]);
+    await Promise.all([loadFriends(), loadNotifs(), loadFollows([])]); // 한꺼번에 불러서 더 빨리 떠요
     const circle = [...new Set([me(), ...fr.accepted, ...fol.following])]; // 친구 + 내가 팔로우한 사람
     let q = db.from("posts").select(SEL).order("created_at", { ascending: false }).limit(scope === "hot" ? 300 : 30);
     if (scope === "friends") q = q.in("user_id", circle);
@@ -607,21 +605,16 @@
     else q = q.neq("visibility", "private");
     // 🔥 인기: 오늘·주간·월간·전체 중 고른 기간에서 좋아요 많은 순 (아래에서 나눠요)
     if (tag) q = q.ilike("body", `%#${tag}%`);
-    // 스토리(24시간)와 이번 주 랭킹은 친구 + 나 기준
-    const [main, st, bd] = await Promise.all([
+    const [main] = await Promise.all([
       q,
-      db.from("posts").select(SEL).in("user_id", circle).gte("created_at", new Date(Date.now() - 864e5).toISOString()).order("created_at", { ascending: true }).limit(60),
-      db.from("posts").select("user_id,members!posts_user_id_fkey(nickname,avatar_url),activities(sport,distance_m,duration_s,started_at,source)").in("user_id", circle).not("activity_id", "is", null).gte("created_at", monday().toISOString()).limit(200),
       loadNotice(), // 📢 공지 글 하나 (피드 맨 위)
     ]);
     feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
     if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
-    stories = clean(st.data).filter(isStoryPost); // 스토리로 올린 것만
-    board = rank(bd.data || []);
-    await loadFollows([...feed, ...stories].map((p) => p.user_id).concat(board.map((o) => o.id)));
+    await loadFollows(feed.map((p) => p.user_id));
     await Promise.all([loadBlocks(), loadHidden(), scope === "hot" || scope === "notice" ? null : loadRec()]); // 🚫 내가 차단한 사람 글 · 신고로 숨겨진 글은 빼요
     await loadChamps(); // 🏅 지금 1등 (좋아요가 바뀌면 다음에 불러올 때 배지가 옮겨 가요)
-    feed = feed.filter(notBlocked); stories = stories.filter(notBlocked); board = board.filter((o) => !blocked.has(o.id));
+    feed = feed.filter(notBlocked);
     paint(box, main.error);
   }
   // ---------- 👋 추천 회원 (피드를 내리다 보면 나오는 카드 줄) ----------
@@ -812,12 +805,12 @@
     </button>`;
   }
   function bindFeed(box) {
-    if ($("comWrite")) $("comWrite").onclick = () => openComposer("post");
+    if ($("comWrite")) $("comWrite").onclick = () => openComposer();
     // 시안 3탭: 팔로잉→friends, 인기→hot, 공지→notice
     box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; scope = ct === "hot" ? "hot" : ct === "notice" ? "notice" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
     if ($("comFriends")) $("comFriends").onclick = openFriends;
     if ($("comBell")) $("comBell").onclick = openNotifs;
-    box.querySelectorAll("[data-cw]").forEach((b) => { b.onclick = () => openComposer("post"); });
+    box.querySelectorAll("[data-cw]").forEach((b) => { b.onclick = () => openComposer(); });
     box.querySelectorAll("[data-cf]").forEach((b) => { b.onclick = openFriends; });
     bindNotice(); // 📢 운영자 공지 올리기
     bindPosts(box);
@@ -873,8 +866,8 @@
     });
   }
   const extra = {}; // 프로필·스토리에서 불러온 글 (피드에 없는 글)
-  const findPost = (id) => feed.find((x) => String(x.id) === String(id)) || stories.find((x) => String(x.id) === String(id)) || extra[id];
-  function closeOverlays() { ["postView", "profDlg", "storyDlg"].forEach((k) => { const d = $(k); if (d && d.open) d.close(); }); }
+  const findPost = (id) => feed.find((x) => String(x.id) === String(id)) || extra[id];
+  function closeOverlays() { ["postView", "profDlg"].forEach((k) => { const d = $(k); if (d && d.open) d.close(); }); }
   function toggleSave(id) {
     if (saved.has(id)) saved.delete(id); else saved.add(id);
     keepSaved();
@@ -950,46 +943,6 @@
       await loadFriends(); openProfile(uid);
     };
   }
-  // 📸 스토리: 24시간 안에 올린 글을 한 장씩 (탭: 왼쪽 이전 · 오른쪽 다음, 5초마다 넘어가요)
-  let stTimer = null;
-  function openStory(uid) {
-    const users = [...new Set(stories.map((p) => p.user_id))].sort((a, b) => (a === me() ? -1 : b === me() ? 1 : 0));
-    let ui = users.indexOf(uid), k = 0;
-    if (ui < 0) return;
-    let d = $("storyDlg");
-    if (!d) { d = document.createElement("dialog"); d.id = "storyDlg"; document.body.appendChild(d); }
-    const list = () => stories.filter((p) => p.user_id === users[ui]);
-    const close = () => { clearTimeout(stTimer); if (d.open) d.close(); };
-    const step = (dir) => {
-      k += dir;
-      if (k >= list().length) { ui++; k = 0; }
-      if (k < 0) { ui--; k = ui >= 0 ? list().length - 1 : 0; }
-      if (ui < 0 || ui >= users.length) { close(); return; }
-      draw();
-    };
-    function draw() {
-      clearTimeout(stTimer);
-      const ps = list(), p = ps[k], m = p.members || {}, a = p.activities, ph = Array.isArray(p.media) && p.media[0];
-      d.innerHTML = `<div class="story-view">
-        <div class="sv-bars">${ps.map((_, i) => `<i class="${i < k ? "done" : i === k ? "run" : ""}"></i>`).join("")}</div>
-        <div class="sv-hd">${avatar(m, 32)}<b>${esc(m.nickname || "?")}</b><span>${ago(p.created_at)}</span><button type="button" data-sv="x">✕</button></div>
-        <div class="sv-media">${ph ? (isVidPath(ph) ? `<video src="${esc(pubUrl(ph))}" playsinline autoplay muted loop></video>` : `<img src="${esc(pubUrl(ph))}" alt="" />`) : `<div class="sv-card">${a ? `<div style="font-size:54px">${SP[a.sport] ? SP[a.sport].icon : "🏅"}</div><b>${esc(a.title || "")}</b><div class="sv-stats"><span>${dist(a)}</span><span>${speed(a)}</span><span>${fmtDur(a.duration_s)}</span></div>` : `<div style="font-size:54px">💬</div>`}</div>`}</div>
-        ${p.body ? `<div class="sv-txt">${esc(p.body.slice(0, 160))}</div>` : ""}
-        ${ph && a ? `<div class="sv-chip">${SP[a.sport] ? SP[a.sport].icon : ""} ${dist(a)} · ${speed(a)} · ${fmtDur(a.duration_s)}</div>` : ""}
-        <div class="sv-nav"><button type="button" data-sv="p" aria-label="이전"></button><button type="button" data-sv="n" aria-label="다음"></button></div>
-        <div class="sv-ft"><button type="button" data-sv="like">${(p.post_likes || []).some((l) => l.user_id === me()) ? "❤️" : "🤍"} 좋아요</button><button type="button" data-sv="open">💬 댓글·자세히</button></div></div>`;
-      d.querySelector('[data-sv="x"]').onclick = close;
-      d.querySelector('[data-sv="p"]').onclick = () => step(-1);
-      d.querySelector('[data-sv="n"]').onclick = () => step(1);
-      d.querySelector('[data-sv="like"]').onclick = async () => { clearTimeout(stTimer); await toggleLike(p.id); draw(); };
-      d.querySelector('[data-sv="open"]').onclick = () => { close(); openPost(p.id); };
-      stTimer = setTimeout(() => step(1), 5000);
-    }
-    d.onclose = () => clearTimeout(stTimer);
-    draw();
-    if (!d.open) d.showModal();
-  }
-
   // ---------- 📤 공유: 카톡·인스타·페이스북·X·밴드·라인·링크 복사·이미지 저장 ----------
   let deepPost = (() => { try { return new URLSearchParams(location.search).get("post"); } catch (e) { return null; } })();
   const appUrl = () => location.origin + location.pathname;
@@ -1169,7 +1122,7 @@
 
   const liking = new Set();
   // 같은 글이 피드·스토리·인기에 따로 들어 있어도 좋아요가 모두 똑같이 보이게
-  const allCopies = (id) => [...feed, ...stories, ...Object.values(extra)].filter((x) => x && String(x.id) === String(id));
+  const allCopies = (id) => [...feed, ...Object.values(extra)].filter((x) => x && String(x.id) === String(id));
   const setLikes = (id, arr) => { allCopies(id).forEach((x) => { x.post_likes = arr.slice(); }); };
   async function toggleLike(id) {
     const p = findPost(id);
@@ -1404,17 +1357,14 @@
 
   // ---------- 글쓰기 (사진 + 글 + 운동 기록 + 공개 범위) ----------
   let picked = [];
-  let pcKind = "post";
-  async function openComposer(kind) {
+  async function openComposer() {
     clearPics();
-    pcKind = kind === "story" ? "story" : "post";
-    const story = pcKind === "story", MAXN = story ? 1 : MAX_PHOTOS;
-    $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">${story ? "⭕ 내 스토리 올리기" : "✍️ 게시물 올리기"}</h2><button type="button" id="pcClose" class="wide-x" aria-label="닫기">✕</button></div>
-      ${story ? '<p class="hint" style="margin:0">스토리는 <b>24시간 동안</b> 위쪽 동그라미에만 보여요. 게시물(피드)에는 올라가지 않아요.</p>' : ""}
+    const MAXN = MAX_PHOTOS;
+    $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">✍️ 게시물 올리기</h2><button type="button" id="pcClose" class="wide-x" aria-label="닫기">✕</button></div>
       <textarea id="pcText" rows="4" maxlength="1000" placeholder="오늘 운동 어땠어요? #오운완 처럼 태그를 달면 같은 태그 글을 모아 볼 수 있어요"></textarea>
       <div class="tag-grid">${["#오운완", "#러닝", "#수영", "#자전거", "#철인3종", "#인터벌", "#롱런", "#대회", "#새벽운동"].map((t) => `<button type="button" class="chip" data-addtag="${t}">${t}</button>`).join("")}
         <button type="button" class="chip" id="pcToday" style="grid-column:1/-1">📋 오늘 훈련 불러오기</button></div>
-      <div><div class="spread"><span class="eyebrow" style="margin:0">${story ? "📷 사진 또는 🎬 동영상 1개 (필수)" : `📷 사진 최대 ${MAX_PHOTOS}장 또는 🎬 동영상 1개 (${VID_MAX_SEC}초까지)`}</span>
+      <div><div class="spread"><span class="eyebrow" style="margin:0">📷 사진 최대 ${MAX_PHOTOS}장 또는 🎬 동영상 1개 (${VID_MAX_SEC}초까지)</span>
         </div>
         <button type="button" class="pc-cam" id="pcCamBtn" aria-label="사진 추가">📷</button>
         <div class="chips" id="pcPickMenu" hidden style="margin-top:6px">
@@ -1422,8 +1372,8 @@
           <button type="button" class="pill" data-pick="pcAlb">🖼️ 앨범에서 고르기</button>
           <button type="button" class="pill" data-pick="pcDoc">📁 파일에서 고르기</button></div>
         <input type="file" id="pcCam" accept="image/*" capture="environment" hidden />
-        <input type="file" id="pcAlb" accept="image/*,video/*" ${story ? "" : "multiple"} hidden />
-        <input type="file" id="pcDoc" accept="image/*,.heic,.heif,video/*,.mp4,.mov" ${story ? "" : "multiple"} hidden />
+        <input type="file" id="pcAlb" accept="image/*,video/*" multiple hidden />
+        <input type="file" id="pcDoc" accept="image/*,.heic,.heif,video/*,.mp4,.mov" multiple hidden />
         <div class="media" id="pcPrev" style="margin-top:8px"></div></div>
       <label>공개 범위
         <select id="pcVis">${["public", "friends", "private"].map((v) => `<option value="${v}"${v === "public" ? " selected" : ""}>${VIS[v]}</option>`).join("")}</select></label>
@@ -1434,7 +1384,7 @@
     $("postDlg").showModal();
     $("pcClose").onclick = () => $("postDlg").close();
     $("postBody").querySelectorAll("[data-pick]").forEach((b) => { b.onclick = () => {
-      if (picked.length >= MAXN || picked.some(vidIn)) { $("pcMsg").textContent = story ? "스토리는 1개만 올릴 수 있어요." : picked.some(vidIn) ? "동영상은 1개만 올릴 수 있어요." : `사진은 최대 ${MAX_PHOTOS}장까지 올릴 수 있어요.`; return; }
+      if (picked.length >= MAXN || picked.some(vidIn)) { $("pcMsg").textContent = picked.some(vidIn) ? "동영상은 1개만 올릴 수 있어요." : `사진은 최대 ${MAX_PHOTOS}장까지 올릴 수 있어요.`; return; }
       $("pcPickMenu").hidden = true;
       $(b.dataset.pick).click();
     }; });
@@ -1457,10 +1407,9 @@
         clearPics(); picked = [{ file: vid, url: URL.createObjectURL(vid) }]; $("pcMsg").textContent = picked.length && files.length > 1 ? "동영상은 1개만 담았어요." : ""; drawPreview(); return;
       }
       const ok = files.filter(isImg), before = picked.length, add = ok.slice(0, MAXN - before).map((file) => ({ file }));
-      if (story) add.forEach((x) => { x.url = URL.createObjectURL(x.file); picked.push(x); }); // 스토리는 화면 가득 그대로 보여서 맞출 게 없어요
-      else if (add.length) try { const all = picked.concat(add); if (await TS.crop.edit(all, before)) picked = all; else { drawPreview(); return; } } catch (x) { $("pcMsg").textContent = x.userMsg ? x.message : "사진을 열지 못했어요. 다시 골라 주세요."; return; }
+      if (add.length) try { const all = picked.concat(add); if (await TS.crop.edit(all, before)) picked = all; else { drawPreview(); return; } } catch (x) { $("pcMsg").textContent = x.userMsg ? x.message : "사진을 열지 못했어요. 다시 골라 주세요."; return; }
       $("pcMsg").textContent = ok.length < files.length ? "사진·동영상이 아닌 파일은 빼고 담았어요."
-        : before + ok.length > MAXN ? (story ? "스토리는 1개만 담았어요." : `사진은 최대 ${MAX_PHOTOS}장까지라 ${MAX_PHOTOS}장만 담았어요.`) : "";
+        : before + ok.length > MAXN ? `사진은 최대 ${MAX_PHOTOS}장까지라 ${MAX_PHOTOS}장만 담았어요.` : "";
       drawPreview();
     }; });
     $("pcGo").onclick = submitPost;
@@ -1476,16 +1425,15 @@
   async function submitPost() {
     const vis = $("pcVis").value, text = $("pcText").value.trim(), actId = null;
     const msg = $("pcMsg"), btn = $("pcGo");
-    if (TS.isBanned && TS.isBanned()) { msg.textContent = "운영자가 이용을 정지해서 글을 올릴 수 없어요. 문의는 나 탭 → 건의사항으로 보내 주세요."; return; }
+    if (TS.isBanned && TS.isBanned()) { msg.textContent = "운영자가 이용을 정지해서 글을 올릴 수 없어요. 문의는 나 → 앱 설정 → 건의사항으로 보내 주세요."; return; }
     const bad = TS.badText && TS.badText(text); if (bad) { msg.textContent = bad; return; }
-    if (pcKind === "story" && !picked.length) { msg.textContent = "스토리는 사진이나 동영상이 있어야 해요."; return; }
     if (!text && !picked.length) { msg.textContent = "글이나 사진 중 하나는 있어야 해요."; return; }
     btn.disabled = true; msg.textContent = "";
     const paths = [];
     let posted = false;
     try {
       for (let i = 0; i < picked.length; i++) {
-        const dir = pcKind === "story" ? "stories" : "posts", x = picked[i], f = x.file;
+        const dir = "posts", x = picked[i], f = x.file;
         if (isVid(f)) { btn.textContent = "동영상 올리는 중…"; const ext = (/\.(\w+)$/.exec(f.name || "") || [, "mp4"])[1].toLowerCase(); paths.push(await uploadVideo(f, `${dir}/${me()}/${Date.now()}.${ext}`)); continue; }
         btn.textContent = `사진 올리는 중… ${i + 1}/${picked.length}`;
         paths.push(x.blob ? await uploadImage(x.blob, `${dir}/${me()}/${Date.now()}-${i}_r${x.r}.jpg`, 0, true) : await uploadImage(f, `${dir}/${me()}/${Date.now()}-${i}.jpg`));
@@ -1513,7 +1461,7 @@
     $("friendBody").innerHTML = `<div class="spread"><h2 style="margin:0">친구</h2><button type="button" id="frClose" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="card" style="margin:0;padding:12px;display:grid;gap:8px">
         <div class="eyebrow" style="margin:0">친구 추가</div>
-        <form id="frSearch" class="cmt-form"><input placeholder="닉네임 또는 닉네임#번호 (예: 박찬욱#1234)" maxlength="26" required /><button type="submit" class="primary pill">찾기</button></form>
+        <form id="frSearch" class="cmt-form"><input placeholder="닉네임 또는 닉네임#번호 (예: 존러너#1234)" maxlength="26" required /><button type="submit" class="primary pill">찾기</button></form>
         <p class="hint" style="margin:0">내 이름: <b>${nameTag(myNick, me())}</b> — 같은 닉네임이 있어도 #번호로 구분돼요. 친구에게 알려 주세요.</p></div>
       <div id="frResults"></div>
       ${fr.incoming.length ? `<div><div class="eyebrow">받은 요청</div>${fr.incoming.map((id) => `<div class="pr-row"><span>${who(id)}</span>
@@ -1583,7 +1531,7 @@
     } catch (e) { /* 오프라인·스키마 전 */ }
     return out;
   }
-  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toAll: () => { reviewOk = false; if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, s, b, sc) => { if (sc) scope = sc; feed = f; stories = s; board = b; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
+  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toAll: () => { reviewOk = false; if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, _s, _b, sc) => { if (sc) scope = sc; feed = f; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
   window.addEventListener("ts:auth", () => {
     // (공유 링크로 들어와도 앱은 항상 홈에서 시작해요. 커뮤니티 탭을 열면 그 글로 이동해요)
     if (document.getElementById("tab-community").classList.contains("show")) render();

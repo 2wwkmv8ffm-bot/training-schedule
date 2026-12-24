@@ -564,31 +564,6 @@
   TS.parseNotes = parseNotes;
   TS.startSession = startSession;
 
-  // 이번 주 목표 거리: 설정한 주간 거리를 종목별로 (수영 m · 자전거/달리기 km)
-  function weekGoalCard(p, wk, wkKm, target, perDay) {
-    let tg = {};
-    try { if (p && TS.E) tg = TS.E.buildPlan(p).week(0).targets || {}; } catch (e) { tg = {}; }
-    const keys = ["swim", "bike", "run"].filter((k) => tg[k]);
-    const timeTxt = `${wk.length}회 · ${fmtDur(sum(wk, (a) => a.duration_s || 0))}`;
-    if (!keys.length) {
-      return `<div class="card"><div class="spread"><div class="eyebrow">이번 주 기록</div><span class="hint">${timeTxt}</span></div>
-        <div class="num hero">${wkKm.toFixed(1)}</div><div class="hero-unit">킬로미터${target ? ` / 목표 ${target.toFixed(0)}km` : ""}</div>
-        <p class="hint" style="margin:6px 0 0">설정에서 종목별 주간 거리를 적으면 목표가 종목별로 보여요.</p>${bars(perDay, DAY)}</div>`;
-    }
-    const NAME = { swim: ["🏊", "수영"], bike: ["🚴", "자전거"], run: ["🏃", "달리기"] };
-    const doneOf = (k) => sum(wk.filter((a) => a.sport === k), (a) => a.distance_m || 0) / (k === "swim" ? 1 : 1000);
-    const f = (k, v) => (k === "swim" ? `${Math.round(v).toLocaleString()}m` : `${v.toFixed(1)}km`);
-    return `<div class="card"><div class="spread"><div class="eyebrow" style="margin:0">🎯 이번 주 목표 거리</div><span class="hint">${timeTxt}</span></div>
-      ${keys.map((k) => {
-        const d = doneOf(k), t = k === "swim" ? Math.max(50, Math.round(tg[k] / 50) * 50) : tg[k], pct = Math.min(100, (d / t) * 100); // 수영 목표는 50m 단위로 (1,073m → 1,050m)
-        return `<div class="goal-row"><div class="spread"><b>${NAME[k][0]} ${NAME[k][1]}</b>
-          <span><b class="num" style="font-size:20px">${f(k, d)}</b> <span class="hint">/ ${f(k, t)}</span></span></div>
-          <div class="progress"><i style="width:${pct}%"></i></div>
-          <div class="hint" style="margin-top:2px">${d >= t ? "달성! 🎉" : `${f(k, t - d)} 남음`}</div></div>`;
-      }).join("")}
-      <p class="hint" style="margin:8px 0 0">설정에 적은 주간 거리예요. 회복 주에는 70%로 줄어요.</p></div>`;
-  }
-
   let homeSeq = 0, homeLast = ""; // 홈을 여러 번 연달아 그려도 마지막 것만, 내용이 같으면 다시 그리지 않아요 (깜빡임 방지)
   // 숫자 한 줄: [[값, 단위, 이름], …]
   const numRow = (a) => `<div class="hm-n">${a.map(([v, u, k]) => `<div><b>${v === "0.0" ? 0 : v}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`).join("")}</div>`;
@@ -679,7 +654,7 @@
         <button type="button" data-qa="track"><i>${ICO.play}</i>운동 시작</button>
         <button type="button" data-qa="manual"><i>${ICO.edit}</i>직접 기록</button>
         <button type="button" data-qa="import"><i>${ICO.watch}</i>시계 기록</button>
-        ${TS.coach ? `<button type="button" data-coach="chat"><i>${ICO.coach}</i>AI 코치</button>` : ""}
+        ${TS.coach ? `<button type="button" data-coach="chat"><i>${ICO.coach}</i>코치</button>` : ""}
       </div>
       ${raceHtml}
       ${p && p.detail === "quick" ? `<button type="button" class="hm-c hm-add" data-detail-go="1"><span class="hm-i">${ICO.clipboard}</span><span class="dc-b"><b>계획을 더 정확하게</b><span>기록·거리를 적으면 딱 맞게 짜 드려요 · 약 5분</span></span>${ICO.chev}</button>` : ""}
@@ -1061,7 +1036,7 @@
       <div class="me-q">
         <button type="button" id="meSurvey"><i>${ICO.clipboard}</i>문진표</button>
         <button type="button" id="meGoal"><i>${ICO.target}</i>목표 대회</button>
-        ${TS.coach ? `<button type="button" id="meCoach"><i>${ICO.coach}</i>AI 코치</button>` : ""}
+        ${TS.coach ? `<button type="button" id="meCoach"><i>${ICO.coach}</i>코치</button>` : ""}
         <button type="button" id="meJournal"><i>${ICO.journal}</i>훈련 일지</button>
       </div>
       <section class="hm-c"><div class="hm-t"><h3>활동</h3><button type="button" id="meActAll">전체${ICO.chev}</button></div>

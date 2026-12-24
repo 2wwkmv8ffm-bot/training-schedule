@@ -25,7 +25,7 @@
   // [아이콘, 이름, 설명(멤버십 혜택 창), 한 줄 설명(고르는 카드)]
   const BENEFITS = [
     ["people", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요.", "수영 · 자전거 · 달리기 자세를 직접 배워요"],
-    ["chat", "카카오톡 1:1 자세 피드백", "운동 영상을 보내면 코치가 자세를 하나하나 짚어서 교정 포인트를 알려드려요.", "운동 영상을 보내면 하나하나 짚어 줘요"],
+    ["chat", "카카오톡 1:1 자세 피드백", "운동 영상을 보내면 코치가 자세를 하나하나 짚어서 교정 포인트를 알려 드려요.", "운동 영상을 보내면 하나하나 짚어 줘요"],
     ["call", "주 1회 코치 전화 상담", "이번 주 훈련 · 컨디션 · 대회 준비 고민을 매주 전화로 함께 풀어요.", "훈련 · 컨디션 · 대회 고민을 함께 풀어요"],
   ];
   // 👑 프라이빗 코칭: 극소수 정예 (인원은 보여 주지 않아요)
@@ -59,7 +59,7 @@
   const inviteUrl = (code) => new URL(`invite.html?c=${encodeURIComponent(code)}`, location.href).href;
   // 초대 문구: 혜택 기간 중/아닐 때 첫 줄부터 통째로 달라져요 (금액·마감일은 실제 설정값 자동, 줄바꿈으로 임팩트)
   const inviteText = (code) => tkOpen()
-    ? `🚨 ${TIERS.meet.price} → 0원 🚨\n\n지금 ZONE 들어오면\n${TIERS.meet.price}짜리 멤버십 체험권을\n단돈 0원에 받아요 🎟️\n\n⏰ 딱 ${md(tkLast())}까지!\n지금 아니면 제값 다 내야 해요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
+    ? `🚨 ${TIERS.meet.price} → 0원 🚨\n\n지금 ZONE 들어오면\n${TIERS.meet.price}짜리 멤버십 체험권을\n단돈 0원에 받아요 🎟️\n\n⏰ 딱 ${md(tkLast())}까지!\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n👇 내 코드로 바로 들어와요\n추천인 코드  ${code}\n${inviteUrl(code)}`
     : `🎁 친구 초대 = ${TIERS.meet.price} 🎁\n\nZONE 가입하고\n친구 초대만 하면\n${TIERS.meet.price} 혜택을 챙겨요.\n\n수영·자전거·러닝 훈련도\n내 기록에 맞춰 자동으로 짜 줘요 🏃\n\n혼자 하지 말고 같이 해요!\n\n👇 내 코드로 바로 시작\n추천인 코드  ${code}\n${inviteUrl(code)}`;
 
   const st = { loaded: false, left: 0, total: 0, coupons: [], endsOn: null, req: null, reqs: [], ask: null, adminReq: 0, adminCp: 0, adminGift: 0, gifts: null, meetups: null, usedMeets: {}, tk: null };
@@ -376,7 +376,7 @@
   const REFUND_ASK = '<li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>';
   const refund = (items) => `<div class="ms-ft"><a href="terms.html#biz" target="_blank" rel="noopener">사업자 정보</a><details class="ms-refund"><summary>환불 규정</summary><ol>${items}${REFUND_ASK}</ol></details></div>`;
   const REFUND_GIFT = refund(`<li>선물권은 코드를 받은 날부터 <b>1년</b> 동안 등록할 수 있어요.</li>
-            <li>아직 등록하지 않은 선물권은 기한 안에 언제든 <b>전액 환불</b>해 드려요. 기한이 지나도 산 날부터 5년 안에는 결제 금액의 <b>95%</b>를 돌려드려요.</li>
+            <li>아직 등록하지 않은 선물권은 기한 안에 언제든 <b>전액 환불</b>해 드려요. 기한이 지나도 산 날부터 5년 안에는 결제 금액의 <b>95%</b>를 돌려 드려요.</li>
             <li>등록한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (1개월은 30일, 12개월은 365일 기준). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
             <li>프라이빗 코칭은 자리가 정해져 있어요. 자리가 없으면 코드를 만들지 않고 <b>전액 환불</b>해 드려요.</li>
             <li>환불은 선물을 산 사람에게 해 드리고, 환불한 코드는 쓸 수 없어요.</li>`);
@@ -484,7 +484,7 @@
       return `${priv ? "" : `<div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.filter((x) => !(y && x === "card")).map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
         <label class="ap-ck"><input type="checkbox"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
         ${priv ? goBtn("data-ask", "자리 문의하기").replace("ap-go", "ap-go t-private") : opener(`primary ap-go${gold ? " t-private" : ""}`, gift ? `${wonT(cost(k, y))} 선물권 구매하기` : `${wonT(cost(k, y))} 결제하기`)}
-        ${priv || gift ? `<p class="ap-n">${priv ? "자리가 차면 신청을 받지 않아요 · 아직 돈이 나가지 않아요" : gold ? "1년 안에 등록 · 자리가 없으면 전액 돌려드려요" : "받은 사람은 1년 안에 등록하면 돼요"}</p>` : ""}`; };
+        ${priv || gift ? `<p class="ap-n">${priv ? "자리가 차면 신청을 받지 않아요 · 아직 돈이 나가지 않아요" : gold ? "1년 안에 등록 · 자리가 없으면 전액 돌려 드려요" : "받은 사람은 1년 안에 등록하면 돼요"}</p>` : ""}`; };
     const pick = () => {
       const giftTabs = gift ? tabs("data-gt", [["buy", "구매하기"], ["my", "관리하기", st.gifts ? st.gifts.filter((g) => g.status === "new" || (g.status === "paid" && !giftOver(g))).length : 0]], tab === "my" ? "my" : "buy") : "";
       let d;

@@ -120,7 +120,7 @@
       const race = up.find((r) => r.priority === "A") || up[0];
       if (race) { key = goalFromText(sk, `${race.event} ${race.name}`); if (key) from = `대회 '${race.name}'`; }
     }
-    if (!key) { key = DEFAULT_GOAL[sk]; from = "기본값 (설정에서 바꿀 수 있어요)"; }
+    if (!key) { key = DEFAULT_GOAL[sk]; from = "기본값 (문진표에서 바꿀 수 있어요)"; }
     const row = GOALS[sk].find((x) => x[0] === key);
     return { sk, key, name: row[1], focus: row[2], race: row[3], dist: row[4], hours: row[5], time: parseTime(g.time), timeText: g.time || "", from };
   }
@@ -200,7 +200,7 @@
     };
   }
   const RUN_PACES = [
-    ["E", "이지", 2, "VO2max의 약 59~74%. 대화가 가능한 강도, 주간 거리의 대부분.", "심장·모세혈관·미토콘드리아 발달, 부상 없이 거리 쌓기"],
+    ["E", "이지", 2, "VO2max의 약 59~74%. 대화가 가능한 강도, 주간 거리의 대부분.", "심장·모세혈관·미토콘드리아 발달, 무리 없이 거리 쌓기"],
     ["M", "마라톤", 3, "마라톤 레이스 페이스. 한 번에 주간 거리의 20% 또는 29km 이하.", "마라톤 페이스 효율·연료 사용 적응"],
     ["T", "역치", 4, "약 60분 유지할 수 있는 페이스. 템포 20분 또는 크루즈 인터벌. 한 주 합계 주간 거리의 10% 이하.", "젖산 역치 향상 — 빠른 속도를 더 오래"],
     ["I", "인터벌", 5, "VO2max 자극, 한 번 3~5분. 한 주 합계 주간 거리의 8%·10km 이하.", "최대산소섭취량(VO2max) 향상"],
@@ -339,7 +339,7 @@
 
   // ---------- 시즌 단계 ----------
   const PHASES = {
-    r1: { name: "1단계 · 기초", vol: 0.85, color: "#93c5fd", focus: "E 페이스 거리 쌓기 + 스트라이드", desc: "E 페이스로 거리를 늘리고 스트라이드로 다리 스피드를 유지해요. 부상 없이 몸을 만드는 시기예요." },
+    r1: { name: "1단계 · 기초", vol: 0.85, color: "#93c5fd", focus: "E 페이스 거리 쌓기 + 스트라이드", desc: "E 페이스로 거리를 늘리고 스트라이드로 다리 스피드를 유지해요. 무리 없이 몸을 만드는 시기예요." },
     r2: { name: "2단계 · 초기 질", vol: 0.95, color: "#60a5fa", focus: "R(반복)으로 스피드·경제성", desc: "짧고 빠른 R 훈련으로 스피드와 러닝 경제성을 먼저 만들어요. 아직 I·T는 적게." },
     r3: { name: "3단계 · 전환 질", vol: 1.0, color: "#2563eb", focus: "I(인터벌)로 VO2max", desc: "I 인터벌로 VO2max를 끌어올리는 시즌에서 가장 힘든 시기예요." },
     r4: { name: "4단계 · 마지막 질", vol: 0.95, color: "#1e40af", focus: "T + 목표 레이스 페이스", desc: "T(역치)와 목표 레이스 페이스로 대회를 준비해요." },
@@ -486,7 +486,7 @@
       return steps;
     };
     switch (type) {
-      case "Rec": return { lvl: 1, tag: "회복", name: "회복 조깅", point: "E 페이스보다도 느리게. 다리를 풀어주는 날이에요.",
+      case "Rec": return { lvl: 1, tag: "회복", name: "회복 조깅", point: "E 페이스보다도 느리게. 다리를 풀어 주는 날이에요.",
         steps: [`${min}분 아주 천천히 (걷기 섞어도 OK)`, "끝나고 가벼운 스트레칭 5분"],
         targets: [R ? `E 페이스(${fmt(R.E[1])}/km)보다 느리게` : "RPE 1–2", hrText("run", 1, H, ctx.phil)].filter(Boolean), effect: "혈류를 늘려 회복을 앞당겨요." };
       case "E": {
@@ -595,11 +595,11 @@
         targets: [R ? `페이스: ${fmt(R.T + 3)}–${fmt(R.T + 6)} /km` : "RPE 6–7", hrText("run", 4, H, ctx.phil)].filter(Boolean),
         effect: "하루에 역치 근처 훈련량을 두 배로 쌓아요 (노르웨이 방식의 핵심).", hiFrac: 0.5 };
       case "MAF": return { lvl: 2, tag: "MAF", name: "MAF 런", point: "심박이 MAF 상한을 넘으면 속도를 줄이거나 걸어요. 같은 심박에서 점점 빨라지는 게 목표예요.",
-        steps: [`${min}분 내내 MAF 심박 범위`], targets: [hrText("run", 2, H, "maf") || "MAF: 나이를 입력해 주세요"], effect: "지방 대사와 유산소 기초를 부상 없이 키워요." };
+        steps: [`${min}분 내내 MAF 심박 범위`], targets: [hrText("run", 2, H, "maf") || "MAF: 나이를 입력해 주세요"], effect: "지방 대사와 유산소 기초를 무리 없이 키워요." };
       case "Test": return ctx.phil === "maf"
         ? { lvl: 3, tag: "테스트", name: "MAF 테스트", point: "같은 코스에서 4주마다 비교. 같은 심박에서 빨라지면 성장한 거예요.",
           steps: ["워밍업 15분", "MAF 심박으로 5km — 1km마다 페이스 기록", "쿨다운 10분"], targets: [hrText("run", 2, H, "maf") || "-"], effect: "유산소 기초 성장 확인.", hiFrac: 0 }
-        : { lvl: 5, tag: "테스트", name: "5K 타임트라이얼 / LTHR 테스트", point: "결과를 설정에 입력하면 VDOT·페이스·심박 존이 다시 계산돼요. (4~6주마다 다시 측정하면 좋아요)",
+        : { lvl: 5, tag: "테스트", name: "5K 타임트라이얼 / LTHR 테스트", point: "결과를 문진표에 입력하면 VDOT·페이스·심박 존이 다시 계산돼요. (4~6주마다 다시 측정하면 좋아요)",
           steps: [wu, "A) 5km 최대 노력 → '5km 최고 기록'에 입력", "B) 또는 혼자 30분 최대로: 10분째 랩 → 마지막 20분 평균 심박 = 러닝 LTHR", cd],
           targets: ["처음 1km를 너무 빠르게 가지 않기 — 끝까지 고르게"], effect: "지금 체력에 맞게 훈련 강도를 업데이트해요.", hiFrac: 0.35 };
       case "Opener": return { lvl: 3, tag: "오프너", name: "컨디션 조절", point: "짧은 자극만. 끝나고 '더 하고 싶다' 정도가 딱 좋아요.",
@@ -1025,7 +1025,7 @@
         }
         const n = clamp(Math.floor((main * 0.35) / 50), 4, 12);
         add(`드릴 ${n} × 50m — 사이드 킥 → 한 팔 → 캐치업 → 손끝 끌기 (휴식 15초)`, n * 50);
-        if (main >= 300) add("25m × 4 스트로크 수 세기 — 매번 1개씩 줄여보기", 100);
+        if (main >= 300) add("25m × 4 스트로크 수 세기 — 매번 1개씩 줄여 보기", 100);
         fill();
         break;
       }
@@ -1169,7 +1169,7 @@
         steps: [`${wuM}m 편하게 (여러 영법)`, "드릴 6 × 50m (휴식 20초)", "킥 4 × 50m", cd], targets: [Pz(0)], effect: SWIM_Z[0][4] };
       case "Tech": return { lvl: 2, tag: "기술", name: "기술 세션", point: "스트로크를 다듬는 날. 속도보다 '길고 부드럽게'. 호흡은 코로 내쉬기(물속에서 계속).",
         steps: [wu, `드릴 ${clamp(Math.floor(f.main / 3), 4, 10)} × 50m: 사이드 킥 → 한 팔 수영 → 캐치업 → 손끝 끌기 (휴식 15초)`,
-          `${clamp(Math.floor(f.main / 4), 3, 8)} × 100m 지구력 (드릴 느낌 유지, CSS +8~10초)`, "25m × 4 스트로크 수 세기 — 매번 1개씩 줄여보기", cd],
+          `${clamp(Math.floor(f.main / 4), 3, 8)} × 100m 지구력 (드릴 느낌 유지, CSS +8~10초)`, "25m × 4 스트로크 수 세기 — 매번 1개씩 줄여 보기", cd],
         targets: [Pz(1)], effect: "물 잡기·자세·호흡을 개선해 같은 힘으로 더 빨리 나가게 해요." };
       case "EN": { const n = fit(200, 20);
         return { lvl: 2, tag: "EN", name: "지구력 수영", point: "CSS보다 100m당 5~10초 느리게. 스트로크 길이를 유지해요.",
@@ -1198,7 +1198,7 @@
       case "Nor": return { lvl: 4, tag: "CSS+", name: "역치 바로 아래 세트 (노르웨이)", point: "CSS보다 1~2초 느리게, 짧은 휴식으로 많이.",
         steps: [wu, `300m × ${clamp([5, 6, 6][prog], 2, fit(300, 20, C + 1))}회 (CSS +1~2초), 휴식 20초`, cd], targets: [S ? `100m당 ${fmt(C + 1)}–${fmt(C + 2)}` : "RPE 6–7"], effect: "역치 근처 볼륨으로 CSS를 올려요.", hiFrac: 0.5 };
       case "Test": return { lvl: 5, tag: "테스트", name: "CSS 테스트", point: "다이빙 없이 벽을 밀고 출발. 두 번 사이에 완전히 회복하세요.",
-        steps: ["워밍업 400m + 빠르게 50m × 2", "400m 최대 노력 → 기록", "5~10분 천천히 회복", "200m 최대 노력 → 기록", "(400m − 200m) ÷ 2 = 100m당 CSS → 설정에 입력"],
+        steps: ["워밍업 400m + 빠르게 50m × 2", "400m 최대 노력 → 기록", "5~10분 천천히 회복", "200m 최대 노력 → 기록", "(400m − 200m) ÷ 2 = 100m당 CSS → 문진표에 입력"],
         targets: ["예: 400m 6:30, 200m 3:10 → CSS 1:40/100m"], effect: "4~8주마다 다시 측정해 모든 수영 페이스를 업데이트해요.", hiFrac: 0.3 };
       case "Opener": return { lvl: 3, tag: "오프너", name: "컨디션 조절", point: "짧은 자극만.", steps: ["300m 워밍업", "50m × 4회 빠르게 (휴식 40초)", "200m 쿨다운"],
         targets: [Pz(1)], effect: "대회 전 감각을 깨워요.", hiFrac: 0.1 };
@@ -1915,7 +1915,7 @@
       };
       const tot = units.reduce((a, u) => a + share(u), 0);
       if (!tot) {
-        notes.push(`⚠️ ${DISC[x].name} 주간 거리 ${fmtVol(x, v)}를 넣을 ${DISC[x].name} 훈련일이 이번 주에 없어요. 설정 → 요일별 설정에서 ${DISC[x].name} 날을 정해 주세요.`);
+        notes.push(`⚠️ ${DISC[x].name} 주간 거리 ${fmtVol(x, v)}를 넣을 ${DISC[x].name} 훈련일이 이번 주에 없어요. 문진표에서 ${DISC[x].name} 날을 정해 주세요.`);
         return;
       }
       targets[x] = tgt;
@@ -2647,7 +2647,7 @@
         const o = sessDist[u.k];
         if (!o) return;
         const lbl = `${DAYS_KO[u.d]}요일${slotOf(u) ? " " + slotOf(u) : ""}`;
-        if (o.swim > 5000) notes.push(`🏊 ${lbl} 수영이 ${fmtVol("swim", o.swim)}로 많아요. 수영 요일을 늘리면 하루 거리가 줄어요 (설정 → 요일별 설정).`);
+        if (o.swim > 5000) notes.push(`🏊 ${lbl} 수영이 ${fmtVol("swim", o.swim)}로 많아요. 수영 요일을 늘리면 하루 거리가 줄어요 (문진표에서 바꿔요).`);
         if (o.run > 32) notes.push(`🏃 ${lbl} 달리기가 ${round1(o.run)}km로 많아요. 달리기 요일을 늘리는 걸 추천해요.`);
       });
     }
