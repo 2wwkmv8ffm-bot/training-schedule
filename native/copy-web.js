@@ -19,5 +19,6 @@ for (const f of FILES) {
   fs.copyFileSync(from, path.join(DST, f));
   n++;
 }
+fs.cpSync(path.join(SRC, "moves"), path.join(DST, "moves"), { recursive: true }); // 드릴·보강 가이드 동작 영상
 fs.cpSync(path.join(SRC, "vendor"), path.join(DST, "vendor"), { recursive: true }); // 지도·로그인·압축 라이브러리
 console.log(`웹 파일 ${n}개를 www 폴더로 복사했어요.`);

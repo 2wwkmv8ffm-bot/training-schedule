@@ -788,7 +788,24 @@
     .trio span { font-size: 12px; color: var(--muted); }
     .seg { display: flex; background: var(--panel2); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 12px; }
     .seg button { flex: 1 1 auto; min-width: 0; border: 0; background: none; border-radius: 9px; padding: 8px 2px; font-weight: 700; color: var(--muted); white-space: nowrap; font-size: 14px; } #planBody .seg button { font-size: 12.5px; letter-spacing: -.3px; }
-    #drillDlg .seg button { font-size: 13px; letter-spacing: -.4px; padding: 8px 0; }
+    /* 🎬 드릴·보강 가이드: 제목·탭은 고정, 목록만 스크롤. 누르면 그 자리에서 영상이 열려요 (한 번에 하나) */
+    #drillDlg[open] { height: min(88dvh, 780px); overflow: hidden; }
+    .mv-d { height: 100%; display: flex; flex-direction: column; }
+    .mv-hd { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 18px; } .mv-hd b { font-size: 18px; letter-spacing: -.3px; }
+    .mv-tab { display: flex; gap: 2px; margin: 0 14px 10px; padding: 4px; border-radius: 14px; background: var(--bg); }
+    .mv-tab button { flex: 1 1 0; min-width: 0; padding: 7px 0 6px; border: 0; border-radius: 11px; background: none; color: var(--muted); display: grid; justify-items: center; gap: 3px; font-size: 12px; font-weight: 700; letter-spacing: -.3px; }
+    .mv-tab button.on { background: var(--panel2); color: var(--text); } .mv-tab svg { width: 20px; height: 20px; display: block; } .mv-tab .sp-em { width: 20px; height: 20px; margin: 0; vertical-align: 0; } .mv-tab button:not(.on) .sp-em { color: inherit !important; }
+    .mv-l { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 14px 16px; } .mv-l > .hint { margin: 14px 4px 0; font-size: 12.5px; line-height: 1.55; }
+    .mv-c + .mv-c { border-top: 1px solid var(--line2); } .mv-c.on, .mv-c.on + .mv-c { border-color: transparent; }
+    .mv-h { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 2px; border: 0; background: none; color: var(--text); text-align: left; } .mv-h img { flex: none; width: 56px; height: 56px; border-radius: 13px; background: #1e222b; object-fit: cover; }
+    .mv-h, .mv-h:hover, .mv-h:active { background: none !important; box-shadow: none; transform: none; } .mv-h:active img, .mv-h:active .mv-n { opacity: .7; }
+    .mv-n { flex: 1; min-width: 0; display: grid; gap: 2px; } .mv-n b { font-size: 15.5px; line-height: 1.3; letter-spacing: -.3px; } .mv-n small { font-size: 12.5px; color: var(--muted); } .mv-h > i { flex: none; width: 20px; height: 20px; color: var(--faint); transition: transform .2s; } .mv-h > i svg { display: block; } .mv-c.on .mv-h > i { transform: rotate(180deg); }
+    .mv-c.on { background: var(--bg); border-radius: 18px; padding: 0 10px 14px; margin: 4px 0; } .mv-c.on .mv-h img { display: none; } .mv-c.on .mv-h { padding: 13px 4px; }
+    .mv-v { position: relative; border-radius: 14px; overflow: hidden; background: #1e222b center / cover; aspect-ratio: 3 / 2; } .mv-v video { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .mv-p { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px; border-radius: 50%; background: rgba(15, 18, 24, .62); color: #fff; display: grid; place-items: center; opacity: 0; transition: opacity .2s .25s; } .mv-p svg { width: 28px; height: 28px; } .mv-v:not(.mv-on) .mv-p { opacity: 1; } .mv-v.mv-on .mv-p { pointer-events: none; transition: none; }
+    .mv-r { display: flex; align-items: flex-start; gap: 10px; margin: 10px 2px 0; } .mv-m { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 3px; } .mv-m span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--panel); font-size: 12.5px; font-weight: 700; white-space: nowrap; } .mv-m span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .mv-s { flex: none; display: flex; padding: 3px; border-radius: 999px; background: var(--panel); } .mv-s button { min-width: 42px; height: 30px; padding: 0 9px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; font-weight: 800; } .mv-s button.on { background: var(--accent); color: #fff; }
+    .mv-b h5 { margin: 14px 4px 5px; font-size: 13px; color: var(--muted); font-weight: 800; } .mv-b ol, .mv-b ul { margin: 0; padding: 0 4px 0 22px; font-size: 14.5px; line-height: 1.6; } .mv-b ul { padding-left: 20px; } .mv-b li::marker { color: var(--faint); font-weight: 700; }
     .seg button.on { background: var(--panel); color: var(--accent); box-shadow: 0 1px 4px rgba(15, 23, 42, .12); }
     .bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin-top: 16px; }
     .bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; min-width: 0; }
@@ -1948,7 +1965,7 @@
   <script src="coach.js?v=202612241700"></script>
   <script src="predict.js?v=202612241700"></script>
   <script src="feedback.js?v=202612091610"></script>
-  <script src="drills.js?v=202612091610"></script>
+  <script src="drills.js?v=202612241830"></script>
   <script src="journal.js?v=202612091610"></script>
   <script src="easy.js?v=202612220630"></script>
   <script>

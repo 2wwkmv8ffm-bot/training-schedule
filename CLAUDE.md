@@ -22,6 +22,7 @@
 - 홈·커뮤니티·나·활동은 계획 탭과 같은 부품을 씀: app.js `TS.ui`(칩·주간 링·강도 막대 등), 카드 `.hm-c`, 숫자 줄 `.hm-n`(hub.js `numRow`), 제목 줄 `.pg-hd` + 둥근 버튼 `.pg-ic`. 홈 `.hm-*`, 나 `.me-*`(배지 `.md`), 커뮤니티 글 카드 `.pc*`. CSS는 index.html "🏠 홈 · 💬 커뮤니티 · 👤 나" 묶음 한 곳. 홈 강도 그래프는 hub.js `barGraph()`(구간마다 한 덩어리 + Z 눈금 + 아래에 분, 쉬운 구간의 짧은 휴식은 합침. 드릴이 적힌 시간에 안 들어간 날은 '드릴 포함'). 종목 아이콘을 글자 옆에 붙일 땐 `TS.ui.em('swim'|'bike'|'run')`(댓글은 🏊🚴🏃로 저장하고 이 아이콘으로 보여줌). 홈은 hub.js `fitHome()`이 간격·그래프 높이를 조절해 카드가 탭바에 반쯤 걸치지 않게 함.
 - 훈련 계획 화면(profile.js `renderPlan()`, 시안 '흐름'): 주간·월간·3개월 → 기간·총 시간(`flowTop`) → 곡선(`flowCurve`) → 강도 막대(`ratioCtl`) → 주/날 목록(`flowWeek`·`flowDay`, `openSess`로 훈련 하나만 펼침) → 아래 고정 '달력에 넣기'(`.fl-cta`).
 - 문진표는 **스크롤 없이 한 화면**: `#wizard`가 세로 flex(위 막대·`.ov-inner`·아래 버튼), 넘치면 profile.js `fitStep()`이 `#wzBody`에 f1→f4 클래스를 붙여 줄임(CSS는 index.html `.f1`~`.f4`). 질문을 바꾸면 폭 297·352·375px에서 안 넘치는지 확인. 요일(하루 2번)·대회는 아래로 늘리지 않고 버튼으로 하나씩 바꿔 봄.
+- 드릴·보강 가이드(drills.js `open()`, CSS `.mv-*`): 누르면 그 자리에서 동작 영상이 열림(한 번에 하나, 1x/0.5x). 영상 `moves/키.mp4`·첫 장면 `키.webp`·목록 그림 `키-t.webp`(항목의 `mv`가 키). 영상을 바꾸면 drills.js의 `MV` 숫자를 올림. sw.js는 mp4를 건드리지 않음(아이폰 재생용). 근육 파란색은 맨몸·서킷만, 수영·자전거·달리기 드릴은 움직임만. 직접 만든 3D 그림이고(남의 사진 아님) 만드는 법은 `tools/moves/README.md`.
 - 스크롤하면 따라오는 ✕(`.fx-close`, index.html 하단)는 창 안에 떠 있기만 하고 자리를 차지하지 않아야 함.
 - 로그인/동의 디자인은 auth.js의 `ensureLandingCss()`·`ensureConsentCss()` 안 CSS 문자열에 있음(블루로 전환 완료).
 
