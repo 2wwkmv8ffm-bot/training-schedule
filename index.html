@@ -65,7 +65,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ZONE" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" id="gfCss" media="print" onload="this.media='all'" /><!-- 글꼴을 기다리느라 첫 화면(달리는 그림)이 늦게 뜨지 않게 뒤에서 받아요 -->
   <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css" /><!-- 🔒 바깥 사이트가 아니라 ZONE 안에 둔 원본 파일 (바깥 사이트가 해킹돼도 안전) -->
   <style>
     :root {
@@ -1742,6 +1742,8 @@
     @keyframes rnE { 0% { transform: rotate(-82deg); } 8.333% { transform: rotate(-88deg); } 16.67% { transform: rotate(-96deg); } 25% { transform: rotate(-104deg); } 33.33% { transform: rotate(-107deg); } 41.67% { transform: rotate(-104deg); } 50% { transform: rotate(-98deg); } 58.33% { transform: rotate(-91deg); } 66.67% { transform: rotate(-84deg); } 75% { transform: rotate(-78deg); } 83.33% { transform: rotate(-76deg); } 91.67% { transform: rotate(-79deg); } to { transform: rotate(-82deg); } }
     @keyframes rnB { 0% { transform: translateY(-2.5px); } 12.5% { transform: translateY(-0.9px); } 25% { transform: translateY(-0.0px); } 37.5% { transform: translateY(-0.4px); } 50% { transform: translateY(-1.7px); } 62.5% { transform: translateY(-3.3px); } 75% { transform: translateY(-4.2px); } 87.5% { transform: translateY(-3.8px); } to { transform: translateY(-2.5px); } }
     @media (prefers-reduced-motion: reduce) { .rn, .rn * { animation: none !important; } }
+    #boot { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #2a2f3a; touch-action: none; animation: bootEnd .3s 25s both; } #boot.off { opacity: 0; pointer-events: none; transition: opacity .3s ease; } #boot .rn { width: 15.6vh; } .boot-w { width: 9.4vh; margin: 2.6vh 0 0; display: block; } @keyframes bootEnd { to { opacity: 0; visibility: hidden; } }
+    body:has(> #boot:not(.off)) dialog { visibility: hidden; } body:has(> #boot:not(.off)) dialog::backdrop { visibility: hidden; }
     /* 배지 메달 */
     .md-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .badges .md { padding: 14px 6px; border-radius: 18px; background: var(--panel2); --in: var(--panel2); }
     .md { display: grid; justify-items: center; align-content: start; text-align: center; min-width: 0; } .md em { margin-top: 8px; font-style: normal; font-size: 12.5px; font-weight: 600; letter-spacing: -.04em; white-space: nowrap; } .md small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; } .md p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
@@ -1801,6 +1803,34 @@
   </style>
 </head>
 <body>
+  <!-- 🏃 앱을 켤 때: 로그인 확인·일정을 불러오는 동안 화면 가운데에서 달려요 (아이폰 시작 그림 native/splash.png와 같은 자리·같은 크기라 그대로 이어져요) -->
+  <div id="boot" role="status" aria-label="불러오는 중"><svg class="rn" viewBox="0 0 120 116" aria-hidden="true"><path class="rn-g" d="M8 111H112"/><g class="rn-b"><g class="rn-f"><g transform="translate(64 44)"><g class="rn-u"><path d="M0 0V13.5"/><g transform="translate(0 13.5)"><path class="rn-e" d="M0 0V12.5"/></g></g></g><g transform="translate(57.5 67)"><g class="rn-t"><path d="M0 0V20"/><g transform="translate(0 20)"><path class="rn-k" d="M0 0V19.5h6.500"/></g></g></g></g><g class="rn-n"><g transform="translate(57.5 67)"><g class="rn-t"><path d="M0 0V20"/><g transform="translate(0 20)"><path class="rn-k" d="M0 0V19.5h6.500"/></g></g></g><path d="M57.500 67 63.500 44"/><circle cx="68.500" cy="30" r="8.600"/><g transform="translate(64 44)"><g class="rn-u"><path d="M0 0V13.5"/><g transform="translate(0 13.5)"><path class="rn-e" d="M0 0V12.5"/></g></g></g></g></g></svg><svg class="boot-w" viewBox="-1 -2 208 74" aria-hidden="true"><path fill="#f2f5fa" d="M-0.2 68.8 1.3 56.6Q1.3 56.2 1.5 55.8Q1.7 55.3 1.8 55.1L26.4 14.8Q26.5 14.5 26.4 14.3Q26.3 14.2 26.1 14.2H7.6Q7.1 14.2 6.8 13.8Q6.5 13.5 6.6 13L8.1 1.2Q8.1 0.7 8.5 0.4Q8.9 0 9.4 0H44.3Q44.8 0 45.1 0.4Q45.4 0.7 45.3 1.2L43.8 13.4Q43.7 14.1 43.2 14.9L18.5 55.2Q18.2 55.8 18.8 55.8H37.4Q38.5 55.8 38.5 57L37 68.8Q36.9 69.3 36.5 69.7Q36.2 70 35.7 70H0.8Q0.3 70 0 69.7Q-0.3 69.3 -0.2 68.8ZM140.1 0H153.7Q154.2 0 154.5 0.4Q154.8 0.7 154.7 1.2L146.4 68.8Q146.4 69.3 146 69.7Q145.6 70 145.1 70H129.7Q128.7 70 128.5 69L123.1 34.2Q123.1 33.9 122.8 33.8Q122.6 33.8 122.6 34.2L118.5 68.8Q118.4 69.3 118.1 69.7Q117.7 70 117.2 70H103.6Q103.1 70 102.8 69.7Q102.5 69.3 102.6 68.8L110.9 1.2Q111 0.7 111.3 0.4Q111.7 0 112.2 0H127.4Q128.5 0 128.7 1L134.1 36Q134.1 36.3 134.3 36.3Q134.6 36.3 134.7 35.9L138.8 1.2Q138.9 0.7 139.2 0.4Q139.6 0 140.1 0ZM203 14.2H183.5Q183.1 14.2 182.9 14.7L181.4 27.3Q181.4 27.8 181.8 27.8H192.5Q193 27.8 193.3 28.1Q193.6 28.5 193.5 29L192 40.9Q192 41.4 191.6 41.8Q191.2 42.1 190.7 42.1H180.1Q179.7 42.1 179.5 42.6L178 55.3Q177.8 55.8 178.4 55.8H197.9Q198.4 55.8 198.7 56.1Q199 56.5 198.9 57L197.5 68.8Q197.4 69.3 197 69.7Q196.6 70 196.1 70H161.2Q160.7 70 160.4 69.7Q160.1 69.3 160.2 68.8L168.5 1.2Q168.6 0.7 168.9 0.4Q169.3 0 169.8 0H204.7Q205.8 0 205.8 1.2L204.3 13Q204.2 13.5 203.8 13.8Q203.5 14.2 203 14.2Z"/><path fill="#3b82f6" fill-rule="evenodd" d="M50.5 53.4Q50.5 52.3 50.7 50.1L54.4 19.9Q55.6 10.4 61.8 4.8Q68.1 -0.8 77.5 -0.8Q86 -0.8 91 3.9Q95.9 8.6 95.9 16.7Q95.9 17.7 95.7 19.9L91.9 50.1Q90.8 59.6 84.5 65.2Q78.1 70.8 68.7 70.8Q60.2 70.8 55.4 66.2Q50.5 61.5 50.5 53.4ZM75.8 50.8 79.6 19.2Q79.7 18.7 79.7 17.9Q79.7 15.8 78.7 14.6Q77.7 13.4 75.8 13.4Q73.7 13.4 72.3 15Q70.9 16.6 70.6 19.2L66.7 50.8L66.6 51.9Q66.6 54.1 67.6 55.4Q68.6 56.6 70.5 56.6Q72.6 56.6 74 55Q75.4 53.5 75.8 50.8Z"/></svg></div>
+  <script>
+    (function () {
+      var b = document.getElementById("boot"), t0 = performance.now(), ready = false, over = false, quiet = 0;
+      var fontsOk = function () { var l = document.getElementById("gfCss"); return !!(l && l.media === "all" && document.fonts && document.fonts.status === "loaded"); };
+      var P = window.Capacitor && window.Capacitor.Plugins, S = P && P.SplashScreen; // 📱 앱: 이 화면이 그려지면 멈춰 있던 시작 그림을 치워요
+      if (S && S.hide) requestAnimationFrame(function () { setTimeout(function () { try { var h = S.hide({ fadeOutDuration: 0 }); if (h && h.catch) h.catch(function () {}); } catch (e) { /* 무시 */ } }, 90); });
+      function off() { // 너무 짧게 번쩍이지 않게 최소 0.9초, 글꼴은 0.7초까지만 더 기다려요
+        if (over) return; over = true;
+        var t1 = performance.now();
+        (function wait() {
+          var n = performance.now();
+          if (n - t0 < 900 || (n - t1 < 700 && !fontsOk())) { setTimeout(wait, 50); return; }
+          b.classList.add("off"); setTimeout(function () { b.remove(); }, 340);
+        })();
+      }
+      function settle() { clearTimeout(quiet); quiet = setTimeout(off, 160); } // 홈(또는 로그인 화면)이 다 그려져서 더 안 바뀌면 끝
+      window.addEventListener("ts:auth", function () {
+        if (ready) return; ready = true;
+        var mo = new MutationObserver(settle), h = document.getElementById("homeBody"), a = document.getElementById("authOv");
+        if (h) mo.observe(h, { childList: true }); if (a) mo.observe(a, { attributes: true, attributeFilter: ["class"] });
+        if (window.TS && TS.currentTab && TS.currentTab() !== "home") settle();
+        setTimeout(function () { mo.disconnect(); off(); }, 2500);
+      });
+      document.addEventListener("DOMContentLoaded", function () { setTimeout(off, 8000); }); // 인터넷이 느려도 여기까지만
+    })();
+  </script>
   <div class="app">
     <!-- 홈 -->
     <section class="tab show" id="tab-home">
@@ -1991,7 +2021,7 @@
   <script src="https://js.tosspayments.com/v1/payment"></script><!-- 💳 토스페이먼츠 정기결제(빌링) SDK -->
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202612251000"></script>
-  <script src="app.js?v=202612291000"></script>
+  <script src="app.js?v=202612291400"></script>
   <script src="bikelib.js?v=202612251400"></script>
   <script src="graph.js?v=202612242000"></script>
   <script src="engine.js?v=202612241700"></script>

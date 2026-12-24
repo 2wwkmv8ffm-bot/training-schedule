@@ -19,7 +19,7 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
-      - name: 네이티브 의존성 설치 (@capacitor/app·filesystem·haptics 포함)
+      - name: 네이티브 의존성 설치 (@capacitor/app·filesystem·haptics·splash 포함)
         script: |
           cd native
           npm install

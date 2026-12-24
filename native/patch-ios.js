@@ -326,3 +326,16 @@ try {
     console.log("아이콘 원본이나 Assets.xcassets를 못 찾아 아이콘은 건너뛰었어요.");
   }
 } catch (e) { console.warn("앱 아이콘 설정은 건너뛰었어요:", e.message); }
+
+// 🏃 앱 시작 그림: 기본 그림(흰 바탕) 대신 달리는 사람 + ZONE (index.html #boot의 첫 장면과 같은 그림 → 화면이 뜨면 그대로 달리기 시작)
+try {
+  const splash = path.join(__dirname, "splash.png");
+  const set = path.join(__dirname, "ios", "App", "App", "Assets.xcassets", "Splash.imageset");
+  if (fs.existsSync(splash) && fs.existsSync(set)) {
+    const pngs = fs.readdirSync(set).filter((f) => f.endsWith(".png"));
+    pngs.forEach((f) => fs.copyFileSync(splash, path.join(set, f)));
+    console.log(`앱 시작 그림을 바꿨어요 (${pngs.length}개).`);
+  } else {
+    console.log("splash.png나 Splash.imageset을 못 찾아 시작 그림은 건너뛰었어요.");
+  }
+} catch (e) { console.warn("시작 그림 설정은 건너뛰었어요:", e.message); }
