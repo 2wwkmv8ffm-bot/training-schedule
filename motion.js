@@ -2,7 +2,7 @@
 // 보내 주신 DesignBookmark 모션 예시에서 가져온 것들을 앱 화면에 입혀요. 앱 기능 코드는 건드리지 않고, 화면에 있는 버튼을 찾아 움직임만 더해요.
 //  · 하단 탭: Rubber Dock — 파란 알약이 탭 사이를 고무처럼 늘어나며 옮겨 가요 (앞쪽 끝은 빠르고 뒤쪽 끝은 느리게)
 //  · 주간/월간 같은 골라 누르는 버튼: Plan Switch — 흰 알약이 미끄러지며 옮겨 가요
-//  · 계획 탭 숫자(훈련 수 · 완료 · 시간): Rolling Counter — 숫자가 굴러가며 바뀌고 톡 튀어요
+//  · 프로필 숫자: Rolling Counter — 숫자가 굴러가며 바뀌고 톡 튀어요
 //  · 좋아요 ❤️: Like Burst — 하트 둘레로 색 점들이 터져요
 //  · 훈련 완료 체크: 같은 터짐을 초록색으로
 //  · 칩·알약 버튼 고르기: 아이콘 팝 (spring-pop)
@@ -161,9 +161,9 @@
   }, true);
 
   // 훈련 완료 체크 ✅
-  document.addEventListener("change", (e) => {
-    const cb = e.target;
-    if (cb.matches && cb.matches('.item input[type="checkbox"], input[type="checkbox"][data-done]') && cb.checked) { pop(cb, 1.35); burst(cb, BURST_DONE); }
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest('.wr-c[aria-pressed="false"]'); // 계획 탭 목록의 동그라미
+    if (c) { pop(c, 1.35); burst(c, BURST_DONE); }
   }, true);
 
   // ---- ① 당겨서 새로고침 (Pull to Refresh) ----
@@ -300,7 +300,7 @@
   function scan() {
     queued = false;
     document.querySelectorAll(SEG_SEL).forEach(enhanceSeg);
-    document.querySelectorAll(".stat b, .prof-st b").forEach(rollNumber);
+    document.querySelectorAll(".prof-st b").forEach(rollNumber);
     document.querySelectorAll(HOLD_SEL).forEach((b) => { if (!b.classList.contains("hold-btn")) b.classList.add("hold-btn"); });
     // 창 안의 ✕ 닫기 버튼은 모두 같은 동그라미 모양으로
     document.querySelectorAll("dialog button, .ov button").forEach((b) => { if (!b.classList.contains("x-btn") && b.textContent.trim() === "✕") b.classList.add("x-btn"); });

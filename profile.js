@@ -1289,7 +1289,8 @@
         <div><span>힘든 정도</span><b>RPE ${s.rpe}</b></div>
       </div>
       ${""}
-      <div class="lbl">구성</div>${s.zwift && window.BIKELIB ? window.BIKELIB.chart(s.zwift) : ""}${stepTable(s.steps, s.lvl)}
+      <div class="lbl">구성</div>${s.zwift && window.BIKELIB ? window.BIKELIB.chart(s.zwift) : window.GRAPH ? window.GRAPH.mini(s.steps, s.disc, s.lvl) : ""}
+      <div class="sess-btns">${s.zwift ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: s.zwift.segs, ftp: s.zwift.ftp }))}">📈 그래프로 보기</button>` : window.GRAPH ? window.GRAPH.btn(s.steps, s.disc, s.lvl, s.minutes) : ""}</div>${stepTable(s.steps, s.lvl)}
       ${s.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${s.disc === "brick" ? "bike" : s.disc}" data-focus="${esc(s.drill || "")}">📖 드릴 가이드${s.drill ? ` · 이번 주 '${esc(s.drill)}'` : ""}</button>` : ""}
       ${s.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
       ${s.alt ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.name)}</b> <span class="hint">— ${esc(s.recWhy || "이번 시기 목적에 가장 잘 맞아요")}</span></div><details><summary>🔁 대안: <b>${esc(s.alt.name)}</b> <span class="hint">— ${esc(s.alt.why)}</span></summary>${stepTable(s.alt.steps, s.alt.lvl || s.lvl)}<div class="txt" style="margin-top:6px">${esc(s.alt.point || "")}</div></details></div>` : ""}

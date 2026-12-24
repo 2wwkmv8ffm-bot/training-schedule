@@ -54,7 +54,6 @@
     // 탭을 옮길 때마다 기록해서, 휴대폰 '뒤로'로 이전 탭에 돌아갈 수 있게
     if (!(opts && opts.fromPop) && name !== current) { try { history.pushState({ tab: name }, ""); } catch (e) { /* 무시 */ } }
     if (name === "community" && current !== "community" && TS.community && TS.community.toAll) TS.community.toAll();
-    if (name === "plan" && current !== "plan" && TS.planMonth) TS.planMonth();
     current = name;
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("show", t.id === "tab-" + name));
     document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
@@ -109,17 +108,22 @@
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
-  // 📈 '그래프로 보기' — 운동 시작 때 나오는 파워·시간 그래프를 크게 띄워요 (자전거 세션)
+  // 📈 '그래프로 보기' 버튼 — 자전거는 와트 그래프, 수영·달리기는 강도 그래프(graph.js)
+  const graphBtn = (s, n) => (n.ride && n.ride.segs && n.ride.segs.length
+    ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: n.ride.segs, ftp: n.ride.ftp }))}">📈 그래프로 보기</button>`
+    : window.GRAPH ? window.GRAPH.btn(n.steps, s.category, n.z, s.duration_min) : "");
+  // 누르면 그래프를 크게 띄워요
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-graphview]");
     if (!b) return;
     e.preventDefault();
-    let zw = null;
-    try { zw = JSON.parse(b.dataset.zw || "null"); } catch (_) { /* 무시 */ }
-    if (!zw || !window.BIKELIB) return;
+    let zw = null, gs = null;
+    try { zw = JSON.parse(b.dataset.zw || "null"); gs = JSON.parse(b.dataset.gs || "null"); } catch (_) { /* 무시 */ }
+    const chart = zw && window.BIKELIB ? window.BIKELIB.bigChart(zw) : gs && window.GRAPH ? window.GRAPH.big(gs.s, gs.c, gs.z, gs.m) : "";
+    if (!chart) return;
     let d = document.getElementById("graphDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "graphDlg"; d.className = "wide-dlg"; document.body.appendChild(d); }
-    d.innerHTML = `<div class="wide-hd"><b>📈 파워 · 시간 그래프</b><span class="hint"></span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="wide-body" style="padding:14px 16px 18px">${window.BIKELIB.bigChart(zw)}</div>`;
+    d.innerHTML = `<div class="wide-hd"><b>📈 ${zw ? "파워" : "강도"} · 시간 그래프</b><span class="hint"></span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="wide-body" style="padding:14px 16px 18px">${chart}</div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
@@ -490,7 +494,7 @@
         <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>
       <div class="spread" style="margin-top:10px">${s.completed ? '<span class="hint">완료 ✓</span>' : `<span class="hint">${canStart ? "준비되면 시작하세요" : ""}</span>`}
         ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
-      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${n.ride && n.ride.segs && n.ride.segs.length ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: n.ride.segs, ftp: n.ride.ftp }))}">📈 그래프로 보기</button>` : ""}</div>
+      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(s, n)}</div>
       ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : n.dist && n.z ? `<p class="hint" style="margin:8px 0 0">⚖️ 계획에서 '달력에 넣기'를 다시 누르면 고강도·저강도 km가 보여요.</p>` : "") : ""}
       ${window.ZONE && n.z ? "" : ""}
       ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
@@ -620,7 +624,7 @@
         ${sub ? `<p class="sub">${sub}</p>` : ""}
         ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
         ${(n.hiText || (n.steps && n.steps.length) || n.alt || n.point) ? `<details class="hero-detail sess-more"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
-          <div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${n.ride && n.ride.segs && n.ride.segs.length ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: n.ride.segs, ftp: n.ride.ftp }))}">📈 그래프로 보기</button>` : ""}</div>
+          <div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(heroS, n)}</div>
           ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : "") : ""}
           ${window.ZONE && n.z ? "" : ""}
           ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}

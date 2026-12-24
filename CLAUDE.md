@@ -17,7 +17,8 @@
 
 ## 파일 지도
 - `index.html` (~2000줄): 전체 마크업 + `<style>` 전부 + 하단에 `<script src="x.js?v=...">`. 홈 `.app`/`.top`(sticky, `top:var(--safe-top)`), `--safe-top=env(safe-area-inset-top)`.
-- `hub.js` 홈 렌더 · `profile.js` 문진표(마법사, 한 화면=질문 하나) · `auth.js` 로그인(소셜 랜딩 `.zl-*`)+동의(`#consentOv`) · `community.js` 커뮤니티 · `coach.js` · `engine.js` 계획 생성 · `nav.js` 탭 · `zones.js` 심박존 · `easy.js` 초보/고급 용어(`TS.explain`).
+- `hub.js` 홈 렌더 · `profile.js` 문진표(마법사, 한 화면=질문 하나) · `auth.js` 로그인(소셜 랜딩 `.zl-*`)+동의(`#consentOv`) · `community.js` 커뮤니티 · `coach.js` · `engine.js` 계획 생성 · `graph.js` 수영·달리기·브릭 강도 그래프(`GRAPH.btn/mini/big`, 자전거 와트 그래프는 bikelib.js) · `nav.js` 탭 · `zones.js` 심박존 · `easy.js` 초보/고급 용어(`TS.explain`).
+- 계획 탭: app.js `renderMonth()` 하나가 달력(`.cx` 종목 아이콘+강도 색+훈련 이름)과 이번 주 목록(`.wr`)을 그림. 주간/월간 전환 없음, 부가 버튼은 `#planMoreDlg`(⋯).
 - 로그인/동의 디자인은 auth.js의 `ensureLandingCss()`·`ensureConsentCss()` 안 CSS 문자열에 있음(블루로 전환 완료).
 
 ## 캐시 규칙 (꼭 지킬 것)
