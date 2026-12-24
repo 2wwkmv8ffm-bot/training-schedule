@@ -35,6 +35,8 @@
 - 훈련 계획 화면(profile.js `renderPlan()`, 시안 '흐름'): 주간·월간·3개월 → 기간·총 시간(`flowTop`) → 곡선(`flowCurve`) → 강도 막대(`ratioCtl`) → 주/날 목록(`flowWeek`·`flowDay`, `openSess`로 훈련 하나만 펼침) → 아래 고정 '달력에 넣기'(`.fl-cta`).
 - 문진표는 **스크롤 없이 한 화면**: `#wizard`가 세로 flex(위 막대·`.ov-inner`·아래 버튼), 넘치면 profile.js `fitStep()`이 `#wzBody`에 f1→f4 클래스를 붙여 줄임(CSS는 index.html `.f1`~`.f4`). 질문을 바꾸면 폭 297·352·375px에서 안 넘치는지 확인. 요일(하루 2번)·대회는 아래로 늘리지 않고 버튼으로 하나씩 바꿔 봄.
 - 문진표 끝 "더 정확한 기록"(profile.js `qRecords()`, CSS `.rq-*`): 고른 종목만 물음(종목 버튼은 철인3종만). 거리 → 돌림판(한 칸 44px, `rcWheel`) 또는 타자(`#rcIn`) → 결과 칸. `draft.records`에 저장하고 `tests.recFirst[종목]`이 켜지면 engine.js가 고른 수준보다 이 기록을 먼저 씀(이 표시가 없는 기존 사용자는 예전 그대로).
+- 운동 기록 화면(tracker.js `renderLive()`, CSS `.live-*`): 큰 거리 숫자는 100km를 넘어도 한 줄(`.lg`), 랩·일시정지 버튼은 늘 화면 안(자리가 모자라면 구간 기록 줄 수를 줄임).
+- 앱스토어 그림은 `tools/store/`(README에 순서와 크기).
 - 드릴·보강 가이드(drills.js `open()`, CSS `.mv-*`): 누르면 그 자리에서 동작 영상이 열림(한 번에 하나, 1x/0.5x). 영상 `moves/키.mp4`·첫 장면 `키.webp`·목록 그림 `키-t.webp`(항목의 `mv`가 키). 영상을 바꾸면 drills.js의 `MV` 숫자를 올림. sw.js는 mp4를 건드리지 않음(아이폰 재생용). 근육 파란색은 맨몸·서킷만, 수영·자전거·달리기 드릴은 움직임만. 직접 만든 3D 그림이고(남의 사진 아님) 만드는 법은 `tools/moves/README.md`.
 - 스크롤하면 따라오는 ✕(`.fx-close`, index.html 하단)는 창 안에 떠 있기만 하고 자리를 차지하지 않아야 함.
 - 로그인: 가입은 카카오·애플·구글만. 맨 아래 '이메일로 로그인'(auth.js `renderMail()`)은 예전 이메일 회원과 **앱 심사관**이 쓰니 없애지 않음. 애플은 아이폰 앱에서만(`appleKit()` → `appleLogin()`, `@capacitor-community/apple-sign-in` + patch-ios.js가 넣는 권한, 서버에는 Client IDs만·Secret 없음). 카카오·구글은 `@capacitor/browser`로 앱 안에서 열림. 부품이 바뀌면 **네이티브 빌드를 새로 해야** 반영. 심사 순서와 메모는 docs/애플_심사_순서.md.

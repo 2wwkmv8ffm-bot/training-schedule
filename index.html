@@ -862,7 +862,8 @@
     .go { width: 128px; height: 128px; border-radius: 50%; background: var(--accent); border: 0; color: #fff; font-family: "Barlow Condensed", "Noto Sans KR", sans-serif; font-size: 32px; font-weight: 800; letter-spacing: 2px; margin: 22px auto; box-shadow: 0 12px 44px var(--shadow); }
     .go:active { transform: scale(.97); }
     .count { font-size: 200px; text-align: center; margin: auto; color: var(--accent); }
-    .live-dist { font-size: min(36vw, 180px); text-align: center; margin-top: 28px; }
+    .live-dist { font-size: min(28vw, 160px); white-space: nowrap; text-align: center; margin-top: 18px; } #tkHomeLive { display: inline-flex; align-items: center; gap: 5px; } #tkHomeLive svg { width: 16px; height: 16px; } .tk-sp { display: inline-flex; align-items: center; gap: 5px; } #tkLap { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; } #tkLap svg { width: 22px; height: 22px; } .live-dist.lg { font-size: min(24vw, 160px); } /* lg = 100km부터 한 줄에 들어가게 */
+    @media (max-height: 600px) { #tkLive .live-dist { margin-top: 8px; font-size: 24vw; } #tkLive .live-dist.lg { font-size: 21vw; } #tkLive .live-grid { margin: 14px 0 8px; } #tkLive .live-grid b { font-size: 30px; } #tkLive .ctrl { padding-top: 8px; } #tkLive .ctrl button { width: 76px; height: 76px; } #tkLive .live-unit { margin-top: 0; } #tkLive .goal-live { margin-top: 6px; } #tkHr { margin-bottom: 2px !important; } #tkLive .tk-page:last-child { height: 0; min-height: 100%; overflow-y: auto; } }
     .live-unit { text-align: center; color: var(--muted); font-weight: 700; margin-top: 6px; }
     .live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 30px 0 18px; text-align: center; }
     .live-grid b { font-size: 36px; display: block; }
@@ -2084,7 +2085,7 @@
   <script src="engine.js?v=202612291500"></script>
   <script src="profile.js?v=202612291500"></script>
   <script src="garmin.js?v=202612091610"></script>
-  <script src="tracker.js?v=202612291000"></script>
+  <script src="tracker.js?v=202612312200"></script>
   <script src="hub.js?v=202612311600"></script>
   <script src="auth.js?v=202612312130"></script>
   <script src="push.js?v=202612171200"></script>
