@@ -620,7 +620,7 @@
         <button type="button" data-qa="import"><i>${ICO.watch}</i>시계 기록</button>
         ${TS.coach ? `<button type="button" data-coach="chat"><i>${ICO.coach}</i>AI 코치</button>` : ""}
       </div>
-      <section class="hm-c wk big hm-w"><div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>이번 주</h2><span>${plan.length ? `${plan.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div><button type="button" class="wk-o" data-goplan="1">계획 보기${ICO.chev}</button>${lg}</div>
+      <section class="hm-c wk big hm-w"><div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>이번 주</h2><span>${plan.length ? `${plan.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>${lg}</div>
         ${numRow([[kmT(wkKm), "km", "이번 주 거리"], [totMin >= 60 ? `${Math.floor(totMin / 60)}<i>시간</i>${totMin % 60 ? ` ${totMin % 60}` : ""}` : totMin, totMin >= 60 && !(totMin % 60) ? "" : "분", "이번 주 시간"], [kmT(mKm), "km", `${now.getMonth() + 1}월 거리`]])}</section>
       ${raceHtml}
       ${p && p.detail === "quick" ? `<button type="button" class="hm-c hm-add" data-detail-go="1"><span class="hm-i">${ICO.clipboard}</span><span class="dc-b"><b>계획을 더 정확하게</b><span>기록·거리를 적으면 딱 맞게 짜 드려요 · 약 5분</span></span>${ICO.chev}</button>` : ""}
@@ -635,7 +635,6 @@
     on("#hGo", () => TS.openTracker());
     on("#hMakePlan", () => TS.openPlan());
     on("[data-qa]", (b) => { const k = b.dataset.qa; if (k === "track") TS.openTracker(); else if (k === "manual") TS.openManual(); else { const ib = $("importBtn"); if (ib) ib.click(); } });
-    on("[data-goplan]", () => showTab("plan"));
     on("[data-goact]", () => showTab("activity"));
     on("[data-raceadd]", () => TS.openRaceAdd());
     on("[data-racerm]", (b) => TS.removeRace(+b.dataset.racerm));
