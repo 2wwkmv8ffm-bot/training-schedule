@@ -378,18 +378,20 @@
     .home-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; margin-top: 8px; min-width: 0; } /* 문진표·심박 존·레벨 기준표 세로로, 오른쪽 끝 맞춤 */
     .home-tools .pill { font-size: 12px; padding: 5px 11px; margin: 0; line-height: 1.25; }
     /* 🎁 친구 초대 · 💎 멤버십 */
-    .inv-code { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 12px 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--panel2, #f1f5f9); }
-    .inv-code b { font-size: 22px; letter-spacing: 2px; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
-    .inv-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; } .inv-bar i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 999px; }
-    .inv-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-    .inv-btns .pill { margin: 0; }
-    .inv-kakao { background: #fee500; color: #191600; border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 13.5px; }
-    .inv-free { font-size: 12px; font-weight: 800; color: #b45309; background: #fff4e5; border-radius: 999px; padding: 3px 10px; }
-    .inv-value { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, #eff6ff, #f5f3ff); color: #1e1b4b; font-size: 14px; line-height: 1.55; }
-    .inv-value { display: grid; gap: 2px; text-align: center; padding: 12px; }
-    .inv-value .inv-main { font-size: 15px; font-weight: 900; color: #1d4ed8; letter-spacing: -0.3px; }
-    .inv-value .inv-sub1 { font-size: 13px; font-weight: 800; color: #1e1b4b; }
-    .inv-value .inv-sub2 { font-size: 12.5px; color: #4c4f6b; }
+    .iv { display: grid; gap: 10px; }
+    .iv-tk { position: relative; display: grid; justify-items: start; padding: 18px 18px 16px; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 130% at 100% 0, #3b82f6 0, rgba(59, 130, 246, 0) 58%), linear-gradient(150deg, #1d4ed8, #1e3a8a); color: #fff; text-align: left; letter-spacing: -.03em; word-break: keep-all; }
+    .iv-free { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 9px; border-radius: 99px; background: rgba(255, 255, 255, .16); font-size: 12.5px; font-weight: 700; white-space: nowrap; } .iv-free svg { width: 15px; height: 15px; }
+    .iv-main { margin-top: 14px; font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -.045em; white-space: nowrap; font-variant-numeric: tabular-nums; } .iv-s1 { margin-top: 6px; font-size: 14.5px; font-weight: 500; line-height: 1.5; color: #dbeafe; text-wrap: balance; }
+    .iv-tk > i { position: relative; justify-self: stretch; margin: 16px -18px 13px; border-top: 1.5px dashed rgba(255, 255, 255, .32); } .iv-tk > i::before, .iv-tk > i::after { content: ""; position: absolute; top: -9.75px; width: 18px; height: 18px; border-radius: 50%; background: var(--panel); } .iv-tk > i::before { left: -9px; } .iv-tk > i::after { right: -9px; }
+    .iv-s2 { font-size: 13.5px; font-weight: 600; line-height: 1.45; } .iv-s3 { margin: 0; padding: 2px 4px; color: #fbbf24; font-size: 13px; font-weight: 600; line-height: 1.5; letter-spacing: -.03em; word-break: keep-all; }
+    .iv-c { padding: 15px 16px; border-radius: 18px; background: var(--panel2); }
+    .iv-st { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; } .iv-st i { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .09); color: var(--muted); } .iv-st i.on { background: var(--accent); color: #fff; } .iv-st svg { width: 62%; height: 62%; }
+    .iv-n { display: flex; justify-content: space-between; gap: 10px; margin-top: 11px; color: var(--muted); font-size: 13.5px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .iv-n b { color: var(--text); font-weight: 700; }
+    .iv-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .iv-code span { color: var(--muted); font-size: 14px; letter-spacing: -.03em; white-space: nowrap; } .iv-code b { font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: .08em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+    .iv-b { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 2px; } .iv-b button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 52px; margin: 0; padding: 0 16px; border: 0; border-radius: 17px; background: var(--panel2); color: var(--text); font-size: 15px; font-weight: 700; letter-spacing: -.035em; white-space: nowrap; } .iv-b .iv-k { padding: 0 10px; background: #fee500; color: #191600; } .iv-k svg { width: 20px; height: 20px; flex: none; }
+    @media (max-width: 335px) { .iv { gap: 8px; } .iv-tk { padding: 14px 15px 13px; } .iv-tk > i { margin: 12px -15px 11px; } .iv-main { margin-top: 11px; font-size: 20.5px; } .iv-s1 { font-size: 13.5px; } .iv-s2 { font-size: 12.5px; } .iv-c { padding: 12px 13px; } .iv-n, .iv-code span { font-size: 12.5px; letter-spacing: -.05em; white-space: nowrap; } .iv-n { gap: 4px; } .iv-code b { font-size: 17px; letter-spacing: .05em; } .iv-b button { height: 48px; padding: 0 12px; font-size: 14px; } }
+    /* 글자 옆에 붙는 종목 아이콘 (달력과 같은 그림) */
+    .sp-em { display: inline-flex; width: 1.4em; height: 1.4em; margin-right: .3em; vertical-align: -.32em; } .sp-em svg { width: 100%; height: 100%; }
     .ms-ben { display: grid; gap: 12px; margin-bottom: 14px; } .ms-ben > div { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start; } .ms-ben > div > span { font-size: 24px; } .ms-ben p { margin: 2px 0 0; }
     .ms-form { display: grid; gap: 12px; }
     .ms-refund { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 13px; color: var(--muted); } .ms-refund > summary { cursor: pointer; font-weight: 700; color: var(--text); padding: 4px 0; } .ms-refund ol { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.55; }
@@ -712,7 +714,7 @@
     .cm-x { position: absolute; right: 10px; top: 0; border: 0; background: none; font-size: 20px; padding: 4px 8px; color: var(--muted, #6b7280); }
     .cm-sheet .cm-list { flex: 1; overflow-y: auto; margin: 0; border: 0; padding: 12px 16px calc(10px + env(safe-area-inset-bottom)); gap: 14px; align-content: start; }
     .cm-sheet .emo-row, .cm-sheet .cmt-form { position: sticky; background: var(--card, #fff); }
-    .cm-sheet .emo-row { bottom: 52px; padding-top: 8px; }
+    .cm-sheet .emo-row { bottom: 64px; padding-top: 8px; }
     .cm-sheet .cmt-form { bottom: 0; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
     .post-act button.pop { animation: lp .35s ease; }
     @keyframes lp { 50% { transform: scale(1.35); } }
@@ -731,7 +733,7 @@
     body.dark .cbadge, :root[data-theme="dark"] .cbadge { background: #1a2234; }
     .fbadge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 900; color: #fff; background: #1d6bf3; vertical-align: 2px; } /* 팔로워 배지 3개 모두 같은 파란 디자인 */ .fol-btn { font-size: 13px; font-weight: 700; color: var(--accent); padding: 0 4px; }
     .post-time { font-size: 12px; margin-top: 2px; }
-    .emo-row { display: flex; gap: 4px; } .emo-row button { border: 0; background: var(--panel2); border-radius: 10px; font-size: 20px; padding: 4px 8px; }
+    .emo-row { display: flex; gap: 5px; } .emo-row button { flex: 1 1 0; min-width: 0; height: 40px; padding: 0; border: 0; display: grid; place-items: center; background: var(--panel2); border-radius: 12px; font-size: 20px; line-height: 1; } .emo-row .sp-em { width: 24px; height: 24px; margin: 0; } .emo-row button.on { background: rgba(59, 130, 246, .24); box-shadow: inset 0 0 0 1.5px var(--accent); }
     /* 📢 커뮤니티 공지 (피드 맨 위) */
     .ms-notice { white-space: pre-wrap; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; line-height: 1.6; color: var(--text); margin-bottom: 4px; }
     .ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-bottom: 12px; }
@@ -771,7 +773,7 @@
     .sv-chip { position: absolute; top: 70px; left: 12px; background: rgba(0,0,0,.5); padding: 4px 10px; border-radius: 999px; font-size: 13px; z-index: 2; }
     .sv-nav { position: absolute; inset: 60px 0 70px; display: grid; grid-template-columns: 1fr 2fr; z-index: 1; } .sv-nav button { background: none; border: 0; }
     .sv-ft { display: flex; gap: 8px; padding: 12px; z-index: 2; } .sv-ft button { flex: 1; background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 999px; padding: 10px; }
-    .cmt-form input { flex: 1; min-width: 0; }
+    .cmt-form input { flex: 1; min-width: 0; } .cmt-in { flex: 1; min-width: 0; display: flex; align-items: center; gap: 3px; } .cmt-in .sp-em { flex: none; width: 24px; height: 24px; margin: 0; }
     .media { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .media .m { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--panel2); }
     .media img, .media video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -904,7 +906,7 @@
       --ease-out: cubic-bezier(.23, 1, .32, 1);
     }
     body { font-size: 15px; letter-spacing: -.01em; font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
-    .num, .hero, .range, .lap-row, .rec-row input, .inv-code b { font-variant-numeric: tabular-nums; }
+    .num, .hero, .range, .lap-row, .rec-row input { font-variant-numeric: tabular-nums; }
 
     /* 카드: 테두리·그림자 없이 흰 판으로 */
     .card, .day, .banner { border: 0; box-shadow: none; border-radius: var(--radius); }
@@ -1237,7 +1239,7 @@
 
     /* ② 굵기는 3단계만: 보통 400 · 중간 500/600 · 굵게 700 (800·900은 둔해 보여서 700으로) */
     h1.big, h2, .sport-card .nm, .qopt .qt, .wide-day, .as-row, .lk-nm, .coach-tools button, .scope-pick > summary,
-    .com-bar .com-w, .kv-act .pill, .inv-code b, .hc-n, .q-h b { font-weight: 700; }
+    .com-bar .com-w, .kv-act .pill, .hc-n, .q-h b { font-weight: 700; }
     button.primary, button.white, .tabbar button.on, .chip.on, .pill.on, .seg button.on, .mini-seg button.on, .tk-tabs button.on { font-weight: 600; }
     [style*="font-weight:900"], [style*="font-weight: 900"], [style*="font-weight:800"], [style*="font-weight: 800"] { font-weight: 700 !important; }
     h1.big { font-size: 26px; letter-spacing: -.03em; }
@@ -1280,7 +1282,7 @@
     .icon { display: inline-grid; place-items: center; line-height: 1; }
 
     /* ⑦ 진행 막대: 두께 통일(8), 끝이 둥근 채움 */
-    .progress, .inv-bar { height: 8px; border-radius: 99px; }
+    .progress { height: 8px; border-radius: 99px; }
 
     /* ═══════════ 디자인 2.6 — 동호인이 쉽고 편하게 (이모지 그대로, 크게, 친근하게) ═══════════ */
     /* 글씨 한 단계 크게: 운동 끝나고 땀 흘린 손으로, 밖에서 햇빛 아래서도 잘 보이게 */
@@ -1660,7 +1662,6 @@
     .hm-q, .me-q { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 12px 6px 10px; border-radius: 24px; background: var(--panel); }
     .hm-q button, .me-q button { display: grid; justify-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; color: var(--text); font-size: 12.5px; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
     .hm-q i, .me-q i { width: 44px; height: 44px; border-radius: 50%; background: var(--panel2); display: grid; place-items: center; } .hm-q svg.ico, .me-q svg.ico { width: 22px; height: 22px; color: var(--text); } .hm-q button:first-child i { background: var(--accent); } .hm-q button:first-child svg.ico { color: #fff; } .hm-q button:active i, .me-q button:active i { background: var(--line2); }
-    .hm-w.wk { margin: 0; padding: 16px; border-radius: 24px; } .hm-w .hm-n { margin-top: 14px; padding: 14px 2px 0; border-top: 1px solid var(--line2); }
     .hm-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; } .hm-r + .hm-r { border-top: 1px solid var(--line2); }
     .hm-d { min-width: 58px; padding: 0 8px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: rgba(59, 130, 246, .2); color: #93c5fd; font-size: 15px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .hm-d.hot { background: rgba(249, 115, 22, .2); color: #fdba74; }
     .hm-r .dc-b b { font-size: 15.5px; } .hm-del { width: 36px; height: 36px; min-height: 36px; margin-right: -8px; padding: 0; border: 0; background: none; display: grid; place-items: center; } .hm-del svg.ico { width: 17px; height: 17px; color: var(--faint); }
@@ -1723,7 +1724,7 @@
     .pc-cell .km { position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 1; font-size: 13px; color: #d5dceb; font-variant-numeric: tabular-nums; } .pc-cell .km b { display: block; font-size: 25px; font-weight: 800; letter-spacing: -.045em; line-height: 1.15; color: #fff; } .pc-cell .km i { margin-left: 1px; font-style: normal; font-size: 14px; font-weight: 600; }
     .pc-cell .tt { margin: 8px 2px 0; font-size: 14.5px; font-weight: 700; letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pc-cell .rc { display: flex; align-items: center; gap: 9px; margin: 1px 2px 0; font-size: 12.5px; color: var(--muted); } .pc-cell .rc em { flex: 1; min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pc-cell .rc span { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; } .pc-cell .rc svg { width: 15px; height: 15px; }
     .ex-grid:has(.pc-cell) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; } .ex-grid .pc-cell { position: relative; }
-    .cm-sheet .cmt { font-size: 15px; } .cm-sheet .cmt .link { padding: 0 4px; min-height: 0; color: var(--faint); font-size: 12.5px; text-decoration: none; } .cm-sheet .cmt-form input { height: 46px; border: 0; border-radius: 15px; background: var(--panel); } .cm-sheet .cmt-form button { height: 46px; border-radius: 15px; padding: 0 18px; }
+    .cm-sheet .cmt { font-size: 15px; } .cm-sheet .cmt .link { padding: 0 4px; min-height: 0; color: var(--faint); font-size: 12.5px; text-decoration: none; } .cm-sheet .cmt-form { align-items: center; gap: 8px; } .cm-sheet .cmt-in { height: 48px; padding: 0 14px; border-radius: 16px; background: var(--panel); } .cm-sheet .cmt-form input { height: 100%; min-height: 0; margin: 0; padding: 0 0 0 2px !important; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; } .cm-sheet .cmt-in:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); } .cm-sheet .cmt-form button { height: 48px; min-height: 0; margin: 0; border-radius: 16px; padding: 0 18px; } .cm-sheet .cm-head { min-height: 52px; padding: 4px 60px 8px; } .cm-sheet .cm-x { right: 14px; top: 2px; }
     #profDlg .pf-id { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; } #profDlg .pf-id .av { border-radius: 50%; display: grid; place-items: center; font-size: 25px; font-weight: 800; color: #fff; background: linear-gradient(145deg, #60a5fa, #2563eb); } #profDlg .pf-id p { margin: 1px 0 0; font-size: 13px; color: var(--muted); }
     #profDlg .pf-bt { display: flex; gap: 8px; } #profDlg .pf-bt button { flex: 1; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: var(--panel2); color: var(--text); font-size: 14.5px; font-weight: 700; } #profDlg .pf-bt .primary { background: var(--accent); color: #fff; } #profDlg .pf-bt button:disabled { opacity: .6; }
     .pc .htag { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
@@ -1929,19 +1930,19 @@
   <script src="https://js.tosspayments.com/v1/payment"></script><!-- 💳 토스페이먼츠 정기결제(빌링) SDK -->
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202612251000"></script>
-  <script src="app.js?v=202612271100"></script>
+  <script src="app.js?v=202612271400"></script>
   <script src="bikelib.js?v=202612251400"></script>
   <script src="graph.js?v=202612242000"></script>
   <script src="engine.js?v=202612241700"></script>
-  <script src="profile.js?v=202612271100"></script>
+  <script src="profile.js?v=202612271400"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612240510"></script>
-  <script src="hub.js?v=202612271100"></script>
+  <script src="hub.js?v=202612271400"></script>
   <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
-  <script src="community.js?v=202612261000"></script>
-  <script src="invite.js?v=202612230410"></script>
+  <script src="community.js?v=202612271400"></script>
+  <script src="invite.js?v=202612271400"></script>
   <script src="billing.js?v=202612211000"></script>
   <script src="notices.js?v=202612172200"></script>
   <script src="coach.js?v=202612241700"></script>

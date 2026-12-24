@@ -206,7 +206,6 @@
   function cardsHtml(section) {
     if (!me() || !st.loaded) return "";
     const code = codeOf(me());
-    const pct = Math.min(100, Math.round((st.left / NEED) * 100));
     const recent = (c) => c.used_at && Date.now() - new Date(c.used_at) < 40 * 864e5;
     // ⏳ 가입 선물(모임 멤버십 체험) 사용 기한: 받은 날부터 6개월
     const giftLive = (c) => !c.expires_at || new Date(c.expires_at) > Date.now();
@@ -237,12 +236,14 @@
         <div class="tier-sub">${t.sub}</div>
         <div class="tier-items">${t.items.map(([i, n]) => `<div><b class="tk-ck">✓</b> ${n}</div>`).join("")}</div>
         <button type="button" class="${k === "meet" ? "pill" : "primary"} tier-go" data-tier="${k}">${k === "private" ? "정예 멤버 문의하기" : k === "meet" ? "모임만 신청" : "코칭 멤버십 신청"}</button></div>`; };
-    const inviteCard = `<div class="card inv-card"><div class="spread"><h3 style="margin:0">🎁 친구 초대</h3><span class="inv-free">10명 = 149,000원 혜택</span></div>
-        <div class="inv-value"><b class="inv-main">🎁 친구 ${NEED}명 = 149,000원</b><span class="inv-sub1">정가 149,000원짜리 코칭 멤버십 한 달을 그냥 드려요</span><span class="inv-sub2">모임 + 카톡 피드백 + 주 1회 코치 통화</span>${tkOpen() ? `<span class="inv-sub2" style="margin-top:4px;color:#b45309;font-weight:700">🎟️ 친구도 ${md(tkLast())}까지 가입하면 모임 멤버십 체험 0원</span>` : ""}</div>
-        <div class="inv-code"><span class="hint">내 추천 코드</span><b id="invCode">${esc(code)}</b></div>
-        <div class="inv-bar" aria-label="추천 ${st.left}/${NEED}명"><i style="width:${pct}%"></i></div>
-        <div class="spread hint" style="margin-top:4px"><span>무료까지 <b style="color:var(--text)">${st.left}/${NEED}명</b></span><span>지금까지 ${st.total}명 초대</span></div>
-        <div class="inv-btns"><button type="button" class="inv-kakao" id="invKakao">💬 카카오톡으로 초대</button><button type="button" class="pill" id="invCopy">문구 복사</button></div></div>`;
+    const svg = TS.ui.svg, GIFT = '<rect x="3.5" y="8.5" width="17" height="4" rx="1.2"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5M12 8.5v12M12 8.5S10.8 4 8.4 4a2.2 2.2 0 0 0 0 4.5zM12 8.5S13.2 4 15.6 4a2.2 2.2 0 0 1 0 4.5z"/>';
+    const inviteCard = `<div class="iv">
+        <div class="iv-tk"><span class="iv-free">${svg(GIFT)}10명 = 149,000원 혜택</span><b class="iv-main">친구 ${NEED}명 = 149,000원</b><span class="iv-s1">정가 149,000원짜리 코칭 멤버십 한 달을 그냥 드려요</span><i></i><span class="iv-s2">모임 + 카톡 피드백 + 주 1회 코치 통화</span></div>
+        ${tkOpen() ? `<p class="iv-s3">🎟️ 친구도 ${md(tkLast())}까지 가입하면 모임 멤버십 체험 0원</p>` : ""}
+        <div class="iv-c"><div class="iv-st" aria-label="추천 ${st.left}/${NEED}명">${Array.from({ length: NEED }, (_, k) => `<i${k < st.left ? ' class="on"' : ""}>${k < st.left ? svg('<path d="M6 12.5l4 4 8-9"/>', 2.8) : k === NEED - 1 ? svg(GIFT) : ""}</i>`).join("")}</div>
+          <div class="iv-n"><span>무료까지 <b>${st.left}/${NEED}명</b></span><span>지금까지 ${st.total}명 초대</span></div></div>
+        <div class="iv-c iv-code"><span>내 추천 코드</span><b id="invCode">${esc(code)}</b></div>
+        <div class="iv-b"><button type="button" class="iv-k" id="invKakao"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>카카오톡으로 초대</button><button type="button" id="invCopy">문구 복사</button></div></div>`;
     const msCard = `<div class="card ms-card"><h3 style="margin:0">💎 ZONE 코칭 멤버십</h3>
         <p style="margin:6px 0 0">${msLine}</p>
         ${onSale() && !isMember() ? `<div class="sale-band">🔥 출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${+SALE_END.slice(5, 7)}월 ${+SALE_END.slice(8)}일까지</div>` : ""}

@@ -612,11 +612,7 @@
     } else hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.plan}</span><div class="dc-b"><span>이번 주</span><b>아직 계획이 없어요</b></div></div>
         <div class="dc-a"><button type="button" class="primary" id="hMakePlan">자동 계획 만들기</button><button type="button" data-hadd="${homeDay}">직접 추가</button></div>`;
 
-    // ---- 이번 주 요약 ----
-    const wk = inRange(acts, mon, addDays(mon, 7)), wkKm = sum(wk, km), totMin = Math.round(sum(wk, (a) => a.duration_s || 0) / 60);
-    const mKm = sum(inRange(acts, new Date(now.getFullYear(), now.getMonth(), 1), new Date(now.getFullYear(), now.getMonth() + 1, 1)), km);
-    const doneN = plan.filter((s) => s.completed).length, { ring, lg } = U.weekRings(plan);
-    const kmT = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1)), cur = streaks().cur;
+    const cur = streaks().cur; // 며칠 연속 기록했는지
 
     // ---- 다가오는 대회 ----
     const races = ((p && p.races) || []).map((r, i) => [r, i]).filter(([r]) => r.date && new Date(r.date + "T00:00:00") >= today0).sort((a, b) => a[0].date.localeCompare(b[0].date));
@@ -638,8 +634,6 @@
         <button type="button" data-qa="import"><i>${ICO.watch}</i>시계 기록</button>
         ${TS.coach ? `<button type="button" data-coach="chat"><i>${ICO.coach}</i>AI 코치</button>` : ""}
       </div>
-      <section class="hm-c wk big hm-w"><div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>이번 주</h2><span>${plan.length ? `${plan.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>${lg}</div>
-        ${numRow([[kmT(wkKm), "km", "이번 주 거리"], [totMin >= 60 ? `${Math.floor(totMin / 60)}<i>시간</i>${totMin % 60 ? ` ${totMin % 60}` : ""}` : totMin, totMin >= 60 && !(totMin % 60) ? "" : "분", "이번 주 시간"], [kmT(mKm), "km", `${now.getMonth() + 1}월 거리`]])}</section>
       ${raceHtml}
       ${p && p.detail === "quick" ? `<button type="button" class="hm-c hm-add" data-detail-go="1"><span class="hm-i">${ICO.clipboard}</span><span class="dc-b"><b>계획을 더 정확하게</b><span>기록·거리를 적으면 딱 맞게 짜 드려요 · 약 5분</span></span>${ICO.chev}</button>` : ""}
       ${acts[0] ? `<section class="hm-c"><div class="hm-t"><h3>최근 활동</h3><button type="button" data-goact="1">전체${ICO.chev}</button></div>${acts.slice(0, 2).map(actCard).join("")}</section>` : ""}
@@ -671,11 +665,13 @@
   function fitHome() {
     const box = $("homeBody"), g = box.querySelector(".hm-g"), bar = document.querySelector(".tabbar");
     if (!box.offsetWidth || !bar) return;
-    if (g) g.style.height = ""; box.style.gap = "";
+    if (g) g.style.height = ""; box.style.gap = ""; box.querySelectorAll(".act").forEach((el) => { el.style.display = ""; });
     let y0 = 0; for (let e = box; e; e = e.offsetParent) y0 += e.offsetTop;
     const line = innerHeight - (parseFloat(getComputedStyle(bar).bottom) || 14) - (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) - 6;
     const kids = [...box.children], top = (el) => y0 + el.offsetTop - box.offsetTop, k = kids.findIndex((el) => top(el) < line && top(el) + el.offsetHeight > line);
     if (k < 1) return;
+    const act2 = kids[k].querySelectorAll(".act")[1]; // '최근 활동'이 걸치면 한 개만 보여줘서 딱 맞게
+    if (act2 && top(kids[k]) + kids[k].offsetHeight - act2.offsetHeight - line <= k * 4) { act2.style.display = "none"; if (top(kids[k]) + kids[k].offsetHeight <= line) return; }
     const mine = g && kids.slice(0, k + 1).some((el) => el.contains(g)), over = top(kids[k]) + kids[k].offsetHeight - line;
     if (over <= k * 4 + (mine ? 24 : 0)) { // 조금만 넘치면 살짝 줄여서 다 보이게
       const less = Math.ceil(Math.min(4, over / k));
@@ -1183,7 +1179,7 @@
   function openInvite(section) {
     if (!TS.invite) return;
     const sec = section === "membership" ? "membership" : "invite";
-    const title = sec === "membership" ? "💎 ZONE 멤버십" : "🎁 친구 초대";
+    const title = sec === "membership" ? "💎 ZONE 멤버십" : "친구 초대";
     meSheet("meInvDlg", title, `<div id="invBox">${TS.invite.cardsHtml(sec)}</div>`);
     if (TS.invite.bind) TS.invite.bind(() => openInvite(sec));
   }

@@ -819,7 +819,8 @@
     spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
     // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
     ui: { svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s) => openView(s), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
-      act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; } }, // 기록(활동)의 종목 아이콘·색
+      act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; }, // 기록(활동)의 종목 아이콘·색
+      em: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return `<span class="sp-em" style="color:${SPCOL[c]}">${spIco(c)}</span>`; } }, // 글자 옆에 붙이는 종목 아이콘 (달력과 같은 그림)
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
     iso, addDays, mondayOf, escapeHtml, explainError,
     fmtDur, fmtPace, fmtKm, hav, pad,
