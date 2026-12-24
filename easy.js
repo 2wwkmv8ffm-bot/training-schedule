@@ -120,21 +120,20 @@
   }, true);
   window.addEventListener("scroll", hideTip, true);
 
-  const label = (m) => (m === "pro" ? "🏅 고급용" : "🌱 초보용");
   TS.explain = {
     mode,
     set(m) {
       const was = mode();
       try { localStorage.setItem(KEY, m === "pro" ? "pro" : "easy"); } catch (e) { /* 무시 */ }
-      document.querySelectorAll("[data-explain]").forEach((x) => x.classList.toggle("on", x.dataset.explain === mode()));
+      document.querySelectorAll("[data-explain]").forEach((x) => { const on = x.dataset.explain === mode(); x.classList.toggle("on", on); if (x.hasAttribute("aria-checked")) x.setAttribute("aria-checked", on ? "true" : "false"); });
       if (was === mode()) return;
       // 화면을 원래 글자로 다시 그린 뒤, 새 설명 수준으로 바꿔요
       document.querySelectorAll(".term").forEach((t) => t.replaceWith(document.createTextNode(t.textContent)));
       try { if (TS.reload) TS.reload(); if (TS.refreshPlan) TS.refreshPlan(); } catch (e) { /* 무시 */ }
       setTimeout(run, 60);
     },
-    // 두 칸짜리 고르기 버튼
-    pickerHtml: () => `<div class="chips no-easy explain-pick" role="group" aria-label="설명 수준">${["easy", "pro"].map((m) => `<button type="button" class="chip${mode() === m ? " on" : ""}" data-explain="${m}">${label(m)}</button>`).join("")}</div>`,
+    // 두 칸짜리 고르기 카드 (나 → 설명 수준). ICO = hub.js 선 아이콘
+    pickerHtml: (ICO) => `<div class="xp no-easy" role="radiogroup" aria-label="설명 수준">${[["easy", "sprout", "초보용", "쉬운 말"], ["pro", "medal", "고급용", "용어 + 정확한 뜻"]].map(([m, i, t, d]) => `<button type="button" class="${mode() === m ? "on" : ""}" role="radio" aria-checked="${mode() === m}" data-explain="${m}"><i>${ICO[i]}</i><b>${t}</b><small>${d}</small><u>${ICO.check}</u></button>`).join("")}</div>`,
   };
   TS.plain = (t) => (mode() === "easy" ? plain(t) : String(t));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

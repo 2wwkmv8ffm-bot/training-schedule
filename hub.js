@@ -24,7 +24,7 @@
     watch: _s('<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7 8.5 3.5h7L15 7M9 17l-.5 3.5h7L15 17M12 10.5v2l1.3.8"/>'),
     bell: _s('<path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5Z"/><path d="M13.5 19a2 2 0 0 1-3 0"/>'),
     crown: _s('<path d="M4 17h16M4 17 3 7l5 4 4-6 4 6 5-4-1 10"/>'),
-    logout: _s('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 12h10M17 9l3 3-3 3"/>'),
+    logout: _s('<path d="M10 4.500H7a2.200 2.200 0 0 0-2.200 2.200v10.600A2.200 2.200 0 0 0 7 19.500h3M10.500 12h9M16 8.500l3.500 3.500-3.500 3.500"/>'),
     target: _s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.3"/><circle cx="12" cy="12" r="1"/>'),
     predict: _s('<path d="M4 16l5-5 3 3 7-7"/><path d="M15 7h4v4"/><path d="M6.5 4.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6L4.2 6.8l1.6-.7Z"/>'),
     edit: _s('<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14.5 7.5l3 3"/>'),
@@ -46,6 +46,26 @@
     sun: _s('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>'),
     fire: _s('<path d="M12 21c-3.600 0-6.300-2.500-6.300-6 0-3 1.900-4.600 3.100-6.400C9.700 7.200 10 5.500 9.700 3.500c3.300 1.200 5 3.900 5.100 6.600.8-.5 1.300-1.300 1.500-2.300 1.400 1.700 2 3.900 2 6.700 0 3.900-2.700 6.500-6.300 6.500Z"/>'),
     again: _s('<path d="M4 11a8 8 0 0 1 14-5l2 2M20 13a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/>'),
+    eye: _s('<path d="M2.800 12S6.300 5.800 12 5.800 21.200 12 21.200 12 17.700 18.200 12 18.200 2.800 12 2.800 12Z"/><circle cx="12" cy="12" r="2.800"/>'),
+    share: _s('<path d="M12 14.500V4M8 7.500l4-3.900 4 3.900M7 11H6a2 2 0 0 0-2 2v5.500a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V13a2 2 0 0 0-2-2h-1"/>'),
+    vibe: _s('<rect x="8" y="4" width="8" height="16" rx="2.200"/><path d="M5 8.500v7M19 8.500v7M2.300 10.500v3M21.700 10.500v3"/>'),
+    zoom: _s('<circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.500 15.500 20 20M10.800 8.300v5M8.300 10.800h5"/>'),
+    star: _s('<path d="m12 3.800 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8Z"/>'),
+    cloud: _s('<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.560 5.600 5.600 0 0 1 10.900 1.160 3.750 3.750 0 0 1-.6 7.400Z"/>'),
+    block: _s('<circle cx="12" cy="12" r="8"/><path d="m6.400 6.400 11.200 11.200"/>'),
+    mail: _s('<rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="m4.500 7.500 7.500 5.500 7.500-5.500"/>'),
+    shield: _s('<path d="M12 3.500 5 6v5.500c0 4.400 2.900 7.500 7 9 4.100-1.500 7-4.600 7-9V6Z"/>'),
+    phone: _s('<rect x="6.500" y="3" width="11" height="18" rx="2.600"/><path d="M10.500 18h3"/>'),
+    like: _s('<path d="M12 20s-7.500-4.600-7.500-10.200A4.200 4.200 0 0 1 12 7.300a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z"/>'),
+    ticket: _s('<path d="M4 7h16v3.200a1.900 1.900 0 0 0 0 3.600V17H4v-3.200a1.900 1.900 0 0 0 0-3.600Z"/><path d="M14.500 7v1.600M14.500 11.200v1.600M14.500 15.400V17"/>'),
+    sprout: _s('<path d="M12 20.500V12M12 12.500c0-4-2.800-6.300-7.500-6.300 0 4.300 2.800 6.300 7.500 6.300ZM12 15c0-3.200 2.500-5.200 7.200-5.200 0 3.600-2.700 5.200-7.200 5.200Z"/>'),
+    pin: _s('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11Z"/><circle cx="12" cy="10" r="2.400"/>'),
+    people: _s('<circle cx="9" cy="8.500" r="3.200"/><path d="M3.500 19a5.500 5.500 0 0 1 11 0M15.500 5.700a3 3 0 0 1 0 5.700M17 14a5 5 0 0 1 3.500 5"/>'),
+    chat: _s('<path d="M4 6.500A2.500 2.500 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500v7a2.500 2.500 0 0 1-2.500 2.500H11l-4.500 4v-4A2.500 2.500 0 0 1 4 13.500Z"/><path d="M8.500 10h7"/>'),
+    call: _s('<path d="M8.300 4H5.800A1.800 1.800 0 0 0 4 5.900 14.700 14.700 0 0 0 18.100 20a1.800 1.800 0 0 0 1.900-1.800v-2.500a1.200 1.200 0 0 0-.9-1.150l-2.700-.7a1.200 1.200 0 0 0-1.200.4l-.9 1.150a11.600 11.600 0 0 1-5.700-5.700l1.150-.9a1.200 1.200 0 0 0 .4-1.200l-.7-2.700A1.200 1.200 0 0 0 8.300 4Z"/>'),
+    gem: _s('<path d="M7 4.500h10l4 5L12 20 3 9.500ZM3 9.500h18M9.200 9.500 12 20l2.800-10.500M9.200 9.500 10 4.500M14.800 9.500 14 4.500"/>'),
+    copy: _s('<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.600"/><path d="M15.500 8.500V6.600A2.600 2.600 0 0 0 12.900 4H6.600A2.600 2.600 0 0 0 4 6.600v6.300a2.600 2.600 0 0 0 2.600 2.600h1.900"/>'),
+    check: _s('<path d="M5.500 12.500 10 17l8.500-10"/>'),
   };
   TS.ICO = ICO;
 
@@ -210,7 +230,7 @@
     if ($("impHealth")) $("impHealth").onclick = async () => {
       const btn = $("impHealth"); btn.disabled = true; btn.textContent = "🍎 건강 기록 읽는 중…";
       const r = await TS.health.importRecent(90);
-      if (r && r.error) { btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기"; alert(r.error); return; }
+      if (r && r.error) { btn.disabled = false; btn.textContent = "애플 건강에서 가져오기"; alert(r.error); return; }
       $("importDlg").close();
       if (TS.showTab) TS.showTab("activity");
       alert(r && r.ok ? `애플 건강에서 ${r.ok}개를 가져왔어요${r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뛰었어요)` : ""}.` : (r && r.skipped ? "새로 가져올 기록이 없어요 (이미 다 있어요)." : "가져올 운동 기록이 없어요."));
@@ -965,7 +985,7 @@
   async function renderMe() {
     // 자동 로그인 확인이 끝나기 전에는 '로그인하세요' 대신 잠깐 기다리는 화면 (확인이 끝나면 ts:auth 로 다시 그려요)
     if (!(TS.auth && TS.auth.user) && !(TS.auth && TS.auth.ready) && hasSavedLogin()) {
-      $("meBody").innerHTML = TS.loadingHtml(true); TS.startTip($("meBody"));
+      $("meBody").innerHTML = TS.loadingHtml(); TS.startTip($("meBody"));
       return;
     }
     if (!(TS.auth && TS.auth.user)) { // 로그아웃 상태: 기록·레벨·최고 기록 없이 로그인 안내만
@@ -974,6 +994,7 @@
       $("meLogin").onclick = () => TS.auth && TS.auth.open("login");
       return;
     }
+    if (!$("meBody").firstElementChild) { $("meBody").innerHTML = TS.loadingHtml(); TS.startTip($("meBody")); } // 처음엔 빈 화면 대신 달리는 그림
     if (TS.invite) await TS.invite.load(); // 🎁 친구 초대 · 💎 멤버십 (서버 설정 전이면 카드 없이)
     const p = TS.getProfile ? TS.getProfile() : null;
     const s = stats(), lv = levelOf(s.total), st = streaks(), now = new Date();
@@ -1070,36 +1091,44 @@
     })();
   }
   // ---------- 👤 '나' 탭 설정 바텀시트들 (ZONE 리디자인 시안: ⚙️ gear·메뉴에서 열려요) ----------
+  // 아래에서 올라오는 창 하나로 통일: 제목 줄(고정) + 카드 목록(.sh-g > .sh-r). 모양은 index.html "🪟 나 탭 창" 묶음
   function meSheet(id, title, inner) {
     let d = $(id);
-    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "sheet-dlg"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
-    d.innerHTML = `<div style="max-height:88vh;overflow:auto">
-      <div class="spread" style="position:sticky;top:0;background:var(--panel);padding:16px;z-index:2"><b style="font-size:17px">${title}</b><button type="button" class="link" data-x="1" aria-label="닫기" style="font-size:22px">✕</button></div>
-      <div style="padding:0 16px 16px;display:grid;gap:12px">${inner}</div></div>`;
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "sheet-dlg me-sh"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+    const old = d.open && d.querySelector(".sh-b"), y = old ? old.scrollTop : 0; // 버튼을 눌러 다시 그려도 보던 자리 그대로
+    d.innerHTML = `<div class="sh"><header class="sh-h"><b>${title}</b><button type="button" class="link" data-x="1" aria-label="닫기">✕</button></header><div class="sh-b">${inner}</div></div>`;
     d.querySelector("[data-x]").onclick = () => d.close();
     if (!d.open) d.showModal();
+    d.querySelector(".sh-b").scrollTop = y;
     return d;
   }
+  // 한 줄: 아이콘 · 이름(작은 설명) · 오른쪽 버튼 — 멤버십 창(invite.js)도 같이 써요
+  const shRow = (ico, label, sub, right, cls) => `<div class="sh-r${cls ? " " + cls : ""}">${ico || ""}<span class="sh-l">${label}${sub ? `<small>${sub}</small>` : ""}</span>${right || ""}</div>`;
+  const shSw = (id, on, label) => `<button type="button" class="sw${on ? " on" : ""}" id="${id}" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${label}"><i></i><b>${on ? "ON" : "OFF"}</b></button>`;
+  const setSw = (b, on) => { if (!b) return; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); const t = b.querySelector("b"); if (t) t.textContent = on ? "ON" : "OFF"; };
+  TS.shRow = shRow;
   function openAppset() {
     const p = TS.getProfile ? TS.getProfile() : null;
     const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get();
     const hOn = TS.hapticsOn ? TS.hapticsOn() : true;
-    const envRow = (disc, label, opts) => (p && TS.discsOf && TS.discsOf(p.sport).includes(disc)) ? `<div class="set-row"><span>${label}</span><span class="mini-seg">${opts.map(([k, l]) => `<button type="button" class="${((p.env || {})[disc] || "outdoor") === k ? " on" : ""}" data-envset="${disc}:${k}">${l}</button>`).join("")}</span></div>` : "";
-    meSheet("appsetDlg", "⚙️ 앱 설정", `
+    const envRow = (disc, label, opts) => (p && TS.discsOf && TS.discsOf(p.sport).includes(disc)) ? shRow(TS.spIco(disc === "bike" ? "사이클" : "러닝").replace("<svg", '<svg class="ico"'), label, "", `<span class="mini-seg">${opts.map(([k, l]) => `<button type="button" class="${((p.env || {})[disc] || "outdoor") === k ? " on" : ""}" data-envset="${disc}:${k}">${l}</button>`).join("")}</span>`) : "";
+    const env = envRow("bike", "자전거", [["indoor", "실내"], ["outdoor", "야외"]]) + envRow("run", "달리기", [["indoor", "트레드밀"], ["outdoor", "야외"]]);
+    const pill = (id, t, cls) => `<button type="button" class="${cls || "pill"}" id="${id}">${t}</button>`;
+    meSheet("appsetDlg", "앱 설정", `
       ${accountCard()}
-      <div class="card"><h3>📲 앱 · 화면</h3>
-        <div class="set-row"><span>📳 진동(햅틱) <span class="hint">(버튼·화면 전환)</span></span><button type="button" class="sw${hOn ? " on" : ""}" id="meHaptic" role="switch" aria-checked="${hOn ? "true" : "false"}" aria-label="진동"><i></i><b>${hOn ? "ON" : "OFF"}</b></button></div>
-        <div class="set-row"><span>🔍 두 손가락 확대·축소</span><button type="button" class="sw${z0 ? " on" : ""}" id="meZoom" role="switch" aria-checked="${z0 ? "true" : "false"}" aria-label="화면 확대·축소"><i></i><b>${z0 ? "ON" : "OFF"}</b></button></div>
-        <div class="set-row"><span>⭐ ZONE 앱 평가하기 <span class="hint">(앱스토어 · 플레이스토어)</span></span><button type="button" class="pill" id="meRate">평가하기</button></div>
-        <div class="set-row"><span>데이터 저장</span><span class="hint">${TS.store.cloud && TS.isProfileCloud() ? "계정에 저장 중 ✓" : "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)"}</span></div>
+      <h4 class="sh-t">앱 · 화면</h4>
+      <div class="sh-g">
+        ${shRow(ICO.vibe, "진동(햅틱)", "버튼·화면 전환", shSw("meHaptic", hOn, "진동"))}
+        ${shRow(ICO.zoom, "두 손가락 확대·축소", "", shSw("meZoom", !!z0, "화면 확대·축소"))}
+        ${shRow(ICO.star, "ZONE 앱 평가하기", "앱스토어 · 플레이스토어", pill("meRate", "평가하기"))}
+        ${TS.store.cloud && TS.isProfileCloud() ? shRow(ICO.cloud, "데이터 저장", "", `<span class="sh-v ok">${ICO.check}계정에 저장 중</span>`) : shRow(ICO.cloud, "데이터 저장", "일부는 이 기기에만 저장돼요 (로그인하면 계정에 저장)")}
       </div>
-      ${envRow("bike", "🚴 자전거", [["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]]) || envRow("run", "🏃 달리기", [["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]]) ? `<div class="card"><h3>🏃 훈련 환경</h3>${envRow("bike", "🚴 자전거", [["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]])}${envRow("run", "🏃 달리기", [["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]])}<div class="set-row"><span>🔄 문진표 처음부터 다시 쓰기 <span class="hint">(완료한 기록은 그대로)</span></span><button type="button" class="pill" id="resetQ">다시 쓰기</button></div></div>` : ""}
-      <div class="card"><h3>🚫 차단 · 건의</h3>
-        <div class="set-row"><span>🚫 차단한 사람</span><button type="button" class="pill" id="meBlocks">보기</button></div>
-        <div id="fbBox"></div>
-      </div>
-      ${TS.auth && TS.auth.user ? `<div class="card"><h3 style="color:#dc2626">회원 탈퇴</h3><div class="set-row" style="border-top:0"><span class="hint">계정과 모든 기록·글·일지가 지워져요. 되돌릴 수 없어요.</span><button type="button" class="link" id="acDel" style="color:#dc2626">회원 탈퇴</button></div></div>` : ""}
-      <p class="hint" style="text-align:center;margin:4px 0"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></p>`);
+      ${env ? `<h4 class="sh-t">훈련 환경</h4><div class="sh-g">${env}${shRow(ICO.again, "문진표 처음부터 다시 쓰기", "완료한 기록은 그대로", pill("resetQ", "다시 쓰기"))}</div>` : ""}
+      <h4 class="sh-t">차단 · 건의</h4>
+      <div class="sh-g">${shRow(ICO.block, "차단한 사람", "", pill("meBlocks", "보기"))}</div>
+      <div id="fbBox"></div>
+      ${TS.auth && TS.auth.user ? `<div class="sh-g">${shRow(ICO.trash, "회원 탈퇴", "계정과 모든 기록·글·일지가 지워져요. 되돌릴 수 없어요.", pill("acDel", "회원 탈퇴"), "del")}</div>` : ""}
+      <p class="me-ft"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a></p>`);
     bindAccount();
     if (TS.feedback) TS.feedback.mount($("fbBox"));
     if ($("meRate")) $("meRate").onclick = () => TS.rateApp();
@@ -1108,7 +1137,7 @@
     if ($("meHaptic")) $("meHaptic").onclick = () => {
       const now = !(TS.hapticsOn ? TS.hapticsOn() : true);
       TS.setHaptics && TS.setHaptics(now);
-      const b = $("meHaptic"); if (b) { b.classList.toggle("on", now); b.setAttribute("aria-checked", now ? "true" : "false"); const lb = b.querySelector("b"); if (lb) lb.textContent = now ? "ON" : "OFF"; }
+      setSw($("meHaptic"), now);
       if (now) TS.btnHaptic && TS.btnHaptic(); // 켜면 바로 한 번 느껴 보게
     };
     if ($("meZoom")) $("meZoom").onclick = async () => {
@@ -1126,22 +1155,22 @@
   }
   function openDevices() {
     const H = TS.HR, hasHealth = TS.health && TS.health.available();
-    meSheet("meDevDlg", "⌚ 기기 · 센서 연결", `
-      <div class="card"><h3>❤️ 심박 데이터</h3>
-        <p class="hint" style="margin:0 0 10px">심박은 애플 건강 또는 시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
+    meSheet("meDevDlg", "기기 · 센서 연결", `
+      <section class="sh-c"><h4>${ICO.like}심박 데이터</h4>
+        <p>심박은 애플 건강 또는 시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
         <div id="devBle"></div>
-      </div>
-      ${hasHealth ? `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0 0 10px">아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth" style="padding:12px">🍎 애플 건강에서 가져오기</button></div>` : `<div class="card"><h3>🍎 애플 건강</h3><p class="hint" style="margin:0">아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p></div>`}`);
+      </section>
+      <section class="sh-c"><h4>${ICO.heart}애플 건강</h4>${hasHealth ? `<p>아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth">애플 건강에서 가져오기</button>` : `<p>아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p>`}</section>`);
     const paintBle = () => {
       const box = $("devBle"); if (!box) return;
       if (!H || !H.supported) { // 블루투스 직접 연결은 지원 안 함 — 죽은 버튼 대신 안내 (아이폰은 Web Bluetooth 불가)
-        box.innerHTML = `<p class="hint" style="margin:0">이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.<br>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.<br>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
+        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p><p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p><p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
         return;
       }
       const on = H.status === "on", cur = H.current && H.current();
       box.innerHTML = on
-        ? `<div class="set-row" style="border-top:0"><span>✅ 연결됨 — ${esc(H.name || "심박 센서")}${cur ? ` · ${cur}bpm` : ""}</span><button type="button" class="pill" id="devBleOff">연결 끊기</button></div>`
-        : `<button type="button" class="primary" id="devBleOn" style="padding:12px;width:100%">🔗 심박 센서 연결하기</button>`;
+        ? shRow(ICO.check, `연결됨 — ${esc(H.name || "심박 센서")}`, cur ? `${cur}bpm` : "", `<button type="button" class="pill" id="devBleOff">연결 끊기</button>`)
+        : `<button type="button" class="primary" id="devBleOn">심박 센서 연결하기</button>`;
       if ($("devBleOn")) $("devBleOn").onclick = () => TS.HR.connect().catch(() => {});
       if ($("devBleOff")) $("devBleOff").onclick = () => TS.HR.disconnect();
     };
@@ -1152,40 +1181,38 @@
       try {
         if (TS.health.requestAuth) await TS.health.requestAuth();
         const r = await TS.health.importRecent();
-        btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기";
+        btn.disabled = false; btn.textContent = "애플 건강에서 가져오기";
         if (r && r.error) { alert(r.error); return; }
         alert(r && r.ok ? `애플 건강에서 ${r.ok}개를 가져왔어요${r.skipped ? ` (이미 있는 ${r.skipped}개는 건너뛰었어요)` : ""}.` : "새로 가져올 기록이 없어요.");
         if (r && r.ok) renderMe();
-      } catch (e) { btn.disabled = false; btn.textContent = "🍎 애플 건강에서 가져오기"; alert("가져오지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+      } catch (e) { btn.disabled = false; btn.textContent = "애플 건강에서 가져오기"; alert("가져오지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
     };
   }
   function openNotiSheet() {
     const A = TS.auth || {}, on = !(A.member && A.member.notify_on === false);
     const canPush = !!(TS.push && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    meSheet("meNotiDlg", "🔔 알림 설정", `
-      <div class="card">
-        <div class="set-row" style="border-top:0"><span>❤️ 좋아요 · 💬 댓글 알림</span><button type="button" class="sw${on ? " on" : ""}" id="ntToggle" role="switch" aria-checked="${on ? "true" : "false"}"><i></i><b>${on ? "ON" : "OFF"}</b></button></div>
-        ${canPush ? `<div class="set-row"><span>📲 휴대폰 푸시 알림 받기</span><button type="button" class="pill" id="ntPush">켜기</button></div>` : `<div class="set-row"><span class="hint">📲 휴대폰 푸시 알림은 설치한 앱에서 받을 수 있어요.</span></div>`}
+    meSheet("meNotiDlg", "알림 설정", `
+      <div class="sh-g">
+        ${shRow(ICO.like, "좋아요 · 댓글 알림", "", shSw("ntToggle", on, "좋아요 · 댓글 알림"))}
+        ${canPush ? shRow(ICO.phone, "휴대폰 푸시 알림 받기", "", `<button type="button" class="pill" id="ntPush">켜기</button>`) : shRow(ICO.phone, "휴대폰 푸시 알림은 설치한 앱에서 받을 수 있어요.", "", "", "dim")}
       </div>
-      <p class="hint" style="margin:0">알림을 꺼 두면 서버에서 알림을 아예 만들지 않아요.</p>`);
+      <p class="sh-n">알림을 꺼 두면 서버에서 알림을 아예 만들지 않아요.</p>`);
     if ($("ntToggle")) $("ntToggle").onclick = async () => {
       if (!A.user) { alert("로그인하면 알림을 설정할 수 있어요."); return; }
       const next = !(A.member && A.member.notify_on !== false);
       const { data, error } = await db.from("members").update({ notify_on: next }).eq("id", A.user.id).select().single();
       if (error) { alert(/notify_on|column/i.test(error.message) ? "지금은 알림 설정을 바꿀 수 없어요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      A.member = data; openNotiSheet();
+      A.member = data; setSw($("ntToggle"), next);
     };
-    if ($("ntPush")) $("ntPush").onclick = async () => { try { await TS.push.enable(); $("ntPush").textContent = "✅ 켰어요"; } catch (e) { alert("푸시 알림을 켜지 못했어요."); } };
+    if ($("ntPush")) $("ntPush").onclick = async () => { try { await TS.push.enable(); $("ntPush").textContent = "켰어요"; } catch (e) { alert("푸시 알림을 켜지 못했어요."); } };
   }
   function openExplainSheet() {
-    meSheet("meExpDlg", "🔤 설명 수준", `
-      <div class="card"><p class="hint" style="margin:0 0 12px">훈련 안내와 용어를 얼마나 쉽게 설명할지 골라요. (초보: 쉬운 말 · 고급: 용어 + 정확한 뜻)</p>
-      <div style="display:flex;justify-content:center">${TS.explain ? TS.explain.pickerHtml() : "설명 수준 기능을 불러오지 못했어요."}</div></div>`);
+    meSheet("meExpDlg", "설명 수준", `<p class="sh-n">훈련 안내와 용어를 얼마나 쉽게 설명할지 골라요.</p>${TS.explain ? TS.explain.pickerHtml(ICO) : `<p class="sh-n">설명 수준 기능을 불러오지 못했어요.</p>`}`);
   }
   function openInvite(section) {
     if (!TS.invite) return;
     const sec = section === "membership" ? "membership" : "invite";
-    const title = sec === "membership" ? "💎 ZONE 멤버십" : "친구 초대";
+    const title = sec === "membership" ? "ZONE 멤버십" : "친구 초대";
     meSheet("meInvDlg", title, `<div id="invBox">${TS.invite.cardsHtml(sec)}</div>`);
     if (TS.invite.bind) TS.invite.bind(() => openInvite(sec));
   }
@@ -1268,22 +1295,24 @@
     const A = TS.auth || {};
     const pv = TS.privacy();
     const nLocal = TS.lsLocalCount();
+    const pill = (id, t, cls) => `<button type="button" class="${cls || "pill"}" id="${id}">${t}</button>`;
+    const nick = (A.member && A.member.nickname) || "", own = A.user && TS.isOwner && TS.isOwner(), ad = (t) => `운영자 · ${t}`;
     const acct = !A.user
-      ? `<div class="set-row"><span>로그인하면 기록이 계정에 저장되고 커뮤니티를 쓸 수 있어요</span><button type="button" class="primary pill" id="acLogin">로그인</button></div>`
-      : `<div class="set-row"><span>👤 <b>${esc((A.member && A.member.nickname) || "")}</b> <span class="hint">${esc(A.user.email || "")}</span></span><button type="button" class="pill" id="acNick">닉네임 변경</button></div>
-         <form class="set-row" id="acNickForm" hidden style="gap:6px"><input id="acNickIn" maxlength="20" placeholder="새 닉네임 (20자 이내)" value="${esc((A.member && A.member.nickname) || "")}" style="flex:1" /><button type="submit" class="primary pill">저장</button><button type="button" class="pill" id="acNickX">취소</button></form>
-         ${nLocal ? `<div class="set-row"><span>이 기기에만 있는 기록 ${nLocal}개</span><button type="button" class="pill" id="acUp">계정에 올리기</button></div>` : ""}
-         ${TS.isOwner && TS.isOwner() ? `<div class="set-row"><span>🛡️ 운영자 · 가입한 회원</span><b id="adminCount" style="text-align:right">세는 중…</b></div>` : ""}
-         ${TS.isOwner && TS.isOwner() ? `<div class="set-row"><span>🛡️ 운영자 · 이용 정지한 회원 <b style="color:#dc2626">${TS.bannedCount ? TS.bannedCount() : 0}명</b></span><button type="button" class="pill" onclick="TS.openBans && TS.openBans()">보기</button></div>` : ""}
-         ${TS.isOwner && TS.isOwner() ? `<div class="set-row"><span>🛡️ 운영자 · 신고된 글 <b id="adminRep" style="color:#dc2626"></b></span><button type="button" class="pill" onclick="TS.openReports && TS.openReports()">보기</button></div>` : ""}
-         <div class="set-row"><span>로그아웃</span><button type="button" class="pill" id="acOut">로그아웃</button></div>
-         <div class="set-row"><span>🔔 좋아요·댓글 알림</span><button type="button" class="pill" id="acNotify">${A.member && A.member.notify_on === false ? "🔕 꺼짐 — 켜기" : "🔔 켜짐 — 끄기"}</button></div>`;
-    return `<div class="card"><h3>👤 계정 · 공개 설정</h3>${acct}
-      <div class="set-row"><span>📤 ZONE 앱 친구에게 공유하기 <span class="hint">(카톡·문자)</span></span><button type="button" class="primary pill" id="acShareApp">공유</button></div>
-      <div class="set-row"><span>새 기록 기본 공개 범위</span>
-        <select id="acVis" style="width:auto">${[["public", "전체 공개"], ["private", "나만"]].map(([v, l]) => `<option value="${v}"${pv.visibility === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-      ${A.user && !TS.store.cloud && TS.store.reason === "sql" ? `<div class="note">⚠️ 지금은 계정 저장이 잠시 안 돼서 이 기기에 저장돼요.</div>` : ""}</div>`;
+      ? shRow(ICO.user, "로그인하면 기록이 계정에 저장되고 커뮤니티를 쓸 수 있어요", "", pill("acLogin", "로그인", "primary pill"))
+      : `<div class="sh-r sh-id"><span class="sh-av">${avatarSrc() ? `<img src="${esc(avatarSrc())}" alt="">` : esc(nick.slice(0, 1) || "Z")}</span><span class="sh-l"><b>${esc(nick)}</b><small>${esc(A.user.email || "")}</small></span>${pill("acNick", "닉네임 변경")}</div>
+         <form class="sh-nf" id="acNickForm" hidden><input id="acNickIn" maxlength="20" placeholder="새 닉네임 (20자 이내)" value="${esc(nick)}" /><button type="submit" class="primary pill">저장</button><button type="button" class="pill" id="acNickX">취소</button></form>
+         ${nLocal ? shRow(ICO.phone, `이 기기에만 있는 기록 ${nLocal}개`, "", pill("acUp", "계정에 올리기")) : ""}
+         ${own ? shRow(ICO.shield, ad("가입한 회원"), "", `<b class="sh-v" id="adminCount">세는 중…</b>`)
+          + shRow(ICO.shield, `${ad("이용 정지한 회원")} <b class="hot">${TS.bannedCount ? TS.bannedCount() : 0}명</b>`, "", `<button type="button" class="pill" onclick="TS.openBans && TS.openBans()">보기</button>`)
+          + shRow(ICO.shield, `${ad("신고된 글")} <b class="hot" id="adminRep"></b>`, "", `<button type="button" class="pill" onclick="TS.openReports && TS.openReports()">보기</button>`) : ""}
+         ${shRow(ICO.logout, "로그아웃", "", pill("acOut", "로그아웃"))}
+         ${shRow(ICO.bell, "좋아요·댓글 알림", "", shSw("acNotify", !(A.member && A.member.notify_on === false), "좋아요·댓글 알림"))}`;
+    return `<h4 class="sh-t">계정 · 공개 설정</h4><div class="sh-g">${acct}
+      ${shRow(ICO.share, "ZONE 앱 친구에게 공유하기", "카톡·문자", pill("acShareApp", "공유", "primary pill"))}
+      ${shRow(ICO.eye, "새 기록 기본 공개 범위", "", `<span class="sh-sel"><select id="acVis" aria-label="새 기록 기본 공개 범위">${[["public", "전체 공개"], ["private", "나만"]].map(([v, l]) => `<option value="${v}"${pv.visibility === v ? " selected" : ""}>${l}</option>`).join("")}</select>${ICO.chev}</span>`)}
+      </div>${A.user && !TS.store.cloud && TS.store.reason === "sql" ? `<p class="sh-n">지금은 계정 저장이 잠시 안 돼서 이 기기에 저장돼요.</p>` : ""}`;
   }
+  const redrawSet = () => { const d = $("appsetDlg"); if (d && d.open) openAppset(); }; // 열려 있는 설정 창에도 바뀐 내용 보이기
   function bindAccount() {
     const A = TS.auth || {};
     if ($("acLogin")) $("acLogin").onclick = () => A.open("login");
@@ -1315,7 +1344,7 @@
       const next = !(A.member && A.member.notify_on !== false);
       const { data, error } = await db.from("members").update({ notify_on: next }).eq("id", A.user.id).select().single();
       if (error) { alert(/notify_on|column/i.test(error.message) ? "지금은 알림 설정을 바꿀 수 없어요. 잠시 뒤 다시 시도해 주세요." : "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      A.member = data; renderMe();
+      A.member = data; setSw($("acNotify"), next); // 창은 그대로 두고 스위치만 (뒤 화면엔 이 값이 안 보여요)
     };
     if ($("adminRep") && TS.reportCount) TS.reportCount().then((n) => { if ($("adminRep")) $("adminRep").textContent = n == null ? "" : n ? `${n}건` : "0건"; });
     if ($("adminCount")) (async () => { // 운영자만 보여요: 전체 · 인증 완료 · 오늘 · 7일 (서버 함수가 없으면 전체만)
@@ -1352,13 +1381,13 @@
       const err = await A.updateNickname(n);
       if (err) { alert(err); return; }
       const p = TS.getProfile && TS.getProfile(); if (p && TS.saveProfile) { p.nickname = n; TS.saveProfile(p); } // 문진표 이름도 같이
-      renderMe();
+      renderMe(); redrawSet();
     };
     if ($("acUp")) $("acUp").onclick = async (e) => {
       e.target.disabled = true; e.target.textContent = "올리는 중…";
       const r = await TS.uploadLocal();
       alert(`${r.ok}개 올렸어요${r.fail ? `, ${r.fail}개는 실패했어요 — 잠시 뒤 다시 시도해 주세요` : ""}.`);
-      refresh();
+      refresh(); redrawSet();
     };
     $("acVis").onchange = (e) => TS.setPrivacy({ visibility: e.target.value });
 
