@@ -545,6 +545,19 @@
   let homeSeq = 0, homeLast = ""; // 홈을 여러 번 연달아 그려도 마지막 것만, 내용이 같으면 다시 그리지 않아요 (깜빡임 방지)
   // 숫자 한 줄: [[값, 단위, 이름], …]
   const numRow = (a) => `<div class="hm-n">${a.map(([v, u, k]) => `<div><b>${v === "0.0" ? 0 : v}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`).join("")}</div>`;
+  // 📊 훈련 강도 그래프: 굵기가 같은 얇은 막대 (칸 수 = 시간, 높이·색 = 강도) + 아래에 시간 눈금
+  function barGraph(s) {
+    const b = TS.ui.blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
+    const W = Math.min(560, ($("homeBody").clientWidth || 350) - 32), N = Math.max(W / 7, Math.min(72, b.length * 1.4));
+    const n = b.map((x) => Math.max(1, Math.round((x.m / T) * N))), all = n.reduce((q, x) => q + x, 0); // 같은 길이로 반복하는 구간은 칸 수도 똑같아요
+    const at = (t) => { let c = 0, w = 0, i = 0; while (i < b.length - 1 && c + b[i].m < t) { c += b[i].m; w += n[i++]; } return ((w + ((t - c) / b[i].m) * n[i]) / all) * 100; };
+    // 드릴은 적힌 훈련 시간에 안 들어 있어요 → 그럴 땐 그래프 끝에 '드릴 포함'이라고 알려줘요
+    const dur = s.duration_min || 0, over = !dur || T > Math.max(dur + 3, dur * 1.1), full = over ? T : dur;
+    const end = `${over && dur ? ((parseNotes(s).steps || []).some((x) => /^드릴/.test(x)) ? "드릴 포함 " : "약 ") : ""}${Math.round(full)}분`;
+    const st = [5, 10, 15, 30, 60, 90, 120].find((x) => full / x <= 4.2) || 180, lim = 100 - ((end.length * 8 + 26) / W) * 100;
+    let tk = ""; for (let t = 0; t < full && at((t * T) / full) < lim; t += st) tk += `<span style="left:${at((t * T) / full).toFixed(1)}%">${t ? `${t}분` : 0}</span>`;
+    return `<div class="hm-gw" data-view="${esc(s.id)}" aria-hidden="true"><div class="hm-g">${b.map((x, i) => `<i style="height:${Math.round(12 + x.h * 88)}%;background:${x.c}"></i>`.repeat(n[i])).join("")}</div><div class="hm-tk">${tk}<b>${end}</b></div></div>`;
+  }
   async function renderHome() {
     const seq = ++homeSeq, U = TS.ui;
     document.body.classList.toggle("guest", !(TS.auth && TS.auth.user)); // 로그아웃이면 종목·심박 존·레벨 기준표 숨김
@@ -576,7 +589,7 @@
     const mainS = list.find((s) => !s.completed) || list[0] || null;
     const sport = (s) => U.SPNAME[s.category] || s.category || "훈련";
     const row = (s, top, mini) => `<div class="dc-r${s.completed ? " done" : ""}" data-view="${esc(s.id)}" role="button" tabindex="0">${U.chip(s)}<div class="dc-b"><span>${esc(top)}</span><b>${esc(U.bare(s))}</b></div>${mini || `<i class="dc-c">${ICO.chev}</i>`}</div>`;
-    const graph = (s) => { const b = U.blocksOf(s); return b.length ? `<div class="hm-g" data-view="${esc(s.id)}" aria-hidden="true">${b.map((x) => `<i style="flex:${x.m.toFixed(2)} 1 0;height:${Math.round(x.h * 100)}%;--c:${x.c}"></i>`).join("")}</div>` : ""; };
+    const graph = (s) => barGraph(s);
     const jm = TS.journal && homeDay <= todayIso ? (TS.journal.mark(homeDay) || ICO.edit) : "";
     const jBtn = jm ? `<button type="button" class="dc-j" data-jn="${homeDay}" aria-label="일지 쓰기">${jm}</button>` : "";
     let hero, next = null;
@@ -664,7 +677,7 @@
       box.style.gap = `${10 - less}px`; if (over > less * k) g.style.height = `${g.offsetHeight - (over - less * k)}px`;
       return;
     }
-    const need = line + 8 - top(kids[k]), up = mine && !kids[k].contains(g) ? Math.min(110, Math.max(0, need - (k > 2 ? k * 2 : 0))) : 0, each = Math.ceil((need - up) / k);
+    const need = line + 8 - top(kids[k]), up = mine && !kids[k].contains(g) ? Math.min(84, Math.max(0, need - (k > 2 ? k * 2 : 0))) : 0, each = Math.ceil((need - up) / k);
     if (each > 15) return; // 많이 모자라면 그대로 둬요
     if (up) g.style.height = `${g.offsetHeight + up}px`;
     box.style.gap = `${10 + each}px`;
