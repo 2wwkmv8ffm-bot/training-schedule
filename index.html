@@ -145,6 +145,8 @@
     .view-tools button[data-v="share"], .view-tools button[data-v="big"] { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; width: 36px; height: 32px; padding: 0; font-size: 15px; }
     .big-body { font-size: 15.5px; } .big-open { margin: 8px 0 4px; font-size: 13px; }
     .graph-open { margin: 8px 0 4px 6px; font-size: 13px; border-color: var(--accent) !important; color: var(--accent) !important; }
+    .sess-btns { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+    .sess-btns > .pill { flex: 1 1 130px; margin: 8px 0 4px !important; justify-content: center; }
     /* 커뮤니티: 전체·친구·인기·저장 + ➕친구 + 🖼️ 를 같은 높이·한 줄로 */
     .tag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } /* 사진·글 올리기: # 버튼 작게, 3줄 맞춤 */
     .tag-grid .chip { margin: 0; padding: 6px 4px; font-size: 12.5px; border-radius: 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -515,6 +517,7 @@
     .sess .lbl { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 10px; }
     .sess .txt { font-size: 14px; line-height: 1.6; }
     .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+    .plan-actions > button { flex: 1 1 140px; display: flex; align-items: center; justify-content: center; padding: 12px 12px; font-size: 14.5px; border-radius: 14px; }
     .plan-actions.top { margin: 0 0 12px; } .plan-actions.top .primary { flex: 1; padding: 11px 12px; font-size: 15px; }
     /* 훈련 카드: 요약 → 구성 표 → 설명 */
     .sess .hd { margin-bottom: 10px; }
@@ -594,7 +597,8 @@
     .do-cal-c .do-cal-b { font-size: 9.5px; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--muted); }
     .do-cal-c.rest { opacity: .5; border-style: dashed; border-color: var(--line2); }
     .do-cal-c.rest .do-cal-b { font-size: 15px; color: var(--accent); line-height: .9; }
-    .do-cal-c.tr { box-shadow: inset 0 0 0 1px var(--line2); }
+    .do-cal-c.tr { opacity: 1; background: rgba(59, 130, 246, .16); border-color: var(--accent); } /* 선택된 날: 파란 톤으로 확실히 표시 */
+    .do-cal-c.tr .do-cal-b { color: var(--accent2, #38bdf8); }
     .do-cal-c.on { opacity: 1; background: var(--accent); border-color: var(--accent); box-shadow: 0 2px 10px rgba(59,130,246,.35); transform: translateY(-1px); }
     .do-cal-c.on .do-cal-dow, .do-cal-c.on .do-cal-b { color: #fff; }
     .do-cal-c:active { transform: scale(.93); }
@@ -2027,10 +2031,10 @@
   <script src="app.js?v=202612222100"></script>
   <script src="bikelib.js?v=202612240510"></script>
   <script src="engine.js?v=202612240710"></script>
-  <script src="profile.js?v=202612240610"></script>
+  <script src="profile.js?v=202612241210"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612240510"></script>
-  <script src="hub.js?v=202612240210"></script>
+  <script src="hub.js?v=202612241210"></script>
   <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
@@ -2134,7 +2138,7 @@
       }, true);
     })();
   </script>
-  <script src="nav.js?v=202612240510"></script>
+  <script src="nav.js?v=202612241210"></script>
   <script src="motion.js?v=202612240510"></script>
 </body>
 </html>

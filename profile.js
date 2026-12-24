@@ -424,7 +424,7 @@
           ${tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : `<div class="do-f"><span>강도</span><div class="do-note">가벼운 두 번째 훈련</div></div>`}
         </div></div>` : ""}</div>`; })();
     return `<div class="card"><h3>운동 요일 · 시간</h3>
-      <p class="hint" style="margin-top:0">📅 운동할 날을 눌러 켜고(＋), 그 날의 시간·강도를 정해요.${tri ? " 철인3종은 종목도요." : ""}</p>
+      <p class="hint" style="margin-top:0">📅 운동할 날을 눌러 켜요(파랗게 = 선택됨). 선택된 날을 <b>다시 누르면</b> 쉬는 날로 꺼져요.${tri ? " 철인3종은 종목도 정해요." : ""}</p>
       ${strip}
       ${detail}
       <p class="hint">${draft.days.length
@@ -790,10 +790,11 @@
       draft.goal = draft.goal || { event: "", time: "" };
       const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
     }
-    if (d.doday !== undefined && d.doday !== "") { // 📅 주간 캘린더: 쉬는 날 탭 → 운동일 추가 / 운동일 탭 → 그 날로 전환
+    if (d.doday !== undefined && d.doday !== "") { // 📅 주간 캘린더 토글: 쉬는 날 탭 → 운동일로 켜고 선택 / 다른 운동일 탭 → 그 날 편집 / 이미 선택(파랑)된 날을 다시 탭 → 쉬는 날로 끔 (잘못 눌렀을 때 두 번 눌러 취소)
       const i = +d.doday;
-      if (!draft.days.includes(i)) { draft.days.push(i); draft.days.sort((a, b2) => a - b2); draft.daysPerWeek = draft.days.length; }
-      doActiveDay = i; doReveal = true;
+      if (!draft.days.includes(i)) { draft.days.push(i); draft.days.sort((a, b2) => a - b2); draft.daysPerWeek = draft.days.length; doActiveDay = i; doReveal = true; }
+      else if (doActiveDay === i) { draft.days = draft.days.filter((x) => x !== i); draft.daysPerWeek = draft.days.length; doActiveDay = draft.days.length ? draft.days[0] : null; doReveal = true; }
+      else { doActiveDay = i; doReveal = true; }
       const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
     }
     if (d.dorest !== undefined && d.dorest !== "") { // 📅 이 날을 쉬는 날로 (운동일에서 빼기 — 최소 하루는 남김)
@@ -1669,17 +1670,12 @@
       ${p.detail === "quick" ? `<div class="card detail-nudge"><b>📋 지금 계획은 '빨리 끝내기'(1분)로 만든 기본 계획이에요</b>
         <p class="hint" style="margin:6px 0 10px">나이와 요일만으로 짜서 훈련량·속도가 대략적이에요. ${NUDGE}</p>
         <button type="button" class="primary" data-detail-go="1" style="width:100%">자세히 작성하기 (약 5분) ›</button></div>` : ""}
-      <div class="note" style="margin:0 0 10px;font-size:12.5px">⚠️ 이 계획은 운동 참고용이며 의료 조언이 아니에요. 가슴 통증·어지러움·숨이 비정상적으로 차거나 관절이 아프면 <b>바로 멈추고</b> 쉬거나 전문가와 상의하세요. 처음 운동하거나 지병이 있으면 먼저 의사와 상의하세요.</div>
       <div class="spread" style="margin:-4px 0 10px;gap:8px"><span class="hint">설명</span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
       ${cloudOk ? "" : `<div class="note" style="margin:0 0 12px">⚠️ 프로필이 지금은 이 기기에만 저장됐어요. 로그인하고 인터넷이 연결되면 다른 기기에서도 보여요.</div>`}
       <div class="card"><div class="kv">
         <span>종목 · 목표</span><b>${SPORTS[p.sport].icon} ${esc(g.name)}${g.timeText ? ` · ${esc(g.timeText)}` : ""}</b>
         ${plan.feas ? `<span>목표 판단</span><b>VDOT ${plan.feas.now.toFixed(1)} → ${plan.feas.need.toFixed(1)} · 목표 페이스 ${fmt(plan.feas.pace)}/km · <span style="color:${plan.feas.verdict === "무리" ? "#dc2626" : plan.feas.verdict === "도전적" ? "#ea580c" : "#16a34a"}">${plan.feas.verdict}</span>${plan.feas.weeksLeft ? ` <span class="hint">(필요 약 ${plan.feas.weeksNeed}주 · 대회까지 ${plan.feas.weeksLeft}주)</span>` : ""}</b>` : ""}
-        <div class="kv-act"><button type="button" class="pill" data-goaledit="1">🎯 목표 변경</button><button type="button" class="pill" data-predict="1">🔮 기록 예측</button>${plan.level ? `<button type="button" class="pill" data-lvtable="1">📊 레벨표</button>` : ""}</div>
         <span>훈련 시간</span><b>주 ${(p.days || []).length}회 · 주 최대 ${plan.availHours.toFixed(1)}시간</b>
-        ${discsOf(p.sport).includes("bike") ? `<span>자전거 타는 곳</span><b><span class="mini-seg">${[["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).bike || "outdoor") === k ? " on" : ""}" data-benv="${k}">${l}</button>`).join("")}</span></b>` : ""}
-        ${discsOf(p.sport).includes("run") ? `<span>달리는 곳</span><b><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-renv="${k}">${l}</button>`).join("")}</span></b>` : ""}
-        ${plan.level ? `<span>레벨</span><b>레벨 ${plan.level.lv}/10 · ${plan.level.name}${plan.level.comeback ? " · 🔄 복귀 중" : ""}</b>` : ""}
         ${plan.level && plan.level.lv <= 6 ? `<span>강도</span><b style="font-weight:600"><span class="chips explain-pick" style="flex-wrap:wrap">${plan.level.lv <= 3
           ? `<button type="button" class="chip${p.allowHi ? "" : " on"}" data-planhi="0">Z3까지만 (추천)</button><button type="button" class="chip${p.allowHi ? " on" : ""}" data-planhi="1">Z4·Z5도</button>`
           : `<button type="button" class="chip${p.allowHi ? "" : " on"}" data-planhi="0">천천히 (추천)</button><button type="button" class="chip${p.allowHi ? " on" : ""}" data-planhi="1">💪 강도 올리기</button>`}</span></b>` : ""}
@@ -1694,7 +1690,8 @@
       ${vCompare()}
       <div class="note">${variants[vSel].rec ? "⭐ 추천 이유: " + esc(variants[vSel].why) : esc(E.philDesc(variants[vSel].key))}</div></div>
       <div class="seg">${[["week", "주간"], ["month", "월간"], ["quarter", "3개월"], ["year", "연간"], ["basis", "강도 기준"]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${planTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
-      ${body}`;
+      ${body}
+      <details class="note disc-fold" style="margin:16px 0 0;font-size:12.5px"><summary>⚠️ 안전 안내 <span class="hint">(눌러서 보기)</span></summary><div style="margin-top:8px;line-height:1.6">이 계획은 운동 참고용이며 의료 조언이 아니에요. 가슴 통증·어지러움·숨이 비정상적으로 차거나 관절이 아프면 <b>바로 멈추고</b> 쉬거나 전문가와 상의하세요. 처음 운동하거나 지병이 있으면 먼저 의사와 상의하세요.</div></details>`;
     $("planClose").onclick = closePlan;
     $("planEdit").onclick = () => { closePlan(); openWizard(1); };
   }

@@ -109,5 +109,36 @@
     window.addEventListener("scroll", onTabScroll, { passive: true });
     document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", showBar)); // 탭 바꾸면 항상 크게
   }
+  // 👉 좌우 스와이프로 하단 탭 이동 (홈 ↔ 계획 ↔ 커뮤니티 ↔ 나). 전체화면·작은창이 열려 있거나 가로 스크롤 영역에선 동작 안 함.
+  (function () {
+    const ORDER = ["home", "plan", "community", "me"];
+    let sx = 0, sy = 0, st = 0, tracking = false, hscroll = false;
+    const overlayOpen = () => !!document.querySelector("dialog[open], .ov.show");
+    const inHScroller = (el) => {
+      for (let n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+        if (n.scrollWidth - n.clientWidth > 6) { const ox = getComputedStyle(n).overflowX; if (ox === "auto" || ox === "scroll") return true; }
+      }
+      return false;
+    };
+    document.addEventListener("touchstart", (e) => {
+      tracking = false;
+      if (!e.touches || e.touches.length !== 1 || overlayOpen() || stack.length) return;
+      const t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; st = Date.now(); hscroll = inHScroller(e.target); tracking = true;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      if (!tracking) return; tracking = false;
+      if (hscroll || overlayOpen() || stack.length) return;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, dt = Date.now() - st;
+      if (dt > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      const cur = TS.currentTab ? TS.currentTab() : "home";
+      let i = ORDER.indexOf(cur); if (i < 0) i = 0;
+      const ni = dx < 0 ? i + 1 : i - 1;
+      if (ni < 0 || ni >= ORDER.length) return;
+      if (TS.tapHaptic) TS.tapHaptic();
+      if (TS.showTab) TS.showTab(ORDER[ni]);
+    }, { passive: true });
+  })();
+
   TS.nav = { updateFab };
 })();
