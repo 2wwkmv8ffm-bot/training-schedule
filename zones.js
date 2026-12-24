@@ -112,7 +112,6 @@
       const M = maxHr();
       d.innerHTML = `<div style="padding:18px;display:grid;gap:12px;max-height:88vh;overflow:auto">
         <div class="spread"><b style="font-size:17px">❤️ 심박 존 가이드</b><button type="button" class="link" data-zc="x" style="font-size:20px">✕</button></div>
-        <div style="background:#fff7ed;border:1.5px solid #fb923c;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:#9a3412">⚠️ 의학적 조언이 아니에요. 고강도 존(Z4·Z5)은 부담이 커요. 건강 문제가 있거나 처음이라면 시작 전 의사와 상의하고, 운동 중 이상이 있으면 바로 멈추세요.</div>
         <div class="card" style="margin:0">
           <div class="eyebrow" style="margin:0 0 6px">내 최대심박</div>
           <div style="display:flex;gap:8px;align-items:center"><input id="zMax" type="number" inputmode="numeric" placeholder="예: 190" value="${M && M.measured ? M.v : ""}" style="flex:1" />
@@ -131,7 +130,7 @@
           <ul style="margin:0;padding-left:18px;line-height:1.7">${x.good.map((g) => `<li>${g}</li>`).join("")}</ul>
           <p style="margin:8px 0 0"><b>언제 하나요</b> — ${x.when}</p></details>`).join("")}
         <p class="hint" style="margin:0">운동자각도(RPE): 1 = 거의 안 힘듦, 10 = 최대로 힘듦. 심박은 더위·탈수·피로·카페인에 따라 5~10bpm 오르내려요. 심박과 느낌이 다르면 느낌(RPE)을 우선하세요.</p>
-        <div style="background:#f1f5f9;border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.7;color:#334155">
+        <div style="background:var(--panel2);border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.7;color:var(--muted)">
           <b>출처 · 참고 자료</b><br>
           이 심박 존·최대심박 정보는 아래 공신력 있는 자료를 바탕으로 해요.
           <ul style="margin:6px 0 0;padding-left:18px">
@@ -140,6 +139,7 @@
             <li>세계보건기구(WHO) — 신체활동 지침: <a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity" target="_blank" rel="noopener">who.int</a></li>
           </ul>
         </div>
+        <details class="note disc-fold" style="margin:0;padding:8px 12px;font-size:12.5px;background:none;border:1px solid var(--line2);color:var(--muted)"><summary>⚠️ 의학적 조언이 아니에요</summary><div style="margin-top:8px;line-height:1.6">고강도 존(Z4·Z5)은 부담이 커요. 건강 문제가 있거나 처음이라면 시작 전 의사와 상의하고, 운동 중 이상이 있으면 바로 멈추세요.</div></details>
       </div>`;
       d.querySelector('[data-zc="x"]').onclick = () => d.close();
       const now = d.querySelector("#zNow");

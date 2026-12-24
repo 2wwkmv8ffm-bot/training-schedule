@@ -33,7 +33,7 @@
   ];
 
   let profile = null, draft = null, step = 0, cloudOk = true;
-  let doActiveDay = null, doReveal = false; // 📅 요일별 설정: 주간 캘린더에서 지금 보고 있는 요일 + 전환 애니메이션 플래그
+  let doActiveDay = null, doPart = 1, raceCur = 0, doReveal = false; // 📅 요일별 설정: 주간 캘린더에서 지금 보고 있는 요일 + 전환 애니메이션 플래그
   // ⚡ 빠른 시작: 처음 쓰는 사람은 3장(종목 → 나이 → 요일)만 묻고 바로 계획을 보여 줘요. 나머지는 나중에 '설정'에서
   let quick = false; const QSEQ = [0, 1, 3];
   const NUDGE = "자세히 작성하면 내 기록·주간 거리·대회에 맞춰 <b>더욱 디테일한 연습 스케줄</b>(훈련량·속도·심박)을 짜 드릴 수 있어요!";
@@ -307,7 +307,7 @@
   function hrHintText() {
     const age = num(draft.age), mx = num(draft.maxHr);
     if (mx) return `측정한 최대심박 ${Math.round(mx)}bpm을 써요.`;
-    if (age) return `나이로 추정한 최대심박 약 <b>${Math.round(208 - 0.7 * age)}bpm</b>, MAF 약 <b>${180 - age}</b>. 추정값은 틀릴 수 있어서, 다음 단계의 LTHR 테스트를 권해요.`;
+    if (age) return `나이로 추정한 최대심박 약 <b>${Math.round(208 - 0.7 * age)}bpm</b>, MAF 약 <b>${180 - age}</b>. 추정값이라 실제와 조금 다를 수 있어요.`;
     return "나이를 적으면 최대심박·MAF를 계산해 드려요.";
   }
   function qAge() {
@@ -369,8 +369,6 @@
     (draft.days || []).forEach((d) => { const oo = draft.dayOpts[d]; if (oo && oo.slot === "both") { oo.twice = true; oo.slot = "am"; oo.slot2 = oo.slot2 || "pm"; } }); // 옛 'both' → 하루 2번(오전+오후)로 이전
     const o = (d) => draft.dayOpts[d] || {};
     const sel = (d, key, opts, cur) => `<select data-dopt="${d}:${key}">${opts.map(([v, l]) => `<option value="${v}"${String(cur) === String(v) ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-    const SKO = { dawn: "새벽", am: "오전", pm: "오후", night: "야간" };
-    const slotLbl = (v) => SKO[v] || "시간대 자유";
     const TIMES = [["", "상관없음"], ["dawn", "새벽"], ["am", "오전"], ["pm", "오후"], ["night", "야간"]];
     const BRICK_MIN = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60].map((m) => [m, m + "분"]);
     const PREF_ICON = { hard: "🔥", easy: "🌿" };
@@ -380,35 +378,33 @@
     const strip = `<div class="do-cal">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
       const on = draft.days.includes(i), active = i === act, oo = o(i), twice = isTwice(oo);
       const badge = on ? (twice ? "2회" : (PREF_ICON[oo.pref] || "") + Math.round(dayMin(i)) + "분") : "＋";
-      return `<button type="button" class="do-cal-c${on ? " tr" : " rest"}${active ? " on" : ""}" data-doday="${i}"><span class="do-cal-dow">${DAY[i]}</span><span class="do-cal-b">${badge}</span></button>`;
+      return `<button type="button" class="do-cal-c${on ? " tr" : " rest"}${active ? " on" : ""}" data-doday="${i}" aria-pressed="${on}"><span class="do-cal-dow">${DAY[i]}</span><span class="do-cal-b">${badge}</span></button>`;
     }).join("")}</div>`;
     // 활성 요일 상세 (전환 때만 살짝 슬라이드-인) — 고른 날이 없으면 숨겨요
-    const f = (label, html, wide) => `<label class="do-f${wide ? " wide" : ""}"><span>${label}</span>${html}</label>`;
+    const f = (label, html) => `<label class="do-f"><span>${label}</span>${html}</label>`;
     const rev = doReveal ? " do-reveal" : ""; doReveal = false;
     const canRemove = draft.days.length > 1; // 최소 하루는 남겨요
-    const detail = !draft.days.length ? "" : (() => { const d = act, twice = isTwice(o(d)); return `<div class="do-card${rev}"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum"><b style="color:var(--text,#f2f5fa)">${DAY[d]}요일</b> · ${twice ? `${slotLbl(o(d).slot)} + ${slotLbl(o(d).slot2)} · 두 번` : slotLbl(o(d).slot)}</span>${canRemove ? `<button type="button" class="do-rest-b" data-dorest="${d}">쉬는 날로</button>` : ""}</div>
-        <div class="do-grid">
-          ${f("시간대", sel(d, "slot", TIMES, o(d).slot || ""))}
-          ${f(twice ? "① 운동 시간" : "운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d)))}
-          ${f("강도", sel(d, "pref", [["auto", "자동"], ["hard", "강하게"], ["easy", "가볍게"]], o(d).pref || "auto"))}
-          ${tri ? f(twice ? "① 종목" : "종목", sel(d, "disc", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["brick", "브릭 (자전거+달리기)"]], o(d).disc || "auto")) : ""}
-        </div>${o(d).disc === "brick" ? `<div class="do-sub"><div class="do-sub-t">🚴🏃 브릭 설정</div><div class="do-grid">
-          ${f("순서", sel(d, "brickOrder", [["bike_run", "자전거 → 달리기"], ["run_bike", "달리기 → 자전거"]], o(d).brickOrder || "bike_run"))}
-          ${f("시간 나누기", sel(d, "brickSplit", [["auto", "자동 (자전거 7:달리기 3)"], ["manual", "직접 정하기"]], o(d).brickSplit || "auto"))}
-          ${o(d).brickSplit === "manual" ? f("자전거(분)", sel(d, "brickBike", BRICK_MIN, num(o(d).brickBike) || 40)) + f("달리기(분)", sel(d, "brickRun", BRICK_MIN, num(o(d).brickRun) || 20)) : ""}
-        </div></div>` : ""}
-        <button type="button" class="do-twice-b${twice ? " on" : ""}" data-dotwice="${d}">${twice ? "✓ 하루 2번 운동 (끄려면 누르기)" : "＋ 이 날 하루 2번 운동"}</button>${twice ? `<div class="do-sub"><div class="do-sub-t">② 두 번째 운동</div><div class="do-grid">
-          ${f("시간대", sel(d, "slot2", TIMES, o(d).slot2 || ""))}
-          ${f("운동 시간", sel(d, "min2", SESSION_MIN.map((m) => [m, minLabel(m)]), num(o(d).min2) || 45))}
-          ${tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : `<div class="do-f"><span>강도</span><div class="do-note">가벼운 두 번째 훈련</div></div>`}
-        </div></div>` : ""}</div>`; })();
-    return `<div class="card"><h3>운동 요일 · 시간</h3>
-      <p class="hint" style="margin-top:0">📅 운동할 날을 눌러 켜요(파랗게 = 선택됨). 선택된 날을 <b>다시 누르면</b> 쉬는 날로 꺼져요.${tri ? " 철인3종은 종목도 정해요." : ""}</p>
-      ${strip}
-      ${detail}
-      <p class="hint">${draft.days.length
-        ? `지금 주 <b>${draft.days.length}회</b> 운동이에요. '자동'으로 두면 80/20 원칙에 맞춰 강한 날·쉬운 날을 띄워 배치하고, 시간이 가장 많은 날이 롱 세션이 돼요.`
-        : `아직 고른 날이 없어요 — 위에서 운동할 날(＋)을 눌러 시작하세요.`}</p></div>`;
+    const detail = !draft.days.length ? "" : (() => {
+      const d = act, twice = isTwice(o(d)); if (!twice) doPart = 1;
+      const part = (n, l) => `<button type="button" class="${doPart === n ? "on" : ""}" data-dopart="${n}">${l}</button>`;
+      const first = f("시간대", sel(d, "slot", TIMES, o(d).slot || "")) +
+        f("운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d))) +
+        f("강도", sel(d, "pref", [["auto", "자동"], ["hard", "강하게"], ["easy", "가볍게"]], o(d).pref || "auto")) +
+        (tri ? f("종목", sel(d, "disc", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["brick", "브릭"]], o(d).disc || "auto")) : "") +
+        (o(d).disc === "brick" ? f("브릭 순서", sel(d, "brickOrder", [["bike_run", "자전거→달리기"], ["run_bike", "달리기→자전거"]], o(d).brickOrder || "bike_run")) +
+          f("시간 나누기", sel(d, "brickSplit", [["auto", "자동 (7:3)"], ["manual", "직접 정하기"]], o(d).brickSplit || "auto")) +
+          (o(d).brickSplit === "manual" ? f("자전거", sel(d, "brickBike", BRICK_MIN, num(o(d).brickBike) || 40)) + f("달리기", sel(d, "brickRun", BRICK_MIN, num(o(d).brickRun) || 20)) : "") : "");
+      const second = f("시간대", sel(d, "slot2", TIMES, o(d).slot2 || "")) +
+        f("운동 시간", sel(d, "min2", SESSION_MIN.map((m) => [m, minLabel(m)]), num(o(d).min2) || 45)) +
+        (tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : "");
+      return `<div class="do-card${rev}"><div class="do-head"><b class="do-day">${DAY[d]}요일</b>${canRemove ? `<button type="button" class="do-rest-b" data-dorest="${d}">쉬는 날로</button>` : ""}</div>
+        ${twice ? `<div class="do-parts">${part(1, "첫 번째 운동")}${part(2, "두 번째 운동")}</div>` : ""}
+        <div class="do-grid">${doPart === 2 ? second : first}</div>
+        <button type="button" class="do-twice-b${twice ? " on" : ""}" data-dotwice="${d}">${twice ? "✓ 하루 2번 운동해요 (누르면 꺼져요)" : "＋ 이 날 하루 2번 운동"}</button></div>`;
+    })();
+    return `${strip}${detail}<p class="qnote do-sum">${draft.days.length
+      ? `주 <b>${draft.days.length}회</b> · 합계 <b>${minLabel(draft.days.reduce((a, d) => a + dayTotal(d), 0))}</b>. 힘든 날과 쉬운 날은 알아서 섞어 드려요.`
+      : "아직 고른 날이 없어요. 위에서 운동할 날을 눌러 주세요."}</p>`;
   }
   function qFreq() {
     const n = draft.daysPerWeek;
@@ -426,7 +422,7 @@
       `<div class="qform mt">${qfield("일주일에 쓸 수 있는 시간", "weeklyHours", "시간", "예: 6")}</div><p class="qnote" id="timeHint">${timeHint()}</p>`;
   }
   function qDayOpts() {
-    return qHead("언제 · 얼마나 운동하세요?", "운동할 요일을 눌러 켜고, 그 날 시간·강도를 정하면 거기에 맞춰 계획을 짜요.") + dayOptsCard();
+    return qHead("언제 · 얼마나 운동하세요?", "운동할 요일을 누르세요. 한 번 더 누르면 꺼져요.") + dayOptsCard();
   }
   function qPlace() {
     const ds = discsOf(draft.sport);
@@ -440,10 +436,9 @@
 
   function qVol() {
     const ds = discsOf(draft.sport);
-    const isBike = ds.includes("bike");
-    return qHead("요즘 주간 거리는 얼마나 되나요?", "지금 일주일에 실제로 하는 양이에요. 강도별 상한 계산에 써요. 모르면 비워두세요.") +
-      `<div class="qform">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name} 주간 거리`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
-      `<div class="card mt" id="lvPreview">${levelCard(E.levelOf(draft))}</div>`;
+    return qHead("요즘 주간 거리는 얼마나 되나요?", "지금 일주일에 실제로 하는 양이에요. 모르면 비워두세요.") +
+      `<div class="qform rows">${ds.map((d) => qfield(`${DISC[d].icon} ${DISC[d].name}`, `volume.${d}`, DISC[d].unit, DISC[d].ph)).join("")}</div>` +
+      `<div id="lvPreview">${levelLine(E.levelOf(draft))}</div>`;
   }
   // 🚴 자전거/철인3종 자전거 안내 스텝 (문진표 끝부분) — 담백·임팩트
   function qBikeInfo() {
@@ -452,7 +447,7 @@
         <div style="font-size:18px;font-weight:800">30~90분 · 파워존 기반</div>
         <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⏱️</span><span><b>시간 기반 스케줄</b><br><span style="color:var(--muted,#a4aec0)">거리 대신 시간으로 짜드려요.</span></span></div>
-          <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⚡</span><span><b>FTP 테스트 → 입력</b><br><span style="color:var(--muted,#a4aec0)">직접 테스트해서 FTP를 넣으면 <b style="color:var(--text,#f2f5fa)">더욱 정확한 스케줄</b>이 나와요. (기준점 테스트 화면에서 입력)</span></span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><span style="font-size:17px">⚡</span><span><b>고른 FTP 수준에 맞춘 파워</b><br><span style="color:var(--muted,#a4aec0)">실력이 늘면 문진표에서 수준만 바꿔 주세요. 스케줄이 다시 맞춰져요.</span></span></div>
         </div>
       </div>`;
   }
@@ -485,9 +480,9 @@
   }
 
   function qPhil() {
-    const EM = { polarized: "🧭", norwegian: "🔥", maf: "❤️" };
-    return qHead("훈련 방식을 골라주세요", "전체 훈련을 어떤 원리로 배분할지 정해요. 나중에 바꿀 수 있어요.") +
-      `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, EM[k] || "•", `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, E.philDesc(k), draft.philosophy === k)).join("")}</div>`;
+    const EM = { polarized: "🧭", norwegian: "🔥", maf: "❤️" }, SHORT = { polarized: "80%는 편하게, 20%만 힘들게", norwegian: "적당히 힘든 세기를 자주 반복", maf: "심박 상한을 두고 천천히 기초부터" };
+    return qHead("훈련 방식을 골라주세요", "누르면 설명이 펼쳐져요. 나중에 바꿀 수 있어요.") +
+      `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, EM[k] || "•", `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, `${SHORT[k] || ""}${draft.philosophy === k ? `<span class="qc-full">${E.philDesc(k)}</span>` : ""}`, draft.philosophy === k)).join("")}</div>`;
   }
   // 목표(무엇을 이루고 싶은지) + 운동 경력(얼마나 쉬었는지)으로 연습 강도(저강도 비율)를 추천
   //  - 대회·기록: 80:20 (고강도 비중 큼) · 입문: 92 (가장 편하게) · 건강·감량: 88 · 그 외 목표: 90
@@ -523,22 +518,19 @@
     if (sk === "run") return E.RUN_EVENTS.map((e) => e[0]);
     return E.TRI_RACES.map((r) => r[1]);
   }
+  // 대회가 여러 개여도 아래로 늘어나지 않게: 위 버튼으로 대회를 고르고, 고른 대회 하나만 고쳐요
   function stepRaces() {
-    const rows = draft.races.map((r, i) => `<div class="race-row">
-        <input data-race="${i}" data-k="name" value="${esc(r.name)}" placeholder="대회 이름" />
-        <input type="date" data-race="${i}" data-k="date" value="${esc(r.date)}" />
-        <input list="evList" data-race="${i}" data-k="event" value="${esc(r.event)}" placeholder="종목·거리" />
-        <select data-race="${i}" data-k="priority">${[["A", "A 메인"], ["B", "B 중요"], ["C", "C 연습"]].map(([v, l]) => `<option value="${v}"${r.priority === v ? " selected" : ""}>${l}</option>`).join("")}</select>
-        <button type="button" class="icon" data-rmrace="${i}" aria-label="삭제">✕</button></div>`).join("");
-    return `<h2>올해 나가는 대회</h2>
-      <p class="sub">거의 다 왔어요! 올해 나가는 대회를 모두 알려주세요. 대회 날짜·거리·중요도에 맞춰 <b>기초 → 강화 → 조정기(대회 2주 전) → 대회 → 회복</b>까지 스케줄을 도와드려요.</p>
-      <div class="card"><h3>🏁 어떤 대회를 뛰나요?</h3>
-        ${rows || '<p class="hint">아직 등록한 대회가 없어요. 대회가 없으면 24주 뒤를 시즌 목표로 잡고 짜요.</p>'}
+    const rs = draft.races, PRIO = [["A", "메인", "시즌 목표예요. 이날에 맞춰 계획을 짜고, 2주 전부터 양을 줄여요."], ["B", "중요", "전력으로 뛰지만, 1~2주 전부터 양을 조금만 줄여요."], ["C", "연습", "훈련 삼아 뛰는 대회예요. 따로 양을 줄이지 않아요."]];
+    raceCur = Math.min(Math.max(raceCur, 0), Math.max(rs.length - 1, 0));
+    const r = rs[raceCur], i = raceCur, head = qHead("올해 나가는 대회가 있나요?", "대회 날짜에 맞춰 기초 → 강화 → 조정 → 회복까지 짜 드려요.");
+    if (!r) return head + `<div class="rc-empty"><span>🏁</span><b>아직 등록한 대회가 없어요</b><p class="qnote">없으면 24주 뒤를 목표로 잡고 짜요.</p><button type="button" class="rc-add" data-addrace="1">＋ 대회 추가</button></div>`;
+    const cur = PRIO.find((x) => x[0] === r.priority) || PRIO[1];
+    const inp = (label, k, ph, attrs) => `<label class="qf"><span class="qf-l">${label}</span><span class="qf-in"><input ${attrs || 'type="text"'} data-race="${i}" data-k="${k}" value="${esc(r[k])}" placeholder="${ph}" /></span></label>`;
+    return head + `<div class="rc-tabs">${rs.map((x, k) => `<button type="button" class="rc-tab${k === i ? " on" : ""}" data-racetab="${k}"><b>${esc(x.priority || "B")}</b><span>${esc(x.name || "새 대회")}</span></button>`).join("")}<button type="button" class="rc-tab add" data-addrace="1" aria-label="대회 추가">＋ 추가</button></div>
+      <div class="qform rc-form">${inp("대회 이름", "name", "예: 서울마라톤")}<div class="rc-two">${inp("날짜", "date", "", 'type="date"')}${inp("종목·거리", "event", "예: 10km", 'type="text" list="evList"')}</div>
         <datalist id="evList">${eventSuggestions().map((e) => `<option value="${esc(e)}">`).join("")}</datalist>
-        <button type="button" data-addrace="1" class="mt">+ 대회 추가</button>
-        <div class="note mt" style="line-height:1.7"><b>A 메인</b> — 시즌 목표. 이 날짜에서 거꾸로 연간 계획을 짜고, 2주 조정기 + 대회 후 회복까지 넣어요.<br>
-          <b>B 중요</b> — 전력으로 뛰지만, 1~2주 전부터 양을 조금만 줄여요 (A 대회 준비 흐름은 유지).<br>
-          <b>C 연습</b> — 훈련 삼아 뛰는 대회. 조정기 없이 강한 훈련 하루로 생각해요.</div></div>`;
+        <div class="qf"><span class="qf-l">중요도</span><div class="do-parts rc-prio">${PRIO.map(([v, l]) => `<button type="button" class="${cur[0] === v ? "on" : ""}" data-raceprio="${v}">${v} ${l}</button>`).join("")}</div><p class="qnote">${cur[2]}</p></div>
+        <button type="button" class="rc-del" data-rmrace="${i}">이 대회 삭제</button></div>`;
   }
   // 🎯 목표 거리 (대회 단계에서 분리한 별도 화면) — 목표 기록은 묻지 않아요
   function stepGoalDist() {
@@ -546,8 +538,8 @@
     const PH = { "5K": "23:00", "10K": "48:00", half: "1:45:00", full: "3:45:00" }[g.key];
     return qHead("어떤 거리에 맞춰 훈련할까요?", draft.goal.event ? "이 거리에 맞춰 핵심 훈련과 강도를 정해요." : `안 고르면 <b>${esc(g.name)}</b>에 맞춰요.`) +
       `<div class="qopts cards">${goals.map(([k, n, focus, , , h]) => qcard(`data-goal="${k}"`, "", esc(n), `${esc(focus)} · 주 ${h[0]}~${h[1]}시간`, draft.goal.event === k)).join("")}</div>` +
-      (sportKey(draft.sport) === "run" && PRK ? `<div class="fields mt"><label>${esc(g.name)} 최고기록 (있으면)<div class="unit"><input type="text" inputmode="decimal" data-time="1" data-rec="${PRK}" data-col="pr" value="${esc(rec(draft, PRK))}" placeholder="예: ${PH}" /></div></label></div>` : "") +
-      `<div id="goalAn" class="mt">${goalAnalysis(draft)}</div>`;
+      (sportKey(draft.sport) === "run" && PRK ? `<div class="qform rows"><label class="qf"><span class="qf-l">${esc(g.name)} 최고기록</span><span class="qf-in"><input type="text" inputmode="decimal" data-time="1" data-rec="${PRK}" data-col="pr" value="${esc(rec(draft, PRK))}" placeholder="예: ${PH}" /></span></label></div>` : "") +
+      `<div id="goalAn">${goalAnalysis(draft)}</div>`;
   }
   // 목표 분석 (현재 기록 → 목표 기록, 남은 기간으로 현실적인지)
   function goalAnalysis(dd) {
@@ -577,9 +569,9 @@
     const ds = discsOf(draft.sport), g = E.goalOf(draft), h = E.hrInfo(draft);
     const vol = ds.filter((d) => num((draft.volume || {})[d])).map((d) => `${DISC[d].name} ${draft.volume[d]}${DISC[d].unit}`).join(" · ");
     const rs = draft.races.filter((r) => r.name || r.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    return `<h2>확인</h2><p class="sub">끝까지 들었어요! 이 내용으로 연간·월간·주간 스케줄을 짜 드릴게요.</p>
-      ${rs.length ? `<div class="card"><h3>🏁 올해 대회</h3>${rs.map((r) => `<div class="spread" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(r.name || "대회")}</b> <span class="hint">${esc(r.event || "")}</span></span><span>${esc(r.date || "날짜 미정")} <span class="zb" style="background:${r.priority === "A" ? "#ef4444" : r.priority === "B" ? "#f97316" : "#94a3b8"}">${r.priority || "B"}</span></span></div>`).join("")}<p class="hint" style="margin:8px 0 0">A 대회 2주 전부터 조정기, 대회 뒤에는 거리에 맞는 회복 기간이 들어가요.</p></div>` : ""}
-      <div class="card"><div class="kv">
+    const main = rs.find((r) => r.priority === "A") || rs[0], md = main && main.date ? main.date.split("-") : null;
+    return qHead("확인", "이 내용으로 연간·월간·주간 스케줄을 짜 드릴게요.") + `
+<div class="card kv-card"><div class="kv">
         <span>종목</span><b>${SPORTS[draft.sport].icon} ${draft.sport}</b>
         <span>목표</span><b>${esc(g.name)}${g.timeText ? ` · ${esc(g.timeText)}` : ""}</b>
         <span>훈련 방식</span><b>${E.PHIL[draft.philosophy || "polarized"].name}</b>
@@ -590,7 +582,7 @@
         <span>훈련 요일</span><b>주 ${draft.days.length}회 · ${draft.days.map((d) => DAY[d]).join(", ")}</b>
         <span>운동 시간</span><b>1회 ${minLabel(+draft.sessionMin)}${num(draft.weeklyHours) ? ` · 주 ${draft.weeklyHours}시간` : ""}</b>
         <span>주간 거리</span><b>${vol || "-"}</b>
-        <span>대회</span><b>${draft.races.filter((r) => r.name || r.date).length}개</b>
+        <span>대회</span><b>${main ? `${esc(main.name || main.event || "대회")}${md ? ` ${+md[1]}/${+md[2]}` : ""}${rs.length > 1 ? ` 외 ${rs.length - 1}개` : ""}` : "없음"}</b>
       </div></div>`;
   }
 
@@ -638,6 +630,18 @@
     clearTimeout(barTimer);
     if (go) barTimer = setTimeout(() => { if (TS.tapHaptic) TS.tapHaptic(); }, 330);
   }
+  // 📐 문진표는 스크롤 없이 한 화면: 넘치면 글자·여백을 한 단계씩(f1→f4) 줄여요. 그래도 넘칠 때만 스크롤이 남아요
+  const wzBox = () => $("wizard").querySelector(".ov-inner");
+  function fitStep() {
+    const box = wzBox(), b = $("wzBody");
+    if (!$("wizard").classList.contains("show")) return;
+    for (let n = 0; n <= 4; n++) {
+      b.className = ["f1", "f2", "f3", "f4"].slice(0, n).join(" ");
+      if (box.scrollHeight <= box.clientHeight + 1) break;
+    }
+  }
+  const typing = () => { const a = document.activeElement; return a && $("wizard").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.nodeName); };
+  window.addEventListener("resize", () => { if (!typing()) fitStep(); }); // 자판이 올라온 동안에는 크기를 바꾸지 않아요
   function renderStep() {
     shareRecords();
     const qs = curList();
@@ -651,6 +655,8 @@
     $("wzPrev").style.visibility = step === 0 ? "hidden" : "visible";
     const last = step === qs.length - 1;
     $("wzNext").textContent = q.id === "welcome" ? "시작하기 →" : last ? "훈련 계획 만들기 ✨" : q.opt ? "다음 (건너뛰기 가능)" : "다음 ›";
+    fitStep(); requestAnimationFrame(fitStep); // 쉬운 말로 바뀐 뒤(easy.js) 한 번 더
+    const tab = $("wzBody").querySelector(".rc-tab.on"); if (tab) tab.parentElement.scrollLeft = Math.max(0, tab.offsetLeft - 40);
   }
   function validate() {
     const qs = curList(), q = qs[step];
@@ -727,7 +733,7 @@
       draft.dayOpts = draft.dayOpts || {};
       draft.dayOpts[d] = Object.assign({}, draft.dayOpts[d], { [key]: t.value });
       if ($("timeHint")) $("timeHint").textContent = timeHint();
-      if (["slot", "slot2", "disc", "brickSplit"].includes(key) && e.type === "change") { const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; } // 시간대 요약·브릭 설정 칸 보이기
+      if (["slot", "slot2", "disc", "brickSplit"].includes(key) && e.type === "change") { const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; } // 시간대 요약·브릭 설정 칸 보이기
       return;
     }
     if (t.dataset.f) {
@@ -740,14 +746,18 @@
       draft.records = draft.records || {};
       draft.records[t.dataset.rec] = Object.assign({}, draft.records[t.dataset.rec], { [t.dataset.col]: t.value });
       if (t.value && t.dataset.rec.startsWith("run.") && draft.tests) draft.tests.runLevel = ""; // 실제 기록을 적으면 고른 수준보다 먼저 써요
-    } else if (t.dataset.race !== undefined && t.dataset.k) draft.races[+t.dataset.race][t.dataset.k] = t.value;
+    } else if (t.dataset.race !== undefined && t.dataset.k) {
+      draft.races[+t.dataset.race][t.dataset.k] = t.value;
+      const tb = t.dataset.k === "name" && $("wzBody").querySelector(`[data-racetab="${t.dataset.race}"] span`); if (tb) tb.textContent = t.value || "새 대회"; // 위 버튼 이름도 바로
+    }
     if ($("goalAn")) $("goalAn").innerHTML = goalAnalysis(draft); // 대회·목표 단계: 입력하면 바로 다시 분석
   }
-  $("wzBody").addEventListener("input", (e) => { onWzInput(e); if ($("wzErr") && $("wzErr").textContent) $("wzErr").textContent = ""; const lp = $("lvPreview"); if (lp) lp.innerHTML = levelCard(E.levelOf(draft)); });
+  $("wzBody").addEventListener("input", (e) => { onWzInput(e); if ($("wzErr") && $("wzErr").textContent) $("wzErr").textContent = ""; const lp = $("lvPreview"); if (lp) lp.innerHTML = levelLine(E.levelOf(draft)); });
   $("wzBody").addEventListener("change", (e) => {
     onWzInput(e);
-    if (e.target.dataset.f === "goal.time") { const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; }
+    if (e.target.dataset.f === "goal.time") { const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; }
   });
+  ["click", "change", "focusout"].forEach((t) => $("wzBody").addEventListener(t, () => requestAnimationFrame(() => { if (!typing()) fitStep(); })));
   $("wzBody").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -761,13 +771,13 @@
       draft.tests = draft.tests || {};
       draft.tests[key] = draft.tests[key] === d[lvb] ? "" : d[lvb]; // 다시 누르면 해제
       exact.forEach((k) => { draft.tests[k] = ""; });
-      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+      const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
     if (d.sex || d.purpose || d.cb !== undefined) {
       if (d.sex) draft.sex = d.sex;
       else if (d.purpose) draft.purpose = d.purpose;
       else { draft.comeback = d.cb; draft.comebackAt = d.cb ? iso(new Date()) : ""; }
-      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+      const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
     if (d.sport) {
       // 다른 종목을 고르면 그 종목에 저장된 문진표를 불러와요 (없으면 지금 내용에서 시작)
@@ -776,27 +786,30 @@
       draft.env = Object.assign({ swim: "indoor", bike: "outdoor", run: "outdoor" }, draft.env);
       draft.tests = draft.tests || {};
       draft.goal = draft.goal || { event: "", time: "" };
-      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+      const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
     if (d.doday !== undefined && d.doday !== "") { // 📅 주간 캘린더 토글: 쉬는 날 탭 → 운동일로 켜고 선택 / 다른 운동일 탭 → 그 날 편집 / 이미 선택(파랑)된 날을 다시 탭 → 쉬는 날로 끔 (잘못 눌렀을 때 두 번 눌러 취소)
       const i = +d.doday;
       if (!draft.days.includes(i)) { draft.days.push(i); draft.days.sort((a, b2) => a - b2); draft.daysPerWeek = draft.days.length; doActiveDay = i; doReveal = true; }
       else if (doActiveDay === i) { draft.days = draft.days.filter((x) => x !== i); draft.daysPerWeek = draft.days.length; doActiveDay = draft.days.length ? draft.days[0] : null; doReveal = true; }
       else { doActiveDay = i; doReveal = true; }
-      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+      const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
+    if (d.dopart) { doPart = +d.dopart; doReveal = true; renderStep(); return; } // 하루 2번: 첫 번째 ↔ 두 번째 운동 설정
+    if (d.racetab) { raceCur = +d.racetab; renderStep(); return; }
+    if (d.raceprio) { draft.races[raceCur].priority = d.raceprio; renderStep(); return; }
     if (d.dorest !== undefined && d.dorest !== "") { // 📅 이 날을 쉬는 날로 (운동일에서 빼기 — 최소 하루는 남김)
       const i = +d.dorest;
       if (draft.days.length > 1) { draft.days = draft.days.filter((x) => x !== i); draft.daysPerWeek = draft.days.length; if (doActiveDay === i) doActiveDay = draft.days[0]; doReveal = true; }
-      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+      const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
     if (d.dotwice !== undefined && d.dotwice !== "") { // 📅 이 날 하루 2번 운동 켜고/끄기
       const i = +d.dotwice; draft.dayOpts = draft.dayOpts || {};
       const o = Object.assign({}, draft.dayOpts[i]);
       if (o.twice || o.slot === "both") { o.twice = false; if (o.slot === "both") o.slot = ""; }
-      else { o.twice = true; o.min2 = o.min2 || "45"; if (!o.slot) o.slot = "am"; if (!o.slot2) o.slot2 = "pm"; }
+      else { o.twice = true; o.min2 = o.min2 || "45"; if (!o.slot) o.slot = "am"; if (!o.slot2) o.slot2 = "pm"; doPart = 2; } // 켜면 바로 두 번째 운동을 정해요
       draft.dayOpts[i] = o;
-      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+      const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
     if (d.cnt) { draft.daysPerWeek = +d.cnt; if (draft.days.length > draft.daysPerWeek) draft.days = draft.days.slice(-draft.daysPerWeek); }
     else if (d.day !== undefined) {
@@ -823,20 +836,20 @@
     else if (d.phil) draft.philosophy = d.phil;
     else if (d.low) { draft.lowPct = d.low; draft.lowPctTouched = true; }
     else if (d.maf !== undefined) draft.mafAdj = d.maf;
-    else if (d.addrace) draft.races.push({ name: "", date: "", event: "", priority: draft.races.length ? "B" : "A" });
+    else if (d.addrace) { draft.races.push({ name: "", date: "", event: "", priority: draft.races.length ? "B" : "A" }); raceCur = draft.races.length - 1; }
     else if (d.rmrace !== undefined) draft.races.splice(+d.rmrace, 1);
     else return;
-    const y = $("wizard").scrollTop;
+    const y = wzBox().scrollTop;
     renderStep();
-    $("wizard").scrollTop = y;
+    wzBox().scrollTop = y;
   });
   $("wzNext").onclick = () => {
     const err = validate();
-    if (err) { $("wzErr").textContent = err; return; }
-    if (step < curList().length - 1) { step++; renderStep(); $("wizard").scrollTop = 0; } else finish();
+    if (err) { $("wzErr").textContent = err; if (!typing()) fitStep(); return; }
+    if (step < curList().length - 1) { step++; renderStep(); wzBox().scrollTop = 0; } else finish();
   };
   $("wzPrev").onclick = () => {
-    if (step > 0) { step--; renderStep(); $("wizard").scrollTop = 0; }
+    if (step > 0) { step--; renderStep(); wzBox().scrollTop = 0; }
   };
   $("wzClose").onclick = closeWizard;
 
@@ -892,12 +905,18 @@
   const CB_OPTS = [["", "쉬지 않고 하고 있어요"], ["w2", "2~4주 쉬었어요"], ["m1", "1~3개월 쉬었어요"], ["m3", "3~6개월 쉬었어요"], ["m6", "6개월 이상 쉬었어요"]];
   // 추천 강도 비율: 레벨 1~3은 90:10 (몸이 강한 훈련에 익숙해지기 전), 그 외 80:20
   function recLow(p) { const L = p && p.sport ? E.levelOf(p) : null; return L && L.lv <= 3 ? 90 : 80; }
+  const lvSeg = (L) => Array.from({ length: 10 }, (_, k) => `<i style="background:${k < L.lv ? `hsl(${210 - k * 21},80%,${55 - k}%)` : "var(--line)"}"></i>`).join("");
+  // 문진표용 한 줄 레벨 (자세한 계산은 '레벨 기준표' 창에서)
+  function levelLine(L) {
+    if (!L) return `<p class="qnote">기록이나 주간 거리를 넣으면 레벨(1~10)을 계산해요.</p>`;
+    return `<div class="lv-mini"><div class="spread"><b>레벨 ${L.lv}<span class="hint">/10</span> · ${esc(L.name)}</b><button type="button" class="pill" data-lvtable="1">레벨 기준표</button></div><div class="lv-bar">${lvSeg(L)}</div>
+      <p class="qnote">힘든 훈련은 <b>${esc(L.q)}</b>${L.lv <= 3 ? " · <b>Z3까지만</b>" : E.LEVEL_HI_MAX[L.lv] != null ? ` · 고강도 최대 <b>${E.LEVEL_HI_MAX[L.lv]}%</b>` : ""}</p></div>`;
+  }
   function levelCard(L, compact) {
     if (!L) return `<div class="note">기록이나 주간 거리를 넣으면 레벨(1~10)을 계산해요.</div>`;
-    const seg = Array.from({ length: 10 }, (_, k) => `<i style="background:${k < L.lv ? `hsl(${210 - k * 21},80%,${55 - k}%)` : "var(--line)"}"></i>`).join("");
     const rows = Object.entries(L.per).map(([x, v]) => `<div class="ratio-row"><span>${E.DISC[x].icon} ${E.DISC[x].name} <b>레벨 ${v.lv}</b></span><span class="hint">${v.perf != null ? `${esc(v.perfTxt)} → ${v.perf}` : "기록 없음"} · ${v.volLv != null ? `주 ${x === "swim" ? v.vol.toLocaleString() + "m" : v.vol + "km"} → ${v.volLv}` : "주간 거리 없음"}</span></div>`).join("");
     return `<div class="lv-card"><div class="spread"><b style="font-size:16px">레벨 ${L.lv}<span class="hint">/10</span> · ${esc(L.name)}</b>${compact ? "" : '<button type="button" class="pill" data-lvtable="1">레벨 기준표</button>'}</div>
-      <div class="lv-bar">${seg}</div>
+      <div class="lv-bar">${lvSeg(L)}</div>
       ${L.comeback ? `<p class="hint" style="margin:4px 0;color:#ea580c">🔄 ${esc(L.comeback.name)} — 복귀 기간이라 ${L.before ? `레벨 ${L.before} → ${L.lv}로 낮춰서 ` : ""}${L.comeback.weeks - L.comeback.since}주 동안 천천히 올려요</p>` : ""}
       <p style="margin:4px 0;font-size:13.5px;line-height:1.6">질 훈련 <b>${esc(L.q)}</b> · ${L.lv <= 3 ? "<b>Z3까지만</b> (Z4·Z5 없음)" : E.LEVEL_HI_MAX[L.lv] != null ? `고강도 최대 <b>${E.LEVEL_HI_MAX[L.lv]}%</b>` : "<b>설정한 비율 그대로</b>"} — ${esc(L.desc)}</p>
       ${rows ? `<div class="ratio-box">${rows}</div>` : ""}
