@@ -719,14 +719,34 @@
     return emptyBox(IC_FRIEND, has ? "아직 새 글이 없어요" : "팔로우한 사람이 없어요", has ? "내 운동을 먼저 올려 보세요" : "친구를 찾으면 여기에 글이 모여요", has ? '<button type="button" class="primary" data-cw="1">글 올리기</button>' : '<button type="button" class="primary" data-cf="1">친구 찾기</button>');
   }
   // 📢 공지 탭 — 운영자만 글을 올릴 수 있고, 회원은 읽기만 해요
+  const nc = { t: "", pics: [] }; // 쓰던 공지 (화면이 다시 그려져도 글과 사진이 남아 있게)
+  function drawNcPics() {
+    const w = $("ncPics"); if (!w) return;
+    w.hidden = !nc.pics.length;
+    w.innerHTML = nc.pics.map((x, i) => `<div><img src="${x.url}" alt="공지 사진 ${i + 1}" />${nc.pics.length > 1 ? `<b>${i + 1}</b>` : ""}<button type="button" data-ncx="${i}" aria-label="${i + 1}번 사진 빼기">${TS.ICO.x}</button></div>`).join("");
+    w.querySelectorAll("[data-ncx]").forEach((b) => { b.onclick = () => { URL.revokeObjectURL(nc.pics.splice(+b.dataset.ncx, 1)[0].url); drawNcPics(); }; });
+  }
+  function bindNotice() {
+    if (!$("ncPost")) return;
+    $("ncPost").onclick = postNotice;
+    $("ncText").oninput = (e) => { nc.t = e.target.value; };
+    $("ncAdd").onclick = () => { if (nc.pics.length >= MAX_PHOTOS) toast(`사진은 ${MAX_PHOTOS}장까지 넣을 수 있어요`); else $("ncFile").click(); };
+    $("ncFile").onchange = (e) => {
+      const all = [...e.target.files], ok = all.filter(isImg); e.target.value = "";
+      if (ok.length < all.length) toast("사진만 넣을 수 있어요"); else if (nc.pics.length + ok.length > MAX_PHOTOS) toast(`사진은 ${MAX_PHOTOS}장까지라 ${MAX_PHOTOS}장만 넣었어요`);
+      nc.pics = nc.pics.concat(ok.slice(0, MAX_PHOTOS - nc.pics.length).map((f) => ({ f, url: URL.createObjectURL(f) }))); drawNcPics();
+    };
+    drawNcPics();
+  }
   function noticePanel() {
     const owner = TS.isOwner && TS.isOwner(me());
     let h = "";
     if (owner) {
       h += `<div class="notice-compose">
         <div class="nc-hd">공지 작성 <span>운영자만 보여요</span></div>
-        <textarea id="ncText" rows="3" maxlength="1000" placeholder="회원들에게 알릴 내용 (새로 올리면 이전 공지는 내려가요)"></textarea>
-        <div class="nc-go"><button type="button" class="primary" id="ncPost">공지 올리기</button></div>
+        <textarea id="ncText" rows="3" maxlength="1000" placeholder="회원들에게 알릴 내용 (새로 올리면 이전 공지는 내려가요)">${esc(nc.t)}</textarea>
+        <div class="nc-ph" id="ncPics" hidden></div><input type="file" id="ncFile" accept="image/*" multiple hidden />
+        <div class="nc-go"><button type="button" class="nc-add" id="ncAdd">${TS.ICO.camera}사진 넣기</button><button type="button" class="primary" id="ncPost">공지 올리기</button></div>
       </div>`;
     }
     if (noticeP) h += `<div class="notice-full">${card(noticeP)}</div>`;
@@ -738,17 +758,25 @@
     if (!(TS.isOwner && TS.isOwner(me()))) return;
     const t = $("ncText"); if (!t) return;
     const text = t.value.trim();
-    if (!text) { toast("공지 내용을 입력하세요"); return; }
+    if (!text && !nc.pics.length) { toast("글이나 사진을 넣어 주세요"); return; }
     const btn = $("ncPost"); if (btn) { btn.disabled = true; btn.textContent = "올리는 중…"; }
+    const paths = []; let pid = null;
     try {
-      const { data, error } = await db.from("posts").insert({ user_id: me(), body: text, media: [], visibility: "public" }).select("id").maybeSingle();
+      for (let i = 0; i < nc.pics.length; i++) {
+        if (btn) btn.textContent = `사진 올리는 중… ${i + 1}/${nc.pics.length}`;
+        paths.push(await uploadImage(nc.pics[i].f, `posts/${me()}/${Date.now()}-${i}.jpg`));
+      }
+      if (btn) btn.textContent = "올리는 중…";
+      const { data, error } = await db.from("posts").insert({ user_id: me(), body: text || null, media: paths, visibility: "public" }).select("id").maybeSingle();
       if (error) throw error;
-      const pid = data && data.id;
+      pid = data && data.id;
       if (pid) { const r = await db.rpc("zone_set_notice", { pid, on_flag: true }); if (r && r.error) throw r.error; }
-      toast("📢 공지를 올렸어요"); render();
+      nc.pics.forEach((x) => URL.revokeObjectURL(x.url)); nc.t = ""; nc.pics = [];
+      toast("공지를 올렸어요"); render();
     } catch (e) {
+      try { if (pid) await db.from("posts").delete().eq("id", pid); if (paths.length) await db.storage.from(BUCKET).remove(paths); } catch (e2) { /* 무시 */ } // 공지로 못 띄웠으면 반쯤 올라간 글과 사진도 지워요
       if (btn) { btn.disabled = false; btn.textContent = "공지 올리기"; }
-      toast(/function|schema cache/i.test((e && e.message) || "") ? "지금은 공지를 올릴 수 없어요 (서버 설정을 확인해 주세요)." : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      toast((e && e.userMsg) ? e.message : /function|schema cache/i.test((e && e.message) || "") ? "지금은 공지를 올릴 수 없어요 (서버 설정을 확인해 주세요)." : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
   }
   const applyN = () => !!(noticeP && TS.openApply && /멤버십/.test(noticeP.body || "")); // 💳 '멤버십'이 적힌 공지에는 신청하기 버튼이 붙어요
@@ -785,7 +813,7 @@
     if ($("comBell")) $("comBell").onclick = openNotifs;
     box.querySelectorAll("[data-cw]").forEach((b) => { b.onclick = () => openComposer("post"); });
     box.querySelectorAll("[data-cf]").forEach((b) => { b.onclick = openFriends; });
-    if ($("ncPost")) $("ncPost").onclick = postNotice; // 📢 운영자 공지 올리기
+    bindNotice(); // 📢 운영자 공지 올리기
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
     // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
