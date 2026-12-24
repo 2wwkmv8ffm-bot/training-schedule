@@ -455,7 +455,7 @@
     d.innerHTML = `<div style="padding:18px 18px 16px;max-height:85vh;overflow:auto">
       <div class="spread" style="margin-bottom:4px"><span class="eyebrow" style="margin:0">${isToday ? "오늘 · " : ""}${escapeHtml(when)}</span>
         <span class="view-tools"><button type="button" data-v="share" aria-label="이날 훈련 공유" title="이날 훈련 공유">📤</button><button type="button" data-v="big" aria-label="크게 보기" title="크게 보기">⛶</button>
-        <button type="button" class="link" data-v="x" aria-label="닫기" style="font-size:20px;line-height:1">✕</button></span></div>
+        <button type="button" data-v="x" aria-label="닫기">✕</button></span></div>
       ${TS.sessHtml(s, isToday, true)}
       <div class="view-acts">
         <button type="button" data-v="edit">✏️ 수정</button>

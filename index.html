@@ -124,7 +124,9 @@
     dialog.wide-dlg[open] { max-height: 100dvh; height: 100dvh; } /* 한눈에 보기는 화면 가득 */
     .wide-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); } .wide-hd b { font-size: 16px; } .wide-hd .hint { flex: 1; font-size: 12px; }
     .wide-x { background: none; border: 0; font-size: 22px; padding: 4px 8px; cursor: pointer; color: var(--text); }
-    .wide-body { overflow-y: auto; padding: 8px 12px 16px; display: grid; gap: 6px; }
+    .wide-body { overflow-y: auto; overflow-x: hidden; padding: 8px 12px 16px; display: grid; gap: 6px; }
+    .wide-body > * { min-width: 0; max-width: 100%; }
+    dialog.wide-dlg { overflow-x: hidden; }
     .wide-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: start; padding: 6px 4px; border-bottom: 1px solid var(--line); } .wide-row.today { background: var(--panel2); border-radius: 8px; }
     .wide-day { font-weight: 800; font-size: 13px; } .wide-items { display: grid; gap: 4px; min-width: 0; }
     .wide-it { border-left: 4px solid; padding: 3px 8px; font-size: 13px; border-radius: 4px; background: var(--panel2); overflow-wrap: anywhere; } .wide-it.dn { opacity: .55; text-decoration: line-through; }
@@ -142,7 +144,8 @@
     .act-go { margin: 0; padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 14px; }
     #tab-plan, #tab-community, #tab-me { padding-top: 12px; } /* 제목을 없앤 탭은 위 여백만 살짝 */
     .view-tools { display: inline-flex; align-items: center; gap: 4px; }
-    .view-tools button[data-v="share"], .view-tools button[data-v="big"] { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; width: 36px; height: 32px; padding: 0; font-size: 15px; }
+    .view-tools button[data-v="share"], .view-tools button[data-v="big"], .view-tools button[data-v="x"] { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; width: 36px; height: 32px; padding: 0; font-size: 15px; }
+    .view-tools button[data-v="x"] { width: 42px; height: 36px; font-size: 20px; border: 1.5px solid var(--line2); color: var(--text); } /* 닫기 ✕ 크게·테두리 */
     .big-body { font-size: 15.5px; } .big-open { margin: 8px 0 4px; font-size: 13px; }
     .graph-open { margin: 8px 0 4px 6px; font-size: 13px; border-color: var(--accent) !important; color: var(--accent) !important; }
     .sess-btns { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
@@ -516,9 +519,20 @@
     .sess ul { margin: 4px 0; padding-left: 20px; line-height: 1.65; font-size: 14px; }
     .sess .lbl { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 10px; }
     .sess .txt { font-size: 14px; line-height: 1.6; }
-    .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
-    .plan-actions > button { flex: 1 1 140px; display: flex; align-items: center; justify-content: center; padding: 12px 12px; font-size: 14.5px; border-radius: 14px; }
-    .plan-actions.top { margin: 0 0 12px; } .plan-actions.top .primary { flex: 1; padding: 11px 12px; font-size: 15px; }
+    .plan-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+    .plan-actions > button { flex: 1 1 130px; display: flex; align-items: center; justify-content: center; padding: 9px 10px; font-size: 13.5px; border-radius: 12px; }
+    .plan-actions.top { margin: 0 0 10px; } .plan-actions.top .primary { flex: 1; padding: 9px 10px; font-size: 13.5px; }
+    /* 📋 요일 한 줄(탭하면 그날만 펼침) */
+    .sess-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+    .sess-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+    .sess-row.on { border-color: var(--accent); background: rgba(59, 130, 246, .10); }
+    .sess-row .sr-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .sess-row .sr-day { flex: none; min-width: 18px; font-weight: 800; }
+    .sess-row .sr-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sess-row .sr-m { flex: none; }
+    .sess-row .sr-chev { flex: none; color: var(--muted); font-size: 13px; }
+    .sess-inline { margin: 2px 0 4px; }
+    .sess-inline .sess { margin-top: 0; }
     /* 훈련 카드: 요약 → 구성 표 → 설명 */
     .sess .hd { margin-bottom: 10px; }
     /* 홈: 이번 주 스케줄 */
@@ -2028,10 +2042,10 @@
   <script src="https://js.tosspayments.com/v1/payment"></script><!-- 💳 토스페이먼츠 정기결제(빌링) SDK -->
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202612091610"></script>
-  <script src="app.js?v=202612222100"></script>
-  <script src="bikelib.js?v=202612241310"></script>
+  <script src="app.js?v=202612241410"></script>
+  <script src="bikelib.js?v=202612241410"></script>
   <script src="engine.js?v=202612240710"></script>
-  <script src="profile.js?v=202612241310"></script>
+  <script src="profile.js?v=202612241410"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612240510"></script>
   <script src="hub.js?v=202612241210"></script>

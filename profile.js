@@ -37,7 +37,7 @@
   // ⚡ 빠른 시작: 처음 쓰는 사람은 3장(종목 → 나이 → 요일)만 묻고 바로 계획을 보여 줘요. 나머지는 나중에 '설정'에서
   let quick = false; const QSEQ = [0, 1, 3];
   const NUDGE = "자세히 작성하면 내 기록·주간 거리·대회에 맞춰 <b>더욱 디테일한 연습 스케줄</b>(훈련량·속도·심박)을 짜 드릴 수 있어요!";
-  let planTab = "month", weekIdx = 0, monthIdx = 0, qIdx = 0, plan = null, weekDetail = false;
+  let planTab = "month", weekIdx = 0, monthIdx = 0, qIdx = 0, plan = null, weekDetail = false, openSess = null;
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   function getPath(o, p) { return p.split(".").reduce((a, k) => (a == null ? undefined : a[k]), o); }
@@ -562,7 +562,15 @@
         <button type="button" data-addrace="1" class="mt">+ 대회 추가</button>
         <div class="note mt" style="line-height:1.7"><b>A 메인</b> — 시즌 목표. 이 날짜에서 거꾸로 연간 계획을 짜고, 2주 조정기 + 대회 후 회복까지 넣어요.<br>
           <b>B 중요</b> — 전력으로 뛰지만, 1~2주 전부터 양을 조금만 줄여요 (A 대회 준비 흐름은 유지).<br>
-          <b>C 연습</b> — 훈련 삼아 뛰는 대회. 조정기 없이 강한 훈련 하루로 생각해요.</div></div>
+          <b>C 연습</b> — 훈련 삼아 뛰는 대회. 조정기 없이 강한 훈련 하루로 생각해요.</div></div>`;
+  }
+  // 🎯 목표 거리·기록 (대회 단계에서 분리한 별도 화면)
+  function stepGoalDist() {
+    const sk = sportKey(draft.sport), goals = E.GOALS[sk] || [], g = E.goalOf(draft);
+    const PRK = { "5K": "run.5km", "10K": "run.10km", half: "run.하프마라톤", full: "run.마라톤" }[g.key];
+    const PH = { "5K": ["23:00", "21:30"], "10K": ["48:00", "45:00"], half: ["1:45:00", "1:39:00"], full: ["3:45:00", "3:30:00"] }[g.key] || ["", "예: 2:20:00"];
+    return `<h2>목표 거리·기록</h2>
+      <p class="sub">이 거리에 맞춰 핵심 훈련·레이스 강도·페이스가 정해져요.</p>
       <div class="card"><h3>🎯 어떤 거리에 맞춰 훈련하고 싶나요?</h3>
         <p class="hint" style="margin-top:0">보통 A 대회 거리와 같게 해요. 이 거리에 맞춰 핵심 훈련·레이스 강도·페이스가 정해져요.</p>
         <div class="chips">${goals.map(([k, n]) => `<button type="button" class="chip${g.key === k && draft.goal.event ? " on" : ""}" data-goal="${k}">${n}</button>`).join("")}</div>
@@ -646,6 +654,7 @@
     { id: "comeback", render: qComeback },
     { id: "phil", render: qPhil },
     { id: "race", render: stepRaces, opt: 1 },
+    { id: "goaldist", render: stepGoalDist },
     { id: "bikeInfo", render: qBikeInfo, when: () => discsOf(draft.sport).includes("bike") },
     { id: "review", render: stepReview },
   ];
@@ -1048,7 +1057,7 @@
     if (window.TS && TS.healthGate && !(TS.healthOk && TS.healthOk())) { TS.healthGate(() => openPlan(force)); return; } // ⚠️ 건강 동의 먼저 (앱스토어 1.4.1)
     // 계획을 보여주기 전에: 어떤 대회·거리를 목표로, 목표 기록·현재 최고기록이 얼마인지 먼저 확인
     if (!profile.goalSetAt && force !== true) { openGoal(() => openPlan(true)); return; }
-    variants = makeVariants(profile); planTab = "month"; weekDetail = false; // 계획을 열면 월간부터
+    variants = makeVariants(profile); planTab = "month"; weekDetail = false; openSess = null; // 계획을 열면 월간부터
     vSel = pickIdx(variants);
     plan = variants[vSel].plan;
     renderPlan();
@@ -1327,6 +1336,18 @@
       </details>
     </div>`;
   }
+  // 📋 요일 한 줄(탭하면 그 하루 세션만 펼쳐 보여줘요 — 한 번에 하나만). 주간·월간·3개월 공통.
+  function sessRow(s, wi, start) {
+    const key = `${wi}:${s.day}`, open = openSess === key;
+    const tm = s.minutes ? rangeTxt(s) : (s.type === "Race" ? "🏁" : "");
+    return `<button type="button" class="sess-row${open ? " on" : ""}" data-sess="${key}">
+        <span class="sr-dot" style="background:${LV_COLOR[s.lvl - 1]}"></span>
+        <b class="sr-day">${DAY[s.day]}</b>
+        <span class="sr-t">${esc(s.title.replace(/^.*?· /, ""))}</span>
+        ${zb(s.lvl, `Z${s.lvl}`)}
+        <span class="sr-m hint">${tm}</span>
+        <span class="sr-chev">${open ? "▾" : "›"}</span></button>${open ? `<div class="sess-inline">${sessionCard(s, start)}</div>` : ""}`;
+  }
   // 계획 화면에서 바로 강도 비율 바꾸기 → '적용'하면 계획·달력이 새 비율로 바뀌어요
   let ratioDraft = null;
   function ratioCtl(W) {
@@ -1437,23 +1458,14 @@
         <p class="hint" style="line-height:1.6">${lead}</p>
         ${profile.holdSync ? `<div class="note" style="margin:10px 0 0">🏁 새 대회 일정이 아직 달력에 반영되지 않았어요. <button type="button" class="pill" data-syncnow="1">지금 반영</button></div>` : ""}
       </div>`;
-    const addBtns = `<div class="plan-actions">
-        <button type="button" class="primary" data-add="${weekIdx}:1">📅 이 주를 달력에 넣기</button>
-        <button type="button" data-add="${weekIdx}:4">4주 한꺼번에 넣기</button></div>`;
-    // 기본은 월간의 '1주차'처럼 요일별 한 줄 요약 — '자세히 보기'를 누르면 요일별 전체 구성이 보여요
-    if (!weekDetail) {
-      const rows = W.sessions.map((s) => `<div class="pr-row" style="align-items:center"><span>${DAY[s.day]} · ${esc(s.title)}</span><span class="row">${zb(s.lvl, `Z${s.lvl} ${s.tag}`)}<span class="hint">${s.minutes ? rangeTxt(s) : ""}</span></span></div>`).join("") || '<p class="hint">훈련 요일이 없어요.</p>';
-      return `${nav}${headCard}
-        <div class="card">${rows}</div>
-        ${addBtns}
-        <button type="button" class="primary" data-wkdetail="1" style="width:100%;margin-top:6px">자세히 보기 (요일별 구성·강도) ›</button>`;
-    }
+    const addBtns = `<div class="plan-actions top"><button type="button" class="primary" data-add="${weekIdx}:1">📅 이 주를 달력에 넣기</button><button type="button" data-add="${weekIdx}:4">4주 한꺼번에</button></div>`;
+    const rows = W.sessions.map((s) => sessRow(s, weekIdx, W.start)).join("") || '<p class="hint">훈련 요일이 없어요.</p>';
     return `${nav}
-      <button type="button" class="pill" data-wkdetail="0" style="margin:0 0 10px">‹ 간단히 보기</button>
+      ${addBtns}
       ${headCard}
       ${W.prep && W.prep.advice ? W.prep.advice.map((a) => `<div class="prep-box"><b>${esc(a.title)}</b><span class="zb" style="background:#ef4444;margin-left:6px">${esc(a.stage)}</span><ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`).join("") : ""}
-      ${addBtns}
-      ${W.sessions.map((s) => sessionCard(s, W.start)).join("") || '<p class="hint">훈련 요일이 없어요.</p>'}
+      <p class="hint" style="margin:2px 2px 6px">아래 요일을 누르면 그날 훈련만 자세히 볼 수 있어요.</p>
+      <div class="sess-list">${rows}</div>
       <details class="card plan-more">
         <summary>📊 이번 주 강도·양 기준${plan.level && weekIdx === 0 ? " · 내 레벨" : ""} <span class="hint">눌러서 보기</span></summary>
         <div style="margin-top:12px">
@@ -1479,11 +1491,10 @@
       <div class="card"><div class="spread"><b>4주 블록</b><span class="hint">총 ${minLabel(tot)}</span></div>
         <p class="hint" style="margin-bottom:0">3주 동안 양을 조금씩 늘리고(적응 → 발전 → 최대) 4주째에 줄여서 회복해요 (3:1 주기). 회복 주에는 기준점 테스트를 넣어 존을 업데이트해요.</p>
         <div class="bars" style="height:90px">${weeks.map((w) => `<div class="b"><i style="height:${Math.max(6, (w.total / Math.max(...weeks.map((x) => x.total), 1)) * 100)}%;background:${w.recovery ? "#94a3b8" : w.phase.color}"></i><span>${w.i + 1}주</span></div>`).join("")}</div></div>
-      ${weeks.map((w) => `<div class="card" data-goweek="${w.i}" style="cursor:pointer">
+      ${weeks.map((w) => `<div class="card">
         <div class="spread"><b>${w.i + 1}주차 · ${dlabel(w.start)}~</b><span class="hint">${minLabel(w.total)} · 저강도 ${w.lowPct}%</span></div>
         <div class="row" style="margin:6px 0 8px"><span class="zb" style="background:${w.phase.color};color:#0f172a">${esc(w.phase.name)}</span>${w.recovery ? '<span class="zb" style="background:#94a3b8">회복·테스트</span>' : ""}${w.races.map((r) => `<span class="zb z5">🏁 ${esc(r.name)}</span>`).join("")}</div>
-        ${w.sessions.map((x) => `<div class="pr-row" style="align-items:center"><span>${DAY[x.day]} · ${esc(x.title)}</span><span class="row">${zb(x.lvl, `Z${x.lvl} ${x.tag}`)}<span class="hint">${x.minutes ? rangeTxt(x) : ""}</span></span></div>`).join("")}
-        <p class="hint" style="margin:6px 0 0">눌러서 자세히 보기 ›</p></div>`).join("")}`;
+        <div class="sess-list">${w.sessions.map((x) => sessRow(x, w.i, w.start)).join("")}</div></div>`).join("")}`;
   }
 
   // 🗓️ 3개월(13주) 스케줄 — 주간·월간과 연간 사이
@@ -1539,10 +1550,10 @@
         ${m.map((w) => {
           const hs = w.sessions.filter((x) => x.lvl >= 4 && x.type !== "Race");
           const km = Object.entries(w.ratio || {}).map(([x, r]) => `${E.DISC[x].icon}${fv(x, r.total)}`).join(" ");
-          return `<div class="q-wk" data-goweek="${w.i}">
+          return `<div class="q-wk">
             <div class="spread"><b>${w.i + 1}주 · ${dlabel(w.start)}~</b><span class="hint">${minLabel(w.total)}${km ? " · " + km : ""}</span></div>
             <div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><span class="zb" style="background:${w.phase.color};color:#0f172a">${esc(w.phase.name)}</span>${w.recovery ? '<span class="zb" style="background:#94a3b8">회복·테스트</span>' : ""}${w.key === "taper" ? '<span class="zb" style="background:#f59e0b">조정기</span>' : ""}${w.races.map((r) => `<span class="zb z5">🏁 ${esc(r.name || r.event || "대회")}</span>`).join("")}<span class="hint">저강도 ${w.lowPct}%</span></div>
-            ${w.sessions.map((x) => `<div class="q-ses${x.lvl >= 4 ? " hard" : ""}"><span class="q-d">${DAY[x.day]}</span>${zb(x.lvl, `Z${x.lvl}`)}<span class="q-t"><b>${esc(x.title.replace(/^.*?· /, ""))}</b> <span class="hint">${x.type === "Race" ? "🏁" : `${x.minutes ? x.minutes + "분" : ""}${x.dist ? " · " + esc(String(x.dist).replace(/(수영|자전거|달리기)\s*/g, "")) : ""}`}</span>${mainOf(x) ? `<br><span class="q-m">${mainOf(x).replace(/^ — /, "")}</span>` : ""}${(x.steps || []).some((t) => /^보강/.test(t)) ? ' <span class="hint">💪 보강</span>' : ""}</span></div>`).join("")}
+            <div class="sess-list">${w.sessions.map((x) => sessRow(x, w.i, w.start)).join("")}</div>
           </div>`;
         }).join("")}</div>`).join("")}`;
   }
@@ -1698,24 +1709,26 @@
         <button type="button" class="wide-x" aria-label="닫기" data-pk="x">✕</button></div>
       <div class="hint" style="margin:-4px 0 2px">${dlabel(W.start)}–${dlabel(end)} · ${minLabel(W.total)}${W.recovery ? " · 회복 주" : ""}${W.races.length ? " · 🏁 대회" : ""}</div>
       <p class="hint" style="margin:0;line-height:1.55">${esc(W.phase.desc)} 집중: <b>${esc(W.phase.focus)}</b></p>
-      ${rows}
-      <button type="button" class="primary" data-pk="go" style="width:100%;margin-top:4px">주간 탭에서 자세히 보기 ›</button></div>`;
+      ${rows}</div>`;
     document.body.appendChild(dlg);
     const close = () => { dlg.close(); dlg.remove(); };
     dlg.addEventListener("click", (e) => {
       const b = e.target.closest("[data-pk]");
       if (!b) { if (e.target === dlg) close(); return; } // 바깥(backdrop) 누르면 닫기
       if (b.dataset.pk === "x") return close();
-      if (b.dataset.pk === "go") { close(); weekIdx = wi; planTab = "week"; weekDetail = true; renderPlan(); const ov = $("planOv"), sg = ov && ov.querySelector("#planBody .seg"); if (ov) ov.scrollTop = sg ? Math.max(0, sg.offsetTop - 8) : 0; }
     });
     dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); }); // Esc
     dlg.showModal();
     dlg.scrollLeft = 0; dlg.scrollTop = 0; // showModal이 ✕(오른쪽)에 자동 포커스하며 가로로 밀리는 것 방지
   }
   $("planBody").addEventListener("click", async (e) => {
-    const el = e.target.closest("[data-planhi],[data-tab],[data-wk],[data-mo],[data-q],[data-goweek],[data-wkdetail],[data-add],[data-v],[data-ratio],[data-ratioapply],[data-goaledit],[data-syncnow],[data-benv],[data-renv],[data-lvtable],[data-setphil]");
+    const el = e.target.closest("[data-planhi],[data-tab],[data-wk],[data-mo],[data-q],[data-goweek],[data-wkdetail],[data-sess],[data-add],[data-v],[data-ratio],[data-ratioapply],[data-goaledit],[data-syncnow],[data-benv],[data-renv],[data-lvtable],[data-setphil]");
     if (!el) return;
     const d = el.dataset;
+    if (d.sess !== undefined) { // 📋 요일 한 줄 탭 → 그 하루만 펼침/접기 (한 번에 하나). 탭 이동 없이 제자리에서.
+      openSess = (openSess === d.sess) ? null : d.sess;
+      const ov = $("planOv"), y = ov.scrollTop; renderPlan(); ov.scrollTop = y; return;
+    }
     if (d.ratio) { ratioDraft = +d.ratio; const y = $("planOv").scrollTop; renderPlan(); $("planOv").scrollTop = y; return; }
     if (d.ratioapply) { applyRatio(el); return; }
     if (d.goaledit) { openGoal(() => openPlan(true)); return; }
@@ -1757,8 +1770,8 @@
       if (weekDetail) { const sg = ov.querySelector("#planBody .seg"); ov.scrollTop = sg ? Math.max(0, sg.offsetTop - 8) : y; } else ov.scrollTop = y;
       return;
     }
-    if (d.tab) { if ((d.tab === "year" || d.tab === "quarter") && TS.plan && !TS.plan.can("yearPlan")) return; if (d.tab === "week") weekDetail = false; planTab = d.tab; } // 💎 유료 전환 시 잠금 (지금은 무료) · 주간 탭은 간단히 먼저
-    else if (d.wk) weekIdx = Math.max(0, Math.min(51, weekIdx + +d.wk));
+    if (d.tab) { if ((d.tab === "year" || d.tab === "quarter") && TS.plan && !TS.plan.can("yearPlan")) return; if (d.tab === "week") weekDetail = false; planTab = d.tab; openSess = null; } // 💎 유료 전환 시 잠금 (지금은 무료) · 탭 바꾸면 펼친 요일 접기
+    else if (d.wk) { weekIdx = Math.max(0, Math.min(51, weekIdx + +d.wk)); openSess = null; }
     else if (d.q) qIdx = Math.max(0, Math.min(3, qIdx + +d.q));
     else if (d.mo) monthIdx = Math.max(0, Math.min(48, monthIdx + +d.mo));
     else if (d.add) { const [i, c] = d.add.split(":").map(Number); addToCalendar(i, c, el); return; }
