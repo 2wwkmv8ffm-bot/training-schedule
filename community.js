@@ -1329,6 +1329,7 @@
       if (form.dataset.busy) return; // 🛡️ '게시'를 여러 번 눌러도 한 번만 올려요
       form.dataset.busy = "1";
       const sendBtn = form.querySelector("button[type=submit]"); if (sendBtn) sendBtn.disabled = true;
+      if (quick) await quickSend(); // 먼저 누른 이모티콘이 먼저 올라가게
       const { error: e2 } = await db.from("post_comments").insert({ post_id: id, user_id: me(), body });
       delete form.dataset.busy; if (sendBtn) sendBtn.disabled = false;
       if (e2) { toast(cmtErr(e2)); return; }
