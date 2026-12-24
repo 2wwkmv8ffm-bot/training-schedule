@@ -454,8 +454,7 @@
     const when = `${dt.getMonth() + 1}/${dt.getDate()} (${"일월화수목금토"[dt.getDay()]})${s.start_time ? " · " + s.start_time.slice(0, 5) : ""}`;
     d.innerHTML = `<div style="padding:18px 18px 16px;max-height:85vh;overflow:auto">
       <div class="spread" style="margin-bottom:4px"><span class="eyebrow" style="margin:0">${isToday ? "오늘 · " : ""}${escapeHtml(when)}</span>
-        <span class="view-tools"><button type="button" data-v="share" aria-label="이날 훈련 공유" title="이날 훈련 공유">📤</button><button type="button" data-v="big" aria-label="크게 보기" title="크게 보기">⛶</button>
-        <button type="button" data-v="x" aria-label="닫기">✕</button></span></div>
+        <span class="view-tools"><button type="button" data-v="share" aria-label="이날 훈련 공유" title="이날 훈련 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button><button type="button" data-v="big" aria-label="크게 보기" title="크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5"/></svg></button><button type="button" class="x-btn" data-v="x" aria-label="닫기">✕</button></span></div>
       ${TS.sessHtml(s, isToday, true)}
       <div class="view-acts">
         <button type="button" data-v="edit">✏️ 수정</button>
@@ -472,7 +471,7 @@
     const st = d.querySelector("[data-start]");
     if (st) st.onclick = () => { d.close(); TS.startSession(s); };
     d.onclick = (e) => { if (e.target === d) d.close(); };
-    d.showModal();
+    d.tabIndex = -1; d.showModal(); d.focus({ preventScroll: true }); // 첫 버튼(공유)에 파란 테두리가 켜진 채 열리지 않게
   }
 
   // ---------- 입력 폼 ----------
