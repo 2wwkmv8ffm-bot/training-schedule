@@ -208,6 +208,30 @@ if (!/<key>CFBundleURLTypes<\/key>/.test(xml)) {
   console.log("소셜 로그인 복귀용 URL 스킴(com.zonetraining.app)을 넣었어요.");
 }
 
+// 🍎 애플 로그인 권한(entitlement): 이게 있어야 아이폰의 애플 로그인 창이 떠요
+// (Apple Developer → Identifiers → com.zonetraining.app 에 'Sign in with Apple'이 켜져 있어야 서명이 돼요)
+try {
+  const proj = path.join(__dirname, "ios", "App", "App.xcodeproj", "project.pbxproj");
+  fs.writeFileSync(path.join(__dirname, "ios", "App", "App", "App.entitlements"), `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+\t<key>com.apple.developer.applesignin</key>
+\t<array>
+\t\t<string>Default</string>
+\t</array>
+</dict>
+</plist>
+`);
+  const pj = fs.readFileSync(proj, "utf8");
+  if (!/CODE_SIGN_ENTITLEMENTS/.test(pj)) {
+    const pj2 = pj.replace(/^(\s*)INFOPLIST_FILE = App\/Info\.plist;/gm, "$1CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n$1INFOPLIST_FILE = App/Info.plist;");
+    if (pj2 === pj) throw new Error("프로젝트에서 넣을 자리를 못 찾았어요");
+    fs.writeFileSync(proj, pj2);
+  }
+  console.log("애플 로그인 권한을 넣었어요.");
+} catch (e) { console.error("애플 로그인 권한을 넣지 못했어요:", e.message); process.exit(1); } // 이게 빠지면 애플 버튼이 안 돼서, 조용히 넘어가지 않고 멈춰요
+
 fs.writeFileSync(plist, xml);
 console.log(`아이폰 권한 설명 문구를 넣었어요 (새로 추가 ${added}개, 나머지는 최신 문구로 바꿨어요).`);
 

@@ -28,10 +28,11 @@
       [/Failed to fetch|NetworkError|network/i, "인터넷 연결을 확인하고 다시 시도해 주세요."],
       [/User not found/i, "가입되지 않은 이메일이에요. 회원가입을 해 주세요."],
       [/same.*password|different from the old/i, "예전과 다른 비밀번호를 써 주세요."],
+      [/not enabled|unsupported provider/i, "지금은 이 방법으로 로그인할 수 없어요. 다른 방법을 눌러 주세요."],
       [/expired|invalid.*(token|link)/i, "링크가 만료됐어요. 다시 요청해 주세요."],
     ];
     const hit = R.find(([re]) => re.test(m));
-    return hit ? hit[1] : "문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.";
+    return hit ? hit[1] : /[가-힣]/.test(m) ? m : "문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.";
   }
   TS.korAuthErr = korAuthErr;
 
@@ -46,10 +47,11 @@
     // 닉네임: 저장된 닉 → 프로필 → 소셜 제공자가 준 이름 → 이메일 앞부분 → (이메일 없는 소셜도 있어서) 임시 이름
     const md = A.user.user_metadata || {};
     const nick = md.nickname || (p && p.nickname) || md.name || md.full_name || md.user_name || md.preferred_username
-      || (A.user.email ? A.user.email.split("@")[0] : "") || ("러너" + String(A.user.id || "").replace(/\D/g, "").slice(0, 4));
+      || appleName || (A.user.email && !/@privaterelay\.appleid\.com$/i.test(A.user.email) ? A.user.email.split("@")[0] : "") || ("러너" + String(A.user.id || "").replace(/\D/g, "").slice(0, 4));
     const { data: made } = await db.from("members").insert({ id: A.user.id, nickname: nick.slice(0, 20), sport: p && p.sport }).select().single();
     A.member = made || null;
   }
+  let appleName = ""; // 애플은 이름을 처음 한 번만 알려 줘요 → 닉네임을 만들 때 써요
   // 💎 요금제 (유료 서비스 준비) — PAID_ON 을 true 로 바꾸면 프로 기능에 잠금이 걸려요. 지금은 false = 모두 무료
   const PAID_ON = false;
   const PRO_FEATURES = { // 나중에 유료로 돌릴 수 있는 기능 (이름: 화면에 보일 설명)
@@ -223,8 +225,8 @@
   const cap = () => window.Capacitor;
   const isNative = () => { try { return !!(cap() && cap().isNativePlatform && cap().isNativePlatform()); } catch (e) { return false; } };
   const platform = () => { try { return (cap() && cap().getPlatform && cap().getPlatform()) || "web"; } catch (e) { return "web"; } };
-  // 🍎 애플 로그인은 아이폰·아이패드에서만 보여요 (안드로이드·기타 웹은 구글·카카오·이메일만)
-  const isIOS = () => platform() === "ios" || (!isNative() && (/ip(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
+  // 🍎 애플 로그인은 아이폰 앱에서만 보여요 (아이폰에 있는 애플 창을 그대로 써요. 웹 · 안드로이드는 6개월마다 바꿔야 하는 비밀 키가 필요해서 안 써요)
+  const appleKit = () => { try { return platform() === "ios" && cap().Plugins && cap().Plugins.SignInWithApple; } catch (e) { return null; } };
   const SVG = {
     apple: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.04c-.03-2.6 2.12-3.84 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.02-3.35 1.01-4.25 2.57-1.81 3.15-.46 7.81 1.3 10.37.86 1.25 1.88 2.65 3.22 2.6 1.29-.05 1.78-.83 3.34-.83 1.56 0 2 .83 3.37.81 1.39-.02 2.27-1.27 3.12-2.53.98-1.46 1.39-2.86 1.41-2.93-.03-.01-2.7-1.04-2.73-4.11M14.6 4.76c.71-.86 1.19-2.06 1.06-3.26-1.02.04-2.26.68-2.99 1.54-.66.76-1.23 1.98-1.08 3.15 1.14.09 2.3-.58 3.01-1.43"/></svg>',
     kakao: '<svg viewBox="0 0 24 24" fill="#000000" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>',
@@ -254,7 +256,7 @@
   // 쓸 수 있는 소셜 로그인 목록 (애플은 아이폰·아이패드에서만)
   function socialProviders() {
     const list = [{ id: "kakao", label: "카카오로 계속하기", cls: "kakao", svg: SVG.kakao }];
-    if (isIOS()) list.push({ id: "apple", label: "Apple로 계속하기", cls: "apple", svg: SVG.apple });
+    if (appleKit()) list.push({ id: "apple", label: "Apple로 계속하기", cls: "apple", svg: SVG.apple });
     list.push({ id: "google", label: "Google로 계속하기", cls: "google", svg: SVG.google });
     return list;
   }
@@ -292,11 +294,27 @@
       + "#authBody .zl-note{align-self:stretch;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.22);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;color:#f2f5fa;margin:14px 0 0}"
       + "#authBody .zl-terms{align-self:stretch;margin:12px 0 0;text-align:center;font-size:11.5px;color:#747f90;line-height:1.5}"
       + "#authBody .zl-terms a{color:#60a5fa;text-decoration:underline}"
-      + "#authBody .zl-msg{align-self:stretch;margin:8px 0 0;text-align:center}"
+      + "#authBody .zl-msg{align-self:stretch;margin:8px 0 0;text-align:center}#authBody .zl-msg:empty{display:none}"
+      + "#authBody .zl-lk{align-self:stretch;display:flex;justify-content:center;gap:8px;margin-top:6px}#authBody .zl-lk button{min-height:44px;padding:0 14px;background:none;border:0;color:#a4aec0;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}"
+      + "#authBody .zl-in{width:100%;box-sizing:border-box;min-height:50px;padding:0 16px;border:0;border-radius:12px;background:#363d4b;color:#f2f5fa;font:inherit;font-size:16px}#authBody .zl-in::placeholder{color:#747f90}#authBody .zl-in:focus{outline:2px solid #3b82f6;outline-offset:-2px}"
+      + "#authBody .zl-go{background:#3b82f6;color:#fff;margin-top:4px}"
+      + "@media(max-height:640px){#authBody .zl-hero{gap:8px}#authBody .zl-btns{margin-top:16px}}"
       + "#authBody .zl-install{align-self:center;margin-top:12px;background:none;border:0;color:#747f90;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:6px}";
     document.head.appendChild(s);
   }
   let socialBusy = false;
+  // 🍎 아이폰에 있는 애플 로그인 창 → 받은 확인증(토큰)으로 로그인. 확인증이 이번 것인지 서버가 한 번 더 맞춰 봐요(nonce)
+  async function appleLogin() {
+    const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+    const raw = hex(crypto.getRandomValues(new Uint8Array(16))), nonce = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
+    let r;
+    try { r = await appleKit().authorize({ clientId: "com.zonetraining.app", redirectURI: backUrl(), scopes: "name email", state: raw.slice(0, 8), nonce }); }
+    catch (e) { if (/1001|cancel/i.test((e && e.message) || String(e))) return; throw new Error("애플 로그인을 열지 못했어요. 잠시 뒤 다시 시도해 주세요."); } // 창을 닫은 건 오류가 아니에요
+    const a = (r && r.response) || {}; if (!a.identityToken) throw new Error("애플 로그인을 끝내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    appleName = [a.familyName, a.givenName].filter(Boolean).join(/[A-Za-z]/.test(a.givenName || "") ? " " : "").trim();
+    const { error } = await db.auth.signInWithIdToken({ provider: "apple", token: a.identityToken, nonce: raw });
+    if (error) throw error;
+  }
   async function socialLogin(provider) {
     if (socialBusy) return;
     const msg = $("auMsg");
@@ -307,7 +325,8 @@
       socialBusy = true; btns.forEach((b) => { b.disabled = true; });
       setLastProvider(provider); // 다음에 '마지막 방법'으로 맨 위에 보여 주려고 기억해 둬요
       rememberChoice($("auForm") || { keep: { checked: true } }); // 소셜 전용이라 로그인 상태 유지는 기본 ON
-      if (isNative()) {
+      if (provider === "apple") await appleLogin();
+      else if (isNative()) {
         const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: DEEP_LINK, skipBrowserRedirect: true } });
         if (error) throw error;
         const P = cap() && cap().Plugins;
@@ -449,9 +468,10 @@
 
   function render(why = "") {
     if (mode === "reset" || mode === "find" || mode === "newpw") { renderHelp(why); return; }
+    if (mode === "mail") { renderMail(why); return; }
     renderLanding(why);
   }
-  // 🚪 소셜 전용 로그인(랜딩) 화면 — 이메일·비밀번호 입력은 없어요. 구글·카카오·애플 하나로 가입과 로그인을 같이 해요.
+  // 🚪 로그인(랜딩) 화면 — 가입은 구글·카카오·애플로만 해요. 예전에 이메일로 가입한 회원과 앱 심사관은 맨 아래 '이메일로 로그인'으로 들어와요.
   //    (이메일 가입을 없앴어요 → 가입 확인 메일·비밀번호 찾기 같은 번거로움이 사라졌어요)
   function renderLanding(why = "") {
     ensureSocialCss(); ensureLandingCss();
@@ -477,8 +497,30 @@
         <div class="zl-div"></div>
         <p class="zl-terms">로그인하면 <a href="terms.html" target="_blank" rel="noopener">이용약관</a>과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의하는 것으로 간주돼요.</p>
         <p class="zl-msg warn" id="auMsg"></p>
+        <div class="zl-lk"><button type="button" data-mode="mail">이메일로 로그인</button></div>
       </div>`;
     $("authBody").querySelectorAll("[data-oauth]").forEach((b) => { b.onclick = () => socialLogin(b.dataset.oauth); });
+    modeLinks();
+  }
+  const modeLinks = () => $("authBody").querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => { mode = b.dataset.mode; render(); }; });
+  // 📧 이메일로 이미 가입한 사람만 (새 가입은 없어요)
+  function renderMail(why = "") {
+    ensureSocialCss(); ensureLandingCss();
+    $("authOv").classList.add("zl-on");
+    $("authBody").innerHTML = `
+      <div class="zl">
+        <div class="zl-hero"><div class="zl-brand"><span class="nm">ZONE</span></div><h1 class="zl-h">이메일로 로그인</h1></div>
+        ${why ? `<div class="zl-note">${esc(why)}</div>` : ""}
+        <form class="zl-btns" id="auForm">
+          <input class="zl-in" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="이메일" aria-label="이메일" required />
+          <input class="zl-in" name="pw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호" required />
+          <button type="submit" class="lbtn zl-go">로그인</button>
+        </form>
+        <p class="zl-msg warn" id="auMsg"></p>
+        <div class="zl-lk"><button type="button" data-mode="login">처음으로</button><button type="button" data-mode="reset">비밀번호 찾기</button></div>
+      </div>`;
+    $("auForm").onsubmit = submit;
+    modeLinks();
   }
   function toastMsg(t) { const m = $("auMsg"); if (m) { m.style.color = "var(--text)"; m.textContent = t; } }
   // 🔑 비밀번호 찾기 · 이메일 찾기 · 새 비밀번호 정하기
