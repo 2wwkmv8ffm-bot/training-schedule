@@ -8,6 +8,11 @@
 //   GMAIL_USER         : 보내는 Gmail 주소
 //   GMAIL_APP_PASSWORD : 그 Gmail의 '앱 비밀번호' (16자리)
 //   OWNER_EMAIL        : 운영자가 받을 메일 (없으면 GMAIL_USER)
+//   (선택) 새 멤버십 신청을 카톡으로도 받기 — 카카오 알림톡(솔라피). 하나라도 비어 있으면 메일만 가요
+//   SOLAPI_KEY · SOLAPI_SECRET : 솔라피 API Key · API Secret
+//   SOLAPI_CHANNEL             : 솔라피에 연결한 카카오 채널 ID (pfId)
+//   SOLAPI_TEMPLATE            : 승인받은 알림톡 템플릿 ID (문구는 docs/카톡_알림_설정.md)
+//   OWNER_ALERT_PHONE          : 카톡을 받을 번호 (없으면 OWNER_PHONE)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16"; // 한글 제목 · 본문을 제대로 보내요
 
@@ -69,6 +74,32 @@ async function throttle(who: string | null, perDay: number | null = PER_USER_DAY
     await SB.from("email_log").insert({ who });
     return true;
   } catch { return false; } // 기록을 확인할 수 없으면 보내지 않아요 (메일 폭탄 방지가 우선)
+}
+
+// 💬 운영자 카톡 알림 (카카오 알림톡 · 솔라피) — 메일과 따로 움직여서, 카톡이 안 가도 메일은 그대로 가요
+//    회원 이름 · 이메일은 넣지 않아요 (밖으로 나가는 개인정보 없음). 문자로 대신 보내지도 않아요
+async function talkOwner(vars: Record<string, string>): Promise<"ok" | "off" | "fail"> {
+  const E = (k: string) => (Deno.env.get(k) || "").trim();
+  const key = E("SOLAPI_KEY"), secret = E("SOLAPI_SECRET"), pfId = E("SOLAPI_CHANNEL"), templateId = E("SOLAPI_TEMPLATE");
+  const to = (E("OWNER_ALERT_PHONE") || E("OWNER_PHONE")).replace(/\D/g, "").replace(/^82/, "0");
+  if (!key || !secret || !pfId || !templateId || !to) return "off";
+  try {
+    const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const date = new Date().toISOString().replace(/\.\d+Z$/, "Z"), salt = hex(crypto.getRandomValues(new Uint8Array(16))), enc = new TextEncoder();
+    const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = hex(await crypto.subtle.sign("HMAC", k, enc.encode(date + salt)));
+    const variables = Object.fromEntries(Object.entries(vars).map(([n, v]) => [`#{${n}}`, v]));
+    const res = await fetch("https://api.solapi.com/messages/v4/send-many/fast", {
+      method: "POST", signal: AbortSignal.timeout(6000),
+      headers: { "Content-Type": "application/json", Authorization: `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${signature}` },
+      body: JSON.stringify({ messages: [{ to, type: "ATA", kakaoOptions: { pfId, templateId, variables, disableSms: true } }] }),
+    });
+    const j: any = await res.json().catch(() => ({}));
+    const bad = (j.failedMessageList || [])[0];
+    if (res.ok && !bad) return "ok";
+    console.error("카톡 알림 실패", res.status, j.errorCode || bad?.statusCode || "", j.errorMessage || bad?.statusMessage || ""); // 번호 · 열쇠는 적지 않아요
+    return "fail";
+  } catch (e) { console.error("카톡 알림 실패", e instanceof Error ? e.name : "error"); return "fail"; }
 }
 
 async function whoIs(req: Request) {
@@ -149,15 +180,16 @@ Deno.serve(async (req) => {
       lead: ask ? "회원에게 확인 메일을 보냈어요. 자리를 확인하고 연락해 주세요." : "통장에 입금됐는지 확인해 주세요. 회원에게 확인 메일을 보냈어요.",
       box: [["회원", nick], ["멤버십", plan.name], ["금액", plan.price], ...(payer ? [["입금자", payer] as [string, string]] : []), ["이메일", myEmail], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
       button: "ZONE 앱 열기", foot: "결제가 확인되면 앱 → 나 → 🛡️ 운영자 · 멤버십 → 새 멤버십 신청에서 '결제 확인 · 멤버 시작'을 눌러 주세요." };
+    const talk = talkOwner({ 멤버십: plan.name + (ask ? " 문의" : ""), 금액: plan.price, 시간: new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) }); // 메일과 같이 보내요 (실패해도 메일은 그대로)
     try {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       for (const x of [toMember, toOwner]) { const m = render(x); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: x.to, subject: x.subject, text: m.text, html: m.html }); }
     } catch (e) {
       await SB.from("membership_requests").update({ mailed_at: null }).eq("id", id);
       console.error(e);
-      return reply({ ok: false, reason: "mail failed" }, 500);
+      return reply({ ok: false, reason: "mail failed", talk: await talk }, 500);
     }
-    return reply({ ok: true, sent: 2 });
+    return reply({ ok: true, sent: 2, talk: await talk });
   }
 
   // 🎉 가입 선물: 새 회원이 '모임 멤버십 체험'을 받으면 선착순 안내 메일 (회원 본인 트리거 · 쿠폰마다 한 번)
