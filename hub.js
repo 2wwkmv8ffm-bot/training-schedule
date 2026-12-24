@@ -1133,7 +1133,7 @@
   const shRow = (ico, label, sub, right, cls) => `<div class="sh-r${cls ? " " + cls : ""}">${ico || ""}<span class="sh-l">${label}${sub ? `<small>${sub}</small>` : ""}</span>${right || ""}</div>`;
   const shSw = (id, on, label) => `<button type="button" class="sw${on ? " on" : ""}" id="${id}" role="switch" aria-checked="${on ? "true" : "false"}" aria-label="${label}"><i></i><b>${on ? "ON" : "OFF"}</b></button>`;
   const setSw = (b, on) => { if (!b) return; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); const t = b.querySelector("b"); if (t) t.textContent = on ? "ON" : "OFF"; };
-  TS.shRow = shRow;
+  TS.shRow = shRow; TS.meSheet = meSheet;
   function openAppset() {
     const p = TS.getProfile ? TS.getProfile() : null;
     const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get();

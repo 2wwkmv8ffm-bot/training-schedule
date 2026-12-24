@@ -166,8 +166,21 @@
   // 🛡️ 운영자(앱 주인) — app_admins 표에 있는 계정만, 다른 사람에게는 없는 배지
   let owners = new Set();
   const banned = new Set(); // 🚫 운영자가 이용 정지한 회원
+  let ownAt = 0, ownT = 0;
+  async function readOwners() { // 읽었으면 true. 못 읽으면 알고 있던 명단을 그대로 둬요 (한 번 실패로 운영자가 일반 회원처럼 보이지 않게)
+    ownAt = Date.now();
+    try { const { data, error } = await db.from("app_admins").select("user_id"); if (error || !data) return false; owners = new Set(data.map((r) => r.user_id)); return true; } catch (e) { return false; }
+  }
+  async function recheckOwner(left) { // 내 권한이 바뀌었을 때만 화면을 다시 그려요
+    clearTimeout(ownT); if (!me()) return;
+    const was = TS.isOwner(), ok = await readOwners();
+    if (ok && was !== TS.isOwner()) window.dispatchEvent(new Event("ts:owner"));
+    if (!ok && left > 0) ownT = setTimeout(() => recheckOwner(left - 1), 5000);
+  }
+  // 앱이 뒤에 있다가 앞으로 나오면 다시 확인해요 (운영자로 등록한 뒤 앱을 껐다 켜지 않아도 되게, 1분에 한 번까지)
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me() && Date.now() - ownAt > 60000) recheckOwner(1); });
   async function loadOwners() {
-    try { const { data } = await db.from("app_admins").select("user_id"); owners = new Set((data || []).map((r) => r.user_id)); } catch (e) { /* 표 없음 */ }
+    if (!await readOwners()) ownT = setTimeout(() => recheckOwner(3), 2000);
     try { const { data, error } = await db.from("banned_users").select("user_id"); if (!error) { banned.clear(); (data || []).forEach((r) => banned.add(r.user_id)); } } catch (e) { /* 표 없음 */ }
     window.dispatchEvent(new Event("ts:owner")); // 나 탭·홈이 운영자 줄을 다시 그려요 (예전에는 늦게 와서 안 보이던 문제)
   }
@@ -738,15 +751,15 @@
       toast(/function|schema cache/i.test((e && e.message) || "") ? "지금은 공지를 올릴 수 없어요 (서버 설정을 확인해 주세요)." : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
   }
+  const applyN = () => !!(noticeP && TS.openApply && /멤버십/.test(noticeP.body || "")); // 💳 '멤버십'이 적힌 공지에는 신청하기 버튼이 붙어요
   function noticeBanner() {
     if (!noticeP) return "";
-    const m = noticeP.members || {};
     const txt = String(noticeP.body || "").replace(/\s+/g, " ").replace(/^📢\s*/, "").replace(/^\[공지\]\s*/, "").trim();
     const snip = txt ? esc(txt.slice(0, 90)) + (txt.length > 90 ? "…" : "") : "사진 공지 · 눌러서 보기";
     const pic = Array.isArray(noticeP.media) && noticeP.media[0];
     return `<button type="button" class="hm-c nt" data-notice="1" aria-label="공지 보기">
       <span class="hm-i">${pic && !isVidPath(pic) ? `<img src="${esc(pubUrl(pic))}" alt="" loading="lazy" />` : IC_HORN}</span>
-      <span class="dc-b"><b>공지 <i>${esc(m.nickname || "운영자")}</i></b><span>${snip}</span></span>${TS.openMeetSignup ? "<em>신청</em>" : TS.ICO.chev}</button>`;
+      <span class="dc-b"><b>공지</b><span>${snip}</span></span>${TS.openMeetSignup ? "<em>신청</em>" : TS.ICO.chev}</button>`;
   }
   // 숫자와 단위를 나눠서: "10.20km" → 10.2 + km
   const nu = (t) => { const m = /^([\d.,:]+)\s*([a-z/\d]*)$/i.exec(String(t)); return m ? `${/\.\d*0$/.test(m[1]) ? m[1].replace(/\.?0+$/, "") : m[1]}${m[2] ? `<i>${esc(m[2])}</i>` : ""}` : esc(t); };
@@ -776,7 +789,7 @@
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
     // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
-    box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = () => { if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
+    box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = (e) => { if (applyN()) { if (e.target.closest("em")) TS.openApply(); else box.querySelector('[data-ct="notice"]').click(); } else if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
       const el = box.querySelector(`[data-postid="${CSS.escape(deepPost)}"]`);
       if (el) { const art = el.closest("article"); art.scrollIntoView({ block: "center" }); art.style.boxShadow = "0 0 0 3px var(--accent)"; }
@@ -793,6 +806,7 @@
   }
   // 글 카드 안의 버튼들 (피드·글 상세·프로필에서 같이 써요)
   function bindPosts(root) {
+    root.querySelectorAll("[data-apply]").forEach((b) => { b.onclick = () => TS.openApply(); });
     root.querySelectorAll("[data-like]").forEach((b) => { b.onclick = () => toggleLike(b.dataset.like); });
     root.querySelectorAll("[data-wholikes]").forEach((b) => { b.onclick = () => showLikers(b.dataset.wholikes); });
     root.querySelectorAll(".post-body").forEach((el) => { el.onclick = (e) => { if (e.target.closest("button, a")) return; el.classList.toggle("open"); }; }); // 긴 글은 2줄만 → 누르면 펼치기
@@ -1096,23 +1110,26 @@
     const id = esc(p.id), uid = esc(p.user_id);
     const showFollow = !mine && fol.ok && !fol.following.has(p.user_id) && !fr.accepted.includes(p.user_id);
     const S = TS.ui.act(a ? a.sport : "_");
-    return `<article class="pc" data-postid="${id}">
-      <header class="pc-h">
+    const isN = !!noticeP && String(noticeP.id) === String(p.id); // 📢 공지는 글과 사진만 (프로필 · 하트 줄 없음, ⋯ 는 운영자에게만)
+    const dbl = isN ? "" : ` data-dbl="${id}"`;
+    const more = `<button type="button" class="pc-m" data-more="${id}" data-uid="${uid}" aria-label="더보기">${IC_DOTS}</button>`;
+    return `<article class="pc${isN ? " pc-n" : ""}" data-postid="${id}">
+      ${isN ? (TS.isOwner && TS.isOwner(me()) ? more : "") : `<header class="pc-h">
         <button type="button" class="pc-av" data-prof="${uid}" aria-label="${esc(m.nickname || "")} 프로필">${avatar(m, 40)}</button>
         <button type="button" class="pc-w" data-prof="${uid}"><b>${esc(m.nickname || "알 수 없음")}${mine ? "<i>나</i>" : ""}</b><span>${ago(p.created_at)}${p.visibility && p.visibility !== "public" ? ` · ${VIS[p.visibility] || ""}` : ""}</span></button>
         ${showFollow ? `<button type="button" class="pc-fo" data-follow="${uid}">팔로우</button>` : ""}
-        <button type="button" class="pc-m" data-more="${id}" data-uid="${uid}" aria-label="더보기">${IC_DOTS}</button>
-      </header>
+        ${more}
+      </header>`}
       ${p.body ? `<div class="pc-c">${withTags(p.body)}</div>` : ""}
-      ${photos.length ? `<div class="pc-ph" data-dbl="${id}"><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
+      ${photos.length ? `<div class="pc-ph"${dbl}><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
         ${photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : ""}
-      ${a ? `<div class="pc-a" style="--z:${S.col}" data-dbl="${id}"><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
-      <footer class="pc-f">
+      ${a ? `<div class="pc-a" style="--z:${S.col}"${dbl}><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
+      ${isN ? (applyN() ? '<button type="button" class="primary pc-go" data-apply>신청하기</button>' : "") : `<footer class="pc-f">
         <button type="button" class="ic-svg${liked ? " on" : ""}" data-like="${id}" aria-label="좋아요">${liked ? ICON.heartOn : ICON.heart}<b class="n">${nLikes || ""}</b></button>
         <button type="button" data-cmt="${id}" aria-label="댓글">${ICON.cmt}<b class="n">${nCmt || ""}</b></button>
         <button type="button" data-share="${id}" aria-label="공유하기">${IC_SHARE}</button>
       </footer>
-      <div class="post-cmts" id="cm-${id}" hidden></div>
+      <div class="post-cmts" id="cm-${id}" hidden></div>`}
     </article>`;
   }
 
