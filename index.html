@@ -105,7 +105,7 @@
     .mini-seg > button, .sw { min-height: 34px; }
     [data-racerm] { min-width: 36px; min-height: 36px; }
     .num { font-family: "Barlow Condensed", "Noto Sans KR", sans-serif; font-weight: 800; letter-spacing: -.5px; line-height: 1; }
-    .app { max-width: 640px; margin: 0 auto; padding: var(--safe-top) 16px calc(100px + env(safe-area-inset-bottom)); } /* 📱 위쪽 카메라·시계 영역 피하기 */
+    .app { max-width: 640px; margin: 0 auto; padding: var(--safe-top) 16px calc(80px + env(safe-area-inset-bottom)); } /* 📱 위쪽 카메라·시계 영역 피하기 · 하단은 떠있는 탭바만큼만 (불필요한 공백 줄임) */
     .tab { display: none; }
     .tab.show { display: block; }
     .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 14px; margin: 0 -16px;
@@ -347,7 +347,7 @@
     dialog, dialog * { overscroll-behavior: contain; } /* 창 안을 끝까지 스크롤해도 뒤 화면은 안 움직여요 */
     .ov.show { display: block; }
     #trackerOv { z-index: 45; }
-    .ov-inner { max-width: 680px; margin: 0 auto; padding: calc(16px + var(--safe-top)) 16px 110px; } /* 📱 위쪽 카메라·시계 영역 피하기 */
+    .ov-inner { max-width: 680px; margin: 0 auto; padding: calc(16px + var(--safe-top)) 16px calc(40px + env(safe-area-inset-bottom)); } /* 📱 위쪽 카메라·시계 영역 피하기 · 하단 불필요한 공백 줄임 */
     .wz-top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
     .plan-hd { gap: 6px; } .plan-hd h2 { margin: 0; flex: 1; min-width: 0; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .plan-hd > button { margin: 0; padding: 6px 9px; font-size: 12.5px; white-space: nowrap; flex: none; }
@@ -2027,7 +2027,7 @@
   <script src="app.js?v=202612222100"></script>
   <script src="bikelib.js?v=202612240510"></script>
   <script src="engine.js?v=202612240110"></script>
-  <script src="profile.js?v=202612240510"></script>
+  <script src="profile.js?v=202612240610"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612240510"></script>
   <script src="hub.js?v=202612240210"></script>

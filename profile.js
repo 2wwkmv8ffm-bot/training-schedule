@@ -245,6 +245,8 @@
     draft.env = Object.assign({ swim: "indoor", bike: "outdoor", run: "outdoor" }, draft.env);
     draft.tests = draft.tests || {};
     draft.goal = draft.goal || { event: "", time: "" };
+    // 🆕 '처음부터 다시 쓰기'(startStep 0, 종목 지정 없음)는 종목·요일을 아무것도 선택 안 된 빈 상태로 시작해요 (신체 정보·닉네임은 유지)
+    if (startStep === 0 && !sport) { draft.sport = null; draft.days = []; draft.dayOpts = {}; draft.goal = { event: "", time: "" }; draft.goalSetAt = ""; }
     // startStep>0 또는 종목을 받고 들어오면(종목 전환) 종목 질문 다음부터, 아니면 처음부터
     if (sport || startStep > 0) { const qs = curList(), si = qs.findIndex((q) => q.id === "sport"); step = sport && si >= 0 ? Math.min(si + 1, qs.length - 1) : (si >= 0 ? si + 1 : 0); }
     else step = 0;
@@ -382,7 +384,7 @@
   }
   function dayOptsCard() {
     draft.dayOpts = draft.dayOpts || {};
-    if (!draft.days || !draft.days.length) draft.days = [0, 2, 4]; // 기본 월·수·금 (빈 상태 방지)
+    draft.days = draft.days || [];                                 // 빈 상태로 시작 — 사용자가 직접 요일을 골라요
     draft.daysPerWeek = draft.days.length;                          // 빈도 = 고른 요일 수 (자동)
     const tri = discsOf(draft.sport).length > 1;
     (draft.days || []).forEach((d) => { const oo = draft.dayOpts[d]; if (oo && oo.slot === "both") { oo.twice = true; oo.slot = "am"; oo.slot2 = oo.slot2 || "pm"; } }); // 옛 'both' → 하루 2번(오전+오후)로 이전
@@ -401,12 +403,11 @@
       const badge = on ? (twice ? "2회" : (PREF_ICON[oo.pref] || "") + Math.round(dayMin(i)) + "분") : "＋";
       return `<button type="button" class="do-cal-c${on ? " tr" : " rest"}${active ? " on" : ""}" data-doday="${i}"><span class="do-cal-dow">${DAY[i]}</span><span class="do-cal-b">${badge}</span></button>`;
     }).join("")}</div>`;
-    // 활성 요일 상세 (전환 때만 살짝 슬라이드-인)
-    const d = act, twice = isTwice(o(d));
+    // 활성 요일 상세 (전환 때만 살짝 슬라이드-인) — 고른 날이 없으면 숨겨요
     const f = (label, html, wide) => `<label class="do-f${wide ? " wide" : ""}"><span>${label}</span>${html}</label>`;
     const rev = doReveal ? " do-reveal" : ""; doReveal = false;
     const canRemove = draft.days.length > 1; // 최소 하루는 남겨요
-    const detail = `<div class="do-card${rev}"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum"><b style="color:var(--text,#f2f5fa)">${DAY[d]}요일</b> · ${twice ? `${slotLbl(o(d).slot)} + ${slotLbl(o(d).slot2)} · 두 번` : slotLbl(o(d).slot)}</span>${canRemove ? `<button type="button" class="do-rest-b" data-dorest="${d}">쉬는 날로</button>` : ""}</div>
+    const detail = !draft.days.length ? "" : (() => { const d = act, twice = isTwice(o(d)); return `<div class="do-card${rev}"><div class="do-head"><span class="do-day">${DAY[d]}</span><span class="do-sum"><b style="color:var(--text,#f2f5fa)">${DAY[d]}요일</b> · ${twice ? `${slotLbl(o(d).slot)} + ${slotLbl(o(d).slot2)} · 두 번` : slotLbl(o(d).slot)}</span>${canRemove ? `<button type="button" class="do-rest-b" data-dorest="${d}">쉬는 날로</button>` : ""}</div>
         <div class="do-grid">
           ${f("시간대", sel(d, "slot", TIMES, o(d).slot || ""))}
           ${f(twice ? "① 운동 시간" : "운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d)))}
@@ -421,12 +422,14 @@
           ${f("시간대", sel(d, "slot2", TIMES, o(d).slot2 || ""))}
           ${f("운동 시간", sel(d, "min2", SESSION_MIN.map((m) => [m, minLabel(m)]), num(o(d).min2) || 45))}
           ${tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : `<div class="do-f"><span>강도</span><div class="do-note">가벼운 두 번째 훈련</div></div>`}
-        </div></div>` : ""}</div>`;
+        </div></div>` : ""}</div>`; })();
     return `<div class="card"><h3>운동 요일 · 시간</h3>
       <p class="hint" style="margin-top:0">📅 운동할 날을 눌러 켜고(＋), 그 날의 시간·강도를 정해요.${tri ? " 철인3종은 종목도요." : ""}</p>
       ${strip}
       ${detail}
-      <p class="hint">지금 주 <b>${draft.days.length}회</b> 운동이에요. '자동'으로 두면 80/20 원칙에 맞춰 강한 날·쉬운 날을 띄워 배치하고, 시간이 가장 많은 날이 롱 세션이 돼요.</p></div>`;
+      <p class="hint">${draft.days.length
+        ? `지금 주 <b>${draft.days.length}회</b> 운동이에요. '자동'으로 두면 80/20 원칙에 맞춰 강한 날·쉬운 날을 띄워 배치하고, 시간이 가장 많은 날이 롱 세션이 돼요.`
+        : `아직 고른 날이 없어요 — 위에서 운동할 날(＋)을 눌러 시작하세요.`}</p></div>`;
   }
   function qFreq() {
     const n = draft.daysPerWeek;
@@ -637,7 +640,7 @@
     { id: "body", render: qBody },
     { id: "hr", render: qHr, opt: 1 },
     { id: "tests", render: stepTests, opt: 1 },
-    { id: "dayopts", render: qDayOpts, opt: 1 }, // 빈도·요일·시간을 한 화면(주간 캘린더)에서 다 정해요
+    { id: "dayopts", render: qDayOpts, valid: () => (draft.days && draft.days.length) ? "" : "운동할 날을 하나 이상 골라주세요." }, // 빈도·요일·시간을 한 화면(주간 캘린더)에서 — 최소 하루는 골라야 넘어가요
     { id: "place", render: qPlace },
     { id: "stroke", render: qStroke, when: () => discsOf(draft.sport).includes("swim") },
     { id: "vol", render: qVol, opt: 1 },
@@ -907,8 +910,7 @@
       const on = !!p.allowHi, cap = E.LEVEL_HI_MAX[L.lv];
       return `<div class="card hi-ask" style="margin:10px 0 0;padding:12px;display:grid;gap:8px">
         <b>🔥 레벨 ${L.lv}이에요 — 강도를 얼마나 올릴까요?</b>
-        <div class="chips"><button type="button" class="chip${on ? "" : " on"}" data-hi="0">✅ 천천히 올리기 (추천 · 고강도 ${cap}%까지)</button><button type="button" class="chip${on ? " on" : ""}" data-hi="1">💪 강도 올리기 (설정 비율대로)</button></div>
-        ${on ? '<p class="warn" style="margin:0">⚠️ 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 \'천천히 올리기\'로 돌려 주세요.</p>' : ""}</div>`;
+        <div class="chips"><button type="button" class="chip${on ? "" : " on"}" data-hi="0">✅ 천천히 올리기 (추천 · 고강도 ${cap}%까지)</button><button type="button" class="chip${on ? " on" : ""}" data-hi="1">💪 강도 올리기 (설정 비율대로)</button></div></div>`;
     }
     const on = !!p.allowHi;
     return `<div class="card" style="margin:10px 0 0;padding:12px;display:grid;gap:8px">
