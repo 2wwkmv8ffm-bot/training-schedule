@@ -136,6 +136,29 @@
     for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (vdotFrom(d, mid) > vdot) lo = mid; else hi = mid; }
     return (lo + hi) / 2;
   }
+  // 🏃 달리기 수준 (기록을 모를 때 문진표에서 골라요): 30분 동안 꾸준히 달린 평균 페이스(초/km). 가운데 값으로 VDOT를 계산해요. m=남성·f=여성, mt·ft=화면 표기
+  const RUN_LV = [
+    { k: "beginner", name: "초보자", m: [420, 480], f: [450, 510], mt: "7:00+", ft: "7:30+" },
+    { k: "normal", name: "일반인", m: [360, 419], f: [390, 449], mt: "6:00~6:59", ft: "6:30~7:29" },
+    { k: "inter", name: "중급자", m: [300, 359], f: [330, 389], mt: "5:00~5:59", ft: "5:30~6:29" },
+    { k: "adv", name: "상급자", m: [240, 299], f: [270, 329], mt: "4:00~4:59", ft: "4:30~5:29" },
+    { k: "elite", name: "엘리트", m: [210, 239], f: [240, 269], mt: "4:00 미만", ft: "4:30 미만" },
+  ];
+  // 🏊 수영 수준: 자유형 100m 기록(초). 가운데 값 × 1.12 = CSS (아래 '100m 기록으로 추정'과 같은 식)
+  const SWIM_LV = [
+    { k: "beginner", name: "초보자", m: [150, 180], f: [160, 190], mt: "2:30 초과", ft: "2:40 초과" },
+    { k: "normal", name: "일반인", m: [120, 150], f: [130, 160], mt: "2:00~2:30", ft: "2:10~2:40" },
+    { k: "inter", name: "중급자", m: [100, 119], f: [110, 129], mt: "1:40~1:59", ft: "1:50~2:09" },
+    { k: "adv", name: "상급자", m: [80, 99], f: [90, 109], mt: "1:20~1:39", ft: "1:30~1:49" },
+    { k: "elite", name: "엘리트", m: [70, 79], f: [80, 89], mt: "1:20 미만", ft: "1:30 미만" },
+  ];
+  // 고른 수준 → { 가운데 값(초), 설명 }. 그 종목을 하지 않으면 쓰지 않아요
+  function lvPick(p, table, key, disc, unit) {
+    const L = table.find((x) => x.k === (p.tests || {})[key]);
+    if (!L || !discsOf(p.sport).includes(disc)) return null;
+    const fem = p.sex === "f", r = fem ? L.f : L.m;
+    return { mid: (r[0] + r[1]) / 2, src: `${L.name} 수준 (${fem ? "여성" : "남성"} 기준 ${fem ? L.ft : L.mt}${unit})` };
+  }
   function runInfo(p) {
     let best = null, src = "";
     const tt = p.tests || {};
@@ -145,6 +168,10 @@
       const x = vdotFrom(d, t);
       if (best == null || x > best) { best = x; src = `${l} 테스트 ${v}`; }
     });
+    if (best == null) { // 테스트 기록이 없고 수준을 골랐으면 그 수준으로 (자전거 FTP 수준과 같은 순서)
+      const L = lvPick(p, RUN_LV, "runLevel", "run", "/km");
+      if (L) return runFrom(vdotFrom(1800000 / L.mid, 1800), L.src);
+    }
     for (const [l, d] of RUN_EVENTS) {
       if (d < 1500) continue;
       const t = parseTime(rec(p, `run.${l}`));
@@ -230,6 +257,8 @@
     if (a && b && a > b) return { css: (a - b) / 2, src: `CSS 테스트 (400m ${t.css400} − 200m ${t.css200}) ÷ 2`, tested: true };
     const s15 = parseTime(t.swim1500);
     if (s15) return { css: s15 / 15, src: `1500m 대회 기록 ${t.swim1500} ÷ 15 (CSS ≈ 1500m 페이스)`, tested: true };
+    const L = lvPick(p, SWIM_LV, "swimLevel", "swim", "/100m");
+    if (L) return { css: L.mid * 1.12, src: L.src, tested: false };
     const g = (d) => parseTime(rec(p, `swim.자유형.${d}`));
     const r4 = g(400), r2 = g(200);
     if (r4 && r2 && r4 > r2) return { css: (r4 - r2) / 2, src: "자유형 400m·200m 최고 기록 (400 − 200) ÷ 2", tested: false };
@@ -2573,7 +2602,7 @@
     });
     const lowTarget0 = clamp(num(p.lowPct) || 80, 50, 100); // 저강도 목표 % (추천 80) = A안(폴라리제드) 비율
     // 레벨이 낮으면(1~5) 고강도 비중 상한을 지켜요 (레벨 1: 5% · 2: 8% · 3: 10% · 4: 12% · 5: 15%). 레벨 6 이상은 설정한 비율 그대로
-    // 레벨별 강도: 1~3 고강도 5·8·10%까지 (Z3까지만) · 4~6 10·12·15%까지 (본인이 '강도 올리기'를 켜면 설정 비율 그대로) · 7~10 설정 비율 그대로
+    // 레벨별 강도: 1~3 고강도 5·8·10%까지 (Z3까지만) · 4~6 10·12·15%까지 (본인이 강도 비율을 상한보다 세게 고르면 그 비율 그대로) · 7~10 설정 비율 그대로
     const hiMax = level ? LEVEL_HI_MAX[level.lv] : null;
     const capOn = !!(level && hiMax != null && (level.lv <= 3 || !p.allowHi));
     const baseLow = capOn ? Math.max(lowTarget0, 100 - hiMax) : lowTarget0;
@@ -2631,10 +2660,10 @@
       if (cw.bike && progB && cw.bike.ftp !== ctx.bike.ftp) r.notes.unshift(`🎯 이번 주 자전거 파워는 FTP ${cw.bike.ftp}W 기준이에요 — 지금 ${Math.round(progB.now)}W에서 목표 ${Math.round(progB.need)}W까지 4주마다 약 ${Math.round(progB.step)}W씩 올려요.`);
       if (progT && i === 0) r.notes.unshift(`🎯 목표 ${fmt(Math.round(gT))} — 지금 실력 예상 ${fmt(Math.round(progT.T0))}보다 ${Math.round((1 - progT.f) * 100)}% 빨라야 해서 수영·자전거·달리기 페이스를 같이 단계적으로 올려요.`);
       if (wk.comeback) r.notes.unshift(`🔄 복귀 ${wk.comeback.k}/${wk.comeback.n}주차 (${wk.comeback.name}) — 평소 양의 약 ${wk.comeback.pct}%. ${wk.comeback.easy ? "이번 주는 강한 훈련 없이 쉬운 강도(Z1~Z2)로만 몸을 다시 깨워요." : "가벼운 질 훈련(템포·언덕·파틀렉) 1회만 넣어요. 인터벌은 복귀가 끝나고 시작해요."} 페이스·파워는 쉰 기간만큼 낮춰 잡았고, 4주마다 다시 올라가요.`);
-      if (level && level.lv <= 3 && p.allowHi && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 Z4·Z5 훈련을 넣었어요. 몸이 아직 강한 훈련에 익숙하지 않은 단계라 Z3까지만 하는 걸 적극 추천해요 — 통증·피로가 쌓이면 문진표에서 다시 'Z3까지만'으로 바꿔 주세요.`);
+      if (level && level.lv <= 3 && p.allowHi && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 Z4·Z5 훈련을 넣었어요. 몸이 아직 강한 훈련에 익숙하지 않은 단계라 Z3까지만 하는 걸 적극 추천해요 — 문진표를 다시 저장하면 Z3까지만으로 돌아가요.`);
       if (level && level.lv <= 3 && !p.allowHi && i === 0) r.notes.push(`🌱 레벨 ${level.lv}(${level.name})은 Z3까지만 훈련해요 — Z4(역치)·Z5(최대 산소) 훈련은 레벨 4부터 넣어요. 이유: ① 지금 단계에서 실력이 가장 많이 느는 건 쉬운 강도(Z1~Z2)로 쌓는 시간이에요 — 심장·혈관·근육 속 에너지 공장(미토콘드리아)이 이 강도에서 가장 많이 자라요. ② 심폐는 몇 주 만에 좋아지지만 힘줄·인대·뼈는 몇 달이 걸려서, 강한 훈련을 일찍 넣으면 숨은 버텨도 몸이 다치기 쉬워요(정강이·무릎·아킬레스건). ③ Z4·Z5는 회복에 2~3일이 걸려 다음 운동을 망치고, 꾸준함이 무너지기 쉬워요. ④ Z3(말은 짧게 할 수 있는 정도)만으로도 처음 몇 달은 기록이 충분히 좋아져요. 주간 거리를 늘리거나 기록이 좋아져 레벨 4가 되면 강한 훈련이 자동으로 들어가요.`);
-      if (level && level.lv >= 4 && level.lv <= 6 && capOn && i === 0) r.notes.push(`🔥 레벨 ${level.lv}(${level.name})이라 고강도를 최대 ${hiMax}%까지만 넣어요 (설정 ${100 - lowTarget0}%보다 적게). 이유: ① 이 단계는 역치·인터벌을 막 시작한 때라, 강도를 한 번에 올리면 심폐보다 늦게 적응하는 힘줄·관절에 부상이 잘 와요. ② 쉬운 날 양을 충분히 쌓아야 강한 훈련의 효과도 커져요. ③ 레벨이 오르면 상한도 자동으로 올라가요. 더 올리고 싶으면 계획 화면의 '강도 올리기'를 켜세요.`);
-      if (level && level.lv >= 4 && level.lv <= 6 && !capOn && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 설정한 비율(${lowTarget0}:${100 - lowTarget0})대로 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 '천천히 올리기'로 돌려 주세요.`);
+      if (level && level.lv >= 4 && level.lv <= 6 && capOn && i === 0) r.notes.push(`🔥 레벨 ${level.lv}(${level.name})이라 고강도를 최대 ${hiMax}%까지만 넣어요 (설정 ${100 - lowTarget0}%보다 적게). 이유: ① 이 단계는 역치·인터벌을 막 시작한 때라, 강도를 한 번에 올리면 심폐보다 늦게 적응하는 힘줄·관절에 부상이 잘 와요. ② 쉬운 날 양을 충분히 쌓아야 강한 훈련의 효과도 커져요. ③ 레벨이 오르면 상한도 자동으로 올라가요. 더 올리고 싶으면 계획 화면의 '강도 비율 조절'에서 비율을 직접 고르세요.`);
+      if (level && level.lv >= 4 && level.lv <= 6 && !capOn && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 설정한 비율(${lowTarget0}:${100 - lowTarget0})대로 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 '강도 비율 조절'에서 90:10으로 낮춰 주세요.`);
       if (level && level.lv >= 7 && i === 0) r.notes.push(`🚀 레벨 ${level.lv}(${level.name}) — 강한 훈련에 적응된 단계라 설정한 비율(${lowTarget0}:${100 - lowTarget0}) 그대로 넣어요.`);
       if (prog && prog.pace && ["r4", "taper", "race", "peak", "build2"].includes(wk.key)) r.notes.push(`🏁 목표 레이스 페이스 ${fmt(prog.pace)}/km — 레이스 특화 시기라 M·T 세션 일부와 오프너를 이 페이스로 연습해요.`);
       return { ...wk, ...r, sig, hardSigs, total: m.tot, lowPct: m.low, lowTarget: wkLow, planLow: lowTarget, userLow: lowTarget0, levelCap: capOn && baseLow > lowTarget0, byDist: m.byDist, vdotWeek: cw.run ? cw.run.vdot : null, tss: r.sessions.reduce((a, s) => a + (s.tss || 0), 0) };
@@ -2756,7 +2785,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom,
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom,
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
   TS.parseTime = parseTime;
