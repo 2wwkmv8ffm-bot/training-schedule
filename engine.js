@@ -1549,25 +1549,20 @@
     const want = allowExtra && LQ && !BASE_LIKE.includes(phase) ? clamp(want0, LQ[0], LQ[1]) : allowExtra && LQ ? Math.min(want0, LQ[1]) : want0;
     const candX = want > cand.length ? [...cand, ...days.filter((d) => d !== longDay && !cand.includes(d) && pref(d) !== "easy")] : cand; // ‘가볍게’로 정한 날에는 절대 강한 훈련을 넣지 않아요
     const hardN = Math.min(cbw ? Math.min(want, cbw.easy ? 0 : 1) : want, candX.length);
-    const hard = marked.slice(0, hardN);
-    const adjOK = tri || phil === "norwegian"; // 강한 훈련은 이틀 연속 안 넣어요 (철인3종은 다른 종목끼리, 노르웨이는 역치 바로 아래라 허용)
-    // 🗓️ 그 주 첫 훈련일엔 강한 세션을 몰지 않아요 — 앞에 쉬운 날을 두고 그 다음에 강도 (덜 부담스럽게). 첫 날을 후보 맨 뒤로 보내 '필요할 때만' 강도로 써요. (사용자가 '강하게'로 찍은 날은 그대로)
-    const firstTr = days.length ? Math.min(...days) : null;
-    const candPick = [...candX].sort((a, b) => (a === firstTr ? 1 : 0) - (b === firstTr ? 1 : 0));
-    for (const gap of adjOK ? [2, 1] : [2]) for (const d of candPick) {
-      if (hard.length >= hardN) break;
-      if (hard.includes(d)) continue;
-      if (hard.every((h) => Math.abs(h - d) >= gap) && (longDay == null || Math.abs(longDay - d) >= gap)) hard.push(d);
-    }
-    if (adjOK) for (const d of candPick) { if (hard.length >= hardN) break; if (!hard.includes(d)) hard.push(d); }
-    // 🚫 그 주 '첫 훈련일'은 되도록 강한 날로 쓰지 않아요 (편하게 시작 → 뒤에 강도). 대체할 날이 있으면 바꿔요. ('강하게'로 직접 찍은 날은 그대로)
-    if (firstTr != null && hard.includes(firstTr) && pref(firstTr) !== "hard") {
-      const others = hard.filter((h) => h !== firstTr);
-      const spc = adjOK ? 1 : 2;
-      const spacingOK = (d) => others.every((h) => Math.abs(h - d) >= spc) && (longDay == null || Math.abs(longDay - d) >= spc);
-      const alt = days.filter((d) => d > firstTr && d !== longDay && !hard.includes(d) && pref(d) !== "easy").sort((a, b) => a - b).find(spacingOK);
-      if (alt != null) hard[hard.indexOf(firstTr)] = alt;
-    }
+    const adjOK = tri || phil === "norwegian"; // 강한 훈련 이틀 연속(강강) 허용? (철인3종은 종목이 달라서, 노르웨이식은 역치 바로 아래라 허용)
+    const firstTr = days.length ? Math.min(...days) : null; // 그 주 첫 훈련일
+    // 🗓️ 강도 배치 규칙 (사용자 요청): ① 운동 첫날은 '편하게' 시작 — 사용자가 '강하게'로 찍지 않는 한 자동으론 강한 날로 안 써요.
+    //    ② 강한 날끼리 이틀 연속(강강)으로 붙이지 않아요. 예) 주 5회 → 편·강·편·편·강
+    //    우선순위: 첫날 쉬움 > 강강 금지 > 롱데이와 간격 (충돌하면 뒤쪽을 먼저 양보)
+    const hard = marked.slice(0, hardN); // '강하게'로 직접 찍은 날은 무조건 포함 (첫날이어도 사용자 뜻대로)
+    const noAdj = (d) => adjOK || hard.every((h) => Math.abs(h - d) >= 2);   // 강강 금지
+    const farLong = (d) => (longDay == null || Math.abs(longDay - d) >= 2);   // 롱데이와 하루는 띄우기(가능하면)
+    const pool = candX.filter((d) => !hard.includes(d) && (d !== firstTr || pref(d) === "hard")).sort((a, b) => a - b); // 첫날은(사용자가 안 찍었으면) 후보에서 빼요
+    const fill = (ok) => { for (const d of pool) { if (hard.length >= hardN) break; if (!hard.includes(d) && ok(d)) hard.push(d); } };
+    fill((d) => noAdj(d) && farLong(d)); // 1순위: 강강 금지 + 롱데이 간격
+    fill((d) => noAdj(d));               // 2순위: 롱데이 간격은 양보하되 강강은 계속 금지
+    if (adjOK) fill(() => true);         // 철인3종·노르웨이식만: 연속까지 허용
+    // 그래도 모자라면(요일이 빽빽) 강도 횟수를 줄일지언정 첫날은 끝까지 비워 둬요 (사용자 우선순위)
     hard.sort((a, b) => a - b);
 
     // 훈련 다양성: 달력 주 번호(aw) + 겹칠 때 바꾸는 salt로 매주·매 4주 블록이 다르게
@@ -1640,8 +1635,9 @@
       : (wk.i <= 2 && missing[wk.i]) ? [missing[wk.i]] : [];
     if (testDiscs.length && phase !== "race" && phase !== "taper") {
       let free = days.filter((d) => d !== longDay && (!plan[d] || EASY.includes(plan[d][1])));
-      // 🟢 계획 '첫 주'는 첫 훈련일을 쉬운(초록) 운동으로 시작 — 기준점 테스트를 맨 앞 날에 두지 않아요
-      if (wk.i === 0 && !wk.recovery) { const firstTr = days.find((d) => fixedDisc(d) != null); const later = free.filter((d) => d !== firstTr); if (later.length) free = later; }
+      // 🟢 기준점 테스트(Z5)는 그 주 '첫 훈련일'에 두지 않아요 — 첫날은 편하게 시작 (대체할 날이 있으면 뒤로 미뤄요)
+      const firstTrD = days.length ? Math.min(...days) : null;
+      if (firstTrD != null) { const later = free.filter((d) => d !== firstTrD); if (later.length) free = later; }
       testDiscs.forEach((x) => {
         const d = free.find((dd) => fixedDisc(dd) === x) ?? free.find((dd) => !fixedDisc(dd));
         if (d != null) { plan[d] = [x, "Test"]; free.splice(free.indexOf(d), 1); }
