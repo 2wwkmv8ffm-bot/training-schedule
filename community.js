@@ -751,6 +751,7 @@
       toast(/function|schema cache/i.test((e && e.message) || "") ? "지금은 공지를 올릴 수 없어요 (서버 설정을 확인해 주세요)." : "올리지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
   }
+  const applyN = () => !!(noticeP && TS.openApply && /멤버십/.test(noticeP.body || "")); // 💳 '멤버십'이 적힌 공지에는 신청하기 버튼이 붙어요
   function noticeBanner() {
     if (!noticeP) return "";
     const txt = String(noticeP.body || "").replace(/\s+/g, " ").replace(/^📢\s*/, "").replace(/^\[공지\]\s*/, "").trim();
@@ -788,7 +789,7 @@
     bindPosts(box);
     box.querySelectorAll("[data-open]").forEach((b) => { b.onclick = () => openPost(b.dataset.open); });
     // 📢 공지 배너 → 모임 신청 패널 (공지 글 전체 + 다음 모임 + 신청 버튼). 설정 전이면 글만 열어요
-    box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = () => { if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
+    box.querySelectorAll("[data-notice]").forEach((b) => { b.onclick = (e) => { if (applyN()) { if (e.target.closest("em")) TS.openApply(); else box.querySelector('[data-ct="notice"]').click(); } else if (TS.openMeetSignup) TS.openMeetSignup(noticeP && noticeP.body || ""); else if (noticeP) openPost(noticeP.id); }; });
     if (deepPost) { // 공유 링크(?post=…)로 들어왔으면 그 글로 이동
       const el = box.querySelector(`[data-postid="${CSS.escape(deepPost)}"]`);
       if (el) { const art = el.closest("article"); art.scrollIntoView({ block: "center" }); art.style.boxShadow = "0 0 0 3px var(--accent)"; }
@@ -805,6 +806,7 @@
   }
   // 글 카드 안의 버튼들 (피드·글 상세·프로필에서 같이 써요)
   function bindPosts(root) {
+    root.querySelectorAll("[data-apply]").forEach((b) => { b.onclick = () => TS.openApply(); });
     root.querySelectorAll("[data-like]").forEach((b) => { b.onclick = () => toggleLike(b.dataset.like); });
     root.querySelectorAll("[data-wholikes]").forEach((b) => { b.onclick = () => showLikers(b.dataset.wholikes); });
     root.querySelectorAll(".post-body").forEach((el) => { el.onclick = (e) => { if (e.target.closest("button, a")) return; el.classList.toggle("open"); }; }); // 긴 글은 2줄만 → 누르면 펼치기
@@ -1122,7 +1124,7 @@
       ${photos.length ? `<div class="pc-ph"${dbl}><div class="car">${photos.map((ph) => `<div class="slide">${mediaTag(ph)}${zMark(ph)}</div>`).join("")}</div>
         ${photos.length > 1 ? `<div class="pf-dots">${photos.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : ""}
       ${a ? `<div class="pc-a" style="--z:${S.col}"${dbl}><div class="pc-t"><span class="si">${S.ico}</span><b>${esc(actName(a))}</b></div>${!photos.length && a.route && a.route.length > 1 && TS.routeSvg ? `<div class="pc-r">${TS.routeSvg(a.route, 300, 130)}</div>` : ""}${actNums(a)}</div>` : ""}
-      ${isN ? "" : `<footer class="pc-f">
+      ${isN ? (applyN() ? '<button type="button" class="primary pc-go" data-apply>신청하기</button>' : "") : `<footer class="pc-f">
         <button type="button" class="ic-svg${liked ? " on" : ""}" data-like="${id}" aria-label="좋아요">${liked ? ICON.heartOn : ICON.heart}<b class="n">${nLikes || ""}</b></button>
         <button type="button" data-cmt="${id}" aria-label="댓글">${ICON.cmt}<b class="n">${nCmt || ""}</b></button>
         <button type="button" data-share="${id}" aria-label="공유하기">${IC_SHARE}</button>

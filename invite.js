@@ -356,6 +356,88 @@
     if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "wide-dlg"; document.body.appendChild(d); }
     return d;
   }
+  const REFUND = `<details class="ms-refund"><summary>환불 규정</summary>
+          <ol>
+            <li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
+            <li>혜택을 받기 시작한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (30일 기준 일할 계산). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
+            <li>운영자 사정으로 모임이 취소되면 다음 달로 미루거나, 원하시면 그만큼 환불해 드려요.</li>
+            <li>무료 쿠폰(친구 초대 · 1등 혜택 · 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
+            <li>쿠폰 · 상담 후 수동 결제로 시작한 멤버십은 <b>자동으로 연장되지 않아요</b> — 계속 이용하려면 다시 신청하시면 돼요. <b>카드 정기결제</b>로 등록한 경우에는 해지하기 전까지 매월 같은 금액이 <b>자동으로 결제 · 연장</b>되고, 앱 <b>멤버십</b> 화면에서 <b>언제든 해지</b>할 수 있어요 (해지하면 다음 결제일부터 청구되지 않고, 이미 결제한 기간은 그대로 이용해요).</li>
+            <li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>
+          </ol></details>`;
+  // 신청서 넣기 + 코치 연락처(카톡 · 전화) 메일 + 운영자 알림. 메일이 안 가면 운영자에게만 예전 알림
+  async function sendApply(plan, contact, name) {
+    const T = TIERS[plan];
+    let { data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name, contact, plan }).select("id").single();
+    if (error && /plan/.test(error.message || "")) ({ data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name: `[${T.name}] ${name}`.slice(0, 30), contact }).select("id").single()); // 서버 설정 전
+    if (error) return { ok: false };
+    let sent = false;
+    try { const r = await db.functions.invoke(MAIL_FN, { body: { action: "apply", id: rq && rq.id } }); sent = !r.error && r.data && r.data.ok; } catch (e) { /* 아래로 */ }
+    if (!sent && TS.notifyOwner) TS.notifyOwner("[ZONE] 새 멤버십 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 멤버십: T.name, 이메일: contact, 안내: "앱 → 나 → 운영자 · 멤버십에서 확인" });
+    return { ok: true, sent };
+  }
+
+  // ---------- 💳 신청하기 (멤버십 공지의 버튼) : 고르기 → 결제 앱 열기 → 결제했어요 → 끝 ----------
+  // 송금은 앱이 알 수 없어서, 돌아와서 '결제했어요'를 눌러야 운영자에게 신청이 가요. 그 사이 앱이 꺼져도 이어지게 WAIT에 적어 둬요
+  const WAIT = "zone.pay.wait", AP_SUB = { meet: "월 1회 모임 2시간", coach: "월 1회 모임 + 피드백 + 통화", private: "코칭 전부 + 훈련표 수정" };
+  const won = (t) => +nowPrice(t).replace(/\D/g, "");
+  const waitGet = () => { try { const w = JSON.parse(localStorage.getItem(WAIT) || "null"); return w && TIERS[w.k] && Date.now() - w.at < 864e5 ? w : null; } catch (e) { return null; } };
+  const waitSet = (w) => { try { if (w) localStorage.setItem(WAIT, JSON.stringify(w)); else localStorage.removeItem(WAIT); } catch (e) { /* 무시 */ } };
+  const PM = { card: "카드", kakao: "카카오페이", toss: "토스", bank: "계좌이체" };
+  const payWays = () => [TS.billing && TS.billing.ready() && "card", PAY.kakaoLink && "kakao", PAY.tossLink && "toss", PAY.bank && PAY.account && "bank"].filter(Boolean);
+  const payHref = (m, k) => (m === "kakao" ? PAY.kakaoLink : m === "toss" ? PAY.tossLink.replace(/amount=\d+/, "amount=" + won(TIERS[k])) : ""); // 토스는 금액까지 채워서 열어요
+  async function openApply() {
+    if (!me()) { toast("로그인이 필요해요."); return; }
+    if (!st.loaded) await load();
+    const ways = payWays(), mail0 = (TS.auth.user && TS.auth.user.email) || "", nick = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 12);
+    let k = "coach", m = ways[0], sent = false;
+    const w = waitGet(); if (w) { k = w.k; m = ways.includes(w.m) ? w.m : m; }
+    const show = (title, html) => TS.meSheet("applyDlg", title, `<div class="ap">${html}</div>`);
+    const copyBank = async () => { try { await navigator.clipboard.writeText(`${PAY.bank} ${PAY.account}`); toast("계좌번호를 복사했어요"); } catch (e) { /* 화면에 적혀 있어요 */ } };
+    const opener = (cls, label) => (payHref(m, k) ? `<a class="${cls}" data-pay href="${payHref(m, k)}"${m === "kakao" ? ' target="_blank"' : ""} rel="noopener">${label}</a>` : `<button type="button" class="${cls}" data-pay>${label}</button>`);
+    const done = () => { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>${k === "private" ? "문의를 보냈어요" : "신청됐어요"}</b><p>${k === "private" ? "자리를 확인하고 코치가 연락드려요" : "입금이 확인되면 그날부터 30일 동안 멤버예요"}</p></section>
+      ${sent ? `<p class="ap-n">코치 연락처를 이메일로 보냈어요</p>` : ""}<button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); };
+    const submit = async (b, name) => {
+      const t = b.textContent; b.disabled = true; b.textContent = "보내는 중…";
+      const r = await sendApply(k, mail0 || "이메일 없음", name.slice(0, 30));
+      if (!r.ok) { b.disabled = false; b.textContent = t; alert("신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      sent = r.sent; waitSet(null); if (TS.haptic) TS.haptic("ok"); load(); done();
+    };
+    const back = () => { // 결제 앱에 다녀온 뒤
+      const d = show("결제 확인", `<section class="ap-amt"><span>${TIERS[k].name} · 30일</span><b>${nowPrice(TIERS[k])}</b></section>
+        ${m === "bank" ? `<div class="sh-g"><div class="sh-r"><span class="sh-l">${esc(PAY.bank)} ${esc(PAY.account)}<small>${esc(PAY.holder)}</small></span><button type="button" class="pill" data-copy>복사</button></div></div>` : `<p class="ap-n">${PM[m]}에서 위 금액을 보내고 돌아와 주세요</p>`}
+        <label class="ap-in">보낸 사람 이름<input id="apName" maxlength="12" autocomplete="name" placeholder="입금 확인에만 써요" /></label>
+        <button type="button" class="primary ap-go" data-paid>결제했어요</button>
+        <div class="ap-re">${m === "bank" ? "" : opener("link", `${PM[m]} 다시 열기`)}<button type="button" class="link" data-back>처음으로</button></div>`);
+      const c = d.querySelector("[data-copy]"); if (c) c.onclick = copyBank;
+      d.querySelector("[data-back]").onclick = () => { waitSet(null); pick(); };
+      d.querySelector("[data-paid]").onclick = (e) => { const n = $("apName").value.trim(); if (!n) { $("apName").focus(); toast("보낸 사람 이름을 적어 주세요."); return; } submit(e.currentTarget, `${nick} · 입금 ${n}`); };
+    };
+    let agree = false;
+    const pick = () => {
+      const priv = k === "private";
+      const d = show("멤버십 신청", `<div class="ap-l" role="radiogroup" aria-label="멤버십 고르기">${TIER_ORDER.map((x) => { const t = TIERS[x]; return `<button type="button" role="radio" aria-checked="${x === k}" class="ap-t${x === k ? " on" : ""}" data-k="${x}"><u>${I("check")}</u><span><b>${t.name.split(" ")[0]}${x === "coach" ? "<i>추천</i>" : ""}</b><small>${AP_SUB[x]}</small></span><em>${onSale() ? `<s>${t.was}</s>` : ""}<b>${nowPrice(t)}</b></em></button>`; }).join("")}</div>
+        ${priv ? "" : `<h4 class="sh-t">결제 방법</h4><div class="ap-m" role="radiogroup" aria-label="결제 방법">${ways.map((x) => `<button type="button" role="radio" aria-checked="${x === m}" class="${x === m ? "on" : ""}" data-m="${x}">${PM[x]}</button>`).join("")}</div>`}
+        <label class="ap-ck"><input type="checkbox" id="apAgree"${agree ? " checked" : ""} /><span>이름과 이메일을 운영자에게 보내는 데 동의해요</span></label>
+        ${priv ? '<button type="button" class="primary ap-go" data-ask>자리 문의하기</button>' : opener("primary ap-go", `${nowPrice(TIERS[k])} 결제하기`)}
+        <p class="ap-n">${priv ? "아직 돈이 나가지 않아요" : m === "card" ? "매달 자동 결제 · 언제든 해지" : "30일 이용 · 자동으로 결제되지 않아요"}</p>${REFUND}`);
+      d.querySelectorAll("[data-k]").forEach((b) => { b.onclick = () => { k = b.dataset.k; pick(); }; });
+      d.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { m = b.dataset.m; pick(); }; });
+      const ck = $("apAgree"), ok = () => { if (agree) return true; const l = ck.closest("label"); l.classList.remove("no"); void l.offsetWidth; l.classList.add("no"); toast("동의를 먼저 눌러 주세요."); return false; };
+      ck.onchange = () => { agree = ck.checked; ck.closest("label").classList.remove("no"); };
+      const a = d.querySelector("[data-ask]"); if (a) a.onclick = () => { if (ok()) submit(a, nick); };
+      const p = d.querySelector("[data-pay]"); if (p) p.onclick = (e) => {
+        if (!ok()) { e.preventDefault(); return; }
+        if (m === "card") { d.close(); try { TS.billing.start(k); } catch (e2) { alert("결제를 시작하지 못했어요. 잠시 뒤 다시 시도해 주세요."); } return; }
+        waitSet({ k, m, at: Date.now() }); if (m === "bank") copyBank();
+        setTimeout(back, m === "bank" ? 0 : 400); // 링크가 먼저 열리게
+      };
+    };
+    if (isMember()) { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><p>${daysLeft()}일 남았어요</p></section><button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); return; }
+    if (st.req && st.req.status === "new") { const d = show("멤버십 신청", `<section class="ap-ok"><i>${I("check")}</i><b>신청이 접수됐어요</b><p>코치가 확인하고 있어요</p></section><button type="button" class="primary ap-go" data-ok>확인</button>`); d.querySelector("[data-ok]").onclick = () => d.close(); return; }
+    if (w) back(); else pick();
+  }
+
   function openMembership(rerender, tier) {
     const d = dlg("msDlg");
     const k = TIERS[tier] ? tier : "coach", T = TIERS[k];
@@ -385,15 +467,7 @@
             <label class="check" style="font-size:13px"><input type="checkbox" id="msAgree" required /> 안내를 위해 이메일을 운영자에게 보내는 데 동의해요</label>
             <button type="submit" class="primary" style="width:100%">${mv ? "이메일 남기기" : k === "private" ? "정예 멤버 문의하기" : `${T.name} 신청하기`}</button>
             ${mv ? "" : (payOn() ? '<p class="hint" style="margin:0">💛 위에서 송금하신 뒤 신청하면 접수돼요. 운영자가 입금을 확인하면 그날부터 30일 멤버예요.</p>' : '<p class="hint" style="margin:0">아직 돈이 나가지 않아요. 결제는 코치와 연락한 뒤에 해요.</p>')}</form>`}
-        <details class="ms-refund"><summary>환불 규정</summary>
-          <ol>
-            <li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
-            <li>혜택을 받기 시작한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (30일 기준 일할 계산). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
-            <li>운영자 사정으로 모임이 취소되면 다음 달로 미루거나, 원하시면 그만큼 환불해 드려요.</li>
-            <li>무료 쿠폰(친구 초대 · 1등 혜택 · 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
-            <li>쿠폰 · 상담 후 수동 결제로 시작한 멤버십은 <b>자동으로 연장되지 않아요</b> — 계속 이용하려면 다시 신청하시면 돼요. <b>카드 정기결제</b>로 등록한 경우에는 해지하기 전까지 매월 같은 금액이 <b>자동으로 결제 · 연장</b>되고, 앱 <b>멤버십</b> 화면에서 <b>언제든 해지</b>할 수 있어요 (해지하면 다음 결제일부터 청구되지 않고, 이미 결제한 기간은 그대로 이용해요).</li>
-            <li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>
-          </ol></details>
+        ${REFUND}
       </div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
     // 💛 계좌 복사
@@ -414,14 +488,9 @@
       const contact = $("msContact").value.trim(), name = ((TS.auth.member && TS.auth.member.nickname) || "회원").slice(0, 30);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) { alert("이메일 주소를 확인해 주세요."); return; }
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true; btn.textContent = "보내는 중…";
-      let { data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name, contact, plan: mv ? "coach" : k }).select("id").single();
-      if (error && /plan/.test(error.message || "")) ({ data: rq, error } = await db.from("membership_requests").insert({ user_id: me(), name: `[${T.name}] ${name}`.slice(0, 30), contact }).select("id").single()); // 서버 설정 전
-      if (error) { btn.disabled = false; btn.textContent = "멤버십 신청하기"; alert("신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      // 💌 신청한 사람에게 코치 연락처(카톡 · 전화) 메일 + 운영자 알림. 실패하면 운영자에게만 예전 알림
-      let sent = false;
-      try { const r = await db.functions.invoke(MAIL_FN, { body: { action: "apply", id: rq && rq.id } }); sent = !r.error && r.data && r.data.ok; } catch (e2) { /* 아래로 */ }
-      if (!sent && TS.notifyOwner) TS.notifyOwner("[ZONE] 새 멤버십 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 멤버십: T.name, 이메일: contact, 안내: "앱 → 나 → 운영자 · 멤버십에서 확인" });
-      if (sent) toast("📨 신청했어요! 메일함에서 코치 연락처를 확인해 주세요.");
+      const r = await sendApply(mv ? "coach" : k, contact, name);
+      if (!r.ok) { btn.disabled = false; btn.textContent = "멤버십 신청하기"; alert("신청을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      if (r.sent) toast("📨 신청했어요! 메일함에서 코치 연락처를 확인해 주세요.");
       await load(); openMembership(rerender, tier); if (rerender) rerender();
     };
     if (!d.open) d.showModal();
@@ -446,7 +515,7 @@
       ${rows.length ? rows.map((r) => `<div class="card rep-card${r.status === "done" ? " done" : ""}">
         <div class="spread"><b>${esc(nm[r.user_id] || "알 수 없음")}${tag(r.user_id)}</b><span class="hint">${esc(String(r.created_at).slice(0, 10))}</span></div>
         ${r.plan && TIERS[r.plan] ? `<div style="margin:6px 0 0"><b>${TIERS[r.plan].icon} ${TIERS[r.plan].name}</b> <span class="hint">월 ${nowPrice(TIERS[r.plan])}</span></div>` : ""}
-        <div style="margin:6px 0">이메일 <b class="sel">${esc(r.contact)}</b></div>
+        <div style="margin:6px 0">이메일 <b class="sel">${esc(r.contact)}</b>${/ · 입금 /.test(r.name || "") ? `<br>입금자 <b class="sel">${esc(r.name.split(" · 입금 ")[1])}</b>` : ""}</div>
         ${r.status === "new" ? `<div class="spread" style="gap:6px"><button type="button" class="primary pill" data-grant="${esc(r.user_id)}" data-req="${r.id}">결제 확인 · 멤버 시작</button><button type="button" class="pill" data-done="${r.id}">처리 완료만</button></div>` : '<span class="hint">✔ 처리 완료</span>'}
       </div>`).join("") : '<div class="note">아직 신청이 없어요.</div>'}</div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
@@ -644,5 +713,6 @@
   const savedRef = () => { try { return localStorage.getItem("zone.refCode") || ""; } catch (e) { return ""; } };
 
   TS.invite = { savedRef, load: loadCached, reload: load, cardsHtml, msRowHtml, bind, codeOf, cleanCode, codeOk, inviteText };
+  TS.openApply = openApply; // 💳 멤버십 공지의 신청하기
   TS.openMeetSignup = openMeetSignup; // 📅 커뮤니티 공지 → 모임 신청 패널
 })();
