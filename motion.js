@@ -69,6 +69,8 @@
     const sync = () => { const on = bar.querySelector("button.on:not(.rec)"); pill.style.visibility = on ? "visible" : "hidden"; if (on) c.to(on); };
     new MutationObserver(sync).observe(bar, { subtree: true, attributes: true, attributeFilter: ["class"] });
     addEventListener("resize", sync);
+    // 탭바가 축소/확대(tb-mini)될 때 버튼 크기가 애니메이션으로 변해요 → 그 동안 계속 다시 맞춰 파란 pill이 범위를 안 넘게
+    if (window.ResizeObserver) { const ro = new ResizeObserver(sync); ro.observe(bar); Array.prototype.forEach.call(bar.querySelectorAll("button"), (bt) => ro.observe(bt)); }
     requestAnimationFrame(sync);
     // 누른 아이콘이 톡 튀어요
     bar.addEventListener("click", (e) => { const b = e.target.closest("button"); const ic = b && b.querySelector("svg"); if (ic) pop(ic, 1.22); });

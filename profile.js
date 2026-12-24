@@ -889,8 +889,9 @@
     const [a, b] = variants.map(vStats);
     const line = (n, v) => `<b>${n} · ${esc(E.PHIL[v.key].name)}</b><br><span class="hint">${esc(PHIL_TAG[v.key] || E.philDesc(v.key))}</span>`;
     const t0 = vTarget(variants[0]), t1 = vTarget(variants[1]);
-    return `<div class="note" style="margin:8px 0 0;font-size:13px;line-height:1.7">🔍 두 안의 차이 (${weekIdx + 1}주차 기준)<br>${line("A안", variants[0])}<br>${line("B안", variants[1])}<br>
-      강도 비율: A안 ${t0}:${100 - t0} vs B안 ${t1}:${100 - t1} · 질 훈련: A안 주 ${a.q}회 vs B안 주 ${b.q}회</div>`;
+    return `<details class="note vcmp" style="margin:8px 0 0;font-size:13px;line-height:1.7"><summary>🔍 두 안의 차이 (${weekIdx + 1}주차 기준) <span class="hint">눌러서 보기</span></summary>
+      <div style="margin-top:8px">${line("A안", variants[0])}<br>${line("B안", variants[1])}<br>
+      강도 비율: A안 ${t0}:${100 - t0} vs B안 ${t1}:${100 - t1} · 질 훈련: A안 주 ${a.q}회 vs B안 주 ${b.q}회</div></details>`;
   }
   // ---------- 🎯 목표 먼저: 어떤 대회 · 어떤 거리 · 목표 기록 · 현재 최고기록 ----------
   const PR_KEY = { "5K": "run.5km", "10K": "run.10km", half: "run.하프마라톤", full: "run.마라톤" };
@@ -907,7 +908,6 @@
       return `<div class="card hi-ask" style="margin:10px 0 0;padding:12px;display:grid;gap:8px">
         <b>🔥 레벨 ${L.lv}이에요 — 강도를 얼마나 올릴까요?</b>
         <div class="chips"><button type="button" class="chip${on ? "" : " on"}" data-hi="0">✅ 천천히 올리기 (추천 · 고강도 ${cap}%까지)</button><button type="button" class="chip${on ? " on" : ""}" data-hi="1">💪 강도 올리기 (설정 비율대로)</button></div>
-        <p class="hint" style="margin:0;line-height:1.6"><b>왜 천천히?</b> 레벨 4~6은 역치·인터벌을 막 시작한 단계예요. 심폐는 몇 주면 따라오지만 힘줄·관절·뼈는 몇 달이 걸려서, 강도를 한 번에 올리면 부상이 잘 와요. 쉬운 날 양을 충분히 쌓을수록 강한 훈련 효과도 커져요. 레벨이 오르면 상한도 자동으로 올라가요.</p>
         ${on ? '<p class="warn" style="margin:0">⚠️ 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 \'천천히 올리기\'로 돌려 주세요.</p>' : ""}</div>`;
     }
     const on = !!p.allowHi;
@@ -1675,8 +1675,8 @@
         ${plan.feas ? `<span>목표 판단</span><b>VDOT ${plan.feas.now.toFixed(1)} → ${plan.feas.need.toFixed(1)} · 목표 페이스 ${fmt(plan.feas.pace)}/km · <span style="color:${plan.feas.verdict === "무리" ? "#dc2626" : plan.feas.verdict === "도전적" ? "#ea580c" : "#16a34a"}">${plan.feas.verdict}</span>${plan.feas.weeksLeft ? ` <span class="hint">(필요 약 ${plan.feas.weeksNeed}주 · 대회까지 ${plan.feas.weeksLeft}주)</span>` : ""}</b>` : ""}
         <div class="kv-act"><button type="button" class="pill" data-goaledit="1">🎯 목표 변경</button><button type="button" class="pill" data-predict="1">🔮 기록 예측</button>${plan.level ? `<button type="button" class="pill" data-lvtable="1">📊 레벨표</button>` : ""}</div>
         <span>훈련 시간</span><b>주 ${(p.days || []).length}회 · 주 최대 ${plan.availHours.toFixed(1)}시간</b>
-        ${discsOf(p.sport).includes("bike") ? `<span>자전거 타는 곳</span><b><span class="mini-seg">${[["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).bike || "outdoor") === k ? " on" : ""}" data-benv="${k}">${l}</button>`).join("")}</span><span class="hint" style="display:block;margin-top:4px;font-weight:400">실내면 8분 이내 페달링 드릴이 들어가요</span></b>` : ""}
-        ${discsOf(p.sport).includes("run") ? `<span>달리는 곳</span><b><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-renv="${k}">${l}</button>`).join("")}</span><span class="hint" style="display:block;margin-top:4px;font-weight:400">트레드밀이면 속도(km/h)·경사(%)로 알려 드려요</span></b>` : ""}
+        ${discsOf(p.sport).includes("bike") ? `<span>자전거 타는 곳</span><b><span class="mini-seg">${[["indoor", "🏠 실내"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).bike || "outdoor") === k ? " on" : ""}" data-benv="${k}">${l}</button>`).join("")}</span></b>` : ""}
+        ${discsOf(p.sport).includes("run") ? `<span>달리는 곳</span><b><span class="mini-seg">${[["indoor", "🏠 트레드밀"], ["outdoor", "🌳 야외"]].map(([k, l]) => `<button type="button" class="${((p.env || {}).run || "outdoor") === k ? " on" : ""}" data-renv="${k}">${l}</button>`).join("")}</span></b>` : ""}
         ${plan.level ? `<span>레벨</span><b>레벨 ${plan.level.lv}/10 · ${plan.level.name}${plan.level.comeback ? " · 🔄 복귀 중" : ""}</b>` : ""}
         ${plan.level && plan.level.lv <= 6 ? `<span>강도</span><b style="font-weight:600"><span class="chips explain-pick" style="flex-wrap:wrap">${plan.level.lv <= 3
           ? `<button type="button" class="chip${p.allowHi ? "" : " on"}" data-planhi="0">Z3까지만 (추천)</button><button type="button" class="chip${p.allowHi ? " on" : ""}" data-planhi="1">Z4·Z5도</button>`
@@ -1771,7 +1771,11 @@
       return;
     }
     if (d.goweek !== undefined) { openWeekPeek(+d.goweek); return; } // ⑤⑥ 월간·분기에서 주를 누르면 탭 이동 대신 팝업으로
-    if (d.wkdetail !== undefined) { weekDetail = d.wkdetail === "1"; const ov = $("planOv"), y = ov.scrollTop; renderPlan(); ov.scrollTop = weekDetail ? 0 : y; return; } // 주간: 간단 ↔ 자세히
+    if (d.wkdetail !== undefined) { // 주간: 간단 ↔ 자세히. '자세히 보기'를 누르면 맨 위로 튕기지 않고 스케줄(요일별 세션)이 바로 보이게 스크롤
+      weekDetail = d.wkdetail === "1"; const ov = $("planOv"), y = ov.scrollTop; renderPlan();
+      if (weekDetail) { const sg = ov.querySelector("#planBody .seg"); ov.scrollTop = sg ? Math.max(0, sg.offsetTop - 8) : y; } else ov.scrollTop = y;
+      return;
+    }
     if (d.tab) { if ((d.tab === "year" || d.tab === "quarter") && TS.plan && !TS.plan.can("yearPlan")) return; if (d.tab === "week") weekDetail = false; planTab = d.tab; } // 💎 유료 전환 시 잠금 (지금은 무료) · 주간 탭은 간단히 먼저
     else if (d.wk) weekIdx = Math.max(0, Math.min(51, weekIdx + +d.wk));
     else if (d.q) qIdx = Math.max(0, Math.min(3, qIdx + +d.q));

@@ -460,20 +460,26 @@
     if (!segs || !segs.length) return chart(zw);
     const blocks = blocksOf(segs);
     const T = blocks.reduce((a, b) => a + b.m, 0) || 1;
-    const ML = 38, MR = 8, MT = 10, MB = 22, PW = 360, plotW = PW - ML - MR, plotH = 150, PH = plotH + MT + MB;
+    const ML = 38, MR = 8, MT = 10, MB = 30, PW = 360, plotW = PW - ML - MR, plotH = 150, PH = plotH + MT + MB;
     const peak = Math.max(150, ...blocks.map((b) => b.p));
     const MAXP = Math.ceil((peak + 8) / 25) * 25;
     const fy = (p) => MT + plotH - (Math.min(p, MAXP) / MAXP) * plotH;
     const fx = (m) => ML + (m / T) * plotW;
-    let cum = 0;
-    const rects = blocks.map((b) => { const x0 = fx(cum), x1 = fx(cum + b.m), y = fy(b.p), z = zoneOf(b.p); cum += b.m; return `<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0.8, x1 - x0 - 0.4).toFixed(1)}" height="${(MT + plotH - y).toFixed(1)}" fill="${PZ[z - 1].c}" rx="1"/>`; }).join("");
+    // 막대(구간)별 사각형 + 그 막대 밑에 '몇 분'인지 라벨 (너무 좁은 막대는 겹침 방지로 생략)
+    let cum = 0; const rects = [], barLbls = [];
+    blocks.forEach((b) => {
+      const x0 = fx(cum), x1 = fx(cum + b.m), y = fy(b.p), z = zoneOf(b.p), bw = x1 - x0;
+      rects.push(`<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0.8, bw - 0.4).toFixed(1)}" height="${(MT + plotH - y).toFixed(1)}" fill="${PZ[z - 1].c}" rx="1"/>`);
+      if (bw >= 9) barLbls.push(`<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(MT + plotH + 12).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="var(--muted,#a4aec0)">${b.m}</text>`);
+      cum += b.m;
+    });
     const yvals = [50, 100, 150].filter((v) => v <= MAXP); if (MAXP > 150) yvals.push(MAXP);
     const ygrid = yvals.map((v) => { const y = fy(v), lbl = ftp ? Math.round(ftp * v / 100) + "W" : v + "%", em = v === 100; return `<line x1="${ML}" y1="${y.toFixed(1)}" x2="${ML + plotW}" y2="${y.toFixed(1)}" stroke="${em ? "var(--text,#f2f5fa)" : "var(--line2,#4b5465)"}" stroke-width="${em ? 1.2 : 0.7}" stroke-dasharray="${em ? "5 3" : "2 3"}" opacity="${em ? 0.7 : 1}"/><text x="${ML - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted,#a4aec0)">${lbl}</text>`; }).join("");
-    const xaxis = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(T * f)).map((m) => `<text x="${fx(m).toFixed(1)}" y="${(MT + plotH + 14).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--muted,#a4aec0)">${m}분</text>`).join("");
-    const svg = `<svg viewBox="0 0 ${PW} ${PH}" width="100%" style="display:block;background:var(--panel2,#434b5b);border-radius:8px">${ygrid}${rects}${xaxis}</svg>`;
+    const totTxt = `<text x="${(ML + plotW).toFixed(1)}" y="${(MT + plotH + 25).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--faint,#747f90)">총 ${T}분</text>`;
+    const svg = `<svg viewBox="0 0 ${PW} ${PH}" width="100%" style="display:block;background:var(--panel2,#434b5b);border-radius:8px">${ygrid}${rects.join("")}${barLbls.join("")}${totTxt}</svg>`;
     const names = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"], z = zw.zones || zones(segs) || [];
     const leg = z.map((p, i) => (p > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 9px 4px 0;font-size:12px"><i style="width:10px;height:10px;border-radius:2px;background:${PZ[i].c};display:inline-block"></i>${names[i]} <b>${p}%</b></span>` : "")).join("");
-    return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 가로 = 시간</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div><p style="margin:10px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">▶ 운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
+    return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 막대 밑 숫자 = 분</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div><p style="margin:10px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">▶ 운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
   }
 
   window.BIKELIB = { list: L, pick, segsFor, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, bigChart, watt, zoneOf, PZ };

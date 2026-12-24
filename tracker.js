@@ -659,7 +659,7 @@
     const css = document.createElement("style"); css.textContent = `
       #bgOv{position:fixed;inset:0;z-index:4000;display:none;flex-direction:column;
         background:var(--bg,#2a2f3a);color:var(--text,#f2f5fa);
-        padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+        padding-top:var(--safe-top,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
       #bgOv.show{display:flex}
       .bg-top{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line,#3b4250);flex:0 0 auto}
       .bg-top .x{display:flex;align-items:center;justify-content:center;background:var(--panel2,#434b5b);color:var(--text,#f2f5fa);border:0;border-radius:10px;width:34px;height:34px;font-size:17px;line-height:1;padding:0;cursor:pointer;flex:0 0 auto}
