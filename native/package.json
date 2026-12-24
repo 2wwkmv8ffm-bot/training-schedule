@@ -6,7 +6,7 @@
   "scripts": {
     "copy": "node copy-web.js",
     "setup": "node copy-web.js && npx cap add android && node patch-android.js && npx cap sync android",
-    "sync": "node copy-web.js && npx cap sync android",
+    "sync": "node copy-web.js && node patch-android.js && npx cap sync android",
     "open": "npx cap open android",
     "setup:ios": "node copy-web.js && npx cap add ios && node patch-ios.js && npx cap sync ios",
     "sync:ios": "node copy-web.js && node patch-ios.js && npx cap sync ios",

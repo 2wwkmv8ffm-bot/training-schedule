@@ -1039,6 +1039,7 @@
     const run = p && /수영|자전거|철인/.test(p.sport || "") ? "" : "달리기 "; // 육상만 하면 '달리기'는 빼고 거리만
     const recTiles = appPRs().map((x) => ({ d: x.label, t: fmtDur(x.sec), s: "앱 기록" })).concat(myPR.map(([k, r]) => ({ d: prLabel(k), t: r.pr, s: r.year ? `목표 ${r.year}` : "내 기록" }))).map((r) => (run ? { ...r, d: r.d.replace(run, "") } : r));
     const item = (attr, ico, label, sub, cls) => `<button type="button" ${attr}${cls ? ` class="${cls}"` : ""}>${ico}<span>${label}</span>${sub ? `<em>${sub}</em>` : ""}<i>${ICO.chev}</i></button>`;
+    const ms = TS.invite ? TS.invite.info() : {}; // 멤버십 남은 날 · 쓸 수 있는 쿠폰 · 운영자가 확인할 것
     const nickT = TS.auth && TS.auth.member ? TS.auth.member.nickname : (p && p.nickname) || "나";
     $("meBody").innerHTML = `
       <div class="pg-hd"><h1>나</h1><button type="button" class="pg-ic" id="meGear" aria-label="앱 설정">${ICO.gear}</button></div>
@@ -1074,6 +1075,14 @@
         <div class="me-menu">${item('data-predict="1"', ICO.predict, "대회 기록 예측")}</div>
       </section>
       <section class="hm-c"><div class="hm-t"><h3>배지 <small>${earned}/${BADGES.length}</small></h3><button type="button" id="meBadgeAll">전체${ICO.chev}</button></div><div class="md-g">${shown.map((x) => medal(x.b, x.c, x.g)).join("")}</div></section>
+      ${TS.invite ? `<h3 class="me-h">ZONE 멤버십</h3>
+      <div class="hm-c me-menu">
+        ${item('id="mePremium"', ICO.crown, ms.member ? "내 멤버십" : "멤버십 시작하기", ms.member ? `${ms.days}일 남음` : "", "pro")}
+        ${item('id="meGift"', ICO.gift, "멤버십 선물하기", "", "pro")}
+        ${item('id="meRedeem"', ICO.ticket, "선물권 등록하기", "", "pro")}
+        ${item('id="meInvite"', ICO.people, "친구 초대", ms.coupons ? `쿠폰 ${ms.coupons}장` : "", "pro")}
+        ${ms.admin ? item('id="meMsAdm"', ICO.shield, "멤버십 관리", ms.todo ? `확인할 것 ${ms.todo}건` : "운영자", "pro") : ""}
+      </div>` : ""}
       <h3 class="me-h">배우기</h3>
       <div class="hm-c me-menu">
         ${item('data-zguide="0"', ICO.heart, "심박 존 가이드")}
@@ -1085,7 +1094,6 @@
       <div class="hm-c me-menu">
         ${item('id="meDevice"', ICO.watch, "기기 · 센서 연결")}
         ${item('id="meNoti"', ICO.bell, "알림 설정")}
-        ${TS.invite ? item('id="meInvite"', ICO.gift, "친구 초대", "", "pro") + item('id="mePremium"', ICO.crown, "ZONE 멤버십", "", "pro") : ""}
         ${item('id="meAppset"', ICO.gear, "앱 설정", "설치·차단 목록")}
         ${item('id="meLogout"', ICO.logout, "로그아웃")}
       </div>
@@ -1103,8 +1111,11 @@
     if ($("meExplain")) $("meExplain").onclick = () => openExplainSheet();
     if ($("meDevice")) $("meDevice").onclick = () => openDevices();
     if ($("meNoti")) $("meNoti").onclick = () => openNotiSheet();
-    if ($("meInvite")) $("meInvite").onclick = () => openInvite("invite");
-    if ($("mePremium")) $("mePremium").onclick = () => openInvite("membership");
+    if ($("mePremium")) $("mePremium").onclick = () => TS.openApply();
+    if ($("meGift")) $("meGift").onclick = () => TS.invite.openGiftShop();
+    if ($("meRedeem")) $("meRedeem").onclick = () => TS.invite.openRedeem();
+    if ($("meInvite")) $("meInvite").onclick = () => { TS.invite.tab("inv"); openInvite("invite"); };
+    if ($("meMsAdm")) $("meMsAdm").onclick = () => openInvite("admin");
     if ($("meAppset")) $("meAppset").onclick = () => openAppset();
     if ($("meLogout")) $("meLogout").onclick = () => TS.auth && TS.auth.signOut();
     ["meSocPosts", "meSocFollowers", "meSocFollowing"].forEach((id) => { if ($(id)) $(id).onclick = () => TS.community && TS.community.openMyProfile && TS.community.openMyProfile(); });
@@ -1119,11 +1130,11 @@
   }
   // ---------- 👤 '나' 탭 설정 바텀시트들 (ZONE 리디자인 시안: ⚙️ gear·메뉴에서 열려요) ----------
   // 아래에서 올라오는 창 하나로 통일: 제목 줄(고정) + 카드 목록(.sh-g > .sh-r). 모양은 index.html "🪟 나 탭 창" 묶음
-  function meSheet(id, title, inner) {
+  function meSheet(id, title, inner, foot) { // foot = 스크롤해도 맨 아래에 남아 있는 큰 버튼
     let d = $(id);
     if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "sheet-dlg me-sh"; document.body.appendChild(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
     const old = d.open && d.querySelector(".sh-b"), y = old ? old.scrollTop : 0; // 버튼을 눌러 다시 그려도 보던 자리 그대로
-    d.innerHTML = `<div class="sh"><header class="sh-h"><b>${title}</b><button type="button" class="link" data-x="1" aria-label="닫기">✕</button></header><div class="sh-b">${inner}</div></div>`;
+    d.innerHTML = `<div class="sh"><header class="sh-h"><b>${title}</b><button type="button" class="link" data-x="1" aria-label="닫기">✕</button></header><div class="sh-b">${inner}</div>${foot ? `<footer class="sh-f">${foot}</footer>` : ""}</div>`;
     d.querySelector("[data-x]").onclick = () => d.close();
     if (!d.open) d.showModal();
     d.querySelector(".sh-b").scrollTop = y;
@@ -1238,11 +1249,11 @@
   }
   function openInvite(section) {
     if (!TS.invite) return;
-    const sec = section === "membership" ? "membership" : "invite";
-    const title = sec === "membership" ? "ZONE 멤버십" : "친구 초대";
-    meSheet("meInvDlg", title, `<div id="invBox">${TS.invite.cardsHtml(sec)}</div>`);
-    if (TS.invite.bind) TS.invite.bind(() => openInvite(sec));
+    const sec = section === "admin" ? "admin" : "invite";
+    meSheet("meInvDlg", sec === "admin" ? "멤버십 관리" : "친구 초대", `<div id="invBox">${TS.invite.cardsHtml(sec)}</div>`);
+    TS.invite.bind(() => openInvite(sec));
   }
+  TS.openInvite = openInvite;
   // ---------- 프로필 사진 ----------
   // 로그인 + SQL 실행 시: Supabase에 저장(커뮤니티에도 보여요) / 아니면 이 기기에만 저장
   const AV_KEY = "training.avatar";

@@ -135,6 +135,12 @@ if (!/<key>CFBundleDocumentTypes<\/key>/.test(xml)) {
   added++;
 }
 
+// 📂 파일 여는 방식: 다른 앱의 원본을 직접 고치지 않고, ZONE이 받은 복사본을 열어요 (안 적으면 애플이 ITMS-90737 경고 메일을 보내요)
+if (!/<key>LSSupportsOpeningDocumentsInPlace<\/key>/.test(xml)) {
+  xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, "\t<key>LSSupportsOpeningDocumentsInPlace</key>\n\t<false/>\n</dict>\n</plist>\n");
+  added++;
+}
+
 // 🚀 iOS 26/27 필수: UIScene 생명주기 선언 (없으면 최신 iOS에서 실행 즉시 크래시)
 // 창·루트 화면은 메인 스토리보드로 UIKit이 자동 생성 (기존 심사통과 빌드와 동일 구성 → 안전).
 // 스토리보드 이름은 추측하지 않고 실제 파일을 찾아서 써요.
@@ -277,6 +283,8 @@ try {
         "  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {",
         "    // UIKit이 만든 창을 AppDelegate와 공유 (일부 플러그인이 delegate.window를 참조)",
         "    (UIApplication.shared.delegate as? AppDelegate)?.window = window",
+        "    // 웹 화면이 그려지기 전에도 하얗게 비치지 않게 창 바탕을 ZONE 배경색으로",
+        "    window?.backgroundColor = UIColor(red: 42.0 / 255.0, green: 47.0 / 255.0, blue: 58.0 / 255.0, alpha: 1)",
         "    // 공유로 들어온 파일/링크를 Capacitor로 전달 (③ 기록 가져오기)",
         "    if let url = connectionOptions.urlContexts.first?.url {",
         "      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])",
@@ -329,13 +337,33 @@ try {
 
 // 🏃 앱 시작 그림: 기본 그림(흰 바탕) 대신 달리는 사람 + ZONE (index.html #boot의 첫 장면과 같은 그림 → 화면이 뜨면 그대로 달리기 시작)
 try {
+  const app = path.join(__dirname, "ios", "App", "App");
   const splash = path.join(__dirname, "splash.png");
-  const set = path.join(__dirname, "ios", "App", "App", "Assets.xcassets", "Splash.imageset");
+  const set = path.join(app, "Assets.xcassets", "Splash.imageset");
   if (fs.existsSync(splash) && fs.existsSync(set)) {
     const pngs = fs.readdirSync(set).filter((f) => f.endsWith(".png"));
     pngs.forEach((f) => fs.copyFileSync(splash, path.join(set, f)));
     console.log(`앱 시작 그림을 바꿨어요 (${pngs.length}개).`);
   } else {
     console.log("splash.png나 Splash.imageset을 못 찾아 시작 그림은 건너뛰었어요.");
+  }
+  // 🌑 켤 때 하얗게 번쩍이던 것: 시작 화면의 바탕이 흰색(systemBackgroundColor)이라 그림이 뜨기 전에 흰 화면이 보였어요 → ZONE 배경색으로
+  //    파일 이름도 바꿔요: 아이폰은 예전 시작 화면을 이름으로 기억해 둬서, 같은 이름이면 업데이트해도 옛날 흰 화면이 남을 수 있어요
+  const base = path.join(app, "Base.lproj"), oldSb = path.join(base, "LaunchScreen.storyboard"), newSb = path.join(base, "ZoneLaunch.storyboard");
+  const proj = path.join(__dirname, "ios", "App", "App.xcodeproj", "project.pbxproj");
+  if (fs.existsSync(oldSb)) {
+    let sb = fs.readFileSync(oldSb, "utf8");
+    sb = sb.replace(/<color key="backgroundColor" systemColor="systemBackgroundColor"[^>]*\/>/g, '<color key="backgroundColor" red="0.16470588235294117" green="0.18431372549019609" blue="0.22745098039215686" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>')
+      .replace(/\s*<systemColor name="systemBackgroundColor">[\s\S]*?<\/systemColor>/, "");
+    if (/systemBackgroundColor/.test(sb) || !/red="0\.1647/.test(sb)) console.warn("⚠️ 시작 화면 바탕색을 다 바꾸지 못했어요.");
+    const pj = fs.readFileSync(proj, "utf8"), info = fs.readFileSync(plist, "utf8");
+    const pj2 = pj.replace(/LaunchScreen\.storyboard/g, "ZoneLaunch.storyboard"), info2 = info.replace(/(<key>UILaunchStoryboardName<\/key>\s*<string>)LaunchScreen(<\/string>)/, "$1ZoneLaunch$2");
+    if (pj2 !== pj && info2 !== info) { // 두 곳을 다 바꿀 수 있을 때만 이름을 바꿔요 (하나만 바뀌면 빌드가 멈춰요)
+      fs.writeFileSync(newSb, sb); fs.unlinkSync(oldSb); fs.writeFileSync(proj, pj2); fs.writeFileSync(plist, info2);
+      console.log("시작 화면 바탕을 어둡게 하고 이름을 ZoneLaunch로 바꿨어요.");
+    } else {
+      fs.writeFileSync(oldSb, sb);
+      console.log("시작 화면 바탕을 어둡게 했어요 (이름은 그대로).");
+    }
   }
 } catch (e) { console.warn("시작 그림 설정은 건너뛰었어요:", e.message); }

@@ -8,6 +8,11 @@
 //   GMAIL_USER         : 보내는 Gmail 주소
 //   GMAIL_APP_PASSWORD : 그 Gmail의 '앱 비밀번호' (16자리)
 //   OWNER_EMAIL        : 운영자가 받을 메일 (없으면 GMAIL_USER)
+//   (선택) 새 멤버십 신청을 카톡으로도 받기 — 카카오 알림톡(솔라피). 하나라도 비어 있으면 메일만 가요
+//   SOLAPI_KEY · SOLAPI_SECRET : 솔라피 API Key · API Secret
+//   SOLAPI_CHANNEL             : 솔라피에 연결한 카카오 채널 ID (pfId)
+//   SOLAPI_TEMPLATE            : 승인받은 알림톡 템플릿 ID (문구는 docs/카톡_알림_설정.md)
+//   OWNER_ALERT_PHONE          : 카톡을 받을 번호 (없으면 OWNER_PHONE)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16"; // 한글 제목 · 본문을 제대로 보내요
 
@@ -71,6 +76,32 @@ async function throttle(who: string | null, perDay: number | null = PER_USER_DAY
   } catch { return false; } // 기록을 확인할 수 없으면 보내지 않아요 (메일 폭탄 방지가 우선)
 }
 
+// 💬 운영자 카톡 알림 (카카오 알림톡 · 솔라피) — 메일과 따로 움직여서, 카톡이 안 가도 메일은 그대로 가요
+//    회원 이름 · 이메일은 넣지 않아요 (밖으로 나가는 개인정보 없음). 문자로 대신 보내지도 않아요
+async function talkOwner(vars: Record<string, string>): Promise<"ok" | "off" | "fail"> {
+  const E = (k: string) => (Deno.env.get(k) || "").trim();
+  const key = E("SOLAPI_KEY"), secret = E("SOLAPI_SECRET"), pfId = E("SOLAPI_CHANNEL"), templateId = E("SOLAPI_TEMPLATE");
+  const to = (E("OWNER_ALERT_PHONE") || E("OWNER_PHONE")).replace(/\D/g, "").replace(/^82/, "0");
+  if (!key || !secret || !pfId || !templateId || !to) return "off";
+  try {
+    const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const date = new Date().toISOString().replace(/\.\d+Z$/, "Z"), salt = hex(crypto.getRandomValues(new Uint8Array(16))), enc = new TextEncoder();
+    const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const signature = hex(await crypto.subtle.sign("HMAC", k, enc.encode(date + salt)));
+    const variables = Object.fromEntries(Object.entries(vars).map(([n, v]) => [`#{${n}}`, v]));
+    const res = await fetch("https://api.solapi.com/messages/v4/send-many/fast", {
+      method: "POST", signal: AbortSignal.timeout(6000),
+      headers: { "Content-Type": "application/json", Authorization: `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${signature}` },
+      body: JSON.stringify({ messages: [{ to, type: "ATA", kakaoOptions: { pfId, templateId, variables, disableSms: true } }] }),
+    });
+    const j: any = await res.json().catch(() => ({}));
+    const bad = (j.failedMessageList || [])[0];
+    if (res.ok && !bad) return "ok";
+    console.error("카톡 알림 실패", res.status, j.errorCode || bad?.statusCode || "", j.errorMessage || bad?.statusMessage || ""); // 번호 · 열쇠는 적지 않아요
+    return "fail";
+  } catch (e) { console.error("카톡 알림 실패", e instanceof Error ? e.name : "error"); return "fail"; }
+}
+
 async function whoIs(req: Request) {
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
@@ -82,10 +113,10 @@ async function isAdmin(uid: string) {
   return !!data;
 }
 // 멤버십 종류별 이름 · 가격 (앱 invite.js 의 TIERS 와 같게)
-const PLANS: Record<string, { name: string; price: string }> = {
-  meet: { name: "모임 멤버십", price: "79,000원" },
-  coach: { name: "코칭 멤버십", price: "99,000원" },
-  private: { name: "프라이빗 코칭", price: "199,000원" },
+const PLANS: Record<string, { name: string; price: string; year: string }> = { // year = 12개월을 한 번에 낼 때
+  meet: { name: "모임 멤버십", price: "79,000원", year: "758,400원" },
+  coach: { name: "코칭 멤버십", price: "99,000원", year: "950,400원" },
+  private: { name: "프라이빗 코칭", price: "199,000원", year: "1,791,000원" },
 };
 const BEN: [string, string[]] = ["멤버 혜택", ["한 달에 한 번 코치와 2시간 모임", "개인 카톡 자세 피드백", "주 1회 코치 통화 상담"]];
 
@@ -135,29 +166,73 @@ Deno.serve(async (req) => {
     const nick = wm?.nickname || "회원";
     const contact: [string, string][] = [...(KAKAO ? [["카카오톡 ID", KAKAO] as [string, string]] : []), ...(PHONE ? [["전화번호", PHONE] as [string, string]] : [])];
     const plan = PLANS[r.plan as string] || PLANS.coach;
+    const year = r.months ? r.months === 12 : /^12개월 · /.test(String(r.name || "")), price = year ? plan.year : plan.price, days = year ? 365 : 30, term = year ? "12개월" : "1개월";
     const ask = r.plan === "private"; // 프라이빗은 결제 전에 자리부터 확인해요
     const day = new Date(r.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
     const payer = String(r.name || "").split(" · 입금 ")[1] || ""; // 앱이 '닉네임 · 입금 이름'으로 적어 보내요
     const toMember: Mail = { to: myEmail, subject: ask ? `[ZONE] ${plan.name} 문의를 받았어요` : `[ZONE] ${plan.name} 신청을 받았어요`,
       title: ask ? `${nick}님, ${plan.name}에 관심 가져 주셔서 고마워요!` : `${nick}님, ${plan.name} 신청 고마워요!`,
-      lead: ask ? "자리가 있는지 확인하고 코치가 연락드릴게요.\n자리가 확인되기 전에는 돈을 보내지 마세요." : "입금이 확인되면 그날부터 30일 동안 멤버예요.\n첫 모임 · 통화 일정은 아래 카카오톡이나 전화로 편하게 물어봐 주세요.",
-      box: [["멤버십", `ZONE ${plan.name}`], ["금액", plan.price], ["이용 기간", ask ? "결제 확인 후 30일" : "입금 확인 후 30일"], ["신청한 날", day], ...contact],
+      lead: ask ? "자리가 있는지 확인하고 코치가 연락드릴게요.\n자리가 확인되기 전에는 돈을 보내지 마세요." : "입금이 확인되면 그날부터 " + days + "일 동안 멤버예요.\n첫 모임 · 통화 일정은 아래 카카오톡이나 전화로 편하게 물어봐 주세요.",
+      box: [["멤버십", `ZONE ${plan.name} ${term}`], ["금액", price], ["이용 기간", `${ask ? "결제" : "입금"} 확인 후 ${days}일`], ["신청한 날", day], ...contact],
       list: r.plan === "meet" ? ["멤버 혜택", [BEN[1][0]]] : BEN,
-      foot: "자동으로 결제되지 않아요. 결제 후 7일 안에 혜택을 하나도 받지 않았다면 전액 환불해 드려요. 혜택을 받기 시작한 뒤에는 남은 날짜만큼 환불해 드려요(30일 기준). 환불 규정과 사업자 정보는 앱 → 나 → ZONE 멤버십에서 볼 수 있어요." };
+      foot: "자동으로 결제되지 않아요. 결제 후 7일 안에 혜택을 하나도 받지 않았다면 전액 환불해 드려요. 혜택을 받기 시작한 뒤에는 남은 날짜만큼 환불해 드려요(" + days + "일 기준). 환불 규정과 사업자 정보는 앱 → 나 → ZONE 멤버십에서 볼 수 있어요." };
     const toOwner: Mail = { to: OWNER, subject: `[ZONE 운영자] 💎 새 멤버십 신청 · ${nick}`,
       title: "🛡️ 새 멤버십 신청이 왔어요",
       lead: ask ? "회원에게 확인 메일을 보냈어요. 자리를 확인하고 연락해 주세요." : "통장에 입금됐는지 확인해 주세요. 회원에게 확인 메일을 보냈어요.",
-      box: [["회원", nick], ["멤버십", plan.name], ["금액", plan.price], ...(payer ? [["입금자", payer] as [string, string]] : []), ["이메일", myEmail], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
-      button: "ZONE 앱 열기", foot: "결제가 확인되면 앱 → 나 → 🛡️ 운영자 · 멤버십 → 새 멤버십 신청에서 '결제 확인 · 멤버 시작'을 눌러 주세요." };
+      box: [["회원", nick], ["멤버십", `${plan.name} ${term}`], ["금액", price], ...(payer ? [["입금자", payer] as [string, string]] : []), ["이메일", myEmail], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
+      button: "ZONE 앱 열기", foot: "결제가 확인되면 앱 → 나 → 멤버십 관리 → 새 멤버십 신청에서 '결제 확인 · 멤버 시작'을 눌러 주세요." };
+    const talk = talkOwner({ 멤버십: `${plan.name} ${term}${ask ? " 문의" : ""}`, 금액: price, 시간: new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) }); // 메일과 같이 보내요 (실패해도 메일은 그대로)
     try {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       for (const x of [toMember, toOwner]) { const m = render(x); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: x.to, subject: x.subject, text: m.text, html: m.html }); }
     } catch (e) {
       await SB.from("membership_requests").update({ mailed_at: null }).eq("id", id);
       console.error(e);
-      return reply({ ok: false, reason: "mail failed" }, 500);
+      return reply({ ok: false, reason: "mail failed", talk: await talk }, 500);
     }
-    return reply({ ok: true, sent: 2 });
+    return reply({ ok: true, sent: 2, talk: await talk });
+  }
+
+  // 🎁 멤버십 선물권 (schema_gift_code.sql). 산 사람이 '결제했어요' → 운영자에게 입금 확인 알림 / 운영자가 확인 → 산 사람에게 코드 메일 (각각 한 번만)
+  if (action === "gift") {
+    const user = await whoIs(req);
+    if (!user) return reply({ ok: false, reason: "login" }, 401);
+    const { data: g } = await SB.from("gift_codes").select("*").eq("id", id).maybeSingle();
+    if (!g || !g.buyer) return reply({ ok: false, reason: "nothing to send" });
+    const fresh = g.status === "new" && g.buyer === user.id, paid = g.status === "paid" && (await isAdmin(user.id));
+    if (!fresh && !paid) return reply({ ok: false, reason: "nothing to send" });
+    const col = fresh ? "mailed_new_at" : "mailed_paid_at";
+    if (!(await throttle(user.id, null))) return reply({ ok: false, reason: "rate" }, 429); // 기다리는 선물은 서버에서 5장까지로 막혀 있어요
+    const { data: claimed } = await SB.from("gift_codes").update({ [col]: new Date().toISOString() }).eq("id", id).is(col, null).select("id");
+    if (!claimed || !claimed.length) return reply({ ok: false, reason: "already sent" });
+    const plan = PLANS[g.plan as string] || PLANS.coach, year = g.days === 365, term = year ? "12개월" : g.days === 30 ? "1개월" : `${g.days}일`;
+    const price = year ? plan.year : plan.price;
+    const { data: bm } = await SB.from("members").select("nickname").eq("id", g.buyer).maybeSingle();
+    const nick = bm?.nickname || "회원";
+    let mail: Mail, talk: Promise<string> | null = null;
+    if (fresh) {
+      const at = (o: Intl.DateTimeFormatOptions) => new Date(g.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", ...o });
+      mail = { to: OWNER, subject: `[ZONE 운영자] 🎁 멤버십 선물 결제 · ${nick}`, title: "멤버십 선물 결제가 왔어요", lead: "통장에 입금됐는지 확인해 주세요. 확인을 누르면 산 사람에게 선물권 코드가 생겨요.",
+        box: [["산 사람", nick], ["선물", `${plan.name} ${term}`], ["금액", price], ["입금자", g.payer || "-"], ["신청 시간", at({})]],
+        button: "ZONE 앱 열기", foot: "앱 → 나 → 멤버십 관리 → 선물권 입금 확인에서 '입금 확인 · 코드 만들기'를 눌러 주세요." };
+      talk = talkOwner({ 멤버십: `${plan.name} ${term} 선물`, 금액: price, 시간: at({ month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) });
+    } else {
+      const { data: bu } = await SB.auth.admin.getUserById(g.buyer);
+      const to = bu?.user?.email_confirmed_at ? bu.user.email : "";
+      if (!to) return reply({ ok: false, reason: "no email" });
+      mail = { to, subject: `[ZONE] ${plan.name} 선물권이 준비됐어요`, title: "선물권 코드가 나왔어요", lead: "받을 사람에게 아래 코드를 보내 주세요.\n앱 → 나 → 선물권 등록하기에 넣으면 멤버십이 바로 시작돼요.",
+        box: [["선물권 코드", String(g.code).replace(/(.{4})(?=.)/g, "$1-")], ["선물", `${plan.name} ${term}`], ["등록 기한", String(g.expires_on).replace(/-/g, ".")]],
+        button: "ZONE 앱 열기", foot: "코드를 아는 사람은 누구나 한 번 등록할 수 있어요. 받을 사람에게만 보내 주세요. 등록하기 전에는 전액 환불해 드려요." };
+    }
+    try {
+      const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
+      const m = render(mail); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: mail.to, subject: mail.subject, text: m.text, html: m.html });
+    } catch (e) {
+      await SB.from("gift_codes").update({ [col]: null }).eq("id", id);
+      console.error(e);
+      return reply({ ok: false, reason: "mail failed", talk: await talk }, 500);
+    }
+    return reply({ ok: true, sent: 1, talk: await talk });
   }
 
   // 🎉 가입 선물: 새 회원이 '모임 멤버십 체험'을 받으면 선착순 안내 메일 (회원 본인 트리거 · 쿠폰마다 한 번)
@@ -323,7 +398,7 @@ Deno.serve(async (req) => {
       mails.push({ to: email, subject: `[ZONE] 🎟️ ${PL.name} ${LEN} 무료 쿠폰이 도착했어요`,
         title: `🎟️ ${nick}님, ${LEN} 무료 쿠폰이 도착했어요!`,
         lead: `ZONE ${PL.name} ${LEN} 무료 쿠폰(${VAL} 상당)을 드려요.\n원할 때 사용하면 그날부터 ${year ? "1년(365일)" : "30일"} 동안 멤버예요.`,
-        box: [["받은 이유", what + (c.note && (c.source === "likes" || c.source === "followers") ? ` · ${c.note}` : "")], ["쿠폰 기간", year ? "1년권 (365일)" : "1개월권 (30일)"], ["쓰는 방법", "앱 → 나 → 🎟️ 내 쿠폰 → [사용하기]"], ["혜택 가치", `${VAL} 상당`]],
+        box: [["받은 이유", what + (c.note && (c.source === "likes" || c.source === "followers") ? ` · ${c.note}` : "")], ["쿠폰 기간", year ? "1년권 (365일)" : "1개월권 (30일)"], ["쓰는 방법", "앱 → 나 → 친구 초대 → 쿠폰함 → [사용하기]"], ["혜택 가치", `${VAL} 상당`]],
         list: PBEN, button: "쿠폰 쓰러 가기",
         foot: "이 메일은 ZONE에서 쿠폰을 받으신 분께 보내 드렸어요." });
     }
@@ -335,7 +410,7 @@ Deno.serve(async (req) => {
     lead: ask ? "확인하고 승인해 주세요. 승인하면 회원에게 메일이 가요." : "회원에게 이메일로 모임 · 피드백 일정을 안내해 주세요.",
     box: [["회원", `${nick}${email ? ` (${email})` : ""}`], ["쿠폰", `${what}${c.note ? ` · ${c.note}` : ""} · ${PL.name} ${LEN}권 (${VAL} 상당)`], ["상태", c.status === "pending" ? "승인 대기" : c.status === "used" ? "자동 사용됨" : "승인됨"], ...(ms?.ends_on ? [["멤버 끝나는 날", ms.ends_on] as [string, string]] : [])],
     button: ask ? "앱에서 승인하기" : "ZONE 앱 열기",
-    foot: ask ? "앱 → 나 → 🛡️ 운영자 · 멤버십 → 쿠폰 승인 대기" : "운영자에게만 보내는 사본이에요." });
+    foot: ask ? "앱 → 나 → 멤버십 관리 → 쿠폰 승인 대기" : "운영자에게만 보내는 사본이에요." });
 
   const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
   try {

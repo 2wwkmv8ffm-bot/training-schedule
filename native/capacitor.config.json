@@ -7,7 +7,8 @@
     "cleartext": false
   },
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "backgroundColor": "#2a2f3a"
   },
   "ios": {
     "contentInset": "never",

@@ -73,3 +73,38 @@ if (fs.existsSync(strings)) {
     console.log("백그라운드 알림 이름을 넣었어요.");
   }
 }
+
+// 🖼️ '앨범'을 누르면 '내 파일' 대신 사진 앨범이 바로 열리게 (native/MainActivity.java 를 android 폴더로 복사)
+const mainSrc = path.join(__dirname, "MainActivity.java");
+const mainDst = path.join(__dirname, "android", "app", "src", "main", "java", "com", "zonetraining", "app", "MainActivity.java");
+if (!fs.existsSync(mainDst)) {
+  console.error("⚠️ MainActivity.java를 못 찾아 앨범 바로 열기는 건너뛰었어요.");
+} else {
+  const now = fs.readFileSync(mainDst, "utf8"), want = fs.readFileSync(mainSrc, "utf8");
+  const plain = /class\s+MainActivity\s+extends\s+BridgeActivity\s*\{\s*\}/.test(now); // 처음 만들어진 그대로인지
+  if (now === want) console.log("앨범 바로 열기는 이미 들어 있어요.");
+  else if (plain || now.includes("ZONE 안드로이드 앱 화면")) { fs.writeFileSync(mainDst, want); console.log("앨범 바로 열기를 넣었어요."); }
+  else console.error("⚠️ MainActivity.java를 따로 고친 적이 있어서 그대로 뒀어요. native/MainActivity.java 내용을 직접 합쳐 주세요.");
+}
+
+// 🌑 앱을 켤 때 하얗게 번쩍이지 않게: 시작 화면·창 바탕을 ZONE 배경색으로, 기본 시작 그림(흰 바탕) 대신 달리는 사람 + ZONE
+try {
+  const res = path.join(__dirname, "android", "app", "src", "main", "res"), styles = path.join(res, "values", "styles.xml"), pic = path.join(__dirname, "splash-android.png");
+  if (fs.existsSync(styles) && fs.existsSync(pic)) {
+    fs.writeFileSync(path.join(res, "values", "zone_colors.xml"), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="zone_bg">#2a2f3a</color>\n</resources>\n');
+    fs.readdirSync(res).filter((d) => /^drawable/.test(d)).forEach((d) => { const f = path.join(res, d, "splash.png"); if (fs.existsSync(f)) fs.unlinkSync(f); }); // 앱 도구가 넣어 둔 기본 그림(화면 크기마다 하나씩)
+    fs.mkdirSync(path.join(res, "drawable-xxhdpi"), { recursive: true }); fs.copyFileSync(pic, path.join(res, "drawable-xxhdpi", "zone_splash.png"));
+    fs.mkdirSync(path.join(res, "drawable"), { recursive: true });
+    fs.writeFileSync(path.join(res, "drawable", "splash.xml"), '<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@color/zone_bg" />\n    <item>\n        <bitmap android:gravity="center" android:src="@drawable/zone_splash" />\n    </item>\n</layer-list>\n');
+    let st = fs.readFileSync(styles, "utf8");
+    const put = (name, item) => { // 그 스타일 안에 아직 없으면 넣어요
+      const re = new RegExp(`(<style name="${name.replace(/\./g, "\\.")}"[^>]*>)([\\s\\S]*?)(</style>)`), m = re.exec(st), key = item.match(/name="([^"]+)"/)[1];
+      if (!m) { console.warn(`⚠️ styles.xml에서 ${name}을 못 찾았어요.`); return; }
+      if (!m[2].includes(`name="${key}"`)) st = st.replace(re, (_, a, b, c) => `${a}\n        ${item}${b}${c}`);
+    };
+    put("AppTheme.NoActionBarLaunch", '<item name="windowSplashScreenBackground">@color/zone_bg</item>');
+    put("AppTheme.NoActionBar", '<item name="android:windowBackground">@color/zone_bg</item>');
+    fs.writeFileSync(styles, st);
+    console.log("앱 시작 화면을 어둡게 바꿨어요.");
+  } else console.log("styles.xml이나 splash-android.png를 못 찾아 시작 화면은 건너뛰었어요.");
+} catch (e) { console.warn("시작 화면 설정은 건너뛰었어요:", e.message); }

@@ -1,0 +1,88 @@
+package com.zonetraining.app;
+
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia;
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia;
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
+
+/**
+ * ZONE 안드로이드 앱 화면.
+ * 앱에서 '앨범'을 누르면 '내 파일'이 아니라 아이폰처럼 사진 앨범이 바로 열리게 해요.
+ * (안드로이드가 주는 사진 선택창이라 사진 권한을 따로 묻지 않아요)
+ * patch-android.js 가 android 폴더 안으로 복사해요. 여기를 고치면 patch-android.js 를 다시 실행하세요.
+ */
+public class MainActivity extends BridgeActivity {
+
+    private ValueCallback<Uri[]> waiting; // 웹 화면이 사진을 기다리는 중
+    private ActivityResultLauncher<PickVisualMediaRequest> pickOne;
+    private ActivityResultLauncher<PickVisualMediaRequest> pickMany;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        pickOne = registerForActivityResult(new PickVisualMedia(), uri -> finishPick(uri == null ? null : new Uri[] { uri }));
+        pickMany = registerForActivityResult(
+            new PickMultipleVisualMedia(),
+            uris -> finishPick(uris == null || uris.isEmpty() ? null : uris.toArray(new Uri[0]))
+        );
+        super.onCreate(savedInstanceState);
+        if (bridge == null) return;
+
+        bridge
+            .getWebView()
+            .setWebChromeClient(
+                new BridgeWebChromeClient(bridge) {
+                    @Override
+                    public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
+                        PickVisualMedia.VisualMediaType type = albumType(params);
+                        if (type == null) return super.onShowFileChooser(view, callback, params); // 카메라 · 파일은 원래대로
+                        finishPick(null);
+                        waiting = callback;
+                        boolean many = params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+                        try {
+                            (many ? pickMany : pickOne).launch(new PickVisualMediaRequest.Builder().setMediaType(type).build());
+                        } catch (ActivityNotFoundException e) {
+                            waiting = null;
+                            return super.onShowFileChooser(view, callback, params);
+                        }
+                        return true;
+                    }
+                }
+            );
+    }
+
+    // 고른 사진을 웹 화면에 넘겨요 (취소하면 null). 꼭 한 번은 답해야 다음에 다시 고를 수 있어요
+    private void finishPick(Uri[] uris) {
+        ValueCallback<Uri[]> cb = waiting;
+        waiting = null;
+        if (cb != null) cb.onReceiveValue(uris);
+    }
+
+    // 사진 · 동영상만 받는 칸이면 앨범 종류를, 카메라(capture)나 파일(.heic · .gpx 처럼 확장자가 적힌 칸)이면 null
+    private static PickVisualMedia.VisualMediaType albumType(WebChromeClient.FileChooserParams params) {
+        if (params.isCaptureEnabled()) return null;
+        boolean image = false, video = false;
+        String[] accept = params.getAcceptTypes();
+        if (accept == null) return null;
+        for (String raw : accept) {
+            for (String t : raw.split(",")) {
+                String type = t.trim();
+                if (type.isEmpty()) continue;
+                if (type.startsWith("image/")) image = true;
+                else if (type.startsWith("video/")) video = true;
+                else return null;
+            }
+        }
+        if (image && video) return PickVisualMedia.ImageAndVideo.INSTANCE;
+        if (image) return PickVisualMedia.ImageOnly.INSTANCE;
+        if (video) return PickVisualMedia.VideoOnly.INSTANCE;
+        return null;
+    }
+}
