@@ -1632,7 +1632,9 @@
     const testDiscs = wk.recovery ? [discs[(wk.i || 0) % discs.length]]
       : (wk.i <= 2 && missing[wk.i]) ? [missing[wk.i]] : [];
     if (testDiscs.length && phase !== "race" && phase !== "taper") {
-      const free = days.filter((d) => d !== longDay && (!plan[d] || EASY.includes(plan[d][1])));
+      let free = days.filter((d) => d !== longDay && (!plan[d] || EASY.includes(plan[d][1])));
+      // 🟢 계획 '첫 주'는 첫 훈련일을 쉬운(초록) 운동으로 시작 — 기준점 테스트를 맨 앞 날에 두지 않아요
+      if (wk.i === 0 && !wk.recovery) { const firstTr = days.find((d) => fixedDisc(d) != null); const later = free.filter((d) => d !== firstTr); if (later.length) free = later; }
       testDiscs.forEach((x) => {
         const d = free.find((dd) => fixedDisc(dd) === x) ?? free.find((dd) => !fixedDisc(dd));
         if (d != null) { plan[d] = [x, "Test"]; free.splice(free.indexOf(d), 1); }
@@ -2464,6 +2466,8 @@
       // 회복일(Rec)·롱라이드는 쉬움 고정, 나머지 후보에 고강도→중강도를 고르게 분산(연속 방지)
       const tier = new Array(bk.length).fill("easy");
       const cand = []; bk.forEach((s, i) => { if (s.type !== "Rec" && i !== longIdx) cand.push(i); });
+      // 🟢 계획 '첫 주'는 첫 자전거 날을 쉬운(초록) 지구력으로 시작 — 중·고강도를 맨 앞 날에 두지 않아요
+      if (wk.i === 0 && !wk.recovery && cand[0] === 0 && cand.length > nMid + nHigh) cand.shift();
       const place = (count, label, off) => { const L = cand.length; for (let k = 0; k < count && L; k++) { const pos = Math.round((k + 0.5) * L / count) + off; for (let t = 0; t < L; t++) { const idx = cand[(((pos + t) % L) + L) % L]; if (tier[idx] === "easy") { tier[idx] = label; break; } } } }; // 고르게 분산(연속 방지, 첫날 피함)
       place(nHigh, "high", 0); place(nMid, "mid", 1);
       let hiN = 0, miN = 0;

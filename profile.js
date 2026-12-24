@@ -23,6 +23,15 @@
   const STEPS = ["종목", "신체 정보", "기준점 테스트", "훈련 일정", "주간 훈련량", "기록과 목표", "훈련 방식", "대회·목표", "확인"];
   const LV_COLOR = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"]; // Z1~Z5 (zones.js와 같은 색)
   const LV_FG = (l) => (l === 3 ? "#422006" : "#fff");
+  // 🚴 자전거 FTP 수준 (FTP를 모를 때 고르면 그 범위 중간값으로 계획을 짜요). m=남성(높은 범위)·f=여성(낮은 범위), W와 W/kg 함께 표기
+  const BIKE_LV = [
+    { k: "beginner", name: "초보자", m: [80, 120], f: [50, 80], mkg: [1.5, 2.0], fkg: [1.2, 1.6] },
+    { k: "normal", name: "일반인", m: [120, 160], f: [80, 120], mkg: [2.0, 2.5], fkg: [1.6, 2.0] },
+    { k: "inter", name: "중급자", m: [160, 220], f: [120, 160], mkg: [2.5, 3.5], fkg: [2.0, 2.8] },
+    { k: "adv", name: "상급자", m: [220, 280], f: [160, 220], mkg: [3.5, 4.5], fkg: [2.8, 3.8] },
+    { k: "elite", name: "엘리트 선수", m: [280, 350], f: [200, 280], mkg: [4.5, 5.5], fkg: [3.8, 4.8], plus: true },
+  ];
+  const bikeLvWatt = (l, fem) => Math.round(((fem ? l.f : l.m)[0] + (fem ? l.f : l.m)[1]) / 2 / 5) * 5; // 수준의 대표 FTP(중간값, 5W 단위)
 
   let profile = null, draft = null, step = 0, cloudOk = true;
   // ⚡ 빠른 시작: 처음 쓰는 사람은 3장(종목 → 나이 → 요일)만 묻고 바로 계획을 보여 줘요. 나머지는 나중에 '설정'에서
@@ -330,6 +339,11 @@
   }
   function stepTests() {
     const ds = discsOf(draft.sport);
+    const fem = draft.sex === "f", curFtp = num((draft.tests || {}).ftp);
+    // 🚴 FTP 수준 선택 칩 (성별 기준 W·W/kg 범위). 고르면 그 범위 중간값을 FTP로 써서 계획을 짜요.
+    const bikeLvPicker = `<p class="hint" style="margin:10px 0 2px">FTP를 모르면 <b>지금 수준</b>을 골라주세요 — 그 범위로 계획을 짜드려요. <span style="color:var(--muted,#a4aec0)">(${fem ? "여성" : "남성"} 기준)</span></p>
+      <div class="ftplv">${BIKE_LV.map((l) => { const w = fem ? l.f : l.m, kg = fem ? l.fkg : l.mkg, plus = l.plus ? "+" : "", on = curFtp && curFtp >= w[0] && (l.plus || curFtp <= w[1]); return `<button type="button" class="ftplv-b${on ? " on" : ""}" data-ftplv="${l.k}"><b>${l.name}</b><span class="ftplv-w">${w[0]}~${w[1]}${plus}W</span><span class="ftplv-kg">${kg[0].toFixed(1)}~${kg[1].toFixed(1)}${plus} W/kg</span></button>`; }).join("")}</div>
+      <p class="hint" style="margin:6px 0 0;text-align:center">— 또는 아래에 테스트 값을 직접 넣기 —</p>`;
     const card = {
       run: `<div class="card"><h3>🏃 달리기 — VDOT · LTHR</h3>
         <p class="hint" style="margin-top:0">최근 5K·10K를 <b>최대로 달린 기록</b>을 적으면 VDOT와 E/M/T/I/R 페이스를 계산해요. 대회 기록이나 혼자 잰 타임트라이얼 모두 괜찮아요.</p>
@@ -337,7 +351,8 @@
         <p class="hint mt" style="margin-bottom:6px"><b>LTHR:</b> 혼자 30분 최대로 달리기 → 10분째 랩 버튼 → 마지막 20분 평균 심박</p>
         <div class="fields">${field("러닝 LTHR", "tests.lthrRun", "bpm", "예: 172")}</div></div>`,
       bike: `<div class="card"><h3>🚴 자전거 — FTP</h3>
-        <p class="hint" style="margin-top:0">충분히 워밍업 → <b>20분 최대</b>로 타기 → 평균 파워 × 0.95 = FTP. 예: 260W → 247W. 매번 같은 테스트 방식을 쓰세요.</p>
+        ${bikeLvPicker}
+        <p class="hint" style="margin-top:12px">정확히 알고 싶으면: 충분히 워밍업 → <b>20분 최대</b>로 타기 → 평균 파워 × 0.95 = FTP. 예: 260W → 247W.</p>
         <div class="fields">${field("20분 테스트 평균", "tests.ftp20", "W", "예: 260")}${field("또는 FTP 직접", "tests.ftp", "W", "예: 247")}
         ${field("사이클 LTHR", "tests.lthrBike", "bpm", "예: 165")}</div>
         <p class="hint">사이클 LTHR: 20분(또는 30분) 테스트 마지막 20분 평균 심박. 러닝과 따로 재야 해요.</p></div>`,
@@ -743,6 +758,11 @@
     if (d.explain !== undefined) return; // 용어 수준은 easy.js가 처리 (선택 표시)
     if (d.lvtable) { openLevel(draft); return; }
     if (d.hi !== undefined) { draft.allowHi = d.hi === "1"; const lp = $("lvPreview"); if (lp) { const L = E.levelOf(draft); lp.innerHTML = levelCard(L) + hiAsk(draft, L); } return; }
+    if (d.ftplv) { // 🚴 FTP 수준 선택 → 그 범위 중간값을 FTP로 (성별 기준)
+      const l = BIKE_LV.find((x) => x.k === d.ftplv);
+      if (l) { draft.tests = draft.tests || {}; draft.tests.ftp = String(bikeLvWatt(l, draft.sex === "f")); draft.tests.ftp20 = ""; draft.tests.ftpLevel = l.k; }
+      const y = $("wizard").scrollTop; renderStep(); $("wizard").scrollTop = y; return;
+    }
     if (d.sex || d.purpose || d.cb !== undefined) {
       if (d.sex) draft.sex = d.sex;
       else if (d.purpose) draft.purpose = d.purpose;
