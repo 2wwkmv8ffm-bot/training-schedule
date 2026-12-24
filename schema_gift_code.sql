@@ -1,4 +1,5 @@
--- 🎁 멤버십 선물권: 선물하기(입금 확인 전) → 운영자가 입금 확인(코드가 만들어짐) → 받은 사람이 코드 등록 → 멤버십 시작
+-- 💎 멤버십 12개월 + 🎁 멤버십 선물권
+-- 선물권: 선물하기(입금 확인 전) → 운영자가 입금 확인(코드가 만들어짐) → 받은 사람이 코드 등록 → 멤버십 시작
 -- 수파베이스 → SQL Editor 에 통째로 붙여 넣고 Run (여러 번 눌러도 괜찮아요)
 
 -- 1) 선물권. 코드는 입금을 확인하기 전에는 아예 없어요
@@ -107,5 +108,21 @@ end $$;
 
 revoke all on function public.gift_buy(text, text, int), public.admin_gift_confirm(bigint, int), public.admin_gift_void(bigint), public.gift_redeem(text) from public, anon;
 grant execute on function public.gift_buy(text, text, int), public.admin_gift_confirm(bigint, int), public.admin_gift_void(bigint), public.gift_redeem(text) to authenticated;
+-- 7) 내 멤버십 12개월: 신청서에 기간을 적어 두고, 운영자가 '멤버 시작'을 누르면 그 기간만큼 줘요
+alter table public.membership_requests add column if not exists months int not null default 1;
+alter table public.membership_requests drop constraint if exists membership_requests_months_check;
+alter table public.membership_requests add constraint membership_requests_months_check check (months in (1, 12));
+drop function if exists public.admin_grant_plan(uuid, text);
+create or replace function public.admin_grant_plan(target uuid, p text, m int default 1) returns date
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.app_admins a where a.user_id = auth.uid()) then raise exception 'admin only'; end if;
+  if p is null or p not in ('meet', 'coach', 'private') then raise exception 'bad plan'; end if;
+  if m is null or m not in (1, 12) then raise exception 'bad months'; end if;
+  return public.zone_add_days_plan(target, case when m = 12 then 365 else 30 end, p);
+end $$;
+revoke all on function public.admin_grant_plan(uuid, text, int) from public, anon;
+grant execute on function public.admin_grant_plan(uuid, text, int) to authenticated;
+
 notify pgrst, 'reload schema';
 select '완료' as "결과";

@@ -113,11 +113,10 @@ async function isAdmin(uid: string) {
   return !!data;
 }
 // 멤버십 종류별 이름 · 가격 (앱 invite.js 의 TIERS 와 같게)
-const YEAR = 10; // 선물 12개월권 = 10달 값 (2개월 무료) · 앱 invite.js 의 YEAR 와 같게
-const PLANS: Record<string, { name: string; price: string }> = {
-  meet: { name: "모임 멤버십", price: "79,000원" },
-  coach: { name: "코칭 멤버십", price: "99,000원" },
-  private: { name: "프라이빗 코칭", price: "199,000원" },
+const PLANS: Record<string, { name: string; price: string; year: string }> = { // year = 12개월을 한 번에 낼 때
+  meet: { name: "모임 멤버십", price: "79,000원", year: "758,400원" },
+  coach: { name: "코칭 멤버십", price: "99,000원", year: "950,400원" },
+  private: { name: "프라이빗 코칭", price: "199,000원", year: "1,791,000원" },
 };
 const BEN: [string, string[]] = ["멤버 혜택", ["한 달에 한 번 코치와 2시간 모임", "개인 카톡 자세 피드백", "주 1회 코치 통화 상담"]];
 
@@ -167,21 +166,22 @@ Deno.serve(async (req) => {
     const nick = wm?.nickname || "회원";
     const contact: [string, string][] = [...(KAKAO ? [["카카오톡 ID", KAKAO] as [string, string]] : []), ...(PHONE ? [["전화번호", PHONE] as [string, string]] : [])];
     const plan = PLANS[r.plan as string] || PLANS.coach;
+    const year = r.months ? r.months === 12 : /^12개월 · /.test(String(r.name || "")), price = year ? plan.year : plan.price, days = year ? 365 : 30, term = year ? "12개월" : "1개월";
     const ask = r.plan === "private"; // 프라이빗은 결제 전에 자리부터 확인해요
     const day = new Date(r.created_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
     const payer = String(r.name || "").split(" · 입금 ")[1] || ""; // 앱이 '닉네임 · 입금 이름'으로 적어 보내요
     const toMember: Mail = { to: myEmail, subject: ask ? `[ZONE] ${plan.name} 문의를 받았어요` : `[ZONE] ${plan.name} 신청을 받았어요`,
       title: ask ? `${nick}님, ${plan.name}에 관심 가져 주셔서 고마워요!` : `${nick}님, ${plan.name} 신청 고마워요!`,
-      lead: ask ? "자리가 있는지 확인하고 코치가 연락드릴게요.\n자리가 확인되기 전에는 돈을 보내지 마세요." : "입금이 확인되면 그날부터 30일 동안 멤버예요.\n첫 모임 · 통화 일정은 아래 카카오톡이나 전화로 편하게 물어봐 주세요.",
-      box: [["멤버십", `ZONE ${plan.name}`], ["금액", plan.price], ["이용 기간", ask ? "결제 확인 후 30일" : "입금 확인 후 30일"], ["신청한 날", day], ...contact],
+      lead: ask ? "자리가 있는지 확인하고 코치가 연락드릴게요.\n자리가 확인되기 전에는 돈을 보내지 마세요." : "입금이 확인되면 그날부터 " + days + "일 동안 멤버예요.\n첫 모임 · 통화 일정은 아래 카카오톡이나 전화로 편하게 물어봐 주세요.",
+      box: [["멤버십", `ZONE ${plan.name} ${term}`], ["금액", price], ["이용 기간", `${ask ? "결제" : "입금"} 확인 후 ${days}일`], ["신청한 날", day], ...contact],
       list: r.plan === "meet" ? ["멤버 혜택", [BEN[1][0]]] : BEN,
-      foot: "자동으로 결제되지 않아요. 결제 후 7일 안에 혜택을 하나도 받지 않았다면 전액 환불해 드려요. 혜택을 받기 시작한 뒤에는 남은 날짜만큼 환불해 드려요(30일 기준). 환불 규정과 사업자 정보는 앱 → 나 → ZONE 멤버십에서 볼 수 있어요." };
+      foot: "자동으로 결제되지 않아요. 결제 후 7일 안에 혜택을 하나도 받지 않았다면 전액 환불해 드려요. 혜택을 받기 시작한 뒤에는 남은 날짜만큼 환불해 드려요(" + days + "일 기준). 환불 규정과 사업자 정보는 앱 → 나 → ZONE 멤버십에서 볼 수 있어요." };
     const toOwner: Mail = { to: OWNER, subject: `[ZONE 운영자] 💎 새 멤버십 신청 · ${nick}`,
       title: "🛡️ 새 멤버십 신청이 왔어요",
       lead: ask ? "회원에게 확인 메일을 보냈어요. 자리를 확인하고 연락해 주세요." : "통장에 입금됐는지 확인해 주세요. 회원에게 확인 메일을 보냈어요.",
-      box: [["회원", nick], ["멤버십", plan.name], ["금액", plan.price], ...(payer ? [["입금자", payer] as [string, string]] : []), ["이메일", myEmail], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
+      box: [["회원", nick], ["멤버십", `${plan.name} ${term}`], ["금액", price], ...(payer ? [["입금자", payer] as [string, string]] : []), ["이메일", myEmail], ["신청 시간", new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })]],
       button: "ZONE 앱 열기", foot: "결제가 확인되면 앱 → 나 → 멤버십 관리 → 새 멤버십 신청에서 '결제 확인 · 멤버 시작'을 눌러 주세요." };
-    const talk = talkOwner({ 멤버십: plan.name + (ask ? " 문의" : ""), 금액: plan.price, 시간: new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) }); // 메일과 같이 보내요 (실패해도 메일은 그대로)
+    const talk = talkOwner({ 멤버십: `${plan.name} ${term}${ask ? " 문의" : ""}`, 금액: price, 시간: new Date(r.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) }); // 메일과 같이 보내요 (실패해도 메일은 그대로)
     try {
       const tx = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: USER, pass: PASS } });
       for (const x of [toMember, toOwner]) { const m = render(x); await tx.sendMail({ from: `"ZONE 존" <${USER}>`, to: x.to, subject: x.subject, text: m.text, html: m.html }); }
@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
     const { data: claimed } = await SB.from("gift_codes").update({ [col]: new Date().toISOString() }).eq("id", id).is(col, null).select("id");
     if (!claimed || !claimed.length) return reply({ ok: false, reason: "already sent" });
     const plan = PLANS[g.plan as string] || PLANS.coach, year = g.days === 365, term = year ? "12개월" : g.days === 30 ? "1개월" : `${g.days}일`;
-    const price = year ? `${(Number(plan.price.replace(/\D/g, "")) * YEAR).toLocaleString("en-US")}원` : plan.price;
+    const price = year ? plan.year : plan.price;
     const { data: bm } = await SB.from("members").select("nickname").eq("id", g.buyer).maybeSingle();
     const nick = bm?.nickname || "회원";
     let mail: Mail, talk: Promise<string> | null = null;

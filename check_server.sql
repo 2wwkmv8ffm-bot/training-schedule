@@ -18,7 +18,8 @@ with expect(kind, name) as (values
   ('함수','zone_monthly_tick'),('함수','zone_my_feedback_today'),('함수','zone_use_meetup_ticket'),
   -- 최근 추가된 칼럼(column) — 이게 없으면 모임·멤버십 기능이 깨져요
   ('칼럼','coupons.meetup_id'),('칼럼','coupons.days'),('칼럼','membership_requests.plan'),
-  ('칼럼','zone_settings.ticket_from')
+  ('칼럼','zone_settings.ticket_from'),('칼럼','membership_requests.months'),('칼럼','gift_codes.code'),
+  ('함수','gift_buy'),('함수','gift_redeem'),('함수','admin_grant_plan')
 ),
 chk as (
   select e.kind, e.name,
