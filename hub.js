@@ -545,18 +545,23 @@
   let homeSeq = 0, homeLast = ""; // 홈을 여러 번 연달아 그려도 마지막 것만, 내용이 같으면 다시 그리지 않아요 (깜빡임 방지)
   // 숫자 한 줄: [[값, 단위, 이름], …]
   const numRow = (a) => `<div class="hm-n">${a.map(([v, u, k]) => `<div><b>${v === "0.0" ? 0 : v}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`).join("")}</div>`;
-  // 📊 훈련 강도 그래프: 굵기가 같은 얇은 막대 (칸 수 = 시간, 높이·색 = 강도) + 아래에 시간 눈금
+  // 📊 훈련 강도 그래프: 구간마다 한 덩어리 (가로 = 시간, 높이·색 = 강도) + 아래에 몇 분인지. '그래프로 보기' 창과 같은 모양
   function barGraph(s) {
-    const b = TS.ui.blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
-    const W = Math.min(560, ($("homeBody").clientWidth || 350) - 32), N = Math.max(W / 7, Math.min(72, b.length * 1.4));
-    const n = b.map((x) => Math.max(1, Math.round((x.m / T) * N))), all = n.reduce((q, x) => q + x, 0); // 같은 길이로 반복하는 구간은 칸 수도 똑같아요
-    const at = (t) => { let c = 0, w = 0, i = 0; while (i < b.length - 1 && c + b[i].m < t) { c += b[i].m; w += n[i++]; } return ((w + ((t - c) / b[i].m) * n[i]) / all) * 100; };
-    // 드릴은 적힌 훈련 시간에 안 들어 있어요 → 그럴 땐 그래프 끝에 '드릴 포함'이라고 알려줘요
-    const dur = s.duration_min || 0, over = !dur || T > Math.max(dur + 3, dur * 1.1), full = over ? T : dur;
-    const end = `${over && dur ? ((parseNotes(s).steps || []).some((x) => /^드릴/.test(x)) ? "드릴 포함 " : "약 ") : ""}${Math.round(full)}분`;
-    const st = [5, 10, 15, 30, 60, 90, 120].find((x) => full / x <= 4.2) || 180, lim = 100 - ((end.length * 8 + 26) / W) * 100;
-    let tk = ""; for (let t = 0; t < full && at((t * T) / full) < lim; t += st) tk += `<span style="left:${at((t * T) / full).toFixed(1)}%">${t ? `${t}분` : 0}</span>`;
-    return `<div class="hm-gw" data-view="${esc(s.id)}" aria-hidden="true"><div class="hm-g">${b.map((x, i) => `<i style="height:${Math.round(12 + x.h * 88)}%;background:${x.c}"></i>`.repeat(n[i])).join("")}</div><div class="hm-tk">${tk}<b>${end}</b></div></div>`;
+    const raw = TS.ui.blocksOf(s), T = raw.reduce((q, x) => q + x.m, 0); if (!T) return "";
+    const W = Math.min(560, ($("homeBody").clientWidth || 350) - 32) - 24, px = (m) => (m / T) * W, b = [];
+    // 쉬운 구간(Z1~2) 사이의 아주 짧은 휴식은 앞 구간에 붙이고, 같은 강도가 이어지면 한 덩어리로 뭉쳐요
+    raw.forEach((x, i) => {
+      const p = b[b.length - 1], nx = raw[i + 1];
+      if (p && x.rest && px(x.m) < 5 && (!nx || nx.rest || nx.c !== p.c || p.lv < 2.6)) { p.m += x.m; return; }
+      if (p && !x.rest && !p.rest && p.c === x.c && Math.abs(p.lv - x.lv) < 0.26 && (x.lv < 2.6 || !raw[i - 1].rest)) { p.lv = (p.lv * p.m + x.lv * x.m) / (p.m + x.m); p.m += x.m; return; }
+      b.push({ ...x });
+    });
+    const top = Math.max(3, Math.ceil(Math.max(...b.map((x) => (x.rest ? 0 : x.lv))))), dur = s.duration_min || 0;
+    // 드릴은 적힌 훈련 시간에 안 들어 있어요 → 그럴 땐 '드릴 포함'이라고 알려줘요
+    const over = !dur || T > Math.max(dur + 3, dur * 1.1), drill = over && dur && (parseNotes(s).steps || []).some((x) => /^드릴/.test(x));
+    const lab = (x) => { const t = String(Math.round(x.m)); return b.length > 1 && !x.rest && x.m >= 0.75 && px(x.m) >= t.length * 7 + 1 ? `<b>${t}</b>` : ""; };
+    return `<div class="hm-gw" data-view="${esc(s.id)}" aria-hidden="true"><div class="hm-g">${Array.from({ length: top }, (_, k) => `<u data-z="Z${k + 1}" style="bottom:${(((k + 1) / top) * 100).toFixed(1)}%;--c:${ZC[k]}"></u>`).join("")}${b.map((x) =>
+      `<i${x.rest ? ' class="r"' : ""} style="flex-grow:${x.m.toFixed(2)};${x.rest ? "" : `height:${((Math.max(0.4, x.lv) / top) * 100).toFixed(1)}%;`}background:${x.c}">${lab(x)}</i>`).join("")}</div><p${b.length > 1 ? "" : ' class="one"'}>${drill ? "드릴 포함 " : ""}총 ${over ? `약 ${Math.round(T)}` : dur}분</p></div>`;
   }
   async function renderHome() {
     const seq = ++homeSeq, U = TS.ui;

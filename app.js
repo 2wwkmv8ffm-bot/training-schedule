@@ -311,7 +311,7 @@
     else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.blocks; }
     b = b.filter((x) => x.m > 0);
     const top = Math.max(3, ...b.map((x) => (x.rest ? 0 : x.lv)));
-    return b.map((x) => ({ m: x.m, h: x.rest ? 0.08 : Math.max(0.14, x.lv / top), c: x.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(x.lv - 0.5))) - 1] }));
+    return b.map((x) => ({ m: x.m, lv: x.lv, rest: !!x.rest, h: x.rest ? 0.08 : Math.max(0.14, x.lv / top), c: x.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(x.lv - 0.5))) - 1] }));
   }
   // 고른 날 카드 오른쪽의 작은 강도 막대 (가로 = 시간, 높이·색 = 강도)
   function miniBars(s) {

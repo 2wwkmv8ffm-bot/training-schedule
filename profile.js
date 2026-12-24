@@ -93,7 +93,7 @@
     try {
       // 설정이 바뀌면 → 이번 주부터 8주(대회가 있으면 대회까지) 달력·홈 일정을 새 계획 그대로 (완료한 훈련·코치가 바꾼 날은 그대로)
       const n = await applyPlanToCalendar();
-      if (n) { const el = document.createElement("div"); el.className = "toast"; el.textContent = `📅 바뀐 설정대로 달력을 새로 짰어요 (${n}개)`; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
+      if (n) { const el = document.createElement("div"); el.className = "toast"; el.textContent = "달력을 새 계획으로 바꿨어요"; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
       TS.reload();
       return n;
     } finally { syncBusy = false; }
@@ -173,7 +173,7 @@
     if (yes) {
       const n = await applyPlanToCalendar();
       const p = clone(profile); delete p.holdSync; await saveProfile(p); profile = p;
-      toastP(`📅 대회에 맞춰 스케줄을 바꿨어요 (${n}개)`);
+      toastP("대회에 맞춰 달력을 바꿨어요");
     } else toastP("대회만 저장했어요. 계획 화면에서 '지금 반영'을 누르면 언제든 스케줄에 넣을 수 있어요.");
     TS.reload();
     window.dispatchEvent(new Event("ts:profile"));
@@ -714,7 +714,7 @@
     setProfile(clone(draft));
     clearTimeout(syncTimer);
     // 📅 설정한 대로: 이번 주부터 8주(대회가 있으면 대회까지) 달력·홈 일정을 새 계획으로 바꿔요 (완료한 훈련·코치가 바꾼 날은 그대로)
-    try { const n = await applyPlanToCalendar(); if (n) toastP(`📅 문진표대로 달력을 새로 짰어요 (${n}개)`); TS.reload(); } catch (e) { /* 무시 */ }
+    try { const n = await applyPlanToCalendar(); if (n) toastP("달력을 새 계획으로 바꿨어요"); TS.reload(); } catch (e) { /* 무시 */ }
     closeWizard();
     planTab = "month"; weekIdx = 0; monthIdx = 0; qIdx = 0;
     openPlan();
@@ -1582,7 +1582,7 @@
     if (d.setphil) { updateProfile({ philosophy: d.setphil, planPick: d.setphil }).then(() => { variants = makeVariants(profile); vSel = pickIdx(variants); plan = variants[vSel].plan; renderPlan(); toastP("⚖️ 폴라리제드 80/20으로 바꿨어요"); }); return; }
     if (d.benv) { setBikeEnv(d.benv).then(() => { variants = makeVariants(profile); plan = variants[Math.min(vSel, variants.length - 1)].plan; renderPlan(); }); return; }
     if (d.renv) { setBikeEnv(d.renv, "run").then(() => { variants = makeVariants(profile); plan = variants[Math.min(vSel, variants.length - 1)].plan; renderPlan(); }); return; }
-    if (d.syncnow) { el.disabled = true; applyPlanToCalendar().then(async (n) => { const p = clone(profile); delete p.holdSync; await saveProfile(p); profile = p; toastP(`📅 대회에 맞춰 스케줄을 바꿨어요 (${n}개)`); TS.reload(); renderPlan(); }); return; }
+    if (d.syncnow) { el.disabled = true; applyPlanToCalendar().then(async (n) => { const p = clone(profile); delete p.holdSync; await saveProfile(p); profile = p; toastP("대회에 맞춰 달력을 바꿨어요"); TS.reload(); renderPlan(); }); return; }
     if (d.planhi !== undefined) { // 강도 올리기 / 천천히 → 계획을 다시 짜고 달력도 바꿔요 (화면 안에 그대로)
       const want = d.planhi === "1";
       if (!!profile.allowHi === want) return;

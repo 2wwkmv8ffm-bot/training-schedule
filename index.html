@@ -992,7 +992,7 @@
     .mx-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; animation: zBurst .55s cubic-bezier(.2,.8,.3,1) forwards; }
     @keyframes zBurst { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
     /* 알림(토스트): 작은 점에서 알약으로 펴지며 나타나요 (Goo Menu의 토스트) */
-    .toast { border-radius: 999px; animation: zToast .55s var(--ease-spring); }
+    .toast { width: max-content; padding: 10px 18px; border-radius: 999px; font-weight: 600; letter-spacing: -.03em; animation: zToast .55s var(--ease-spring); }
     @keyframes zToast { 0% { opacity: 0; transform: translateX(-50%) translateY(10px) scale(.4, .7); filter: blur(4px); } 60% { opacity: 1; filter: none; } 100% { transform: translateX(-50%); } }
 
     /* 탭을 바꾸면 내용이 아래에서 살짝 떠올라요 */
@@ -1652,8 +1652,10 @@
     .hm-wk { margin: 0 -4px; } .hm-wk .cw-h span { padding: 0 0 5px; }
     .hm-h { display: grid; gap: 14px; } .hm-h > .dc-r > .cx-ic { width: 48px; height: 48px; } .hm-h > .dc-r > .cx-ic svg { width: 29px; height: 29px; } .hm-h > .dc-r .dc-b b { font-size: 21px; } .hm-h > .dc-r .dc-b span { font-size: 13px; } .hm-h .dc-r.rest svg.ico { color: inherit; }
     .hm-h .hm-n { padding: 0 2px; } .hm-h .dc-a svg.ico { width: 19px; height: 19px; color: inherit; } .hm-h .dc-a button { height: 46px; } .dc-c svg.ico { width: 20px; height: 20px; color: var(--faint); }
-    .hm-gw { cursor: pointer; } .hm-g { display: flex; align-items: flex-end; justify-content: space-between; height: 72px; } .hm-g i { flex: 0 1 4px; min-width: 1px; margin-right: 1px; border-radius: 4px; } .hm-g i:last-child { margin-right: 0; }
-    .hm-tk { position: relative; height: 15px; margin-top: 7px; color: var(--muted); font-size: 11.5px; line-height: 15px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .hm-tk span, .hm-tk b { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; } .hm-tk span:first-child { transform: none; } .hm-tk b { right: 0; transform: none; color: var(--text); font-weight: 600; }
+    .hm-gw { cursor: pointer; } .hm-gw p { margin: 21px 0 0; color: var(--muted); font-size: 11.5px; line-height: 15px; text-align: right; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .hm-gw p.one { margin-top: 6px; }
+    .hm-g { position: relative; display: flex; align-items: flex-end; gap: 1.5px; height: 84px; padding-left: 24px; } .hm-g i { position: relative; flex: 0 1 0; min-width: 2.5px; border-radius: 4px; font-style: normal; } .hm-g i.r { min-width: 1px; height: 3px; border-radius: 2px; }
+    .hm-g i b { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 5px; color: var(--muted); font-size: 11.5px; font-weight: 500; line-height: 14px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .hm-g u { position: absolute; left: 24px; right: 0; height: 0; border-top: 1px dashed var(--line2); } .hm-g u::before { content: attr(data-z); position: absolute; left: -24px; top: 2px; color: var(--c); font-size: 11px; font-weight: 700; line-height: 13px; }
     .hm-x { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line2); }
     .hm-q, .me-q { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 12px 6px 10px; border-radius: 24px; background: var(--panel); }
     .hm-q button, .me-q button { display: grid; justify-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; color: var(--text); font-size: 12.5px; font-weight: 600; letter-spacing: -.03em; white-space: nowrap; }
@@ -1927,14 +1929,14 @@
   <script src="https://js.tosspayments.com/v1/payment"></script><!-- 💳 토스페이먼츠 정기결제(빌링) SDK -->
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202612251000"></script>
-  <script src="app.js?v=202612261000"></script>
+  <script src="app.js?v=202612271100"></script>
   <script src="bikelib.js?v=202612251400"></script>
   <script src="graph.js?v=202612242000"></script>
   <script src="engine.js?v=202612241700"></script>
-  <script src="profile.js?v=202612251400"></script>
+  <script src="profile.js?v=202612271100"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202612240510"></script>
-  <script src="hub.js?v=202612270900"></script>
+  <script src="hub.js?v=202612271100"></script>
   <script src="auth.js?v=202612232200"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
