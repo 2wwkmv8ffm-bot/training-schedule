@@ -159,16 +159,18 @@
     const fem = p.sex === "f", r = fem ? L.f : L.m;
     return { mid: (r[0] + r[1]) / 2, src: `${L.name} 수준 (${fem ? "여성" : "남성"} 기준 ${fem ? L.ft : L.mt}${unit})` };
   }
+  // ⏱ 문진표 '더 정확한 기록'(profile.js qRecords)에서 적은 종목은 고른 수준보다 그 기록을 먼저 써요
+  const recFirst = (p, d) => !!((p.tests || {}).recFirst || {})[d];
   function runInfo(p) {
     let best = null, src = "";
-    const tt = p.tests || {};
+    const tt = p.tests || {}, RF = recFirst(p, "run");
     [["5km", 5000, tt.run5k], ["10km", 10000, tt.run10k]].forEach(([l, d, v]) => { // 기준점 테스트의 5K·10K
       const t = parseTime(v);
       if (!t) return;
       const x = vdotFrom(d, t);
       if (best == null || x > best) { best = x; src = `${l} 테스트 ${v}`; }
     });
-    if (best == null) { // 테스트 기록이 없고 수준을 골랐으면 그 수준으로 (자전거 FTP 수준과 같은 순서)
+    if (best == null && !RF) { // 테스트 기록이 없고 수준을 골랐으면 그 수준으로 (자전거 FTP 수준과 같은 순서)
       const L = lvPick(p, RUN_LV, "runLevel", "run", "/km");
       if (L) return runFrom(vdotFrom(1800000 / L.mid, 1800), L.src);
     }
@@ -185,6 +187,7 @@
       const v = vdotFrom(TRI_RUN_D[k], t) * 1.03;
       if (best == null || v > best) { best = v; src = `철인3종 ${n} 달리기 (자전거 뒤 기록이라 3% 보정)`; }
     }
+    if (RF && best != null && best < 20) best = 20; // 아주 천천히 달린 기록도 가장 쉬운 페이스로 계획을 짜요
     if (best == null || best < 20 || best > 90) return null;
     return runFrom(best, src);
   }
@@ -220,8 +223,10 @@
   function bikeInfo(p) {
     const t = p.tests || {};
     let ftp = null, src = "";
+    const r1 = num(rec(p, "bike.ftp")), r20 = num(rec(p, "bike.ftp20")), RF = recFirst(p, "bike") && (r1 || r20);
     if (num(t.ftp)) { ftp = num(t.ftp); src = "직접 입력한 FTP"; }
     else if (num(t.ftp20)) { ftp = Math.round(num(t.ftp20) * 0.95); src = `20분 테스트 평균 ${t.ftp20}W × 0.95`; }
+    else if (RF) { const f20 = r20 ? Math.round(r20 * 0.95) : 0; ftp = Math.max(r1 || 0, f20); src = ftp === r1 ? "최고 기록의 FTP" : `20분 최고 기록 ${r20}W × 0.95`; }
     else if (t.ftpLevel && BIKE_LV_W[t.ftpLevel] && discsOf(p.sport).includes("bike")) { const L = BIKE_LV_W[t.ftpLevel], female = p.sex === "f", r = female ? L.f : L.m; ftp = Math.round((r[0] + r[1]) / 2 / 5) * 5; src = `${L.name} 수준 (${female ? "여성" : "남성"} 기준 ${r[0]}~${r[1]}W)`; }
     else if (num(rec(p, "bike.ftp"))) { ftp = num(rec(p, "bike.ftp")); src = "최고 기록의 FTP"; }
     else {
@@ -257,11 +262,12 @@
     if (a && b && a > b) return { css: (a - b) / 2, src: `CSS 테스트 (400m ${t.css400} − 200m ${t.css200}) ÷ 2`, tested: true };
     const s15 = parseTime(t.swim1500);
     if (s15) return { css: s15 / 15, src: `1500m 대회 기록 ${t.swim1500} ÷ 15 (CSS ≈ 1500m 페이스)`, tested: true };
-    const L = lvPick(p, SWIM_LV, "swimLevel", "swim", "/100m");
+    const RF = recFirst(p, "swim"), L = RF ? null : lvPick(p, SWIM_LV, "swimLevel", "swim", "/100m");
     if (L) return { css: L.mid * 1.12, src: L.src, tested: false };
     const g = (d) => parseTime(rec(p, `swim.자유형.${d}`));
     const r4 = g(400), r2 = g(200);
-    if (r4 && r2 && r4 > r2) return { css: (r4 - r2) / 2, src: "자유형 400m·200m 최고 기록 (400 − 200) ÷ 2", tested: false };
+    const pair = r4 && r2 && r4 > r2 ? (r4 - r2) / 2 / (r4 / 4) : 0; // 400m 페이스와 너무 동떨어진 짝(서로 다른 때 잰 기록)은 하나씩만 봐요
+    if (pair && (!RF || (pair >= 0.99 && pair <= 1.15))) return { css: (r4 - r2) / 2, src: "자유형 400m·200m 최고 기록 (400 − 200) ÷ 2", tested: false };
     const est = [[1500, (x) => x / 15], [800, (x) => (x / 8) * 0.99], [400, (x) => (x / 4) * 1.03], [200, (x) => (x / 2) * 1.07], [100, (x) => x * 1.12]];
     for (const [d, f] of est) { const x = g(d); if (x) return { css: f(x), src: `자유형 ${d}m 기록으로 추정 — CSS 테스트를 하면 더 정확해요`, tested: false }; }
     return null;
@@ -2778,10 +2784,11 @@
     age: [10, 90, "세"], weight: [25, 200, "kg"], height: [100, 230, "cm"], maxHr: [120, 230, "bpm"], restHr: [30, 110, "bpm"],
     weeklyHours: [1, 40, "시간"], lowPct: [50, 100, "%"],
     "volume.run": [3, 250, "km"], "volume.bike": [10, 1500, "km"], "volume.swim": [1500, 80000, "m"],
-    "tests.ftp20": [60, 650, "W"], "tests.ftp": [50, 600, "W"], "tests.lthrRun": [100, 220, "bpm"], "tests.lthrBike": [100, 220, "bpm"],
+    "tests.ftp20": [60, 650, "W"], "tests.ftp": [50, 600, "W"], "bike.ftp": [50, 600, "W"], "bike.ftp20": [60, 650, "W"], "tests.lthrRun": [100, 220, "bpm"], "tests.lthrBike": [100, 220, "bpm"],
   };
   // 기록(시:분:초) 범위 — 초 단위
-  const T_RANGE = { "tests.run5k": [720, 5400], "tests.run10k": [1560, 10800], "tests.css400": [210, 1500], "tests.css200": [100, 720], "tests.swim1500": [840, 4500] };
+  const T_RANGE = { "tests.run5k": [720, 5400], "tests.run10k": [1560, 10800], "tests.css400": [210, 1500], "tests.css200": [100, 720], "tests.swim1500": [840, 4500],
+    "swim.자유형.100": [45, 360], "swim.자유형.200": [100, 720], "swim.자유형.400": [210, 1500], "swim.자유형.1500": [840, 4500], "run.5km": [720, 5400], "run.10km": [1560, 10800], "run.하프마라톤": [3420, 14400], "run.마라톤": [7200, 28800] };
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
