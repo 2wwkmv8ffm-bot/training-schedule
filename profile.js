@@ -340,7 +340,7 @@
     const ds = discsOf(draft.sport);
     const fem = draft.sex === "f", curFtp = num((draft.tests || {}).ftp), lvSel = (draft.tests || {}).ftpLevel;
     // 🚴 FTP 수준 선택 칩 (성별 기준 W·W/kg 범위). 고른 수준으로 계획 강도를 맞춰요.
-    const bikeLvPicker = `<p class="hint" style="margin:10px 0 6px">FTP를 모르면 <b>지금 수준</b>을 골라주세요 — 고른 수준에 맞게 강도를 짜드려요. <span style="color:var(--muted,#a4aec0)">(${fem ? "여성" : "남성"} 기준)</span></p>
+    const bikeLvPicker = `<p class="hint" style="margin:8px 0 6px"><b>지금 수준</b>을 골라주세요 — 맞게 강도를 짜드려요. <span style="color:var(--muted,#a4aec0)">(${fem ? "여성" : "남성"} 기준)</span></p>
       <div class="ftplv">${BIKE_LV.map((l) => { const w = fem ? l.f : l.m, kg = fem ? l.fkg : l.mkg, plus = l.plus ? "+" : "", on = lvSel === l.k; return `<button type="button" class="ftplv-b${on ? " on" : ""}" data-ftplv="${l.k}"><b>${l.name}</b><span class="ftplv-w">${w[0]}~${w[1]}${plus}W</span><span class="ftplv-kg">${kg[0].toFixed(1)}~${kg[1].toFixed(1)}${plus} W/kg</span></button>`; }).join("")}</div>`;
     // 수준 선택/직접 입력 상태에 맞춘 FTP 질문
     const ftpQ = curFtp ? `✅ FTP <b>${curFtp}W</b> 기준으로 계획을 짜요.`
@@ -366,10 +366,7 @@
         <div class="fields">${field("1500m 대회 기록", "tests.swim1500", "", "예: 26:40", "time")}</div></div>`,
     };
     return `<h2>기준점 테스트</h2>
-      <p class="sub">모든 훈련 강도는 '내 기준점'의 %로 정해져요. 최근 4~8주 안에 한 테스트 결과를 적어주세요.<br>모르면 비워두세요 — 계획 첫 주에 테스트를 넣어 드려요.</p>
-      ${ds.map((d) => card[d]).join("")}
-      <div class="card"><div class="fields">${field("테스트한 날", "tests.date", "", "", "date")}</div>
-        <div class="note" id="testPrev">${testPreview()}</div></div>`;
+      ${ds.map((d) => card[d]).join("")}`;
   }
 
   const dayMin = (d) => num(((draft.dayOpts || {})[d] || {}).min) || num(draft.sessionMin) || 60;
@@ -488,8 +485,7 @@
         ${recTable(E.TRI_LEGS.map(([lk, ll], j) => [`tri.${k}.${lk}`, ll, ph[j]]))}</details>`).join("") +
       `<details class="card" open><summary>종목별 기록 <span class="hint">(VDOT·CSS 계산에 쓰여요)</span></summary>
         ${recTable([["#", "🏊 수영 (자유형)"], ...swimRows("자유형", [100, 200, 400, 1500]), ["#", "🚴 자전거"], ...bikeRows(), ["#", "🏃 달리기"], ...runRows(["5km", "10km", "하프마라톤", "마라톤"])])}</details>`;
-    return `<h2>기록과 목표</h2>
-      <p class="sub">적을 수 있는 칸만 적어주세요.</p>${body}`;
+    return `<h2>기록과 목표</h2>${body}`;
   }
 
   function qPhil() {

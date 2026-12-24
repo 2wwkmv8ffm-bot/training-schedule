@@ -109,6 +109,20 @@
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
+  // 📈 '그래프로 보기' — 운동 시작 때 나오는 파워·시간 그래프를 크게 띄워요 (자전거 세션)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-graphview]");
+    if (!b) return;
+    e.preventDefault();
+    let zw = null;
+    try { zw = JSON.parse(b.dataset.zw || "null"); } catch (_) { /* 무시 */ }
+    if (!zw || !window.BIKELIB) return;
+    let d = document.getElementById("graphDlg");
+    if (!d) { d = document.createElement("dialog"); d.id = "graphDlg"; d.className = "wide-dlg"; document.body.appendChild(d); }
+    d.innerHTML = `<div class="wide-hd"><b>📈 파워 · 시간 그래프</b><span class="hint"></span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="wide-body" style="padding:14px 16px 18px">${window.BIKELIB.bigChart(zw)}</div>`;
+    d.querySelector(".wide-x").onclick = () => d.close();
+    if (!d.open) d.showModal();
+  });
   // 📳 진동(햅틱) 켜기/끄기 — 나 탭 설정에서 토글. 기본 켜짐.
   const HAPTIC_KEY = "zone.haptics";
   function hapticsOn() { try { return localStorage.getItem(HAPTIC_KEY) !== "off"; } catch (e) { return true; } }
@@ -476,7 +490,7 @@
         <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>
       <div class="spread" style="margin-top:10px">${s.completed ? '<span class="hint">완료 ✓</span>' : `<span class="hint">${canStart ? "준비되면 시작하세요" : ""}</span>`}
         ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
-      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
+      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${n.ride && n.ride.segs && n.ride.segs.length ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: n.ride.segs, ftp: n.ride.ftp }))}">📈 그래프로 보기</button>` : ""}
       ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : n.dist && n.z ? `<p class="hint" style="margin:8px 0 0">⚖️ 계획에서 '달력에 넣기'를 다시 누르면 고강도·저강도 km가 보여요.</p>` : "") : ""}
       ${window.ZONE && n.z ? "" : ""}
       ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
@@ -606,7 +620,7 @@
         ${sub ? `<p class="sub">${sub}</p>` : ""}
         ${stats.length ? `<div class="hero-stats">${stats.join("")}</div>` : ""}
         ${(n.hiText || (n.steps && n.steps.length) || n.alt || n.point) ? `<details class="hero-detail sess-more"><summary><span>오늘 훈련 내용 보기</span><span class="hd-chev">›</span></summary>
-          <button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>
+          <button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${n.ride && n.ride.segs && n.ride.segs.length ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: n.ride.segs, ftp: n.ride.ftp }))}">📈 그래프로 보기</button>` : ""}
           ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : "") : ""}
           ${window.ZONE && n.z ? "" : ""}
           ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
