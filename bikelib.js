@@ -479,7 +479,19 @@
     const svg = `<svg viewBox="0 0 ${PW} ${PH}" width="100%" style="display:block;background:var(--panel2,#434b5b);border-radius:8px">${ygrid}${rects.join("")}${barLbls.join("")}${totTxt}</svg>`;
     const names = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"], z = zw.zones || zones(segs) || [];
     const leg = z.map((p, i) => (p > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 9px 4px 0;font-size:12px"><i style="width:10px;height:10px;border-radius:2px;background:${PZ[i].c};display:inline-block"></i>${names[i]} <b>${p}%</b></span>` : "")).join("");
-    return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 막대 밑 숫자 = 분</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div><p style="margin:10px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">▶ 운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
+    // 구간별 상세 목록 (라이딩 화면처럼 와트 · 단계 · 심박 · 시간을 줄줄이)
+    const lblOf = (b, zn) => b.wu ? "워밍업" : zn <= 1 ? "회복" : zn === 2 ? "지구력" : zn === 3 ? "템포" : zn === 4 ? "역치" : zn === 5 ? "VO2max" : "전력";
+    const steps = blocks.map((b) => {
+      const zn = zoneOf(b.p), w = ftp ? watt(b.p, ftp) + "W" : b.p + "% FTP", hh = hrHint(b.p);
+      return `<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line,#3b4250)">`
+        + `<i style="width:9px;height:9px;border-radius:50%;background:${PZ[zn - 1].c};display:inline-block;flex:none"></i>`
+        + `<b style="color:var(--text,#f2f5fa);white-space:nowrap">${w}</b>`
+        + `<span style="color:var(--muted,#a4aec0);white-space:nowrap">· ${lblOf(b, zn)}</span>`
+        + `<span style="flex:1;min-width:0;color:var(--accent2,#38bdf8);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hh ? hh.replace(" 유지", "") : ""}</span>`
+        + `<span style="color:var(--muted,#a4aec0);white-space:nowrap;font-weight:700">${durTxt(b.m)}</span></div>`;
+    }).join("");
+    const stepList = `<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:700;color:var(--muted,#a4aec0);margin-bottom:2px">구간별 계획 <span style="font-weight:400">· 총 ${T}분</span></div>${steps}</div>`;
+    return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 막대 밑 숫자 = 분</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div>${stepList}<p style="margin:12px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">▶ 운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
   }
 
   window.BIKELIB = { list: L, pick, segsFor, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, bigChart, watt, zoneOf, PZ };

@@ -641,12 +641,10 @@
     { id: "hr", render: qHr, opt: 1 },
     { id: "tests", render: stepTests, opt: 1 },
     { id: "dayopts", render: qDayOpts, valid: () => (draft.days && draft.days.length) ? "" : "운동할 날을 하나 이상 골라주세요." }, // 빈도·요일·시간을 한 화면(주간 캘린더)에서 — 최소 하루는 골라야 넘어가요
-    { id: "place", render: qPlace },
     { id: "stroke", render: qStroke, when: () => discsOf(draft.sport).includes("swim") },
     { id: "vol", render: qVol, opt: 1 },
     { id: "comeback", render: qComeback },
     { id: "phil", render: qPhil },
-    { id: "ratio", render: qIntensity },
     { id: "race", render: stepRaces, opt: 1 },
     { id: "bikeInfo", render: qBikeInfo, when: () => discsOf(draft.sport).includes("bike") },
     { id: "review", render: stepReview },
@@ -1664,32 +1662,16 @@
   function renderPlan() {
     const p = profile, { ctx } = plan;
     const g = ctx.goal;
+    if (planTab !== "week" && planTab !== "month" && planTab !== "quarter") planTab = "week";
     const body = { week: renderWeekTab, month: renderMonthTab, quarter: renderQuarterTab, year: renderYearTab, basis: renderBasisTab }[planTab]();
     $("planBody").innerHTML = `
       <div class="wz-top plan-hd"><h2>📋 내 훈련 계획</h2><button type="button" id="planEdit">⚙️ 설정</button><button type="button" id="planClose" class="wide-x" aria-label="닫기">✕</button></div>
       ${p.detail === "quick" ? `<div class="card detail-nudge"><b>📋 지금 계획은 '빨리 끝내기'(1분)로 만든 기본 계획이에요</b>
         <p class="hint" style="margin:6px 0 10px">나이와 요일만으로 짜서 훈련량·속도가 대략적이에요. ${NUDGE}</p>
         <button type="button" class="primary" data-detail-go="1" style="width:100%">자세히 작성하기 (약 5분) ›</button></div>` : ""}
-      <div class="spread" style="margin:-4px 0 10px;gap:8px"><span class="hint">설명</span>${TS.explain ? TS.explain.pickerHtml() : ""}</div>
       ${cloudOk ? "" : `<div class="note" style="margin:0 0 12px">⚠️ 프로필이 지금은 이 기기에만 저장됐어요. 로그인하고 인터넷이 연결되면 다른 기기에서도 보여요.</div>`}
-      <div class="card"><div class="kv">
-        <span>종목 · 목표</span><b>${SPORTS[p.sport].icon} ${esc(g.name)}${g.timeText ? ` · ${esc(g.timeText)}` : ""}</b>
-        ${plan.feas ? `<span>목표 판단</span><b>VDOT ${plan.feas.now.toFixed(1)} → ${plan.feas.need.toFixed(1)} · 목표 페이스 ${fmt(plan.feas.pace)}/km · <span style="color:${plan.feas.verdict === "무리" ? "#dc2626" : plan.feas.verdict === "도전적" ? "#ea580c" : "#16a34a"}">${plan.feas.verdict}</span>${plan.feas.weeksLeft ? ` <span class="hint">(필요 약 ${plan.feas.weeksNeed}주 · 대회까지 ${plan.feas.weeksLeft}주)</span>` : ""}</b>` : ""}
-        <span>훈련 시간</span><b>주 ${(p.days || []).length}회 · 주 최대 ${plan.availHours.toFixed(1)}시간</b>
-        ${plan.level && plan.level.lv <= 6 ? `<span>강도</span><b style="font-weight:600"><span class="chips explain-pick" style="flex-wrap:wrap">${plan.level.lv <= 3
-          ? `<button type="button" class="chip${p.allowHi ? "" : " on"}" data-planhi="0">Z3까지만 (추천)</button><button type="button" class="chip${p.allowHi ? " on" : ""}" data-planhi="1">Z4·Z5도</button>`
-          : `<button type="button" class="chip${p.allowHi ? "" : " on"}" data-planhi="0">천천히 (추천)</button><button type="button" class="chip${p.allowHi ? " on" : ""}" data-planhi="1">💪 강도 올리기</button>`}</span></b>` : ""}
-      </div>
-      <div class="eyebrow mt">계획 2가지 — 골라서 보세요</div>
-      <div class="vpick">${variants.map((v, i) => { const st = vStats(v), t = vTarget(v), on = i === pickIdx(variants); return `<button type="button" data-v="${i}" class="${vSel === i ? "on" : ""}">
-          <span class="vt">${i === 0 ? "A안" : "B안"}${v.rec ? " ⭐ 추천" : ""}${on ? ' <span class="v-on">✅ 적용 중</span>' : ""}</span><span class="vn">${E.PHIL[v.key].name}</span>
-          <span class="v-ratio"><b>${t}</b> : <b>${100 - t}</b><small>저강도 : 고강도</small></span>
-          <span class="hint" style="font-size:12px;line-height:1.5">질 훈련 주 ${st.q}회${st.dbl ? ` (더블 ${st.dbl})` : ""} · ${minLabel(st.min)}</span></button>`; }).join("")}</div>
-      <p class="hint" style="margin:6px 2px 0;font-size:12px">A안·B안을 누르면 그 안으로 달력(8주)이 바로 바뀌어요.</p>
-      ${ratioCtl(plan.week(weekIdx))}
-      ${vCompare()}
-      <div class="note">${variants[vSel].rec ? "⭐ 추천 이유: " + esc(variants[vSel].why) : esc(E.philDesc(variants[vSel].key))}</div></div>
-      <div class="seg">${[["week", "주간"], ["month", "월간"], ["quarter", "3개월"], ["year", "연간"], ["basis", "강도 기준"]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${planTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
+      <div class="card">${ratioCtl(plan.week(weekIdx))}</div>
+      <div class="seg">${[["week", "주간"], ["month", "월간"], ["quarter", "3개월"]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${planTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${body}
       <details class="note disc-fold" style="margin:16px 0 0;font-size:12.5px"><summary>⚠️ 안전 안내 <span class="hint">(눌러서 보기)</span></summary><div style="margin-top:8px;line-height:1.6">이 계획은 운동 참고용이며 의료 조언이 아니에요. 가슴 통증·어지러움·숨이 비정상적으로 차거나 관절이 아프면 <b>바로 멈추고</b> 쉬거나 전문가와 상의하세요. 처음 운동하거나 지병이 있으면 먼저 의사와 상의하세요.</div></details>`;
     $("planClose").onclick = closePlan;
