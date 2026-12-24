@@ -18,7 +18,8 @@
 ## 파일 지도
 - `index.html` (~2000줄): 전체 마크업 + `<style>` 전부 + 하단에 `<script src="x.js?v=...">`. 홈 `.app`/`.top`(sticky, `top:var(--safe-top)`), `--safe-top=env(safe-area-inset-top)`.
 - `hub.js` 홈 렌더 · `profile.js` 문진표(마법사, 한 화면=질문 하나) · `auth.js` 로그인(소셜 랜딩 `.zl-*`)+동의(`#consentOv`) · `community.js` 커뮤니티 · `coach.js` · `engine.js` 계획 생성 · `graph.js` 수영·달리기·브릭 강도 그래프(`GRAPH.btn/mini/big`, 자전거 와트 그래프는 bikelib.js) · `nav.js` 탭 · `zones.js` 심박존 · `easy.js` 초보/고급 용어(`TS.explain`).
-- 계획 탭: app.js `renderMonth()` 하나가 달력(`.cx` 종목 아이콘+강도 색+훈련 이름)과 이번 주 목록(`.wr`)을 그림. 주간/월간 전환 없음, 부가 버튼은 `#planMoreDlg`(⋯).
+- 계획 탭: app.js `renderMonth()` 하나가 달력(`.cx`)과 아래 카드(`.wk`: 이번 주 요약 링 + 고른 날 `.wk-d` / '스케줄 보기'를 누르면 달력이 한 줄로 접히고 `.wk-l` 목록)를 그림. **한 화면에 딱 맞게**: `fitPlan()`이 남는 높이를 재서 칸 높이(`--ch`·`--eh`)와 카드 크기(big → 보통 → xs, 목록은 tight·mini·solo)를 정함. 탭바 뒤로 반쯤 잘려 보이는 게 없어야 함. 부가 버튼은 `#planMoreDlg`(⋯).
+- 훈련 계획 화면(profile.js `renderPlan()`, 시안 '흐름'): 주간·월간·3개월 → 기간·총 시간(`flowTop`) → 곡선(`flowCurve`) → 강도 막대(`ratioCtl`) → 주/날 목록(`flowWeek`·`flowDay`, `openSess`로 훈련 하나만 펼침) → 아래 고정 '달력에 넣기'(`.fl-cta`).
 - 문진표는 **스크롤 없이 한 화면**: `#wizard`가 세로 flex(위 막대·`.ov-inner`·아래 버튼), 넘치면 profile.js `fitStep()`이 `#wzBody`에 f1→f4 클래스를 붙여 줄임(CSS는 index.html `.f1`~`.f4`). 질문을 바꾸면 폭 297·352·375px에서 안 넘치는지 확인. 요일(하루 2번)·대회는 아래로 늘리지 않고 버튼으로 하나씩 바꿔 봄.
 - 스크롤하면 따라오는 ✕(`.fx-close`, index.html 하단)는 창 안에 떠 있기만 하고 자리를 차지하지 않아야 함.
 - 로그인/동의 디자인은 auth.js의 `ensureLandingCss()`·`ensureConsentCss()` 안 CSS 문자열에 있음(블루로 전환 완료).

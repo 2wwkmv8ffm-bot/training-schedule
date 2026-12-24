@@ -233,16 +233,22 @@
     if (!next || dd > 60) { box.innerHTML = ""; return; }
     const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
     if (dd === 0) { box.innerHTML = `<div class="race-banner today"><div class="rb-big">🏁 오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅! 💪</div></div>`; return; }
-    if (dd > 14) { box.innerHTML = `<div class="race-banner soft"><b>🏁 다음 대회 ${nm}</b> · ${dt} · <b>D-${dd}</b><span class="hint"> — ${dd - 14}일 뒤부터 2주 조정기가 시작돼요</span></div>`; return; }
+    if (dd > 14) { box.innerHTML = `<div class="race-banner line"><b>🏁 ${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`; return; }
     const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
     const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
-    box.innerHTML = `<div class="race-banner hot">
-      <div class="spread"><div class="rb-big">🏁 ${nm} D-${dd}</div><span class="rb-stage">${escapeHtml(a ? a.stage : "조정기")}</span></div>
-      <div class="rb-sub">대회까지 ${dd < 7 ? "일주일도 안" : dd === 7 ? "딱 일주일" : "2주도 안"} 남았어요 — 지금은 <b>대회 준비기간(조정기)</b>이에요. ${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올려요.</div>
-      <div class="rb-bar"><i style="width:${Math.round(((14 - dd) / 14) * 100)}%"></i><span>조정기 ${15 - dd}/14일째</span></div>
-      ${a ? `<details><summary>코치 안내 보기 (${a.lines.length}가지)</summary><ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
+    box.innerHTML = `<details class="race-banner hot"><summary><b>🏁 ${nm}</b><span>조정기 ${15 - dd}/14일</span><em>D-${dd}</em></summary>
+      <div class="rb-sub">${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올리는 <b>조정기</b>예요.</div>
+      ${a ? `<ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}</details>`;
+    box.firstElementChild.addEventListener("toggle", fitPlan);
   }
   function render() { renderRaceBanner(); renderMonth(); }
+  addEventListener("resize", () => fitPlan());
+  if (window.ResizeObserver) { // 탭을 열 때(숨김 → 보임)·탭바 크기가 정해졌을 때 다시 맞춤
+    const bar = document.querySelector(".tabbar"); let k0 = "";
+    const ro = new ResizeObserver(() => { if (bar && bar.classList.contains("tb-mini")) return; const k = $("week").offsetWidth + "|" + (bar ? bar.offsetHeight : 0); if (k !== k0) { k0 = k; fitPlan(); } });
+    ro.observe($("week")); if (bar) ro.observe(bar);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPlan());
 
   // 📅 계획 탭 = 위는 한 달 달력, 아래는 고른 날이 들어 있는 주의 훈련 목록
   // 강도(존) 색: Z1 파랑 · Z2 초록 · Z3 노랑 · Z4 주황 · Z5 빨강
@@ -260,7 +266,9 @@
     기타: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
   };
   const spIco = (cat) => svgI(SP_ICO[cat === "브릭" ? "사이클" : cat] || SP_ICO.기타);
-  const bare = (s) => String(s.title || "").replace(/^[^\wㄱ-힣]+/, "").replace(/^((?:오전|오후) · )?(달리기|자전거|수영|브릭)\s*·\s*/, "$1");
+  // 제목에서 이모지·종목 이름을 뺀 훈련 이름 ("오전 · 🏊 수영 · 지구력 수영" → "지구력 수영"), 시간대는 따로
+  const slotOf = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title || "") || [])[1] || "";
+  const bare = (s) => String(s.title || "").replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^[^\wㄱ-힣]+/, "").replace(/^(달리기|자전거|수영|브릭)\s*·\s*/, "");
   // 달력 칸에 넣는 2~3글자 이름 — 무슨 훈련인지 한눈에
   const WORDS = [[/테스트|타임트라이얼/, "테스트"], [/(대회|레이스) (후|뒤)/, "회복"], [/브릭/, "브릭"], [/회복/, "회복"], [/컨디션/, "가볍게"], [/롱런/, "롱런"], [/장거리/, "장거리"], [/빌드업/, "빌드업"], [/^이지/, "이지"], [/기술/, "기술"],
     [/언덕/, "언덕"], [/파틀렉/, "파틀렉"], [/역치|크루즈|CSS|FTP/, "역치"], [/VO2|인터벌/, "인터벌"], [/스프린트|스피드|반복/, "스피드"], [/템포|지속주|스윗스팟/, "템포"], [/레이스|대회/, "레이스"], [/지구력|Z2/, "지구력"]];
@@ -275,21 +283,66 @@
   const chip = (s, cls) => { const z = zoneOf(s), c = z ? ZCOL[z - 1] : "#94a3b8"; return `<span class="cx-ic${s.completed ? " dn" : ""}${cls || ""}" style="--z:${c}">${spIco(s.category)}</span>`; };
 
   // 종목별로 이번 주에 얼마나 채웠는지 (분) — 하는 종목만큼만 링이 생겨요
+  // 이번 주 요약: 링 + 종목별 분 → { ring, lg }
   function weekRings(list) {
     const cats = ["수영", "사이클", "러닝"].map((c) => {
       const L = list.filter((s) => s.category === c || (s.category === "브릭" && c === "사이클"));
       const min = (a) => a.reduce((q, s) => q + (s.duration_min || 0), 0);
       return { c, tot: min(L), done: min(L.filter((s) => s.completed)) };
     }).filter((x) => x.tot);
-    if (!cats.length) return "";
+    if (!cats.length) return { ring: "", lg: "" };
     const one = cats.length === 1, w = one ? 9 : 7.5;
     const arcs = cats.map((x, i) => {
       const r = 38 - i * 10.5, L = 2 * Math.PI * r, p = Math.min(1, x.done / x.tot);
       return `<circle cx="44" cy="44" r="${r}" stroke="${SPCOL[x.c]}" stroke-opacity=".18"/>${p ? `<circle cx="44" cy="44" r="${r}" stroke="${SPCOL[x.c]}" stroke-linecap="round" stroke-dasharray="${(L * p).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 44 44)"/>` : ""}`;
     }).join("");
-    const pct = one ? `<text x="44" y="50" text-anchor="middle" font-size="18" font-weight="800" fill="var(--text)">${Math.round((cats[0].done / cats[0].tot) * 100)}%</text>` : "";
-    return `<div class="wr-sum"><svg viewBox="0 0 88 88" fill="none" stroke-width="${w}" aria-hidden="true">${arcs}<g stroke="none">${pct}</g></svg>
-      <div class="wr-lg">${cats.map((x) => `<div><span style="color:${SPCOL[x.c]}">${spIco(x.c)}</span><b>${SPNAME[x.c]}</b><em><b>${x.done}</b> / ${x.tot}분</em></div>`).join("")}</div></div>`;
+    const pct = one ? `<text x="44" y="44" text-anchor="middle" dominant-baseline="central" font-weight="800" fill="var(--text)" stroke="none">${Math.round((cats[0].done / cats[0].tot) * 100)}%</text>` : "";
+    return { ring: `<svg class="wk-r" viewBox="0 0 88 88" fill="none" stroke-width="${w}" aria-hidden="true">${arcs}${pct}</svg>`,
+      lg: `<div class="wr-lg">${cats.map((x) => `<div><span style="color:${SPCOL[x.c]}">${spIco(x.c)}</span><b>${SPNAME[x.c]}</b><em><b>${x.done}</b> / ${x.tot}분</em></div>`).join("")}</div>` };
+  }
+  // 고른 날 카드 오른쪽의 작은 강도 막대 (가로 = 시간, 높이·색 = 강도)
+  function miniBars(s) {
+    const n = TS.parseNotes && TS.parseNotes(s); if (!n) return "";
+    let b = [];
+    if (n.ride && n.ride.segs && window.BIKELIB) b = window.BIKELIB.blocksOf(n.ride.segs).map((x) => ({ m: x.m, lv: x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5 }));
+    else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.blocks; }
+    const T = b.reduce((q, x) => q + x.m, 0); if (!(T > 0)) return "";
+    const W = 84, H = 36, top = Math.max(3, ...b.map((x) => (x.rest ? 0 : x.lv))); let x = 0;
+    return `<svg class="dc-g" viewBox="0 0 ${W} ${H}" aria-hidden="true">${b.map((q) => {
+      const w = (q.m / T) * W, hh = q.rest ? 3 : Math.max(5, (q.lv / top) * H), g = w > 3 ? 1 : w > 1.6 ? 0.5 : 0;
+      const r = `<rect x="${(x + g / 2).toFixed(2)}" y="${(H - hh).toFixed(1)}" width="${Math.max(0.6, w - g).toFixed(2)}" height="${hh.toFixed(1)}" rx="${Math.min(3, w / 3).toFixed(1)}" fill="${q.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(q.lv - 0.5))) - 1]}"/>`;
+      x += w; return r; }).join("")}</svg>`;
+  }
+  // 📅 계획 탭은 한 화면에 딱 맞게: 남는 높이를 재서 달력 칸 높이와 아래 카드 크기를 정해요 (탭바 뒤로 잘려 보이는 부분이 없게)
+  function fitPlan() {
+    const week = $("week"), wk = week && week.querySelector(".wk"), bar = document.querySelector(".tabbar");
+    if (!wk || !week.offsetWidth) return;
+    const barTop = (bar && parseFloat(getComputedStyle(bar).bottom) || 14) + (bar ? (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) : 0);
+    let y = 0; for (let e = week; e; e = e.offsetParent) y += e.offsetTop; // 탭 전환 애니메이션 중에도 맞는 자리
+    const room = Math.floor(innerHeight - barTop - 10 - y) - 26 - 10; // 요일 줄 26 · 카드 위 틈 10
+    const rows = [...week.querySelectorAll(".cw")], fold = calFold;
+    const nE = fold ? 0 : rows.filter((r) => r.classList.contains("no")).length, nF = fold ? 1 : rows.length - nE;
+    const H = (cls) => { wk.className = `wk ${cls}`; return wk.offsetHeight; };
+    let ch = 75, eh = 40, h;
+    const tab = week.closest(".tab"), hideBar = (v) => tab.classList.toggle("nobar", v);
+    hideBar(false);
+    if (fold) {
+      // 목록이 길면 차례로: 큰 링 → 작은 링 → 낮은 줄 → 달력 줄 숨김 → 대회 배너도 숨김. 그래도 넘치면 달력 줄은 두고 스크롤
+      const bn = $("raceBanner").offsetHeight + ($("raceBanner").firstElementChild ? 8 : 0), fit = [["big", 75, 0], ["", 75, 0], ["tight", 75, 0], ["tight mini", 75, 0], ["solo", -36, 0], ["tight solo", -36, 0], ["tight mini solo", -36, 0], ["tight mini solo", -36, bn]].find(([c, k, more]) => { h = H(c); ch = k; return h + k <= room + more; });
+      if (!fit) { h = H("tight"); ch = 75; } else hideBar(fit[2] > 0);
+      if (fit && fit[2]) h -= fit[2];
+    }
+    else {
+      h = H("big"); if (h + nE * 38 + nF * 70 > room) h = H(""); if (h + nE * 34 + nF * 55 > room) h = H("xs");
+      const left = room - h;
+      ch = nF ? Math.max(54, Math.min(86, Math.floor((left - nE * 38) / nF))) : 75;
+      eh = nE ? Math.max(34, Math.min(nF ? 58 : 75, Math.floor((left - nF * ch) / nE))) : 40;
+    }
+    week.style.setProperty("--ch", Math.max(ch, 54) + "px"); week.style.setProperty("--eh", eh + "px");
+    const used = h + nF * ch + nE * eh;
+    wk.style.marginTop = `${ch < 0 ? 0 : 10 + (fold ? 0 : Math.max(0, room - used))}px`; // 카드는 늘 탭바 바로 위
+    const pad = parseFloat(getComputedStyle(week.closest(".app")).paddingBottom) || 0;
+    week.style.marginBottom = used <= room ? `${Math.min(0, Math.floor(barTop + 10 - pad) - 1)}px` : "0px"; // 딱 맞으면 스크롤도 생기지 않게
   }
 
   function renderMonth() {
@@ -323,34 +376,67 @@
     for (let i = 0; i < 7; i++) {
       const d = addDays(wMon, i), dIso = iso(d), items = on(dIso), sel = dIso === selDay;
       const day = `<div class="wr-d"><small>${dIso === todayIso ? "오늘" : DAYS[i]}</small><b>${d.getDate()}</b>${!raceOn[dIso] && taperOn[dIso] ? `<em>D-${taperOn[dIso].k}</em>` : ""}</div>`;
-      const cls = `wr${sel ? " sel" : ""}${dIso < selDay ? " past" : ""}`;
+      const cls = `wr${sel ? " sel" : ""}`;
       list += items.length ? items.map((s, k) => { const z = zoneOf(s);
         return `<div class="${cls}${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}${chip(s)}
-          <div class="wr-b"><b>${escapeHtml(bare(s))}</b><span>${escapeHtml([`${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "))}</span></div>
+          <div class="wr-b"><b>${escapeHtml(bare(s))}</b><span>${escapeHtml([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "))}</span></div>
           <button type="button" class="wr-c" data-done="${s.id}" aria-label="${s.completed ? "완료 취소" : "완료로 표시"}" aria-pressed="${!!s.completed}">${svgI('<path d="M5 12.500l4.5 4.500L19 7.5"/>', 2.8)}</button></div>`; }).join("")
         : `<div class="${cls} rest" data-add="${dIso}" role="button" tabindex="0" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일에 훈련 추가">${day}<span class="wr-b">${raceOn[dIso] ? `🏁 ${escapeHtml(raceOn[dIso].name || "대회")}` : "휴식"}</span><span class="wr-p">${svgI('<path d="M12 5v14M5 12h14"/>', 2)}</span></div>`;
     }
-    const wLab = isNow ? "이번 주" : `${label(wMon)} – ${label(addDays(wMon, 6))}`;
-    const week = $("week");
+    // 고른 날 카드
+    const wLab = isNow ? "이번 주" : `${label(wMon)}–${label(addDays(wMon, 6))}`;
+    const sd = new Date(selDay + "T00:00:00"), gap = Math.round((sd - new Date(todayIso + "T00:00:00")) / 864e5), dItems = on(selDay).slice().sort((p, q) => String(p.start_time || "").localeCompare(String(q.start_time || "")));
+    const dLab = gap === 0 ? "오늘" : gap === 1 ? "내일" : gap === -1 ? "어제" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAYS[(sd.getDay() + 6) % 7]}`;
+    const race = raceOn[selDay], tpr = !race && taperOn[selDay], one = dItems.length === 1 && !race, todo = dItems.find((s) => !s.completed);
+    const dLine = (s) => [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
+    const chev = svgI('<path d="M9 6l6 6-6 6"/>', 2.2);
+    let dc = race ? `<div class="dc-r"><span class="cx-ic race">🏁</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
+    dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b"><span>${k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `}${escapeHtml(dLine(s))}</span><b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
+    if (!dc) dc = `<div class="dc-r rest"><span class="cx-ic">${svgI('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', 1.9)}</span><div class="dc-b"><span>${dLab}${tpr ? ` D-${tpr.k}` : ""}</span><b>${wkList.length ? "휴식" : "훈련이 없어요"}</b></div></div>`;
+    const more = dItems.length - (race ? 1 : 2), jm = TS.journal && gap <= 0 ? (TS.journal.mark(selDay) || svgI('<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>', 1.9)) : "";
+    const acts = [
+      !wkList.length ? '<button type="button" class="primary" data-plan="1">자동 계획 넣기</button>' : "",
+      gap === 0 && todo ? `<button type="button" class="primary" data-go="${todo.id}">${todo.category === "수영" ? "" : svgI('<path d="M8 5.500v13l10.500-6.500z" fill="currentColor" stroke="none"/>')}${todo.category === "수영" ? "기록하기" : "시작하기"}</button>` : "",
+      gap < 0 && one && todo ? `<button type="button" data-done="${todo.id}">완료로 표시</button>` : "",
+      one ? `<button type="button" data-view="${dItems[0].id}">자세히</button>` : "",
+      more > 0 ? `<button type="button" data-fold="1">${more}개 더 보기</button>` : "",
+      !dItems.length ? `<button type="button" data-add="${selDay}">${wkList.length ? "훈련 추가" : "직접 추가"}</button>` : "",
+      jm ? `<button type="button" class="dc-j" data-jn="${selDay}" aria-label="일지 쓰기">${jm}</button>` : ""].join("");
+
+    const { ring, lg } = weekRings(wkList), week = $("week");
     week.className = `pl${calFold ? " fold" : ""}`;
     week.innerHTML = `<div class="cal"><div class="cw-h">${DAYS.map((x) => `<span>${x}</span>`).join("")}</div>${rows}</div>
-      <section class="wk"><button type="button" class="wk-grab" aria-expanded="${!calFold}" aria-label="달력 접기 펼치기"><i></i></button>
-        <div class="wk-h"><h2>${wLab}</h2>${wkList.length ? `<span>${wkList.length}회 중 <b>${doneN}회</b> 완료</span>` : ""}</div>
-        ${wkList.length ? weekRings(wkList) + `<div class="wk-l">${list}</div>` : `<div class="wk-0"><p>이 주에는 훈련이 없어요</p><button type="button" class="primary" data-plan="1">자동 계획 넣기</button><button type="button" data-add="${selDay}">직접 추가</button></div>`}
+      <section class="wk"><button type="button" class="wk-grab" aria-label="달력 접기 펼치기"><i></i></button>
+        <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${wkList.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>
+          ${wkList.length ? '<button type="button" class="wk-o" data-fold="1"></button>' : ""}${lg}</div>
+        <div class="wk-d">${dc}<div class="dc-a">${acts}</div></div>
+        <div class="wk-l">${list}</div>
       </section>`;
+    const byId = (id) => sessions.find((x) => String(x.id) === id);
     week.querySelectorAll(".cx").forEach((b) => { b.onclick = () => { selDay = b.dataset.day; if (selDay.slice(0, 7) !== ym) { monthCursor = new Date(+selDay.slice(0, 4), +selDay.slice(5, 7) - 1, 1); load(); } else renderMonth(); }; });
-    week.querySelectorAll("[data-done]").forEach((c) => { c.onclick = (e) => { e.stopPropagation(); const s = sessions.find((x) => String(x.id) === c.dataset.done); if (s) toggleDone(s); }; });
+    week.querySelectorAll("[data-done]").forEach((c) => { c.onclick = (e) => { e.stopPropagation(); const s = byId(c.dataset.done); if (s) toggleDone(s); }; });
     const press = (el, fn) => { el.onclick = fn; if (el.tagName !== "BUTTON") el.onkeydown = (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fn(); } }; };
-    week.querySelectorAll(".wr[data-id]").forEach((el) => press(el, () => { const s = sessions.find((x) => String(x.id) === el.dataset.id); if (s) (TS.sessHtml ? openView(s) : openForm(s)); }));
+    const show = (id) => { const s = byId(id); if (s) (TS.sessHtml ? openView(s) : openForm(s)); };
+    week.querySelectorAll("[data-id]").forEach((el) => press(el, () => show(el.dataset.id)));
+    week.querySelectorAll("[data-view]").forEach((el) => press(el, () => show(el.dataset.view)));
+    week.querySelectorAll("[data-go]").forEach((el) => press(el, () => TS.startSession(byId(el.dataset.go))));
     week.querySelectorAll("[data-add]").forEach((el) => press(el, () => openForm(null, el.dataset.add)));
     const pb = week.querySelector("[data-plan]"); if (pb) pb.onclick = () => $("planBtn").click();
-    // 손잡이: 누르거나 위로 밀면 달력이 한 줄로, 아래로 밀면 다시 한 달로
-    const grab = week.querySelector(".wk-grab"), fold = (v) => { calFold = v; week.classList.toggle("fold", v); grab.setAttribute("aria-expanded", String(!v)); };
+    if (TS.journal) TS.journal.bind(week);
+    // '스케줄 보기' = 달력은 이번 주 한 줄로 접고, 그 주 훈련을 모두 보여줘요 · 손잡이를 위아래로 밀어도 같아요
+    const grab = week.querySelector(".wk-grab"), sec = week.querySelector(".wk"), wo = week.querySelector(".wk-o");
+    const say = () => { grab.setAttribute("aria-expanded", String(!calFold)); if (!wo) return; wo.innerHTML = `${calFold ? "달력 보기" : "스케줄 보기"}${svgI(calFold ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>', 2.4)}`; wo.setAttribute("aria-label", calFold ? "한 달 달력 보기" : `${wLab} 스케줄 보기`); };
+    const fold = (v) => { if (v && !wkList.length) return; calFold = v; week.classList.toggle("fold", v); say(); if (scrollY) scrollTo(0, 0); fitPlan(); };
+    if (calFold && !wkList.length) { calFold = false; week.classList.remove("fold"); }
+    say();
     let y0 = null, moved = false;
-    grab.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; moved = false; }, { passive: true });
-    grab.addEventListener("touchend", (e) => { const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dy) > 14) { moved = true; fold(dy < 0); } }, { passive: true });
+    [grab, week.querySelector(".wk-h")].forEach((el) => {
+      el.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; moved = false; }, { passive: true });
+      el.addEventListener("touchend", (e) => { const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dy) > 14) { moved = true; fold(dy < 0); } }, { passive: true });
+    });
     grab.onclick = () => { if (moved) { moved = false; return; } fold(!calFold); };
-    if (TS.journal) { const jd = document.createElement("div"); jd.innerHTML = TS.journal.dayCard(selDay); const jc = jd.firstElementChild; if (jc) { jc.classList.add("jn-sep"); week.querySelector(".wk").after(jc); TS.journal.bind(jc); } } // 📝 고른 날 일지
+    week.querySelectorAll("[data-fold]").forEach((b) => { b.onclick = () => { if (moved) { moved = false; return; } fold(!calFold); }; });
+    fitPlan();
 
     const inMonth = visible.filter((s) => s.date.slice(0, 7) === ym), mins = inMonth.reduce((a, s) => a + (s.duration_min || 0), 0);
     $("planStat").textContent = inMonth.length ? `${m + 1}월 훈련 ${inMonth.length}회 · 완료 ${inMonth.filter((s) => s.completed).length}회 · ${hm(mins)}` : `${m + 1}월에는 훈련이 없어요`;
@@ -721,6 +807,7 @@
 
   // 다른 파일(profile.js, tracker.js, hub.js)에서 쓰는 공용 도구
   window.TS = {
+    spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
     iso, addDays, mondayOf, escapeHtml, explainError,
     fmtDur, fmtPace, fmtKm, hav, pad,

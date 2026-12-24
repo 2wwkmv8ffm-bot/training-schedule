@@ -515,6 +515,7 @@
     else TS.openTracker({ sport: sessSport(s.category), sessionId: s.id, title: s.title, note });
   }
   TS.sessHtml = sessHtml;
+  TS.parseNotes = parseNotes;
   TS.startSession = startSession;
 
   // 이번 주 목표 거리: 설정한 주간 거리를 종목별로 (수영 m · 자전거/달리기 km)
