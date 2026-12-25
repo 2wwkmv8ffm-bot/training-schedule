@@ -1460,8 +1460,8 @@
   // 💪 레벨 7~10: 강한 '날'은 늘리지 않고, 한 가지로 다 못 채운 강한 양을 같은 날 다른 종류로 이어서 채워요 (사용자 결정)
   //    BIG_DAY = 강한 날 하루의 강한 양 (달리기 km · 자전거 분) — 다니엘스의 '역치 + 반복', '인터벌 + 역치'처럼 섞는 훈련
   const BIG_DAY = { 7: { run: 10, bike: 35 }, 8: { run: 12, bike: 40 }, 9: { run: 14, bike: 45 }, 10: { run: 15, bike: 50 } };
-  // 📊 레벨 7~10 달리기의 한 주 강한 비율 (사용자 결정, 80:20 기준): 주 5일 15%(강한 날 2번 = 10% + 5%) · 6일 18%(2번) · 7일 20%(3번). 다른 비율을 고르면 그만큼 같이 움직여요
-  const RUN_SHARE = (days) => ({ 5: 0.15, 6: 0.18 }[days] || 0.2) / 0.2;
+  // 📊 레벨 7~10 달리기의 한 주 강한 비율 (사용자 결정, 80:20 기준): 주 2~4일 12%(강한 날 1번, 하루 15km까지) · 5일 15%(강한 날 2번 = 10% + 5%) · 6일 18%(2번) · 7일 20%(3번). 다른 비율을 고르면 그만큼 같이 움직여요
+  const RUN_SHARE = (days) => (days <= 4 ? 0.12 : { 5: 0.15, 6: 0.18 }[days] || 0.2) / 0.2, RUN_ONE = 15; // RUN_ONE: 강한 날이 하루뿐일 때 그날 강한 거리 한도(km)
   const TWO = { T_cruise: ["역치", "T"], I: ["인터벌", "I"], R: ["스피드", "R"], M_pace: ["M 페이스", "M"] }; // 이어서 하는 구간의 [이름, 표시]
   const ONE = { T_tempo: "역치", T_cruise: "역치", I: "인터벌", R: "스피드", Hills: "언덕", Fartlek: "파틀렉", threshold: "역치", vo2: "인터벌", anaerobic: "스프린트", race: "레이스", mixed: "혼합" }; // 앞 구간의 짧은 이름 (제목이 잘리지 않게)
   const runCap = (lv) => (lv >= 9 ? { T_tempo: 10, T_cruise: 10, Nor: 12, Double: 12, Fartlek: 8, Hills: 7, I: 8, R: 5 } : { T_tempo: 8, T_cruise: 8, Nor: lv >= 7 ? 10 : 8, Double: lv >= 7 ? 10 : 8, Fartlek: 6, Hills: 6, I: 6, R: 4 });
@@ -1548,7 +1548,7 @@
     const secondOf = (ty, left) => {
       const opt = { T_tempo: ["I", "R"], T_cruise: ["R", "I"], I: ["T_cruise", "R"], R: ["T_cruise", "I"], Hills: ["T_cruise", "M_pace"], Fartlek: ["T_cruise", "M_pace"] }[ty];
       if (!opt || left < 1.2) return null;
-      const u = W2.used, w = W2.wk, room = { T_cruise: Math.min(w * 0.1 + 1 - (u.T || 0), 6), I: Math.min(Math.min(w * 0.08, 10) - (u.I || 0), 5), R: Math.min(Math.min(w * 0.05, 8) - (u.R || 0), 2.4), M_pace: 6 };
+      const u = W2.used, w = W2.wk, mx2 = W2.one ? 8 : 6, room = { T_cruise: Math.min(w * 0.1 + 1 - (u.T || 0), mx2), I: Math.min(Math.min(w * 0.08, 10) - (u.I || 0), 5), R: Math.min(Math.min(w * 0.05, 8) - (u.R || 0), 2.4), M_pace: mx2 }; // 강한 날이 하루뿐인 주는 두 번째 구간을 조금 길게
       let q = opt[(Math.abs(V) + Math.floor(Math.abs(V) / 5)) % opt.length]; if (q === u.last) q = opt.find((z) => z !== u.last && room[z] >= 1.2) || q; // 같은 주에는 다른 조합으로
       if (room[q] < left * 0.55) q = opt.reduce((a, b) => (room[b] > room[a] ? b : a));
       const v = round1(Math.min(left, room[q])); if (v < { T_cruise: 2, I: 2, R: 1.2, M_pace: 3 }[q]) return null; // 너무 짧은 두 번째 구간은 넣지 않아요
@@ -2033,6 +2033,7 @@
     const bigOf = (x) => (bigOK && !z3of(x) ? BIG_DAY[lvOf(x)] || null : null), bigRun = bigOf("run");
     let ratioScore = 0;
     const ratioNote = (L, R) => `⚖️ 강도 비율 ${L}:${100 - L} — ${R.map(([x, r]) => { const f = (v) => (r.min ? minLabel(v) : fmtVol(x, v)), q = (v) => (r.min ? Math.round(v) : x === "swim" ? Math.round(v / 50) * 50 : round1(v)), t = q(r.total), h = Math.min(t, q(r.hi)); return `${DISC[x].icon} ${DISC[x].name} ${f(t)} = 저강도 ${f(t - h)} + 고강도 ${f(h)}${r.n ? ` (질 훈련 ${r.n}회)` : ""}`; }).join(" · ")}`;
+    let oneRun = 0; // 강한 날이 하루뿐인 달리기 주의 강한 비율 (하루 35km 한도로 주간 거리가 줄면 강한 거리도 같이 줄여요)
     const rhythm = {}, rhythmTxt = []; // 리듬 날 (쉬운 훈련 + 마지막 짧은 스프린트·레이스 페이스)
     if (ratioWeek) {
       const isQ = (ty) => lvlOf(ty) >= 3 && !["Test", "Opener"].includes(ty);
@@ -2080,7 +2081,9 @@
             .sort((a, b) => (Math.abs(b.d - d0) >= 2) - (Math.abs(a.d - d0) >= 2) || sessDist[a.k][x] - sessDist[b.k][x])[0];
           if (cand) { rhythm[cand.k] = x; rhythmTxt.push(DISC[x].name); }
         }
-        const hiT = targets[x] * (1 - L / 100) * (x === "run" && bigRun && cntX >= 5 ? RUN_SHARE(cntX) : 1);
+        const one = x === "run" && bigRun && !tri && cntX <= 4; // 레벨 7~10 주 2~4일 달리기: 강한 날 1번 = 12%
+        const hiT = targets[x] * (1 - L / 100) * (x === "run" && bigRun && (one || cntX >= 5) ? RUN_SHARE(cntX) : 1);
+        if (one) oneRun = (1 - L / 100) * RUN_SHARE(cntX);
         // 훈련 종류별 한 번에 넣을 수 있는 고강도 상한 (다니엘스: R 5%·최대 8km, I 8%·최대 10km, T 10%, M 20%·최대 29km)
         const capOf = (ty) => (x !== "run" ? Infinity : ty === "R" ? Math.min(targets.run * 0.05, 8) : ty === "I" ? Math.min(targets.run * 0.08, 10)
           : /^T_/.test(ty) ? targets.run * 0.1 : /^M_/.test(ty) ? Math.min(targets.run * 0.2, 29) : ty === "Nor" || ty === "Double" ? targets.run * 0.12 : targets.run * 0.08);
@@ -2096,7 +2099,7 @@
         }
         if (left > 1e-6) { // 상한을 다 채워도 남으면 (설정 비율 우선) 고르게 더하고, 질 훈련 개수를 늘리는 쪽을 더 좋게 평가
           // 그래도 한 번에 너무 많은 고강도는 안 넣어요 (안전 상한: 달리기 15km · 자전거 45km · 수영 2,500m) — 넘치는 만큼은 쉬운 강도로 남겨요
-          const ABS = x === "run" && bigRun ? bigRun.run : { run: 15, bike: 45, swim: 2500 }[x];
+          const ABS = one ? RUN_ONE : x === "run" && bigRun ? bigRun.run : { run: 15, bike: 45, swim: 2500 }[x];
           const fr = x === "run" && bigRun ? hu.filter((u) => !/^[IR]$/.test(u.p[1])) : hu, top = fr.length ? fr : hu; // 레벨 7~10: 인터벌·스피드는 한도까지만, 남는 양은 역치 같은 날에
           top.forEach((u) => { share[u.k] = Math.min(Math.max(share[u.k] || 0, ABS), (share[u.k] || 0) + left / top.length); });
           if (top !== hu && cntX >= 6) { // 그래도 모자라면 인터벌·스피드 날에 두 번째 메인을 이어서
@@ -2135,8 +2138,8 @@
     // 🛡️ 하루 안전 한도: 적은 거리가 많고 그 종목 날이 적어도 한 번에 이 거리를 넘기지 않아요 (넘치는 만큼은 빼고 알려 줘요)
     [["run", 35], ["bike", 180], ["swim", 6000]].forEach(([x, MX]) => {
       let cutX = 0;
-      units.forEach((u) => { const o = sessDist[u.k]; if (o && o[x] > MX) { cutX += o[x] - MX; if (hiPlan[u.k] && hiPlan[u.k][x] != null) hiPlan[u.k][x] = Math.min(hiPlan[u.k][x], MX * (x === "swim" && bigOK && lvOf(x) >= 9 ? 0.7 : 0.3)); o[x] = MX; } });
-      if (cutX > 0) { targets[x] = Math.max(0, (targets[x] || 0) - cutX); if (x !== "bike") notes.push(`🛡️ ${x === "run" ? "달리기는" : "수영은"} 하루 ${fmtVol(x, MX)}까지만 넣었어요. 적은 거리를 다 채우려면 ${DISC[x].name} 요일을 늘려 주세요.`); }
+      units.forEach((u) => { const o = sessDist[u.k]; if (o && o[x] > MX) { cutX += o[x] - MX; if (hiPlan[u.k] && hiPlan[u.k][x] != null) hiPlan[u.k][x] = Math.min(hiPlan[u.k][x], x === "run" && oneRun ? RUN_ONE : MX * (x === "swim" && bigOK && lvOf(x) >= 9 ? 0.7 : 0.3)); o[x] = MX; } });
+      if (cutX > 0) { targets[x] = Math.max(0, (targets[x] || 0) - cutX); if (x === "run" && oneRun) units.forEach((u) => { if (hiPlan[u.k] && hiPlan[u.k].run != null) hiPlan[u.k].run = Math.min(hiPlan[u.k].run, targets.run * oneRun); }); if (x !== "bike") notes.push(`🛡️ ${x === "run" ? "달리기는" : "수영은"} 하루 ${fmtVol(x, MX)}까지만 넣었어요. 적은 거리를 다 채우려면 ${DISC[x].name} 요일을 늘려 주세요.`); }
     });
     // 📏 너무 짧은 훈련이 나오지 않게: 달리기 2km · 수영 400~800m보다 짧은 날은 긴 날에서 조금씩 가져와요 (주간 합계는 그대로)
     //    앱이 추정한 거리인데 나눌 거리 자체가 모자라면 그만큼만 더해요 (직접 적은 거리는 그 거리 안에서만)
@@ -2234,7 +2237,7 @@
       }
       const hp = hiPlan[u.k] || (type === "BrickE" && sessDist[u.k] ? { bike: 0, run: 0 } : null); // 쉬운 브릭: 고강도 0으로 거리에 맞춰 구성(스텝=거리 일치)
       if (hp) { // 비율로 정한 고강도 거리에 맞춰 메인 세트를 다시 짜요
-        const w2 = disc === "run" && bigRun && !RD[u.d] ? { lv: lvOf("run"), wk: targets.run || weekKm, used: usedHi, use: true } : null;
+        const w2 = disc === "run" && bigRun && !RD[u.d] ? { lv: lvOf("run"), wk: targets.run || weekKm, used: usedHi, use: true, one: !!oneRun } : null;
         const q = ratioSteps(disc, ty, sessDist[u.k], hp, ctx, x, vOf(u.d, u.s), w2);
         if (q) { x.steps = q.steps; x.hiFrac = q.frac; x.hiText = q.text; }
         if (q && q.two) { // 두 가지를 이어서 하는 날
@@ -3071,7 +3074,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, PLAN_V: "5", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, PLAN_V: "6", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
