@@ -1393,16 +1393,16 @@
   };
   const LEVEL_CUT = { run: LV_VOL.run, bike: LV_VOL.bike, swim: LV_VOL.swim };
   const LEVELS = [null,
-    { lv: 1, name: "🌱 출발", band: 0, q: "주 0~1회", ratio: 95, desc: "운동 습관 만들기. 쉬운 강도(Z1~Z2)로 시간을 늘려요. 질 훈련은 Z3 지속주만 — Z4·Z5는 넣지 않아요." },
-    { lv: 2, name: "🚶 리듬 찾기", band: 0, q: "주 1회", ratio: 92, desc: "주 1회 가벼운 질 훈련(Z3 지속주·템포). 역치(Z4)·인터벌(Z5)은 아직 넣지 않아요." },
-    { lv: 3, name: "🏃 꾸준함", band: 1, q: "주 1~2회", ratio: 90, desc: "질 훈련 주 1~2회, Z3(템포·지속주)로 길이를 늘려요. 역치(Z4)·인터벌(Z5)은 레벨 4부터." },
-    { lv: 4, name: "🔥 탄력", band: 1, q: "주 1~2회", ratio: 88, desc: "역치와 짧은 인터벌을 번갈아. 한 번의 고강도 양은 아직 적게." },
-    { lv: 5, name: "💪 파워업", band: 2, q: "주 2회", ratio: 85, desc: "질 훈련 주 2회(역치 + 인터벌). 롱 세션으로 지구력을 키워요." },
-    { lv: 6, name: "⚡ 스피드", band: 2, q: "주 2회", ratio: 82, desc: "질 훈련 주 2회, 세트 길이를 늘려요. 레이스 페이스 연습 시작." },
-    { lv: 7, name: "🚀 레이서", band: 3, q: "주 1~3회", ratio: 80, desc: "강한 날에 두 가지를 이어서 해요(예: 역치 + 인터벌). 한 번에 달리기 10km · 자전거 35분까지." },
-    { lv: 8, name: "🦅 마스터", band: 4, q: "주 1~3회", ratio: 80, desc: "강한 날 두 가지를 이어서, 한 번에 달리기 12km · 자전거 40분까지. 회복(잠·영양)이 성적을 좌우해요." },
-    { lv: 9, name: "🏅 챌린저", band: 5, q: "주 1~3회", ratio: 80, desc: "많은 양 + 강한 날 두 가지를 이어서, 한 번에 달리기 14km · 자전거 45분까지. 쉬운 날은 정말 쉽게." },
-    { lv: 10, name: "👑 엘리트", band: 5, q: "주 1~3회", ratio: 80, desc: "엘리트 상위 그룹. 한 번에 달리기 15km · 자전거 50분까지. 쉬운 날·힘든 날 구분이 가장 중요해요." },
+    { lv: 1, name: "출발", ic: "plant", band: 0, q: "주 0~1회", ratio: 95, desc: "운동 습관 만들기. 쉬운 강도(Z1~Z2)로 시간을 늘려요. 질 훈련은 Z3 지속주만 — Z4·Z5는 넣지 않아요." },
+    { lv: 2, name: "리듬 찾기", ic: "walk", band: 0, q: "주 1회", ratio: 92, desc: "주 1회 가벼운 질 훈련(Z3 지속주·템포). 역치(Z4)·인터벌(Z5)은 아직 넣지 않아요." },
+    { lv: 3, name: "꾸준함", ic: "run", band: 1, q: "주 1~2회", ratio: 90, desc: "질 훈련 주 1~2회, Z3(템포·지속주)로 길이를 늘려요. 역치(Z4)·인터벌(Z5)은 레벨 4부터." },
+    { lv: 4, name: "탄력", ic: "shoe", band: 1, q: "주 1~2회", ratio: 88, desc: "역치와 짧은 인터벌을 번갈아. 한 번의 고강도 양은 아직 적게." },
+    { lv: 5, name: "파워업", ic: "gym", band: 2, q: "주 2회", ratio: 85, desc: "질 훈련 주 2회(역치 + 인터벌). 롱 세션으로 지구력을 키워요." },
+    { lv: 6, name: "스피드", ic: "bolt", band: 2, q: "주 2회", ratio: 82, desc: "질 훈련 주 2회, 세트 길이를 늘려요. 레이스 페이스 연습 시작." },
+    { lv: 7, name: "레이서", ic: "rocket", band: 3, q: "주 1~3회", ratio: 80, desc: "강한 날에 두 가지를 이어서 해요(예: 역치 + 인터벌). 한 번에 달리기 10km · 자전거 35분까지." },
+    { lv: 8, name: "마스터", ic: "star", band: 4, q: "주 1~3회", ratio: 80, desc: "강한 날 두 가지를 이어서, 한 번에 달리기 12km · 자전거 40분까지. 회복(잠·영양)이 성적을 좌우해요." },
+    { lv: 9, name: "챌린저", ic: "cup", band: 5, q: "주 1~3회", ratio: 80, desc: "많은 양 + 강한 날 두 가지를 이어서, 한 번에 달리기 14km · 자전거 45분까지. 쉬운 날은 정말 쉽게." },
+    { lv: 10, name: "엘리트", ic: "crown", band: 5, q: "주 1~3회", ratio: 80, desc: "엘리트 상위 그룹. 한 번에 달리기 15km · 자전거 50분까지. 쉬운 날·힘든 날 구분이 가장 중요해요." },
   ];
   // 레벨별: 주당 질 훈련 횟수 [최소, 최대], 질 훈련 1회의 알맞은 고강도 양, 고강도 비중 상한(%)
   const LEVEL_Q = [null, [0, 1], [1, 1], [1, 2], [1, 2], [2, 2], [2, 2], [2, 3], [3, 3], [3, 4], [3, 4]];
@@ -1460,7 +1460,7 @@
       if (x === "bike") { const v = lv === 1 ? null : LV_BIKE[lv - 2] * (female ? 0.85 : 1); rec = v ? `FTP ${v.toFixed(1)}W/kg 이상` : "FTP 1.8W/kg 미만 · 처음 시작"; }
       if (x === "swim") { const v = lv === 1 ? null : LV_SWIM[lv - 2] * (female ? 1.08 : 1); rec = v ? `CSS ${fmt(Math.round(v))}/100m 이내 (1500m 약 ${fmt(Math.round(v * 15))})` : "100m 쉬지 않고 가기 어려움"; }
       const vc = lv === 1 ? 0 : LV_VOL[x][lv - 2];
-      rows.push({ lv, name: LEVELS[lv].name, rec, vol: lv === 1 ? "주간 거리 적음" : `주 ${x === "swim" ? vc.toLocaleString() + "m" : vc + "km"} 이상`, q: LEVELS[lv].q, hiMax: LEVEL_HI_MAX[lv] });
+      rows.push({ lv, name: LEVELS[lv].name, ic: LEVELS[lv].ic, rec, vol: lv === 1 ? "주간 거리 적음" : `주 ${x === "swim" ? vc.toLocaleString() + "m" : vc + "km"} 이상`, q: LEVELS[lv].q, hiMax: LEVEL_HI_MAX[lv] });
     }
     return rows;
   }

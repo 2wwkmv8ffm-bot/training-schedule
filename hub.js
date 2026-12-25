@@ -793,7 +793,7 @@
       <div class="wz-top"><button type="button" class="icon" id="dBack" aria-label="뒤로">‹</button>
         <div style="flex:1"><b>${esc(a.title || SP[a.sport].name)}</b>
         <div class="hint">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} ${DAY[(d.getDay() + 6) % 7]}요일 ${TS.pad(d.getHours())}:${TS.pad(d.getMinutes())}</div></div>
-        <button type="button" class="pill" data-home="1">🏠 홈</button>
+        <button type="button" class="pill" data-home="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>홈</button>
         <button type="button" class="danger pill" id="dDel">삭제</button></div>
       ${fresh ? `<div class="note" style="margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">저장했어요! 💪 ${newBadgeText()}</span><button type="button" class="primary" id="dAgain" style="margin:0;padding:8px 14px;border-radius:999px">▶ 다시 시작</button></div>` : ""}
       ${a.route && a.route.length > 1 ? `<div class="map" id="dMap"></div>` : ""}

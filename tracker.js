@@ -376,7 +376,7 @@
     ov.innerHTML = `<div class="trk">
       <div class="trk-top">
         <span class="row"><button type="button" class="icon" id="tkClose" aria-label="닫기">✕</button>
-          <button type="button" class="pill" id="tkHome">🏠 홈</button></span>
+          <button type="button" class="pill" id="tkHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>홈</button></span>
         <div class="gps" id="tkGps"><span class="dot"></span>GPS 확인 중…</div>
       </div>
       ${hint}
