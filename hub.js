@@ -558,7 +558,7 @@
     const ride = parseNotes(s).ride; // 🚴 자전거 구조화 운동이면 '라이딩 가이드'(즈위프트식 구간 재생)로 시작
     if (ride && ride.segs && ride.segs.length && TS.openBikeGuide) { TS.openBikeGuide({ name: ride.n || s.title.replace(/^.*?· /, ""), segs: ride.segs, ftp: ride.ftp, sessionId: s.id, title: s.title }); return; }
     if (s.category === "수영") TS.openManual({ sport: "swim", sessionId: s.id, title: s.title });
-    else TS.openTracker({ sport: sessSport(s.category), sessionId: s.id, title: s.title, note });
+    else TS.openTracker({ sport: sessSport(s.category), sessionId: s.id, title: s.title, note, sess: s });
   }
   TS.sessHtml = sessHtml;
   TS.parseNotes = parseNotes;

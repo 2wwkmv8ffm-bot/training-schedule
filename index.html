@@ -392,7 +392,7 @@
     .sp-tag[data-sp="swim"], .sp-k[data-sp="swim"] { background: #0284c7; } .sp-tag[data-sp="bike"], .sp-k[data-sp="bike"] { background: #7c3aed; } .sp-tag[data-sp="run"], .sp-k[data-sp="run"] { background: #0f172a; } .sp-tag[data-sp="brick"], .sp-k[data-sp="brick"] { background: #db2777; }
     .sp-legend .sp-k { color: #fff; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
     .ref-list { display: grid; gap: 10px; font-size: 13.5px; } .ref-list div { display: grid; gap: 2px; } .ref-list span { color: var(--muted); line-height: 1.6; }
-    .gps-warn { display: grid; gap: 4px; margin: 14px 0 6px; padding: 12px 14px; border-radius: 14px; background: #fff7ed; border: 2px solid #fb923c; font-size: 13.5px; line-height: 1.55; text-align: left; } .gps-warn b:first-child { color: #c2410c; font-size: 14.5px; }
+    .gps-warn { display: grid; gap: 4px; margin: 14px 0 6px; padding: 12px 14px; border-radius: 14px; background: #fff7ed; border: 2px solid #fb923c; font-size: 13.5px; line-height: 1.55; text-align: left; } .gps-warn span { color: #9a3412; } .gps-warn b:first-child { color: #c2410c; font-size: 14.5px; }
     .fb-item { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
     .drill-btn { margin-top: 8px; background: #eef4ff; border-color: #c7d2fe; color: #1d4ed8; }
     .sess-more { margin-top: 8px; } .sess-more > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--accent); padding: 6px 0; list-style: none; } .sess-more > summary::before { content: "▸ "; } .sess-more[open] > summary::before { content: "▾ "; }
@@ -865,7 +865,7 @@
     .go { width: 128px; height: 128px; border-radius: 50%; background: var(--accent); border: 0; color: #fff; font-family: "Barlow Condensed", "Noto Sans KR", sans-serif; font-size: 32px; font-weight: 800; letter-spacing: 2px; margin: 22px auto; box-shadow: 0 12px 44px var(--shadow); }
     .go:active { transform: scale(.97); }
     .count { font-size: 200px; text-align: center; margin: auto; color: var(--accent); }
-    .live-dist { font-size: min(28vw, 160px); white-space: nowrap; text-align: center; margin-top: 18px; } #tkHomeLive { display: inline-flex; align-items: center; gap: 5px; } #tkHomeLive svg { width: 16px; height: 16px; } .tk-sp { display: inline-flex; align-items: center; gap: 5px; } #tkLap { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; } #tkLap svg { width: 22px; height: 22px; } .live-dist.lg { font-size: min(24vw, 160px); } /* lg = 100km부터 한 줄에 들어가게 */
+    .live-dist { font-size: min(28vw, 160px); white-space: nowrap; text-align: center; margin-top: 18px; } #tkHomeLive { display: inline-flex; align-items: center; gap: 5px; } #tkHomeLive svg { width: 16px; height: 16px; } .tk-sp { display: inline-flex; align-items: center; gap: 5px; } .b-lap { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; } .b-lap svg { width: 22px; height: 22px; } .live-dist.lg { font-size: min(24vw, 160px); } /* lg = 100km부터 한 줄에 들어가게 */
     @media (max-height: 600px) { #tkLive .live-dist { margin-top: 8px; font-size: 24vw; } #tkLive .live-dist.lg { font-size: 21vw; } #tkLive .live-grid { margin: 14px 0 8px; } #tkLive .live-grid b { font-size: 30px; } #tkLive .ctrl { padding-top: 8px; } #tkLive .ctrl button { width: 76px; height: 76px; } #tkLive .live-unit { margin-top: 0; } #tkLive .goal-live { margin-top: 6px; } #tkHr { margin-bottom: 2px !important; } #tkLive .tk-page:last-child { height: 0; min-height: 100%; overflow-y: auto; } }
     .live-unit { text-align: center; color: var(--muted); font-weight: 700; margin-top: 6px; }
     .live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 30px 0 18px; text-align: center; }
@@ -895,6 +895,17 @@
     .rules-list { margin: 8px 0 12px; padding-left: 18px; line-height: 1.7; font-size: 14px; }
     .goal-live { margin: 14px 4px 0; font-size: 14px; font-weight: 700; }
     .goal-live .progress { height: 12px; margin-top: 6px; }
+    /* 🏃 달리기 스케줄 (첫 화면) → 옆으로 넘기면 기록 → 랩. 구간 칸·목록은 자전거 라이딩 가이드(.bg-*)와 같은 모양 */
+    #tkLive.pl { height: 100vh; height: 100dvh; min-height: 0; } .pl .tk-tabs { grid-template-columns: repeat(3, 1fr); } .pl .tk-pages { flex: 1; min-height: 0; } .pl .tk-page { height: 100%; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior-y: contain; }
+    .pl .tk-plan { overflow: hidden; } .tk-plan > * { flex: none; }
+    .pl-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 2px 8px; } .pl-h > b { min-width: 0; font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pl-h span { flex: none; font-size: 13px; color: var(--muted); } .pl-h span b { color: var(--text); }
+    .pl-g svg { display: block; width: 100%; height: 76px; border-radius: 10px; background: var(--panel2); } .pl-g rect { transition: opacity .3s; }
+    .pl-lg { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 7px 2px 0; font-size: 11.5px; color: var(--text); } .pl-lg span { display: inline-flex; align-items: center; gap: 4px; } .pl-lg i { width: 9px; height: 9px; border-radius: 2.5px; }
+    .pl-card { padding: 14px; } #tkNoPlan { padding: 7px 13px; font-size: 12.5px; color: var(--muted); } .pl-card .spread b { font-size: 16px; } .pl-card .pl-g { margin-top: 10px; } .pl-card .pl-g svg { height: 60px; }
+    .tk-plan .bg-now { margin: 10px 0 6px; } .tk-plan .bg-watt small { margin-left: 3px; font-size: 18px; font-weight: 700; color: var(--muted); letter-spacing: 0; } .tk-plan .bg-watt.pl-w { font-size: 32px; line-height: 1.3; } .tk-plan .bg-hr { min-height: 18px; } .tk-plan .bg-hr .live { margin-left: 0; } .tk-plan .bg-zline em { margin-left: 8px; font-style: normal; color: var(--hr-col, #bae6fd); }
+    .pl-nx { display: flex; align-items: center; gap: 8px; } .pl-nx .bg-next { flex: 1; min-width: 0; margin: 0 0 0 2px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pl-nx .pill { flex: none; padding: 6px 12px; font-size: 12.5px; }
+    .tk-plan .bg-list { flex: 1 1 0; margin-top: 6px; padding: 0; position: relative; } .tk-plan .bg-ctrl { padding: 10px 0 0; border-top: 0; } .tk-plan .bg-ctrl .go-on { background: var(--accent); color: #fff; }
+    @media (max-width: 340px) { #tkLive .live-grid b { font-size: 28px; white-space: nowrap; } #tkLive .goal-live { font-size: 12.5px; } .tk-plan .bg-zline { font-size: 12px; } .tk-plan .bg-rh { display: none; } .tk-plan .bg-watt { font-size: 36px; } } @media (max-height: 640px) { .pl-g svg { height: 52px; } .tk-plan .bg-watt { font-size: 34px; } .tk-plan .bg-ctrl button { padding: 12px; } } @media (max-height: 540px) { .tk-plan .pl-g, .tk-plan .pl-lg { display: none; } }
 
     /* ═══════════ 🎨 디자인 2.0 (흰색 · 파랑) ═══════════
        한 곳에서 색·모서리·간격·움직임을 정해요. 위의 옛 규칙보다 뒤에 있어서 이 값이 이겨요.
@@ -2102,13 +2113,13 @@
   <script src="zones.js?v=202701031000"></script>
   <script src="app.js?v=202701020900"></script>
   <script src="bikelib.js?v=202701021400"></script>
-  <script src="graph.js?v=202701031000"></script>
+  <script src="graph.js?v=202701031300"></script>
   <script src="engine.js?v=202701031200"></script>
   <script src="mix.js?v=202701031200"></script>
-  <script src="profile.js?v=202701031200"></script>
+  <script src="profile.js?v=202701031300"></script>
   <script src="garmin.js?v=202612091610"></script>
-  <script src="tracker.js?v=202701011500"></script>
-  <script src="hub.js?v=202701031000"></script>
+  <script src="tracker.js?v=202701031300"></script>
+  <script src="hub.js?v=202701031300"></script>
   <script src="auth.js?v=202701011800"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>

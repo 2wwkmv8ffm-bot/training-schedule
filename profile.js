@@ -326,7 +326,7 @@
   }
   function qTermLv() {
     const m = (TS.explain && TS.explain.mode) ? TS.explain.mode() : "easy";
-    return qHead("용어를 어떻게 보여 드릴까요?", "Z2·FTP·페이스 같은 운동 용어요. 나중에 바꿀 수 있어요.") + `<div class="qopts">` +
+    return qHead("용어를 어떻게 보여 드릴까요?", "Z2·FTP·페이스 같은 운동 용어요. 나중에 바꿀 수 있어요.").replace('class="qhead"', 'class="qhead no-easy"') + `<div class="qopts no-easy">` + // 이 화면의 Z2·FTP는 보기라서 쉬운 말로 바꾸지 않아요
       qcard(`data-explain="easy"`, "🐣", "쉬운 말 버전", "어려운 용어를 쉬운 말로 바꿔서 보여 줄게요", m === "easy", "천천히 쉽게 안내해 드릴게요!") +
       qcard(`data-explain="pro"`, "🎓", "전문 용어 버전", "Z2·FTP 그대로 — 누르면 정확한 뜻·기준을 알려 줘요", m === "pro", "전문 용어로 바로 안내할게요!") + `</div>`;
   }

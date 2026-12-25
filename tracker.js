@@ -23,6 +23,7 @@
       splits: [], nextSplit: 1000, gap: false, watch: null, tick: null, lock: null, fix: null,
       sessionId: null, sessionTitle: "", sessionNote: "", startedAt: null, demoT: null, hrs: [],
       laps: [], lapT: 0, lapD: 0, page: 0, // 🏁 랩 (랩 버튼을 누를 때마다 한 바퀴)
+      plan: null, auto: false, // 달리기 스케줄 (오늘 훈련의 구간들) · auto = 훈련을 안 고르고 열어서 오늘 것을 찾아 붙인 경우
     };
   }
 
@@ -109,6 +110,8 @@
     const gm = /권장 거리[^\n]*?(\d+(?:\.\d+)?)\s?km/.exec(st.sessionNote);
     st.goalM = gm ? Math.round(+gm[1] * 1000) : null;
     st.goalFromPlan = !!gm;
+    if (opts.sess) st.plan = runPlan(opts.sess);
+    else if (!opts.sessionId && st.sport === "run") attachToday(st);
     show();
     // 📍 처음 한 번: 위치(GPS)를 왜·언제 쓰는지 먼저 알려 드리고 동의를 받아요 (앱스토어·플레이스토어 필수 안내)
     let locOk = false; try { locOk = !!localStorage.getItem("zone.locOk"); } catch (e) { locOk = true; }
@@ -202,6 +205,7 @@
     st.dist += d;
     st.points.push([+lat.toFixed(6), +lng.toFixed(6), +t.toFixed(1), (TS.HR && TS.HR.current()) || null]);
     st.cum.push(st.dist);
+    stepPlan(); // 화면이 꺼져 있어도 구간이 넘어가게
     saveDraft();
     while (st.dist >= st.nextSplit) {
       const prevT = st.splits.reduce((a, s) => a + s.sec, 0);
@@ -259,9 +263,115 @@
     return base;
   }
 
+  // ---------- 🏃 달리기 스케줄: 훈련 글을 구간으로 나눠, 자전거 라이딩 가이드처럼 하나씩 보여줘요 ----------
+  const zOf = (lv) => Math.max(1, Math.min(5, Math.ceil(lv - 0.5)));
+  const zCol = (z) => ((window.ZONE && window.ZONE.colors) || ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"])[z - 1];
+  const ZNAME = ["", "회복", "편하게", "템포", "역치", "인터벌"], ZFEEL = ["", "천천히", "편하게", "조금 숨차게", "힘들게", "전력으로"];
+  const clock = (sec) => { sec = Math.max(0, Math.ceil(sec)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`; };
+  const mTxt = (m) => (m >= 1000 ? `${+(m / 1000).toFixed(2)}km` : `${Math.max(0, Math.round(m / 10) * 10)}m`);
+  const segTxt = (q) => { if (q.mt) return mTxt(q.mt); const s = Math.round(q.sec); return s < 60 ? `${s}초` : s % 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s / 60}분`; };
+  const P = () => (st && st.sport === "run" ? st.plan : null);
+  function runPlan(s) {
+    if (!s || s.category !== "러닝" || !TS.parseNotes || !window.GRAPH) return null;
+    let n, G; try { n = TS.parseNotes(s); G = window.GRAPH.build(n.steps, "러닝", n.z); } catch (e) { return null; }
+    if (!G) return null;
+    const Z = window.ZONE, prof = (TS.getProfile && TS.getProfile()) || {}, MH = Z && Z.maxHr ? Z.maxHr() : null, segs = [];
+    let maf = 0; try { maf = TS.E.hrInfo(prof).maf || 0; } catch (e) { /* 나이를 안 적은 사람 */ }
+    G.groups.forEach((g) => {
+      const x = g.text, top = Math.max(...g.out.map((b) => b.lv)), rest = (/사이\s*([^()]*)/.exec(x) || [])[1] || "";
+      const wu = /^워밍업/.test(g.name), cd = /^쿨다운/.test(g.name), dr = g.name === "드릴", hill = /언덕|오르막/.test(x);
+      const name = /T 페이스|T \+/.test(x) ? "역치" : /I 페이스/.test(x) ? "인터벌" : /R 페이스/.test(x) ? "스피드" : /M 페이스/.test(x) ? "마라톤 페이스" : /레이스 페이스/.test(x) ? "대회 페이스" : /최대 노력/.test(x) ? "기록 재기" : /MAF/.test(x) ? "MAF" : /마지막 빌드업/.test(g.name) ? "조금씩 빠르게" : "";
+      const part = g.out.map((b) => {
+        const z = zOf(b.lv), off = g.out.length > 1 && b.lv === 1 && top > 1, sprint = b.lv === 5 && !!b.m && !b.mt && b.m <= 0.6;
+        const lo = Math.max(1, Math.floor(b.lv)), hi = Math.max(1, Math.min(5, Math.ceil(b.lv)));
+        const q = { z, lv: b.lv, m: b.m, mt: b.mt || 0, sec: b.mt ? 0 : Math.round(b.m * 60), name: ZNAME[z], pace: "", feel: ZFEEL[z], hr: "" };
+        if (dr) { q.name = "드릴"; q.feel = "러닝 드릴"; return q; }
+        if (off || /^회복/.test(g.name)) { q.z = q.lv = 1; q.name = "회복"; q.feel = /걷/.test(off ? rest : x) ? "걷기" : "천천히"; return q; }
+        if (sprint) { q.name = hill ? "언덕 스프린트" : "스트라이드"; q.feel = hill ? "오르막 전력" : "가볍고 빠르게"; q.rep = 1; return q; }
+        if (wu || cd) { q.name = wu ? "워밍업" : "쿨다운"; const w = /(\d+)분 \(약 ([\d.]+)km\)/.exec(x), v = w ? (w[1] * 60) / w[2] : 0; q.pace = /E 페이스/.test(x) && Z ? Z.target("run", 2, 2, x) : Z ? Z.target("run", 1, 1, "") : ""; if (!q.pace && v && v < 600) q.pace = `${fmtPace(v + 15)}~${fmtPace(v - 5)}`; }
+        else {
+          if (name) q.name = name;
+          if (g.out.length > 1) q.rep = 1;
+          if (hill) q.feel = "오르막 힘차게"; else q.pace = Z && Z.target ? Z.target("run", lo, hi, x) : "";
+          if (/MAF/.test(x)) { q.pace = ""; if (maf) q.bpm = `${maf - 10}–${maf}`; return q; } // MAF는 속도가 아니라 심박을 지키는 훈련
+          const h = MH && MH.v && Z.hrOf ? (Z.hrOf(x, lo, hi) || []).slice(0, 2).map((p) => Math.round((MH.v * p) / 100)) : [];
+          if (h.length === 2 && !hill) q.hr = `심박 ${h[0]}–${h[1]}`;
+        }
+        q.pace = q.pace.replace(/\/km$/, "").replace(/['"]/g, (c) => (c === "'" ? ":" : ""));
+        return q;
+      });
+      const N = part.filter((q) => q.rep).length; let k = 0; // 반복은 몇 번째인지 (2/4)
+      part.forEach((q) => { if (q.rep && N > 1) q.no = `${++k}/${N}`; segs.push(q); });
+    });
+    return segs.length ? { name: String(s.title || "").replace(/^.*?· /, ""), segs, i: 0, t0: 0, d0: 0, total: segs.reduce((a, q) => a + q.m, 0), over: false } : null;
+  }
+  async function attachToday(me) { // 훈련을 고르지 않고 '기록 시작'으로 열어도, 오늘 달리기 훈련이 있으면 그 스케줄을 붙여요
+    let list = [];
+    try { const { data } = await TS.mine(TS.db.from(TS.TABLE).select("id,title,category,notes,completed")).eq("date", iso(new Date())); list = data || []; } catch (e) { return; }
+    const s = list.find((x) => x.category === "러닝" && !x.completed), plan = s && runPlan(s);
+    if (!plan || st !== me || st.status !== "ready" || st.sessionId || st.sport !== "run") return;
+    st.plan = plan; st.auto = true; st.sessionId = s.id; st.sessionTitle = s.title;
+    const gm = /권장 거리[^\n]*?(\d+(?:\.\d+)?)\s?km/.exec(s.notes || ""); if (gm && !st.goalM) { st.goalM = Math.round(+gm[1] * 1000); st.goalFromPlan = true; }
+    if ($("tkGo")) renderReady();
+  }
+  const dropPlan = () => { st.plan = null; if (st.auto) { st.auto = false; st.sessionId = null; st.sessionTitle = ""; if (st.goalFromPlan) { st.goalM = null; st.goalFromPlan = false; } } };
+  // 막대 그래프 (가로 = 시간, 높이·색 = 강도). 지나간 구간은 흐리게
+  const planBars = (p) => { let x = 0; const W = 340, H = 84; return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${p.segs.map((q, i) => { const w = (q.m / p.total) * W, h = Math.max(8, (q.lv / 5) * H), r = `<rect data-i="${i}" x="${x.toFixed(2)}" y="${(H - h).toFixed(1)}" width="${Math.max(0.8, w - (w > 3 ? 1 : 0.2)).toFixed(2)}" height="${h.toFixed(1)}" rx="1" fill="${zCol(q.z)}"/>`; x += w; return r; }).join("")}</svg>`; };
+  const planLegend = (p) => { const m = [0, 0, 0, 0, 0]; p.segs.forEach((q) => { m[q.z - 1] += q.m; }); return m.map((v, i) => (v > 0 ? `<span><i style="background:${zCol(i + 1)}"></i>Z${i + 1} <b>${Math.max(1, Math.round((v / p.total) * 100))}%</b></span>` : "")).join(""); };
+  const segBig = (q) => (q.bpm ? `심박 ${q.bpm}` : q.pace || q.feel);
+  function planPage(p) {
+    return `<div class="tk-page tk-plan">
+      <div class="pl-h"><b>${esc(TS.plain ? TS.plain(p.name) : p.name)}</b><span>종료까지 <b id="plTot"></b></span></div>
+      <div class="pl-g" id="plG">${planBars(p)}</div><div class="pl-lg">${planLegend(p)}</div>
+      <div class="bg-now" id="plNow"></div>
+      <div class="pl-nx"><div class="bg-next" id="plNext"></div><button type="button" class="pill" id="plSkip">넘기기</button></div>
+      <div class="bg-list" id="plList">${p.segs.map((q, i) => `<div class="bg-row" data-seg="${i}"><span class="bg-dot" style="background:${zCol(q.z)}"></span><span class="bg-rl"><b>${esc(segBig(q))}</b> · ${esc(q.name)}${q.no ? ` ${q.no}` : ""}</span>${q.hr ? `<span class="bg-rh">${esc(q.hr)}</span>` : ""}<span class="bg-rt">${segTxt(q)}</span></div>`).join("")}</div>
+      <div class="bg-ctrl">${st.status === "paused" ? '<button type="button" class="go-on" data-act="resume">계속</button>' : '<button type="button" class="pause" data-act="pause">일시정지</button>'}<button type="button" class="stop" data-act="stop">종료</button></div>
+    </div>`;
+  }
+  // 지금 구간이 끝났으면 다음으로 (시간 구간은 시간, 거리 구간은 GPS 거리로)
+  function stepPlan() {
+    const p = P(); if (!p || p.over || st.status !== "running") return;
+    const t = elapsed() / 1000, was = p.i;
+    while (!p.over) {
+      const q = p.segs[p.i];
+      if (q.mt) { if (st.dist - p.d0 < q.mt) break; p.d0 += q.mt; p.t0 = t; } else { if (t - p.t0 < q.sec) break; p.t0 += q.sec; p.d0 = st.dist; }
+      if (p.i === p.segs.length - 1) p.over = true; else p.i++;
+    }
+    if ((p.i !== was || p.over) && TS.buzz) TS.buzz(p.over ? [300, 150, 300, 150, 300] : p.segs[p.i].lv >= 3 ? [250, 100, 250] : 250);
+  }
+  function goSeg(i) { const p = P(); if (!p || i < 0 || i >= p.segs.length) return; p.over = false; p.i = i; p.t0 = elapsed() / 1000; p.d0 = st.dist; if (TS.buzz) TS.buzz(80); paintPlan(); }
+  function paintPlan() {
+    const p = P(), now = $("plNow"); if (!p || !now) return;
+    const q = p.segs[p.i], nx = p.segs[p.i + 1], t = elapsed() / 1000, bpm = TS.HR && TS.HR.status === "on" ? TS.HR.current() : null;
+    const left = q.mt ? Math.max(0, q.mt - (st.dist - p.d0)) : Math.max(0, q.sec - (t - p.t0)), share = q.mt ? left / q.mt : left / q.sec;
+    const rem = p.over ? 0 : q.m * share + p.segs.slice(p.i + 1).reduce((a, y) => a + y.m, 0);
+    $("plTot").textContent = p.over ? "끝" : `약 ${Math.max(1, Math.round(rem))}분`;
+    now.style.borderColor = p.over ? "var(--accent)" : zCol(q.z);
+    if (p.over) now.innerHTML = '<div class="bg-watt pl-w">스케줄 끝</div><div class="bg-left">종료를 누르면 저장해요</div>';
+    else {
+      const v = curSpeed(), sec = v > 0.6 ? 1000 / v : 0, lim = (/(\d+):(\d+)~(\d+):(\d+)/.exec(q.pace) || []).slice(1).map(Number); // 지금 페이스가 목표보다 빠른지·느린지
+      const cue = sec && lim.length === 4 && t - p.t0 > 20 ? (sec < lim[2] * 60 + lim[3] - 5 ? " · 조금 빨라요" : q.lv >= 2.6 && sec > lim[0] * 60 + lim[1] + 5 ? " · 조금 느려요" : "") : "";
+      now.innerHTML = `<div class="bg-zline" style="color:${zCol(q.z)}">Z${q.z} ${esc(q.name)}${q.no ? ` ${q.no}` : ""}${q.hr ? `<em>${esc(q.hr)}</em>` : ""}</div>
+        <div class="bg-watt${q.pace || q.bpm ? "" : " pl-w"}">${esc(q.bpm || segBig(q))}${q.bpm ? "<small>bpm</small>" : q.pace ? "<small>/km</small>" : ""}</div>
+        <div class="bg-left">${q.mt ? mTxt(left) : clock(left)} 남음</div>
+        <div class="bg-hr">${sec || bpm ? `<span class="live">지금 ${[sec ? fmtPace(sec).replace("'", ":").replace('"', "") : "", bpm ? `심박 ${bpm}` : ""].filter(Boolean).join(" · ")}${cue}</span>` : ""}</div>`;
+    }
+    $("plNext").innerHTML = p.over ? "" : nx ? `다음 ▸ <b>${esc(segBig(nx))}</b> · ${segTxt(nx)} (${esc(nx.name)}${nx.no ? ` ${nx.no}` : ""})` : "마지막 구간이에요";
+    $("plSkip").style.visibility = p.over || !nx ? "hidden" : "";
+    const at = p.over ? p.segs.length : p.i;
+    if ($("plList").dataset.at === String(at)) return;
+    const list = $("plList"), rows = [...list.children], cur = rows[Math.min(at, rows.length - 1)]; list.dataset.at = at;
+    rows.forEach((r, k) => { r.classList.toggle("cur", k === at); r.classList.toggle("done", k < at); });
+    $("plG").querySelectorAll("rect").forEach((r) => { r.style.opacity = +r.dataset.i < at ? 0.35 : 1; });
+    list.scrollTop = cur.offsetTop - (list.clientHeight - cur.offsetHeight) / 2; // (scrollIntoView는 옆으로 넘긴 화면까지 되돌려 놓아서 안 써요)
+  }
+
   // ---------- 준비 화면 ----------
   function renderReady() {
-    const hint = st.sessionTitle ? `<div class="card" style="margin-top:14px"><div class="eyebrow">오늘의 훈련</div><b>${esc(st.sessionTitle)}</b>
+    const pl = P();
+    const hint = pl ? `<div class="card pl-card" style="margin-top:14px"><div class="spread"><b>${esc(TS.plain ? TS.plain(pl.name) : pl.name)}</b><button type="button" class="pill" id="tkNoPlan">스케줄 빼기</button></div>
+      <div class="pl-g">${planBars(pl)}</div><div class="pl-lg">${planLegend(pl)}</div></div>` : st.sessionTitle && !(st.auto && st.sport !== "run") ? `<div class="card" style="margin-top:14px"><div class="eyebrow">오늘의 훈련</div><b>${esc(st.sessionTitle)}</b>
       ${st.sessionNote ? `<div class="hint mt" style="white-space:pre-line">${esc(st.sessionNote)}</div>` : ""}</div>` : "";
     ov.innerHTML = `<div class="trk">
       <div class="trk-top">
@@ -300,11 +410,13 @@
     };
     $("tkManual").onclick = () => { const s = st.sport; closeAll(); TS.openManual({ sport: s }); };
     $("tkGo").onclick = begin; // 카운트다운 없이 바로 시작
+    if ($("tkNoPlan")) $("tkNoPlan").onclick = () => { dropPlan(); renderReady(); };
     bindHrBox();
   }
 
   function begin() {
     st.nextSplit = splitUnit();
+    if (st.auto && st.sport !== "run") dropPlan(); // 다른 종목으로 바꿨으면 오늘 달리기 훈련과 잇지 않아요
     st.status = "running";
     st.startedAt = new Date().toISOString();
     st.acc = 0;
@@ -318,14 +430,20 @@
 
   // ---------- 측정 화면 ----------
   function renderLive() {
-    const bike = st.sport === "bike";
-    ov.innerHTML = `<div class="trk${st.status === "paused" ? " paused" : ""}" id="tkLive">
+    const bike = st.sport === "bike", pl = P(), base = pl ? 1 : 0; // 스케줄이 있으면 첫 화면은 스케줄, 넘기면 기록 → 랩
+    if (pl && TS.guideCss) TS.guideCss();
+    const ctrl = `<div class="ctrl">${st.status === "paused"
+        ? `<button type="button" class="white" data-act="stop">종료</button><button type="button" class="primary" data-act="resume">계속</button>`
+        : `<button type="button" class="white b-lap" data-act="lap">${(TS.ICO && TS.ICO.flag) || ""}<span>랩</span></button><button type="button" class="white" data-act="pause">일시<br>정지</button>`}</div>`;
+    const tab = (n, name) => `<button type="button" data-pg="${n}" class="${st.page === n ? "on" : ""}">${"①②③"[n]} ${name}</button>`;
+    ov.innerHTML = `<div class="trk${st.status === "paused" ? " paused" : ""}${pl ? " pl" : ""}" id="tkLive">
       <div class="trk-top"><span class="row"><button type="button" class="pill" id="tkHomeLive" title="기록은 계속돼요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>홈</button>
         <span class="eyebrow tk-sp" style="margin:0">${/^(run|bike|swim)$/.test(st.sport) && TS.ui && TS.ui.em ? TS.ui.em(st.sport) : SP[st.sport].icon} ${SP[st.sport].name}${st.status === "paused" ? " · 일시정지" : ""}</span></span>
         <div class="gps" id="tkGps"><span class="dot"></span>GPS</div></div>
-      <div class="tk-tabs"><button type="button" data-pg="0" class="${st.page ? "" : "on"}">① 기록</button><button type="button" data-pg="1" class="${st.page ? "on" : ""}">② 랩 <span id="tkLapN">${st.laps.length ? st.laps.length : ""}</span></button></div>
+      <div class="tk-tabs">${pl ? tab(0, "스케줄") : ""}${tab(base, "기록")}${tab(base + 1, `랩 <span id="tkLapN">${st.laps.length ? st.laps.length : ""}</span>`)}</div>
       <div class="tk-pages" id="tkPages">
-      <div class="tk-page">
+      ${pl ? planPage(pl) : ""}
+      <div class="tk-page" id="tkRec">
       <div class="live-dist num" id="tkDist">${fmtKm(st.dist)}</div>
       <div class="live-unit">킬로미터</div>
       ${st.goalM ? `<div class="goal-live"><div class="spread"><span id="tkGoalTxt">목표 ${fmtKm(st.goalM)}km</span><span id="tkGoalLeft" class="hint"></span></div>
@@ -337,28 +455,30 @@
       </div>
       <div id="tkHr" style="text-align:center;margin-bottom:14px">${hrLiveHtml()}</div>
       <div class="card" id="tkSplits" style="display:none"></div>
+      ${pl ? ctrl : ""}
       </div>
       <div class="tk-page">
         <div class="lap-now"><div><b class="num" id="tkLapT">0:00</b><span>이번 랩 시간</span></div><div><b class="num" id="tkLapD">0.00</b><span>이번 랩 거리 km</span></div><div class="lap-avgbox"><b class="num" id="tkLapA">-</b><span id="tkLapAL">${bike ? "랩 평균 속도 km/h" : "랩 평균 페이스"}</span></div></div>
         <div class="card lap-list" id="tkLaps"></div>
+        ${pl ? ctrl : ""}
       </div>
       </div>
-      <div class="ctrl">${st.status === "paused"
-        ? `<button type="button" class="white" id="tkStop">종료</button><button type="button" class="primary" id="tkResume">계속</button>`
-        : `<button type="button" class="white" id="tkLap">${(TS.ICO && TS.ICO.flag) || ""}<span>랩</span></button><button type="button" class="white" id="tkPause">일시<br>정지</button>`}</div>
+      ${pl ? "" : ctrl}
     </div>`;
     const pages = $("tkPages");
     const goPg = (n) => { st.page = n; pages.scrollTo({ left: n * pages.clientWidth, behavior: "smooth" }); ov.querySelectorAll("[data-pg]").forEach((b) => b.classList.toggle("on", +b.dataset.pg === n)); };
     ov.querySelectorAll("[data-pg]").forEach((b) => { b.onclick = () => goPg(+b.dataset.pg); });
     pages.addEventListener("scroll", () => { const n = Math.round(pages.scrollLeft / Math.max(1, pages.clientWidth)); if (n !== st.page) { st.page = n; ov.querySelectorAll("[data-pg]").forEach((b) => b.classList.toggle("on", +b.dataset.pg === n)); } }, { passive: true });
-    if (st.page) requestAnimationFrame(() => { pages.scrollLeft = pages.clientWidth; });
-    if ($("tkLap")) $("tkLap").onclick = lap;
+    if (st.page) { const n = st.page, at = () => { pages.scrollLeft = n * pages.clientWidth; }; at(); requestAnimationFrame(at); }
+    const ACT = { lap: () => lap(), pause, resume, stop };
+    ov.querySelectorAll("[data-act]").forEach((b) => { b.onclick = ACT[b.dataset.act]; });
+    if (pl) {
+      $("plSkip").onclick = () => goSeg(pl.i + 1);
+      ov.querySelectorAll("[data-seg]").forEach((r) => { r.onclick = async () => { const i = +r.dataset.seg, q = pl.segs[i]; if ((i !== pl.i || pl.over) && await TS.ask(`'${q.name}${q.no ? ` ${q.no}` : ""} · ${segTxt(q)}' 구간으로 옮길까요?`, "옮기기")) goSeg(i); }; });
+    }
     if (st.fix) onPos({ coords: { latitude: st.fix.lat, longitude: st.fix.lng, accuracy: st.fix.accuracy } });
     if (DEMO) setGps("ok", "테스트 모드 (가짜 GPS)");
     $("tkHomeLive").onclick = () => { hide(); if (TS.goHome) TS.goHome(); }; // 기록은 계속, 홈의 '기록 중 — 돌아가기'로 다시 열기
-    if ($("tkPause")) $("tkPause").onclick = pause;
-    if ($("tkResume")) $("tkResume").onclick = resume;
-    if ($("tkStop")) $("tkStop").onclick = stop;
     updateLive();
   }
   function curSpeed() { // 최근 20초 평균 (m/s)
@@ -371,7 +491,10 @@
     return dt > 0 ? dd / dt : 0;
   }
   function updateLive() {
-    if (!st || !$("tkDist")) return;
+    if (!st) return;
+    stepPlan();
+    if (!$("tkDist")) return;
+    paintPlan();
     const sec = elapsed() / 1000;
     const bike = st.sport === "bike";
     $("tkDist").textContent = fmtKm(st.dist); $("tkDist").classList.toggle("lg", st.dist >= 99995);
@@ -398,7 +521,7 @@
       const unit = splitUnit() / 1000;
       const rows = (n) => { box.innerHTML = `<div class="eyebrow">구간 기록</div>` + st.splits.slice(-n).reverse().map((s) =>
         `<div class="pr-row"><span>${s.km}km</span><b>${bike ? `${((unit * 3600) / s.sec).toFixed(1)} km/h` : fmtPace(s.sec / unit)}</b></div>`).join(""); };
-      for (let n = 3; n; n--) { rows(n); if ($("tkLive").offsetHeight <= ov.clientHeight) break; if (n === 1) box.style.display = "none"; } // 랩·일시정지 버튼이 화면 밖으로 밀리지 않게, 자리가 모자라면 줄 수를 줄여요
+      for (let n = 3; n; n--) { rows(n); if (P() ? $("tkRec").scrollHeight <= $("tkRec").clientHeight : $("tkLive").offsetHeight <= ov.clientHeight) break; if (n === 1) box.style.display = "none"; } // 랩·일시정지 버튼이 화면 밖으로 밀리지 않게, 자리가 모자라면 줄 수를 줄여요
     }
   }
   // 🏁 랩: 누를 때마다 이번 바퀴의 시간·거리를 기록해요 (② 랩 페이지에서 봐요)
@@ -657,6 +780,11 @@
   function ensure() {
     if (ov) return;
     ov = document.createElement("div"); ov.id = "bgOv"; document.body.appendChild(ov);
+    TS.guideCss();
+  }
+  let cssOn = false;
+  TS.guideCss = function () { // 달리기 스케줄 화면(위 renderLive)도 같은 모양을 써요
+    if (cssOn) return; cssOn = true;
     const css = document.createElement("style"); css.textContent = `
       #bgOv{position:fixed;inset:0;z-index:4000;display:none;flex-direction:column;
         background:var(--bg,#2a2f3a);color:var(--text,#f2f5fa);
