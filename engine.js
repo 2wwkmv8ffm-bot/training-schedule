@@ -1389,7 +1389,7 @@
     { lv: 4, name: "🔥 탄력", band: 1, q: "주 1~2회", ratio: 88, desc: "역치와 짧은 인터벌을 번갈아. 한 번의 고강도 양은 아직 적게." },
     { lv: 5, name: "💪 파워업", band: 2, q: "주 2회", ratio: 85, desc: "질 훈련 주 2회(역치 + 인터벌). 롱 세션으로 지구력을 키워요." },
     { lv: 6, name: "⚡ 스피드", band: 2, q: "주 2회", ratio: 82, desc: "질 훈련 주 2회, 세트 길이를 늘려요. 레이스 페이스 연습 시작." },
-    { lv: 7, name: "🚀 레이서", band: 3, q: "주 1~3회", ratio: 80, desc: "강한 날 수는 그대로, 그날 두 가지를 이어서 해요(예: 역치 + 인터벌). 한 번에 달리기 10km · 자전거 35분까지." },
+    { lv: 7, name: "🚀 레이서", band: 3, q: "주 1~3회", ratio: 80, desc: "강한 날에 두 가지를 이어서 해요(예: 역치 + 인터벌). 한 번에 달리기 10km · 자전거 35분까지." },
     { lv: 8, name: "🦅 마스터", band: 4, q: "주 1~3회", ratio: 80, desc: "강한 날 두 가지를 이어서, 한 번에 달리기 12km · 자전거 40분까지. 회복(잠·영양)이 성적을 좌우해요." },
     { lv: 9, name: "🏅 챌린저", band: 5, q: "주 1~3회", ratio: 80, desc: "많은 양 + 강한 날 두 가지를 이어서, 한 번에 달리기 14km · 자전거 45분까지. 쉬운 날은 정말 쉽게." },
     { lv: 10, name: "👑 엘리트", band: 5, q: "주 1~3회", ratio: 80, desc: "엘리트 상위 그룹. 한 번에 달리기 15km · 자전거 50분까지. 쉬운 날·힘든 날 구분이 가장 중요해요." },
@@ -1460,6 +1460,8 @@
   // 💪 레벨 7~10: 강한 '날'은 늘리지 않고, 한 가지로 다 못 채운 강한 양을 같은 날 다른 종류로 이어서 채워요 (사용자 결정)
   //    BIG_DAY = 강한 날 하루의 강한 양 (달리기 km · 자전거 분) — 다니엘스의 '역치 + 반복', '인터벌 + 역치'처럼 섞는 훈련
   const BIG_DAY = { 7: { run: 10, bike: 35 }, 8: { run: 12, bike: 40 }, 9: { run: 14, bike: 45 }, 10: { run: 15, bike: 50 } };
+  // 📊 레벨 7~10 달리기의 한 주 강한 비율 (사용자 결정, 80:20 기준): 주 5일 15%(강한 날 2번 = 10% + 5%) · 6일 18%(2번) · 7일 20%(3번). 다른 비율을 고르면 그만큼 같이 움직여요
+  const RUN_SHARE = (days) => ({ 5: 0.15, 6: 0.18 }[days] || 0.2) / 0.2;
   const TWO = { T_cruise: ["역치", "T"], I: ["인터벌", "I"], R: ["스피드", "R"], M_pace: ["M 페이스", "M"] }; // 이어서 하는 구간의 [이름, 표시]
   const ONE = { T_tempo: "역치", T_cruise: "역치", I: "인터벌", R: "스피드", Hills: "언덕", Fartlek: "파틀렉", threshold: "역치", vo2: "인터벌", anaerobic: "스프린트", race: "레이스", mixed: "혼합" }; // 앞 구간의 짧은 이름 (제목이 잘리지 않게)
   const runCap = (lv) => (lv >= 9 ? { T_tempo: 10, T_cruise: 10, Nor: 12, Double: 12, Fartlek: 8, Hills: 7, I: 8, R: 5 } : { T_tempo: 8, T_cruise: 8, Nor: lv >= 7 ? 10 : 8, Double: lv >= 7 ? 10 : 8, Fartlek: 6, Hills: 6, I: 6, R: 4 });
@@ -1470,6 +1472,7 @@
     const reps = (tot, want, lo = 2, hi = 12) => { const n = clamp(Math.round(tot / want), lo, hi); return [n, tot / n]; };
     // 🧢 한 세션 질(고강도) 거리 상한 (km) — 한 번에 너무 많이 넣지 않게 (다니엘스 권장 범위: I는 주간 10km라 한 번엔 더 적게)
     const RUN_HI_CAP = runCap(W2 ? W2.lv : 0);
+    if (W2) { RUN_HI_CAP.R = Math.min(W2.wk * 0.05, 8); RUN_HI_CAP.I = Math.min(W2.wk * 0.08, RUN_HI_CAP.I + 1); } // 스피드 5% · 인터벌 8%까지
     // 자전거도 세션별 질훈련 상한 (km) — VO2 6분×12(72분) 같은 과한 세션을 막아요 (레이스·브릭은 그대로)
     const BIKE_HI_CAP = { Tempo: 30, SS: 30, Thr: 20, VO2: 13, Ana: 6, Force: 24, Nor: 20, Double: 20 };
     const steps = [], txt = [];
@@ -1514,7 +1517,7 @@
         if (kind === 1) return `${h >= 6 ? 2 : 1.5}km × ${n(h >= 6 ? 2 : 1.5)}회 (${tp}), 사이 ${rs} 조깅`;
         if (kind === 2 && h >= 6) return `3km × ${n(3)}회 (${tp}), 사이 ${rs} 조깅`;
         if (kind === 3 || kind === 2) { const m = [6, 8, 10][Math.floor(k / 8) % 3], perKm = R ? (R.T + 4) / 60 : 4.5; return `${m}분 × ${Math.max(2, Math.round((h * perKm) / m))}회 (${tp}), 사이 ${rs} 조깅`; }
-        if (kind === 4) return `400m × ${Math.min(12, n(0.4))}회 (${tp} — 짧고 많이, 리듬 유지), 사이 30초 서서 쉬기`;
+        if (kind === 4) return `400m × ${Math.min(W2 ? 25 : 12, n(0.4))}회 (${tp} — 짧고 많이, 리듬 유지), 사이 30초 서서 쉬기`;
         if (kind === 5) return h >= 6 ? `1.6km × ${n(1.6)}회 (${tp}), 사이 ${rs} 조깅` : `1.2km × ${n(1.2)}회 (${tp}), 사이 ${rs} 조깅`; // (피라미드는 쓰지 않아요 — 같은 거리 반복이 페이스 익히기에 좋아요)
         if (kind === 6) return `(2km + 1km) × ${Math.max(1, Math.round(h / 3))}세트 (${tp}), 사이 ${rs} 조깅`;
         return `800m × ${n(0.8)}회 (${tp}), 사이 ${rs} 조깅`;
@@ -1565,7 +1568,7 @@
       hiSum = hb / 30 + hr / 12; tot = (D.bike || 0) / 27 + (D.run || 0) / 11; // 시간 비율 추정
       txt.push(hb ? `자전거 고강도 ${km(hb)}` : "", hr ? `달리기 고강도 ${km(hr)}` : "");
     } else if (disc === "run" && H.run != null) {
-      const h1 = Math.min(H.run, RUN_HI_CAP[type] || Infinity), t2 = W2 ? secondOf(type, H.run - h1) : null, h = h1 + (t2 ? t2[1] : 0), e = ez("run", D.run, h, 3, 2, (v) => `워밍업: E 페이스 ${km(v)} + 스트라이드 20초 × 4`, (v) => `쿨다운: E 페이스 ${km(v)}`, (v) => `E 페이스 ${km(v)} (쉬운 강도)`);
+      const cap1 = RUN_HI_CAP[type] || Infinity, t2 = W2 ? secondOf(type, H.run - cap1) : null, h1 = Math.min(H.run, W2 && !t2 && !/^[IR]$/.test(type) ? cap1 * 1.25 : cap1), h = h1 + (t2 ? t2[1] : 0), e = ez("run", D.run, h, 3, 2, (v) => `워밍업: E 페이스 ${km(v)} + 스트라이드 20초 × 4`, (v) => `쿨다운: E 페이스 ${km(v)}`, (v) => `E 페이스 ${km(v)} (쉬운 강도)`);
       if (t2) { two = t2[0]; steps.push(e.pre, `메인 1: ${runMain(h1, type)}`, "회복: 3분 아주 천천히 조깅", `메인 2: ${runMain(t2[1], two === "T_cruise" ? "T2nd" : two)}`, ...e.post); }
       else steps.push(e.pre, runMain(h, type), ...e.post);
       hiSum = h; tot = D.run; txt.push(`고강도 ${km(h)} · 저강도 ${km(D.run - h)}`);
@@ -2046,22 +2049,46 @@
         // 📅 주 운동 횟수별 구성 (모든 종목): 3번 = 쉬운 날 2 + 강도 1 · 4번 = 쉬운 날 2 + 강도 1 + 리듬 1 · 5번 = 쉬운 날 3 + 강도 1 + 리듬 1
         //    리듬 날 = 쉬운 강도로 거리를 채우고 마지막에 짧게 빠르게 (자전거 4분 이내 · 달리기 1,000m 이내 · 수영 400m 이내)
         const cntX = units.filter((u) => u.p[0] === x).length;
-        if (cntX <= 5 && hu.length > 1) { // 강도 날은 하루만 — 나머지는 쉬운 훈련으로 (브릭은 두 종목이라 그대로 두고 고강도 거리만 나눠요)
+        const duo = x === "run" && bigRun && !tri && cntX === 5; // 레벨 7~10 주 5일 달리기: 강한 날 2번 (사이에 쉬운 날)
+        if (duo) {
+          const hard2 = (u) => u.p[0] === x && u.k !== longKey, gap = (a, b) => Math.abs(a.d - b.d) >= 2, okD = (u) => pref(u.d) !== "easy" && u.d !== firstTr && !RD[u.d];
+          const solo = hu.filter((u) => u.p[0] === x).sort((a, b) => (pref(b.d) === "hard") - (pref(a.d) === "hard") || a.d - b.d), one = solo[0];
+          let sec = one && solo.slice(1).filter((u) => gap(u, one)).sort((a, b) => okD(b) - okD(a) || Math.abs(b.d - longDay) - Math.abs(a.d - longDay))[0];
+          if (one && !sec) {
+            sec = units.filter((u) => u !== one && hard2(u) && okD(u) && gap(u, one) && sessDist[u.k] && sessDist[u.k][x]).sort((a, b) => (Math.abs(b.d - longDay) >= 2) - (Math.abs(a.d - longDay) >= 2) || Math.abs(b.d - one.d) - Math.abs(a.d - one.d))[0];
+            if (sec) sec.p = [x, BASE_LIKE.includes(phase) ? (one.p[1] === "Hills" ? "Fartlek" : "Hills") : one.p[1]];
+          }
+          if (sec && phil === "norwegian" && VW % 2 && sec.p[1] === "Hills") sec.p = [x, "Nor"]; // 노르웨이식: 역치 바로 아래와 언덕을 번갈아
+          if (sec && phil !== "norwegian" && !BASE_LIKE.includes(phase)) { // 종류를 다르게: 역치 + 스피드 · 인터벌 + 역치 …
+            const fam = (t) => (/^T_/.test(t) ? "T" : t), A = fam(one.p[1]), B = fam(sec.p[1]), odd = VW % 2;
+            if (A === B) sec.p = [x, A === "T" ? (odd ? "R" : "I") : "T_cruise"];
+            else if (odd && A === "T" && B === "I") sec.p = [x, "R"];
+            else if (odd && A === "I" && B === "T") one.p = [x, "R"];
+            else if (!/^[TM]/.test(A) && !/^[TM]/.test(B)) sec.p = [x, "T_cruise"]; // 둘 중 하나는 역치 — 한 번에 가장 많이 할 수 있는 종류라 15%가 채워져요
+          }
+          solo.forEach((u) => { if (u !== one && u !== sec) u.p = [x, "E"]; });
+          hu = sec ? [one, sec] : [one].filter(Boolean);
+          hu.forEach((u) => { if (!u.s) plan[u.d] = u.p; }); solo.forEach((u) => { if (!u.s) plan[u.d] = u.p; });
+        } else if (cntX <= 5 && hu.length > 1) { // 강도 날은 하루만 — 나머지는 쉬운 훈련으로 (브릭은 두 종목이라 그대로 두고 고강도 거리만 나눠요)
           const easyT = { run: "E", bike: "Z2", swim: "EN" }[x], solo = hu.filter((u) => u.p[0] === x), bricks = hu.filter((u) => u.p[0] !== x);
           solo.slice(1).forEach((u) => { u.p = [x, easyT]; if (!u.s) plan[u.d] = u.p; });
           hu = [...solo.slice(0, 1), ...bricks];
         }
-        if ((cntX >= 4 && cntX <= 5) || (x === "swim" && phil === "polarized" && cntX >= 2 && cntX <= 3)) { // 폴라라이즈 수영 주 2~3회: 빡센 세션 1 + 대쉬(리듬) 1
+        if ((cntX >= 4 && cntX <= 5 && (!duo || hu.length === 1)) || (x === "swim" && phil === "polarized" && cntX >= 2 && cntX <= 3)) { // 폴라라이즈 수영 주 2~3회: 빡센 세션 1 + 대쉬(리듬) 1
           const d0 = hu[0].d;
           const cand = units.filter((u) => u !== hu[0] && u.p[0] === x && u.p[1] !== "Rec" && sessDist[u.k] && sessDist[u.k][x] >= { swim: 1000, run: 4, bike: 15 }[x] && EASY.includes(u.p[1]) && u.k !== longKey && !RD[u.d]) // 너무 짧은 날엔 마무리를 안 붙여요 // 리듬 날은 거의 쉬운 훈련이라 '가볍게' 날에도 넣어요
             .sort((a, b) => (Math.abs(b.d - d0) >= 2) - (Math.abs(a.d - d0) >= 2) || sessDist[a.k][x] - sessDist[b.k][x])[0];
           if (cand) { rhythm[cand.k] = x; rhythmTxt.push(DISC[x].name); }
         }
-        const hiT = targets[x] * (1 - L / 100);
+        const hiT = targets[x] * (1 - L / 100) * (x === "run" && bigRun && cntX >= 5 ? RUN_SHARE(cntX) : 1);
         // 훈련 종류별 한 번에 넣을 수 있는 고강도 상한 (다니엘스: R 5%·최대 8km, I 8%·최대 10km, T 10%, M 20%·최대 29km)
         const capOf = (ty) => (x !== "run" ? Infinity : ty === "R" ? Math.min(targets.run * 0.05, 8) : ty === "I" ? Math.min(targets.run * 0.08, 10)
           : /^T_/.test(ty) ? targets.run * 0.1 : /^M_/.test(ty) ? Math.min(targets.run * 0.2, 29) : ty === "Nor" || ty === "Double" ? targets.run * 0.12 : targets.run * 0.08);
         const share = {}; let left = hiT, open = hu.slice();
+        if (duo && hu.length === 2) { // 10% + 5%: 역치처럼 한 번에 많이 할 수 있는 쪽에 두 몫, 다른 쪽에 한 몫
+          const [a, b] = hu.slice().sort((p, q) => capOf(q.p[1]) - capOf(p.p[1]));
+          share[b.k] = Math.min(capOf(b.p[1]), hiT / 3); share[a.k] = Math.min(bigRun.run, hiT - share[b.k]); left = 0;
+        }
         for (let it = 0; it < 6 && left > 1e-6 && open.length; it++) { // 물 채우듯이: 상한에 걸린 훈련은 빼고 나머지에 나눠요
           const each = left / open.length;
           open.forEach((u) => { const add = Math.min(each, capOf(u.p[1]) - (share[u.k] || 0)); share[u.k] = (share[u.k] || 0) + add; left -= add; });
@@ -2070,7 +2097,12 @@
         if (left > 1e-6) { // 상한을 다 채워도 남으면 (설정 비율 우선) 고르게 더하고, 질 훈련 개수를 늘리는 쪽을 더 좋게 평가
           // 그래도 한 번에 너무 많은 고강도는 안 넣어요 (안전 상한: 달리기 15km · 자전거 45km · 수영 2,500m) — 넘치는 만큼은 쉬운 강도로 남겨요
           const ABS = x === "run" && bigRun ? bigRun.run : { run: 15, bike: 45, swim: 2500 }[x];
-          hu.forEach((u) => { share[u.k] = Math.min(Math.max(share[u.k] || 0, ABS), (share[u.k] || 0) + left / hu.length); });
+          const fr = x === "run" && bigRun ? hu.filter((u) => !/^[IR]$/.test(u.p[1])) : hu, top = fr.length ? fr : hu; // 레벨 7~10: 인터벌·스피드는 한도까지만, 남는 양은 역치 같은 날에
+          top.forEach((u) => { share[u.k] = Math.min(Math.max(share[u.k] || 0, ABS), (share[u.k] || 0) + left / top.length); });
+          if (top !== hu && cntX >= 6) { // 그래도 모자라면 인터벌·스피드 날에 두 번째 메인을 이어서
+            let more = hiT - hu.reduce((a, u) => a + share[u.k], 0); const rest = hu.filter((u) => !top.includes(u));
+            rest.forEach((u, i) => { const add = clamp(more / (rest.length - i), 0, Math.max(0, ABS - share[u.k])); share[u.k] += add; more -= add; });
+          }
           ratioScore += 1 + left / Math.max(1, hiT);
         }
         const per = hiT / hu.length;
@@ -3039,7 +3071,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, PLAN_V: "4", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, PLAN_V: "5", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
