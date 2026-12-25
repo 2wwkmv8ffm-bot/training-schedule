@@ -1,0 +1,9 @@
+// 지금 / 새 안 / 참고표 비교 자료 만들기: OUT=폴더 node tools/engine-check/mixgen.js 육상 5 10K
+const Z=require('./zmix.js'),fs=require('fs');const s=process.argv[2],nds=process.argv[3].split(',').map(Number),evs=process.argv[4]&&process.argv[4].split(',');const W=Z.load();
+const EV=evs||{수영:['sprint','middle','distance','ow'],자전거:['tt','road','gran'],육상:['5K','10K','half','full'],철인3종:['sprint','olympic','half','full']}[s],sk={수영:'swim',자전거:'bike',육상:'run',철인3종:'tri'}[s];
+const rd=(a)=>{const f=a.map(Math.floor);let d=100-f.reduce((x,y)=>x+y,0);a.map((v,i)=>[v-f[i],i]).sort((x,y)=>y[0]-x[0]).slice(0,d).forEach(([,i])=>f[i]++);return f};
+const short=(x)=>{const L=(x.steps||[]).filter(t=>/^(\d\. )?메인|^인터벌|^본 구간|^달리기:|^자전거/.test(t)&&!/\(z2\)|E 페이스|아주 천천히/.test(t));return L.map(t=>t.replace(/^(\d\. )?(메인( \d)?|인터벌|본 구간): /,'').replace(/○/g,'').replace(/ \(\d+:\d+\/km\)/g,'').replace(/ @\d+'\d+"/g,'').replace(/ · 총.*$/,'').replace(/ · 심박.*$/,'').replace(/, 사이.*$/,'').replace(/ \(z(\d)\)/,' Z$1').replace(/ — .*$/,'')).join(' + ').slice(0,70)};
+const wk=(P,i)=>P.week(i).sessions.filter(x=>x.minutes).map(x=>{const z=Z.zmin(W,x);let top=0;for(let k=4;k>=0;k--)if(z[k]>=(k>1?3:1)){top=k+1;break}if(x.lvl<=2)top=x.lvl;return [x.day,x.disc,x.name,x.minutes,top,top>=3?short(x):'']});
+const out={};for(const e of EV)for(const nd of nds)for(let lv=1;lv<=10;lv++){const p0=Z.prof(s,e,lv,nd),p1=Z.prof(s,e,lv,nd,{zoneMix:'table'});const a=Z.mix(W,p0),b=Z.mix(W,p1);W.__p=p1;const P0=W.TS.E.buildPlan(p0),P1=W.TS.E.buildPlan(p1);let i=9;while(i<20&&!P1.week(i).mix)i++;if(b.lv!==lv)console.error('레벨 다름',s,e,nd,lv,b.lv);
+out[[sk,e,nd,lv].join('.')]=[rd(a.pct),rd(b.pct),W.TS.mix.target(sk,e,lv).map(v=>Math.round(v*10)/10),wk(P0,i),wk(P1,i)]}
+fs.writeFileSync(`${process.env.OUT||'.'}/${sk}_${EV[0]}_${nds.join('')}.json`,JSON.stringify(out));

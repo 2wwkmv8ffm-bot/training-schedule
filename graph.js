@@ -157,7 +157,7 @@
     if (easy) {
       body.split("+").forEach((q) => {
         const r = /(\d+)m\s*×\s*(\d+)/.exec(q) || (/(\d+)\s*×\s*(\d+)m/.exec(q) ? [0, /×\s*(\d+)m/.exec(q)[1], /(\d+)\s*×/.exec(q)[1]] : null), fast = /빠르게/.test(q);
-        if (r) { for (let i = 0; i < +r[2]; i++) rep(+r[1], fast ? 5 : 1.5, i === +r[2] - 1); return; }
+        if (r) { for (let i = 0; i < +r[2]; i++) rep(+r[1], fast ? 5 : zoneIn(q) || 1.5, i === +r[2] - 1); return; }
         const d = DIST.exec(q); if (d) swim(meters(d[1], d[2]), /이지/.test(label) ? 2 : 1.5);
       });
       return { name: label || (/워밍업/.test(body) ? "워밍업" : /쿨다운/.test(body) ? "쿨다운" : "이지"), out };
