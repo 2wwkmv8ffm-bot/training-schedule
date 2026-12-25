@@ -974,7 +974,7 @@
         ${levelCard(L, true)}
         <div class="seg" style="margin:0">${ds.map((x) => `<button type="button" class="${cur === x ? "on" : ""}" data-lvd="${x}">${TS.ui.em(x)}${E.DISC[x].name}</button>`).join("")}</div>
         <div class="seg" style="margin:0"><button type="button" class="${!fem ? "on" : ""}" data-lvs="m">남자 기준</button><button type="button" class="${fem ? "on" : ""}" data-lvs="f">여자 기준</button></div>
-        <div class="lv-table">${t.map((r) => `<div class="lv-row${my === r.lv ? " me" : ""}"><b>${r.lv}</b><span><b>${esc(r.name)}</b>${my === r.lv ? " 👈 나" : ""}<br><span class="hint">${esc(r.rec)}<br>${esc(r.vol)} · 질 훈련 ${esc(r.q)} · ${r.lv <= 3 ? "<b>Z3까지만</b> (Z4·Z5 없음)" : r.hiMax != null ? `고강도 최대 ${r.hiMax}% (원하면 올리기 가능)` : "설정한 비율 그대로 (예: 80:20)"}</span></span></div>`).join("")}</div>
+        <div class="lv-table">${t.map((r) => `<div class="lv-row${my === r.lv ? " me" : ""}"><b>${r.lv}</b><span><b>${esc(r.name)}</b>${my === r.lv ? " 👈 나" : ""}<br><span class="hint">${esc(r.rec)}<br>${esc(r.vol)} · 질 훈련 ${esc(r.q)} · ${r.lv <= 3 ? "<b>Z3까지만</b> (Z4·Z5 없음)" : r.hiMax != null ? `고강도 최대 ${r.hiMax}% (원하면 올리기 가능)` : "<b>그날 두 가지를 이어서</b> (예: 역치 + 인터벌)"}</span></span></div>`).join("")}</div>
         ${mine.length > 1 ? '<p class="hint" style="margin:0">철인3종 레벨은 세 종목 레벨을 자전거 45% · 달리기 35% · 수영 20%로 합쳐요 (완주 기록에 미치는 영향 순서).</p>' : ""}
       </div>`;
     }
