@@ -330,9 +330,9 @@
 
   // 운동 → 세그먼트 목록 (정확히 아는 건 그대로, 아니면 초점·시간·이름으로 생성)
   function segsFor(w, M) {
-    if (EXACT[w.n]) return EXACT[w.n];
-    const isHard = !(w.f === "recovery" || w.f === "endurance"); // 강도 운동은 워밍업·쿨다운을 줄여 '목표 존'이 그래프에서 더 크게
-    const wu = isHard ? (M >= 55 ? 8 : M >= 35 ? 6 : 4) : (M >= 70 ? 10 : M >= 40 ? 8 : M >= 25 ? 5 : 3);
+    if (EXACT[w.n]) return EXACT[w.n].map((s) => (s.w && s.m < 10 ? { ...s, m: 10 } : s)); // 워밍업은 언제나 10분 이상 (부상 예방)
+    const isHard = !(w.f === "recovery" || w.f === "endurance"); // 강도 운동은 쿨다운을 줄여 '목표 존'이 그래프에서 더 크게
+    const wu = 10; // 워밍업은 쉬운 날도 10분 (부상 예방)
     const cdBase = M < 25 ? 3 : w.f === "threshold" ? (M >= 70 ? 12 : 8) : isHard ? (M >= 55 ? 8 : 6) : (M >= 70 ? 10 : M >= 40 ? 7 : 5);
     const mid = Math.max(6, R(M - wu - cdBase));
     const scaleSeg = (s, f) => s.seq ? { r: s.r, seq: s.seq.map(([m, p]) => [Math.max(0.25, R(m * f)), p]) }

@@ -206,6 +206,26 @@
     if (rows.length) await db.from(TS.TABLE).insert(rows);
     return rows.length;
   }
+  // 훈련 엔진이 새로워지면(E.PLAN_V) 달력에 이미 넣은 앞으로의 자동 훈련도 새 글로 한 번 바꿔요
+  //  (날짜와 이름, 또는 날짜와 종목·강도가 새 계획과 똑같은 것만 · 지우거나 새로 넣지 않음 · 완료한 날과 코치로 바꾼 날은 그대로)
+  let fresh = false;
+  async function freshNotes() {
+    if (fresh || !profile || syncBusy || profile.holdSync || !(TS.auth && TS.auth.user)) return;
+    const k = "zone.planV." + TS.auth.user.id; try { if (localStorage.getItem(k) === E.PLAN_V) return; } catch (e) { return; }
+    fresh = true;
+    const today = iso(new Date()), { data, error } = await TS.mine(db.from(TS.TABLE).select("id,date,title,category,notes,completed")).gte("date", today).like("notes", "[자동 계획]%");
+    if (error) { fresh = false; return; }
+    const rows = (data || []).filter((s) => !s.completed && !/🧑‍🏫 코치:/.test(s.notes || "")), jobs = [];
+    if (rows.length) {
+      const VS = makeVariants(profile), P = VS[pickIdx(VS)].plan, last = rows.reduce((a, s) => (s.date > a ? s.date : a), today), by = {}, near = {}, head = (s) => `${s.date}|${s.category}|${String(s.notes).split("\n")[0].replace(/ · RPE.*$/, "")}`;
+      for (let i = 0; i < 20; i++) { const W = P.week(i); if (iso(W.start) > last) break; W.sessions.forEach((s) => { const r = rowOf(s, iso(addDays(W.start, s.day))); by[`${r.date}|${r.title}`] = r; near[head(r)] = near[head(r)] ? "x" : r; }); }
+      rows.forEach((s) => { const n = near[head(s)], r = by[`${s.date}|${s.title}`] || (n !== "x" && rows.filter((x) => head(x) === head(s)).length === 1 ? n : null); if (r && r.notes !== s.notes) jobs.push([s.id, { title: r.title, notes: r.notes, duration_min: r.duration_min, intensity: r.intensity }]); });
+    }
+    let bad = false;
+    for (let i = 0; i < jobs.length; i += 8) (await Promise.all(jobs.slice(i, i + 8).map(([id, v]) => db.from(TS.TABLE).update(v).eq("id", id)))).forEach((r) => { if (r.error) bad = true; });
+    if (!bad) try { localStorage.setItem(k, E.PLAN_V); } catch (e) { /* 무시 */ } else fresh = false; // 실패하면 다음에 다시
+    if (jobs.length) TS.reload();
+  }
   function setProfile(p) {
     // 예전에 "middle"처럼 내부 이름으로 저장된 대회 거리는 화면용 이름으로 바꿔서 보여줘요
     if (p && p.races && p.sport) { const G = E.GOALS[sportKey(p.sport)] || []; p.races.forEach((r) => { const g = G.find((x) => x[0] === r.event); if (g) r.event = g[1]; }); }
@@ -214,7 +234,7 @@
       const sig = JSON.stringify(Object.assign({}, p, { owner: 0, nickname: 0, holdSync: 0, updated_at: 0 }));
       const k = "zone.planSig." + ((TS.auth && TS.auth.user && TS.auth.user.id) || "local");
       let prev = null; try { prev = localStorage.getItem(k); localStorage.setItem(k, sig); } catch (e) { /* 무시 */ }
-      if (prev && prev !== sig) scheduleSync();
+      if (prev && prev !== sig) scheduleSync(); else setTimeout(() => { freshNotes().catch(() => { fresh = false; }); }, 3000);
     }
     TS.setSport(p ? p.sport : null);
     // #sportBtn은 상단 아이콘 버튼 → 아이콘(SVG) 그대로 둬요. (예전엔 '📋 문진표' 글자로 덮어써서 아이콘 칸 밖으로 삐져나왔음)
@@ -1084,6 +1104,7 @@
       : /^(야외라면|언덕은|오르내림|끝나고|마지막에|중간에|보급)/.test(t) ? "팁" : "메인";
     const body = m ? m[2] : t;
     const chips = [];
+    if (label === "드릴" && /러닝 드릴/.test(body)) { const m = /(\d+)분/.exec(body); return { label, body, chips: m ? [`${m[1]}분`] : [] }; } // 동작마다 20m씩이라 거리 대신 시간만
     const N = (x) => +String(x).replace(/,/g, ""); // "4,450" 같은 쉼표 숫자도 읽어요
     if (/÷|m당|km당/.test(body)) return { label, body, chips }; // 계산식·설명 줄 (예: (400m − 200m) ÷ 2 = 100m당 CSS)에는 거리 칸을 안 붙여요
     // ⓪ 메인 반복 세트는 '한 번 거리 × 횟수'와 '총거리'를 또렷하게 보여줘요 (예: 550m × 10회 · 5.5km) — 쉬는 시간은 칩에 안 넣어요
@@ -1143,7 +1164,7 @@
       const tm = [...body.matchAll(/(\d+)분/g)].find((q) => !/(사이|휴식|쉬고)\s*$/.test(body.slice(0, q.index)) && !/^분\s*(\d+초)?\s*마다/.test(body.slice(q.index + q[1].length)));
       if (tm && !/마지막|처음/.test(body.slice(0, tm.index))) chips.push(`${tm[1]}분`);
     }
-    return { label, body, chips };
+    return { label, body: label === "워밍업" ? body.replace(/^\d+분 \(약 [\d.]+km\) — /, "").replace(/ \(약 \d+분\)/, "") : body, chips }; // 시간·거리는 오른쪽 칸에 있어요
   }
   // 📖 어려운 용어 짧은 뜻 (드릴 동작은 그 자리에서, 페이스 글자는 맨 아래 범례로)
   const DRILL_GLOSS = {
@@ -1271,9 +1292,10 @@
     const MH = window.ZONE.maxHr && window.ZONE.maxHr();
     if (cat === "브릭" || cat === "brick") cat = /달리기|페이스/.test(body) ? "run" : "bike"; // 브릭은 줄마다 종목이 달라요
     const aim = window.ZONE.target && !/언덕|오르막|\d\s*W\b/.test(body) ? window.ZONE.target(cat, best.lo, best.hi, body) : ""; // 🎯 그 심박에 맞는 속도 (달리기 분/km · 수영 분/100m)
-    const pct = `${a.pct[0]}~${b.pct[1]}%`;
-    const rpe = `${a.rpe.split(/[–-]/)[0]}~${b.rpe.split(/[–-]/).pop()}`;
-    const bpm = MH && MH.v ? ` · ${Math.round((MH.v * a.pct[0]) / 100)}~${Math.round((MH.v * b.pct[1]) / 100)}bpm` : "";
+    const own = (cat === "러닝" || cat === "run") && window.ZONE.hrOf ? window.ZONE.hrOf(body) : null, p0 = own ? own[0] : a.pct[0], p1 = own ? own[1] : b.pct[1]; // 'T 페이스'처럼 속도가 정해진 훈련은 그 속도의 실제 심박
+    const pct = `${p0}~${p1}%`;
+    const rpe = own ? own[2] : `${a.rpe.split(/[–-]/)[0]}~${b.rpe.split(/[–-]/).pop()}`;
+    const bpm = MH && MH.v ? ` · ${Math.round((MH.v * p0) / 100)}~${Math.round((MH.v * p1) / 100)}bpm` : "";
     const col = "#2dd4bf"; // 심박 배지 글자색 (청록) — 강도색 말고 고정
     return `${aim ? `<b class="st2-p">${aim}</b>` : ""}<span class="st2-z" style="color:${col};font-size:11px;font-weight:700">최대심박 ${pct}${bpm} · 운동 자각도 ${rpe}</span>`;
   }

@@ -20,11 +20,11 @@
       when: "주간 훈련의 대부분. 이지 런, 롱런, 지구력 라이딩·수영." },
     { z: 3, name: "템포", color: "#eab308", fg: "#422006", pct: [70, 80], rpe: "5–6", talk: "짧은 문장만 가능해요",
       feel: "'편하게 힘든' 느낌. 집중해야 유지되고 1시간 정도 버틸 수 있어요.",
-      good: ["마라톤·하프·장거리 철인의 레이스 강도 — 그 페이스에 몸과 보급을 적응시켜요.",
+      good: ["풀코스 완주·장거리 철인의 레이스 강도 — 그 페이스에 몸과 보급을 적응시켜요.",
         "근지구력(오래 힘을 내는 근육 능력)이 좋아져요.",
         "Z2보다 효율적으로 지구력 자극을 주지만, 피로도 꽤 쌓여요.",
         "주의: 매일 이 강도로 하면 '어중간한 피로'만 쌓여요 (회색 지대). 계획된 날에만!"],
-      when: "템포·지속주, 스윗스팟, 마라톤 페이스 훈련." },
+      when: "지속주, 자전거 템포·스윗스팟." },
     { z: 4, name: "역치", color: "#f97316", fg: "#fff", pct: [80, 90], rpe: "7–8", talk: "몇 단어만 겨우",
       feel: "힘들지만 통제되는 강도. 20~60분 레이스 느낌. 숨이 거칠고 집중이 필요해요.",
       good: ["젖산 역치가 올라가요 → 젖산이 쌓이기 시작하는 속도가 빨라져 '빠른 속도를 더 오래' 유지해요.",
@@ -32,7 +32,7 @@
         "5K~하프 레이스 기록 향상에 가장 직접적인 존이에요.",
         "FTP(자전거)·CSS(수영)가 오르는 핵심 자극이에요.",
         "회복에 48시간 정도 필요해서 주 1~2회가 적당해요."],
-      when: "템포런·크루즈 인터벌, FTP 역치 인터벌, CSS 세트, 노르웨이 더블 역치." },
+      when: "템포런·크루즈 인터벌, 마라톤 페이스, FTP 역치 인터벌, CSS 세트, 노르웨이 더블 역치." },
     { z: 5, name: "최대 (VO2max)", color: "#ef4444", fg: "#fff", pct: [90, 100], rpe: "9–10", talk: "말할 수 없어요",
       feel: "거의 전력. 3~8분이면 한계가 와요. 숨이 턱까지 차요.",
       good: ["VO2max(몸이 쓸 수 있는 산소의 최대량)가 올라가요 → 지구력의 '천장'이 높아져요.",
@@ -99,13 +99,22 @@
       if (sp === "bike") { const B = E.bikeInfo(p); if (!B || !B.ftp) return ""; const f = Math.max(60, B.ftp - 20), w = (v) => Math.round((f * v) / 5) * 5; return `${w(FT[lo - 1][0])}~${w(FT[hi - 1][1])}W`; } // 훈련의 와트와 같은 기준(FTP − 20W)
       if (sp === "swim") { const S = E.swimInfo(p); if (!S || !S.css) return ""; const c = S.css, b = [[c + 25, c + 13], [c + 12, c + 5], [c + 5, c + 2], [c + 2, c - 2], [c - 2, c - 6]]; return `${f1(b[lo - 1][0])}~${f1(b[hi - 1][1])}/100m`; }
       const R = E.runInfo(p); if (!R || !R.E) return "";
-      const a = (R.E[0] + R.M) / 2, m = (R.M + R.T) / 2, t = (R.T + R.I) / 2;
-      let b = [[R.E[1] * 1.1, R.E[1]], [R.E[1], R.E[0]], [a, m], [m, t], [t, R.R]], slow = b[lo - 1][0], fast = b[hi - 1][1];
+      let slow = E.zonePace(R, lo)[0], fast = E.zonePace(R, hi)[1]; // 심박 존 그대로 (engine.js zonePace)
+      const F = /\((5K|10K|하프) 느낌\)/.exec(String(body || "")); // 파틀렉 "10K 느낌" → 내 10K 속도
+      if (F) { const v = R.pred[F[1]] / { "5K": 5, "10K": 10, 하프: 21.097 }[F[1]]; return `${f5(v * 1.025)}~${f5(v * 0.975)}/km`; }
       // 글에 'T 페이스'처럼 속도 이름이 적혀 있으면 그 속도에 딱 맞게
       const L = [...new Set([...String(body || "").split(/ — 사이 회복|, 사이/)[0].matchAll(/(?:^|[^A-Za-z])([EMTIR])(?= 페이스|\s*→\s*[EMTIR]| 빠른 쪽| ~ [MTIR] )/g)].map((x) => x[1]))];
       if (L.length) { const q = L.map((k) => (k === "E" ? (/E(?: 페이스)? 빠른 쪽/.test(body) ? [R.E[0], R.E[0]] : R.E) : [R[k] * 0.975, R[k] * 1.025])); slow = Math.max(...q.map((x) => x[1])); fast = Math.min(...q.map((x) => x[0])); if (slow - fast < 10) slow = fast + 15; }
-      return `${f5(slow)}~${f5(fast)}/km`;
+      if (fast > 600 && hi === 1) return "빠르게 걷기";
+      return `${slow > 600 ? "걷기" : f5(slow)}~${f5(fast)}/km`;
     } catch (e) { return ""; }
+  }
+  // 글에 속도 이름(M·T·I)이나 대회 느낌이 적혀 있으면 그 속도의 실제 심박 [최대심박 %, 힘든 정도] (다니엘스 표) — 없으면 null
+  const HRL = { M: [80, 88, "6~7"], T: [88, 92, "7~8"], I: [95, 100, "9~10"], 하프: [85, 90, "7"], "10K": [90, 94, "8"], "5K": [95, 100, "9"] };
+  function hrOf(body) {
+    const t = String(body || "").split(/ — 사이 회복|, 사이/)[0], F = /\((5K|10K|하프) 느낌\)/.exec(t); if (F) return HRL[F[1]];
+    const L = [...new Set([...t.matchAll(/(?:^|[^A-Za-z])([EMTIR]) 페이스/g)].map((x) => x[1]))];
+    return L.length === 1 ? HRL[L[0]] || null : null;
   }
   const zoneOfSession = (s) => {
     const m = /\bZ(\d)/.exec(((s && s.notes) || "").split("\n")[0] || "");
@@ -203,5 +212,5 @@
       <div class="mix-leg"><span><i class="lo"></i>저강도 <b>${lo}%</b> · <b>${e(m[4])}</b></span><span><i class="hi"></i>고강도 <b>${hi}%</b> · <b>${e(m[2])}</b></span></div></div>`;
   }
 
-  window.ZONE = { list: Z, colors, maxHr, bpm, target, zoneOfSession, guideLine, legend, openGuide, mixBar };
+  window.ZONE = { list: Z, colors, maxHr, bpm, target, hrOf, zoneOfSession, guideLine, legend, openGuide, mixBar };
 })();

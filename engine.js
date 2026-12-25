@@ -192,15 +192,23 @@
     return runFrom(best, src);
   }
   // VDOT 하나로 모든 훈련 페이스 계산 (다니엘스)
+  // ❤️ 심박 존(최대심박 %)에 맞는 페이스: 다니엘스 표(최대심박 65~79% = 산소섭취 59~74%, 80~89% = 75~84%, 88~92% = 83~88%)를 이어서
+  //    최대심박 70% ≈ 산소섭취 64.5% · 80% ≈ 75% · 90% ≈ 85.5%. 이지(E)는 Z2(60~70%)라서 빠른 쪽이 64.5%를 넘지 않아요
+  const HR_VO2 = [0.645, 0.75, 0.855, 1];
+  const easySlow = (e) => Math.min(e * 1.12, Math.max(e * 1.03, 630)); // 느린 쪽은 12%까지, 10분 30초/km보다 느리면 걷기라서 거기까지만
+  function zonePace(R, z) { // [느린 쪽, 빠른 쪽] 초/km
+    const at = HR_VO2.map((f) => paceAt(R.vdot, f)), slow = easySlow(at[0]);
+    return [[slow * 1.15, slow], [slow, at[0]], [at[0], at[1]], [at[1], at[2]], [at[2], at[3]]][z - 1];
+  }
   function runFrom(v, src) {
-    const I = paceAt(v, 0.975);
+    const I = paceAt(v, 0.975), e = paceAt(v, HR_VO2[0]);
     return {
-      vdot: v, src, E: [paceAt(v, 0.70), paceAt(v, 0.645)], M: predict(v, 42195) / 42.195, T: paceAt(v, 0.88), I, R: I - 15,
+      vdot: v, src, E: [e, easySlow(e)], M: predict(v, 42195) / 42.195, T: paceAt(v, 0.88), I, R: I - 15,
       pred: { "5K": predict(v, 5000), "10K": predict(v, 10000), "하프": predict(v, 21097), "풀코스": predict(v, 42195) },
     };
   }
   const RUN_PACES = [
-    ["E", "이지", 2, "VO2max의 약 59~74%. 대화가 가능한 강도, 주간 거리의 대부분.", "심장·모세혈관·미토콘드리아 발달, 무리 없이 거리 쌓기"],
+    ["E", "이지", 2, "최대심박 60~70%. 대화가 가능한 강도, 주간 거리의 대부분.", "심장·모세혈관·미토콘드리아 발달, 무리 없이 거리 쌓기"],
     ["M", "마라톤", 3, "마라톤 레이스 페이스. 한 번에 주간 거리의 20% 또는 29km 이하.", "마라톤 페이스 효율·연료 사용 적응"],
     ["T", "역치", 4, "약 60분 유지할 수 있는 페이스. 템포 20분 또는 크루즈 인터벌. 한 주 합계 주간 거리의 10% 이하.", "젖산 역치 향상 — 빠른 속도를 더 오래"],
     ["I", "인터벌", 5, "VO2max 자극, 한 번 3~5분. 한 주 합계 주간 거리의 8%·10km 이하.", "최대산소섭취량(VO2max) 향상"],
@@ -466,9 +474,18 @@
   // ---------- 운동 라이브러리 ----------
   // o = { min, prog(0~2), ctx, goal, phase, weekKm }
   function frame(min) { // 워밍업·쿨다운 길이를 운동 시간에 맞추기
-    const wu = min >= 75 ? 15 : min >= 50 ? 12 : min >= 30 ? 10 : Math.max(3, Math.round(min * 0.3)); // 짧은 날은 워밍업·쿨다운도 짧게 (합계가 그날 시간을 넘지 않게)
+    const wu = min >= 75 ? 15 : min >= 50 ? 12 : 10; // 워밍업은 짧은 날도 10분 (부상 예방)
     const cd = min >= 75 ? 10 : min >= 50 ? 8 : min >= 30 ? 5 : Math.max(2, Math.round(min * 0.2));
     return { wu, cd, main: Math.max(5, min - wu - cd) };
+  }
+  // 🔥 쉬운 날도 워밍업 10분부터 (부상 예방): 첫 구간에서 10분을 떼어 천천히 시작해요
+  const WU10 = "워밍업: 10분 — 걷기로 시작해 아주 천천히 조깅";
+  function addWarm(steps) {
+    if (!Array.isArray(steps) || !steps.length || steps.some((t) => /^(워밍업|오전|오후)/.test(String(t)))) return steps;
+    const dr = steps.find((t) => /^끝나고 러닝 드릴/.test(String(t))); if (dr) steps = [String(dr).replace("끝나고 ", ""), ...steps.filter((t) => t !== dr)]; // 드릴은 워밍업 바로 뒤에
+    const i = steps.findIndex((t) => /\d+\s*분/.test(String(t)) && !/^(드릴|보강|끝나고|마지막|러닝 드릴)/.test(String(t)));
+    if (i < 0) return [WU10, ...steps];
+    return [WU10, ...steps.map((t, j) => (j === i ? String(t).replace(/(\d+)(\s*분)/, (q, n, u) => `${Math.max(10, +n - 10)}${u}`) : t))];
   }
   function runW(type, o) {
     const { min, prog, ctx, goal, weekKm } = o, R = ctx.run, H = ctx.H;
@@ -574,9 +591,9 @@
       }
       case "Steady": {
         const m = Math.min(15 + 5 * prog, Math.max(5, f.main));
-        return { lvl: 3, tag: "지속주", name: "지속주 (가벼운 템포)", point: "기초기에 주 1회 넣는 가벼운 자극. E 빠른 쪽~M 페이스로 '편하지만 집중은 필요한' 정도. 숨이 가빠지면 너무 빠른 거예요.",
-          steps: fill([wu, `${m}분 지속주 (E 빠른 쪽 ~ M 페이스)`, cd], m),
-          targets: [R ? `페이스: ${fmt(R.M)}–${fmt(R.E[0])} /km` : "RPE 5–6", hrText("run", 3, H, ctx.phil)].filter(Boolean),
+        return { lvl: 3, tag: "지속주", name: "지속주 (가벼운 템포)", point: "기초기에 주 1회 넣는 가벼운 자극. '편하지만 집중은 필요한' 정도. 숨이 가빠지면 너무 빠른 거예요.",
+          steps: fill([wu, `${m}분 지속주 (조금 숨차게)`, cd], m),
+          targets: [R ? `페이스: ${zonePace(R, 3).reverse().map(fmt).join("–")} /km` : "RPE 5–6", hrText("run", 3, H, ctx.phil)].filter(Boolean),
           effect: "몸을 만드는 시기에 부담 없이 유산소 능력과 페이스 감각을 끌어올려요.", hiFrac: m / min };
       }
       case "Hills": return { lvl: 4, tag: "언덕", name: "언덕 반복", point: "근력과 자세를 함께 키우는 기초기 훈련. 오르막에서 무릎을 들고 팔을 힘차게.",
@@ -603,7 +620,7 @@
           steps: [wu, "A) 5km 최대 노력 → '5km 최고 기록'에 입력", "B) 또는 혼자 30분 최대로: 10분째 랩 → 마지막 20분 평균 심박 = 러닝 LTHR", cd],
           targets: ["처음 1km를 너무 빠르게 가지 않기 — 끝까지 고르게"], effect: "지금 체력에 맞게 훈련 강도를 업데이트해요.", hiFrac: 0.35 };
       case "Opener": return { lvl: 3, tag: "오프너", name: "컨디션 조절", point: "짧은 자극만. 끝나고 '더 하고 싶다' 정도가 딱 좋아요.",
-        steps: [`E 페이스 ${Math.max(15, min - 20)}분`, "1분 × 4회 레이스 페이스, 사이 2분 조깅", "쿨다운 5분"], targets: t("E", 2), effect: "대회 날 몸이 가볍게 반응하게 해요.", hiFrac: 0.1 };
+        steps: [WU10, `E 페이스 ${Math.max(10, min - 30)}분`, "1분 × 4회 레이스 페이스, 사이 2분 조깅", "쿨다운 5분"], targets: t("E", 2), effect: "대회 날 몸이 가볍게 반응하게 해요.", hiFrac: 0.1 };
     }
     return runW("E", o);
   }
@@ -695,12 +712,12 @@
         steps: ["오전: 워밍업 15분 → 8분 × 5회 FTP 88~92%, 사이 2분 → 쿨다운", "오후: 워밍업 15분 → 10분 × 3회 FTP 88~92%, 사이 3분 → 쿨다운"],
         targets: t(88, 92, 4), effect: "하루에 역치 근처 훈련량을 두 배로 쌓아요.", hiFrac: 0.5 };
       case "MAF": return { lvl: 2, tag: "MAF", name: "MAF 라이딩", point: "심박이 MAF 상한을 넘지 않게. 언덕에서는 기어를 가볍게.",
-        steps: [`${min}분 MAF 심박 범위`], targets: [hrText("bike", 2, H, "maf") || "MAF: 나이를 입력해 주세요"], effect: "지방 대사·유산소 기초." };
+        steps: ["워밍업 10분", `${Math.max(10, min - 10)}분 MAF 심박 범위`], targets: [hrText("bike", 2, H, "maf") || "MAF: 나이를 입력해 주세요"], effect: "지방 대사·유산소 기초." };
       case "Test": return { lvl: 5, tag: "테스트", name: "20분 FTP 테스트", point: "평균 파워 × 0.95 = 새 FTP. 매번 같은 방식으로 (램프 테스트와 섞지 않기).",
         steps: ["워밍업 20분 (중간에 1분 빠르게 × 3)", "5분 강하게 → 10분 편하게", "20분 최대 노력 (처음 5분은 조금 아껴서)", "쿨다운 10분", "같이 측정: 20분 평균 심박 ≈ 사이클 LTHR"],
         targets: ["20분 평균 파워 → 설정 '20분 테스트 평균'에 입력"], effect: "4~8주마다 다시 측정해 파워 존을 업데이트해요.", hiFrac: 0.35 };
       case "Opener": return { lvl: 3, tag: "오프너", name: "컨디션 조절", point: "짧은 자극만, 피로는 남기지 않기.",
-        steps: [`Z2 ${Math.max(15, min - 15)}분 중 1분 Z5 × 3회 (사이 3분)`, "쿨다운 10분"], targets: t(56, 75, 2), effect: "대회 전 다리를 깨워요.", hiFrac: 0.1 };
+        steps: ["워밍업 10분", `Z2 ${Math.max(15, min - 25)}분 중 1분 Z5 × 3회 (사이 3분)`, "쿨다운 10분"], targets: t(56, 75, 2), effect: "대회 전 다리를 깨워요.", hiFrac: 0.1 };
     }
     return bikeW("Z2", o);
   }
@@ -770,7 +787,7 @@
     return steps.map((t) => {
       let s = t.replace(/(\d{1,2}):(\d{2})(?:\s?[–~-]\s?(\d{1,2}):(\d{2}))?\s?\/km/g, (m, a, b, c, d) => `${m} (${c ? `${kmh(c, d)}–${kmh(a, b)}` : kmh(a, b)}km/h)`);
       if (brick) return s;
-      if (/^드릴:/.test(s) && /러닝 드릴/.test(s)) s = "드릴: 트레드밀 옆 평평한 바닥에서 제자리 A스킵 · 하이니 · 버트킥 각 20초 × 2 → 트레드밀 위에서 빠른 걸음 → 가속 20초 × 3 (약 6분) — 📖 드릴 가이드";
+      if (/^드릴:/.test(s) && /러닝 드릴/.test(s)) s = `드릴: 트레드밀 옆 평평한 바닥에서 제자리 A스킵 · 하이니 · 버트킥 각 20초 × 2 → 트레드밀 위에서 빠른 걸음 → 가속 20초 × 3 (약 ${(/(\d+)분/.exec(s) || [0, 8])[1]}분) — 📖 드릴 가이드`;
       if (/^메인:/.test(s) && /언덕|오르막/.test(s)) { // 🏠 트레드밀 언덕: 순서대로 쉽게
         const m = s.match(/(\d+)m[^×]*× (\d+)회/), g = (s.match(/경사 ([\d~]+)%/) || [])[1] || "5~7", fast = /평지 100m|빠르게 ×/.test(s) && /꼭대기/.test(s);
         if (m) s = `메인: 🏠 트레드밀 언덕 ${m[2]}번 반복 — ① 경사를 ${g}%로 올리고 ${m[1]}m 달리기 (숨이 차지만 짧게 말할 수 있는 정도) → ${fast ? "② 경사를 0%로 내리고 100m만 빠르게 → ③" : "②"} 경사 0%에서 천천히 걷거나 조깅하며 숨 고르기 (1~2분) → 다시 ①부터`;
@@ -1212,11 +1229,12 @@
     let b = r5(min * bk.bike); b = Math.min(min - 10, Math.max(10, b)); const r = Math.max(10, min - b); // 각 종목 최소 10분
     const runFirst0 = bk.order === "run_bike";
     if (bk.easy) { // 🌱 쉬운 날 브릭: 강도 없이 전환(자전거→달리기)만 익혀요
-      const bikeE = `자전거 ${b}분: Z2 편하게 — 대화할 수 있는 강도로 일정하게`;
-      const runE = `달리기 ${r}분: E 페이스 — 처음 몇 분은 다리가 무거워요, 천천히`;
+      const wuB = !runFirst0 && b > 15, wuR = runFirst0 && r > 15; // 먼저 하는 종목은 10분 워밍업부터
+      const bikeE = `${!runFirst0 && !wuB ? "워밍업: " : ""}자전거 ${wuB ? b - 10 : b}분: Z2 편하게 — 대화할 수 있는 강도로 일정하게`;
+      const runE = runFirst0 ? `${wuR ? "" : "워밍업: "}달리기 ${wuR ? r - 10 : r}분: E 페이스 — 편하게` : `달리기 ${r}분: E 페이스 — 처음 몇 분은 다리가 무거워요, 천천히`;
       const steps0 = runFirst0
-        ? [runE, "바로 전환 — 자전거로 바꿔 타기", bikeE]
-        : [bikeE, "바로 T2 전환 — 자전거에서 내려 바로 달리기", runE];
+        ? [...(wuR ? ["워밍업: 달리기 10분 아주 천천히"] : []), runE, "바로 전환 — 자전거로 바꿔 타기", bikeE]
+        : [...(wuB ? ["워밍업: 자전거 10분 Z1 가볍게"] : []), bikeE, "바로 T2 전환 — 자전거에서 내려 바로 달리기", runE];
       return { lvl: 2, tag: "쉬운 브릭", brickOrder: bk.order, name: runFirst0 ? "브릭 (달리기→자전거)" : "브릭 (자전거→달리기)",
         point: runFirst0 ? "강도 없이 '달리기 뒤 자전거' 전환만 익히는 쉬운 날이에요. 갈아타는 느낌만 가볍게." : "강도 없이 '자전거 뒤 달리기'의 무거운 다리 감각과 전환(T2)만 익히는 쉬운 날이에요. 피로는 거의 남지 않아요.",
         steps: steps0,
@@ -1225,12 +1243,12 @@
     }
     const [lo, hi] = goal.key === "full" ? [65, 75] : goal.key === "half" ? [75, 85] : [85, 95];
     const rp = !R ? null : goal.key === "sprint" ? R.pred["5K"] / 5 : goal.key === "olympic" ? R.pred["10K"] / 10 : goal.key === "half" ? (R.pred["하프"] / 21.097) * 1.04 : R.M * 1.08;
-    const bikeStep = `자전거 ${b}분: 처음 ${Math.round(b / 2)}분 Z2 → 나머지 레이스 강도 (FTP ${lo}~${hi}%)`;
-    const runStep = `달리기 ${r}분: 처음 ${Math.min(10, r)}분 ${bk.order === "run_bike" ? "편하게 → 나머지 레이스 페이스" : "목표 레이스 페이스, 나머지 E"}`;
-    const runFirst = bk.order === "run_bike";
+    const runFirst = bk.order === "run_bike", b1 = runFirst ? b : b - 10, r1 = runFirst ? r - 10 : r; // 먼저 하는 종목은 10분 워밍업부터
+    const bz = b1 >= 20 ? r5(b1 / 2) : 0, bikeSteps = b1 < 5 ? [] : [...(bz ? [`자전거 ${bz}분 Z2 지구력`] : []), `자전거 ${b1 - bz}분 레이스 강도 (FTP ${lo}~${hi}%)`];
+    const rr = runFirst ? r1 : Math.min(10, r1), runSteps = r1 < 5 ? [] : [`달리기 ${rr}분 레이스 페이스`, ...(r1 - rr >= 3 ? [`쿨다운: 달리기 ${r1 - rr}분 E 페이스`] : [])];
     const steps = runFirst
-      ? [runStep, "바로 전환 — 최대한 빠르게", bikeStep]
-      : [bikeStep, "바로 T2 전환 — 최대한 빠르게", runStep];
+      ? ["워밍업: 달리기 10분 아주 천천히", ...runSteps, "바로 전환 — 최대한 빠르게", ...bikeSteps]
+      : ["워밍업: 자전거 10분 Z1 가볍게", ...bikeSteps, "바로 T2 전환 — 최대한 빠르게", ...runSteps];
     return { lvl: 3, tag: "브릭", brickOrder: bk.order, name: runFirst ? "브릭 (달리기→자전거)" : "브릭 (자전거→달리기)",
       point: runFirst ? "달리기로 다리를 열고 바로 자전거로 전환하는 역브릭. 갈아타는 시간도 빠르게." : "자전거 직후 다리가 무거운 상태로 달리는 감각을 익혀요. 바꿔 신는 시간(T2)도 빠르게.",
       steps,
@@ -1451,8 +1469,9 @@
     // 자전거도 세션별 질훈련 상한 (km) — VO2 6분×12(72분) 같은 과한 세션을 막아요 (레이스·브릭은 그대로)
     const BIKE_HI_CAP = { Tempo: 30, SS: 30, Thr: 20, VO2: 13, Ana: 6, Force: 24, Nor: 20, Double: 20 };
     const steps = [], txt = [];
-    const ez = (x0, tot, h, wuMax, cdMax, wuTxt, cdTxt, extraTxt) => { // 쉬운 거리 = 워밍업 + (추가 쉬운 구간) + 쿨다운
-      const e = Math.max(0, tot - h), wu = Math.min(wuMax, e * 0.5), ex0 = e - wu - Math.min(cdMax, e - wu);
+    const wuKm = x0run => (x0run === "run" ? 600 / (R ? (R.E[0] + R.E[1]) / 2 : 390) : x0run === "bike" ? 3.7 : 0); // 워밍업 10분에 가는 거리
+    const ez = (x0, tot, h, wuMax, cdMax, wuTxt, cdTxt, extraTxt) => { // 쉬운 거리 = 워밍업(10분 이상) + (추가 쉬운 구간) + 쿨다운
+      const e = Math.max(0, tot - h), wu = Math.min(e * 0.85, Math.max(Math.min(wuMax, e * 0.5), Math.ceil(wuKm(x0) * 10) / 10)), ex0 = e - wu - Math.min(cdMax, e - wu);
       const small = ex0 < (x0 === "swim" ? 100 : x0 === "bike" ? 3 : 1); // 너무 짧은 이지 구간(예: 0.6km)은 쿨다운에 합쳐요
       const cd = small ? e - wu : Math.min(cdMax, e - wu), ex = small ? 0 : ex0;
       return { wu, cd, ex, pre: wuTxt(wu), post: [ex > 0 ? extraTxt(ex) : null, cdTxt(cd)].filter(Boolean) };
@@ -1473,10 +1492,11 @@
       if (ty === "Fartlek") { const want = [1, 0.5, 1.5, 0.8][k % 4]; const [n, r] = reps(h, want, 3, 10); return `${km(r)} 빠르게(${r >= 1.2 ? "하프" : r >= 0.8 ? "10K" : "5K"} 느낌) / ${r >= 1 ? "500m" : "300m"} 조깅 × ${n}회`; }
       if (ty === "Hills") { // 언덕도 블록마다 길이·구성이 바뀌어요
         const kind = (k + Math.floor(k / 5) * 2) % 6, sc = [1, 0.8, 1.25][Math.floor(k / 11) % 3], gr = ["경사 4~6%", "경사 6~8%", "경사 8~10%"][Math.floor(k / 13) % 3], back = ["걸어서", "조깅으로", "천천히 조깅으로"][Math.floor(k / 7) % 3];
-        if (kind === 5) { const [n, r] = reps(h, 0.5 * sc, 3, 12); return `오르막 ${Math.round(r * 20) * 50}m 일정한 힘으로 × ${n}회 (${gr}) — 홀수 번은 RPE 7, 짝수 번은 마지막 100m만 RPE 8로 끌어올리기, ${back} 내려오며 회복`; }
-        if (kind === 4) { const [n, r] = reps(h, 0.6 * sc, 3, 12); return `오르막 ${Math.round(r * 20) * 50}m + 꼭대기에서 평지 100m 이어서 빠르게 × ${n}회 (RPE 7, ${gr}), ${back} 내려오며 회복`; }
+        const dn = (r) => (r > 0.25 && back === "걸어서" ? "천천히 조깅으로" : back); // 250m가 넘는 언덕은 걸어 내려오면 너무 오래 걸려요
+        if (kind === 5) { const [n, r] = reps(h, 0.5 * sc, 3, 12); return `오르막 ${Math.round(r * 20) * 50}m 일정한 힘으로 × ${n}회 (${gr}) — 홀수 번은 RPE 7, 짝수 번은 마지막 100m만 RPE 8로 끌어올리기, ${dn(r)} 내려오며 회복`; }
+        if (kind === 4) { const [n, r] = reps(h, 0.6 * sc, 3, 12); return `오르막 ${Math.round(r * 20) * 50}m + 꼭대기에서 평지 100m 이어서 빠르게 × ${n}회 (RPE 7, ${gr}), ${dn(r)} 내려오며 회복`; }
         const [n, r] = reps(h, [0.2, 0.4, 0.8, 0.3][kind] * sc, 4, kind === 0 ? 12 : 10), rr = Math.round(r * 20) * 50;
-        return `${["짧은 언덕 스프린트", "오르막", "긴 언덕", "오르막"][kind]} ${rr}m × ${n}회 (RPE ${rr <= 250 ? "8" : rr <= 500 ? "7–8" : "7"}, ${gr})${n >= 10 ? ` = ${Math.ceil(n / 6)}세트로 나눠서, 세트 사이 3분 조깅` : ""}, ${back} 내려오며 회복`;
+        return `${["짧은 언덕 스프린트", "오르막", "긴 언덕", "오르막"][kind]} ${rr}m × ${n}회 (RPE ${rr <= 250 ? "8" : rr <= 500 ? "7–8" : "7"}, ${gr})${n >= 10 ? ` = ${Math.ceil(n / 6)}세트로 나눠서, 세트 사이 3분 조깅` : ""}, ${dn(r)} 내려오며 회복`;
       }
       if (ty === "Nor" || ty === "Double") { // 역치 바로 아래(노르웨이): 주에 여러 번이라 구성 8가지 × 휴식 4가지로 돌려요
         const kind = (k + Math.floor(k / 6)) % 8, rs = ["30초", "45초", "1분", "90초"][Math.floor(k / 3) % 4];
@@ -1492,7 +1512,7 @@
         return `800m × ${n(0.8)}회 (${tp}), 사이 ${rs} 조깅`;
       }
       if (ty === "Brick") return `레이스 페이스 ${km(h)}`;
-      return [`${km(h)} 지속주 (E 빠른 쪽 ~ M 페이스)`, `점점 빠르게 ${km(h)}: E → M 페이스로 1km마다 조금씩`][k % 2];
+      return [`${km(h)} 지속주 (조금 숨차게)`, `점점 빠르게 ${km(h)}: 편하게 → 조금 숨차게, 1km마다 조금씩`][k % 2];
     };
     const bSpd = (lvl) => (lvl >= 5 ? 33 : lvl >= 4 ? 31 : 29); // 고강도 평균 속도 추정 (km/h)
     const bikeMain = (h, ty) => {
@@ -1515,10 +1535,11 @@
     };
     let hiSum = 0, tot = 0;
     if (disc === "brick") {
+      if (!(x && x.brickOrder === "run_bike") && H.bike && D.bike) { const m = D.bike - Math.min(D.bike, 3.7); if (H.bike > m) H.bike = m < 1 ? 0 : m; } // 먼저 타는 자전거는 10분(약 3.7km) 워밍업을 남겨요
       const hb = H.bike || 0, hr = H.run || 0;
       const eb = Math.max(0, (D.bike || 0) - hb), er = Math.max(0, (D.run || 0) - hr);
       const runFirst = !!(x && x.brickOrder === "run_bike"); // 순서: 달리기→자전거(역브릭)
-      const bikeSeq = (lead) => { const s = [], wu = Math.min(10, eb); s.push(`${lead ? "워밍업: " : ""}자전거 Z2 ${km(wu)}`); if (hb) s.push(`자전거 ${bikeMain(hb, "Brick")}`); if (eb - wu > 0.4) s.push(`${lead ? "" : "쿨다운: "}자전거 Z2 ${km(eb - wu)}`); return s; };
+      const bikeSeq = (lead) => { const s = [], wu = Math.min(10, eb); s.push(lead && wu < 3.6 ? `워밍업: 자전거 10분 Z1 (약 ${km(wu)})` : `${lead ? "워밍업: " : ""}자전거 Z2 ${km(wu)}`); if (hb) s.push(`자전거 ${bikeMain(hb, "Brick")}`); if (eb - wu > 0.4) s.push(`${lead ? "" : "쿨다운: "}자전거 Z2 ${km(eb - wu)}`); return s; };
       const runSeq = (lead) => { const s = [], wu = Math.min(2, er); if (lead) { s.push(`워밍업: 달리기 E ${km(wu)}`); if (hr) s.push(`달리기 ${runMain(hr, "Brick")}`); if (er - wu > 0.4) s.push(`달리기 E ${km(er - wu)}`); } else { if (hr) s.push(`달리기 ${runMain(hr, "Brick")}`); if (er > 0.4) s.push(`쿨다운: 달리기 E 페이스 ${km(er)}`); } return s; };
       if (runFirst) steps.push(...runSeq(true), "바로 전환 — 최대한 빠르게", ...bikeSeq(false));
       else steps.push(...bikeSeq(true), "바로 T2 전환 — 최대한 빠르게", ...runSeq(false));
@@ -1896,7 +1917,7 @@
     const lvlOf = (ty) => (ty === "Rec" ? 1 : EASY.includes(ty) || ty === "Long" || ty === "BrickE" ? 2
       : ["Steady", "Fartlek", "Tempo", "SS", "CSS_long", "OW", "Brick", "M_long", "M_mid", "Opener"].includes(ty) ? 3 : 4);
     const speedKmh = (lvl) => (lvl <= 1 ? 22 : lvl === 2 ? 26 : 28);
-    const runPace = (lvl) => ePace * (lvl >= 4 ? 0.9 : lvl === 3 ? 0.95 : lvl === 1 ? 1.08 : 1);
+    const runPace = (lvl) => ePace * (lvl >= 4 ? 0.87 : lvl === 3 ? 0.92 : lvl === 1 ? 1.12 : 1);
     const sessDist = {}; // 훈련 단위 → { swim: m, bike: km, run: km }
     const targets = {};
     const longKey = longDay != null ? `${longDay}:0` : null;
@@ -1939,7 +1960,7 @@
     // ⏱️ 거리 목표가 가능한 시간보다 많으면, 시간에 맞춰 거리를 줄이고 이유를 알려 줘요 (할 수 있는 양으로 짜는 게 코치의 원칙)
     let timeK = 1;
     {
-      const estMin = (o) => (o.swim ? ((o.swim / 100) * (css + 15)) / 60 + 4 : 0) + (o.bike ? (o.bike / 26) * 60 : 0) + (o.run ? (o.run * ePace) / 60 : 0);
+      const estMin = (o) => (o.swim ? ((o.swim / 100) * (css + 15)) / 60 + 4 : 0) + (o.bike ? (o.bike / 26) * 60 : 0) + (o.run ? (o.run * ePace) / 60 + 8 : 0); // 달리기는 드릴·천천히 하는 워밍업 몫 8분을 더해요
       const need = units.reduce((a, u) => a + (sessDist[u.k] ? estMin(sessDist[u.k]) : 0), 0);
       const cap = budget * 1.1;
       // ✅ 문진표에 직접 적은 주간 거리는 시간 때문에 줄이지 않아요 (계획의 기준은 내가 적은 거리) — 시간이 모자라면 알려만 줘요
@@ -2137,6 +2158,7 @@
       let a = 0; const rec = /회복 합계 약 ([\d.]+)km/.exec(t); if (rec) a += +rec[1];
       const s = t.replace(/— 사이 회복 합계.*$/, ""), u = (v, n) => +v / (n === "m" ? 1000 : 1); let m;
       if ((m = /합계 약\s*([\d.]+)\s*km/.exec(s))) return a + +m[1];
+      if ((m = /\(([^)]*\d\s*k?m\s*\+[^)]*)\)\s*×\s*(\d+)\s*세트/.exec(s))) return a + [...m[1].matchAll(/([\d.]+)\s*(km|m)/g)].reduce((q, v) => q + u(v[1], v[2]), 0) * +m[2]; // (200m + 400m + 600m) × 3세트
       if ((m = /([\d.]+)\s*(km|m)\s*빠르게[^/]*\/\s*[\d.]+\s*(?:km|m)\s*조깅\s*×\s*(\d+)/.exec(s))) return a + u(m[1], m[2]) * +m[3];
       if ((m = /([\d.]+)\s*(km|m)(?![\w/])[^×(]{0,30}×\s*(\d+)\s*회/.exec(s))) return a + u(m[1], m[2]) * +m[3] * (/오르막/.test(s) && /내려오/.test(s) && !rec ? 2 : 1); // 오르막 반복은 내려오는 조깅 거리도 같이
       if ((m = /총\s*([\d,]+)\s*m\)/.exec(s))) return a + +m[1].replace(/,/g, "") / 1000;
@@ -2207,6 +2229,8 @@
         x.steps = /^워밍업/.test(x.steps[0]) ? [x.steps[0], bd, ...x.steps.slice(1)] : [bd, ...x.steps];
         x.indoor = true;
       }
+      // 🔥 달리기는 회복·이지·롱런도 워밍업 10분부터
+      if (disc === "run" && !["Test", "Opener"].includes(type) && !(rdu && rdu.kind === "rest")) { x.steps = addWarm(x.steps); if (x.alt) x.alt.steps = addWarm(x.alt.steps); }
       // 🏃 달리기: 워밍업 뒤 러닝 드릴 6가지 (쉬운 회복·롱런·테스트 날은 빼요)
       if (disc === "run" && !["Rec", "Long", "M_long", "Test", "Opener", "MAF"].includes(type) && !(rdu && rdu.kind === "rest") && x.steps && x.steps.length && !x.steps.some((t) => /드릴/.test(t))) {
         x.steps = [x.steps[0], RUN_DRILL_TXT, ...x.steps.slice(1)];
@@ -2417,22 +2441,96 @@
       // 그래도 덜어낼 곳이 없으면 이번 주 수영 목표를 실제 합계로 (달력·주간·월간 숫자가 서로 같게)
       if (over >= 50 && targets.swim) targets.swim += over;
     }
-    // 🏃 달리기: 'N분 (약 Xkm)'의 시간이 내 쉬운 페이스와 크게 다르면(거리를 줄이거나 늘린 날) 시간을 거리에 맞춰요
+    // ⏱ 달리기 마무리: 워밍업 10분 · 구간 시간 = 거리 × 그 구간 페이스 · 전체 시간 = 구간 시간의 합 (드릴·스트레칭 포함)
+    const z3Pace = ctx.run ? zonePace(ctx.run, 3).reduce((a, v) => a + v, 0) / 2 : ePace * 0.9;
+    const hiPaceOf = (s) => { const R = ctx.run; return !R ? ePace * 0.87 : s.type === "I" ? R.I : s.type === "R" ? R.R : /^M_/.test(s.type) ? R.M : s.type === "Steady" || s.lvl <= 3 && s.type !== "Fartlek" ? z3Pace : s.type === "Hills" ? R.T * 1.1 : R.T; };
     sessions.forEach((s) => {
-      if (s.disc !== "run" || !Array.isArray(s.steps)) return;
-      s.steps = s.steps.map((t) => String(t).replace(/(\d+)분 \(약 ([\d.]+)km\)/g, (q, n, k) => {
-        const want = (+k * ePace) / 60; // 분
-        if (!want || (+n >= want * 0.8 && +n <= want * 1.25)) return q;
-        return `${Math.max(1, Math.round(want))}분 (약 ${k}km)`;
-      }));
+      if (s.disc !== "run" || ["Race", "Test", "Opener"].includes(s.type) || s.tag === "휴식" || !Array.isArray(s.steps)) return;
+      const RX = /(\d+)분 \(약 ([\d.]+)km\)/, L = s.steps.map(String), kmOf = (j) => +RX.exec(L[j])[2], put = (j, m, k) => { L[j] = L[j].replace(RX, `${m}분 (약 ${round1(k)}km)`); };
+      let side = L.reduce((a, t) => a + (/^드릴/.test(t) ? +(/(\d+)분/.exec(t) || [0, 0])[1] : /^마무리/.test(t) ? 5 : /^끝나고 .*스트레칭/.test(t) ? 5 : 0), 0); // 드릴·가속·스트레칭 시간
+      const w = L.findIndex((t) => /^워밍업: \d+분.* — 걷기로 시작해/.test(t)), i = L.findIndex((t, j) => j !== w && /^메인/.test(t) && RX.test(t)), P = s.lvl <= 1 ? Math.min(ePace * 1.12, Math.max(ePace * 1.04, 690)) : ePace, wuPace = ePace * 1.25;
+      const dm = /달리기 (?:약 )?([\d.]+)km/.exec(s.dist || "");
+      let total = 0, hf = s.minutes ? Math.min(1, (s.hiMin || 0) / s.minutes) : 0;
+      if (w >= 0 && i >= 0 && RX.test(L[w])) { // 쉬운 날: 거리가 적힌 훈련
+        const f = L.findIndex((t, j) => j !== w && j !== i && RX.test(t)); // '마지막 10분은 빠른 쪽으로'
+        let all = kmOf(w) + kmOf(i) + (f >= 0 ? kmOf(f) : 0), fk = f >= 0 ? round1(600 / (ctx.run ? ctx.run.E[0] : ePace)) : 0;
+        const wk1 = round1(600 / wuPace), lim = (s.s ? num((dO[s.day] || {}).min2) || 45 : avail(s.day)) * (s.day === longDay ? 1.5 : 1.1);
+        if (estV.includes("run") && dm) { // 거리를 직접 적지 않은 사람은 그날 쓸 수 있는 시간에 맞춰 메인을 줄여요
+          const over = 10 + side + (f >= 0 ? 10 : 0) + ((all - wk1 - fk) * P) / 60 - lim, cut = round1(Math.min((over * 60) / P, all - wk1 - fk - 900 / P));
+          if (over > 0 && cut >= 0.1) {
+            all -= cut; s.dist = s.dist.replace(/[\d.]+km/, `${round1(+dm[1] - cut)}km`);
+            const lo = /([\d.]+)km$/.exec(s.hiText || ""); if (lo) s.hiText = s.hiText.replace(/[\d.]+km$/, `${round1(Math.max(0, +lo[1] - cut))}km`);
+            if (targets.run) targets.run = round1(targets.run - cut); if (ratio.run) ratio.run.total = round1(ratio.run.total - cut);
+          }
+        }
+        let mk = all - wk1 - fk;
+        if (f >= 0 && (mk * P) / 60 < 8) { L.splice(f, 1); mk += fk; fk = 0; s.name = String(s.name).replace("이지 빌드업 런", "이지 런"); s.title = String(s.title).replace("이지 빌드업 런", "이지 런"); } // 짧은 날은 빌드업 없이 편하게만
+        const walk = (mk * P) / 60 < 8; if (walk) mk = all; // 아주 짧은 날: 워밍업은 걷기로 하고, 달리는 거리는 그대로
+        const rest = 10 + side + (fk ? 10 : 0), m0 = (mk * P) / 60, t5 = r5(rest + m0), mm = Math.abs(t5 - rest - m0) <= m0 * 0.09 ? t5 - rest : Math.max(1, Math.round(m0));
+        const i2 = L.findIndex((t, j) => /^메인/.test(t) && RX.test(t)); put(i2, mm, mk);
+        if (walk) L[w] = "워밍업: 걷기 10분 — 천천히 시작해 점점 빠르게"; else put(w, 10, wk1);
+        if (fk) { const f2 = L.findIndex((t, j) => j !== w && j !== i2 && RX.test(t)); put(f2, 10, fk); }
+        total = rest + mm;
+      } else if (dm && /km/.test(L.join(" "))) { // 강한 날: 쉬운 거리 × 이지 페이스 + 강한 거리 × 그 훈련 페이스
+        const hk = /고강도 \d+% ([\d.]+)km/.exec(s.hiText || ""); let all = +dm[1], hi = hk ? Math.min(+hk[1], all) : all * hf;
+        { // 한 번에 할 수 있는 양으로 줄인 훈련은 강한 거리도 실제로 적힌 만큼
+          const ml = String(L.find((t) => /^메인/.test(t)) || "").replace(/— 사이 회복 합계.*$/, ""), hr = lineKm(ml.replace(/내려오[가-힣]*/g, ""));
+          if (hk && hr > 0.3 && !/\d분 ×/.test(ml) && (hr < hi * 0.9 || +hk[1] > all)) {
+            hi = round1(Math.min(hr, all)); const pc = Math.round((hi / all) * 100); s.hiText = `고강도 ${pc}% ${hi}km · 저강도 ${100 - pc}% ${round1(all - hi)}km`;
+            if (ratio.run) ratio.run.hi = Math.max(0, ratio.run.hi - (+hk[1] - hi));
+          }
+        }
+        const mi = () => L.findIndex((t) => /^메인/.test(t)), kmIn = (j) => +/([\d.]+)km/.exec(L[j])[1];
+        // 거리로 적히지 않은 쉬는 시간: '달린 시간만큼'·'같은 거리 조깅'·'2분 30초'·언덕 내려오기
+        const restOf = (hm) => {
+          const ml = L[mi()] || "", rt = (/사이 ([^—(]*)/.exec(ml) || [])[1] || "", n = +(/×\s*(\d+)\s*(?:회|세트)/.exec(ml) || [0, 0])[1], st = /(\d+)세트로 나눠서, 세트 사이 (\d+)분/.exec(ml);
+          let r = st ? (+st[1] - 1) * +st[2] : 0;
+          if (s.type === "Hills") {
+            const q = /(\d+)m(?![\w/])[^×(]{0,30}×\s*(\d+)\s*회/.exec(ml), k = q ? (+q[1] * +q[2]) / 1000 : 0;
+            r += Math.max(0, (k * (/걸어서/.test(ml) ? 600 : ePace * 1.2) - (/오르막/.test(ml) ? k * ePace : 0)) / 60);
+          } else if (n > 1 && !/회복 합계/.test(ml)) {
+            const pc = /달린 시간의 (\d+)%/.exec(rt), ck = /(\d+)분(?: (\d+)초)?|(\d+)초/.exec(rt);
+            r += /달린 시간만큼/.test(rt) ? (hm * (n - 1)) / n : pc ? (hm * (n - 1) * +pc[1]) / n / 100 : /같은 거리|달린 거리만큼/.test(rt) ? (hi * ePace * 1.2) / 60 : /완전 회복/.test(rt) ? (n - 1) * 1.5 : ck ? (n - 1) * (+(ck[1] || 0) + +(ck[2] || ck[3] || 0) / 60) : 0;
+          }
+          return r;
+        };
+        const wi = L.findIndex((t) => /^워밍업: E 페이스 [\d.]+km/.test(t)), wt = wi >= 0 ? (kmIn(wi) * ePace) / 60 : 10, add = wt < 9.5 ? Math.ceil(10 - wt) : 0; // 워밍업이 10분보다 짧으면 앞에 걷기를 붙여 10분을 채워요
+        if (add) L[wi] = L[wi].replace("워밍업: ", `워밍업: 걷기 ${add}분 + `); else if (wi >= 0) L[wi] = L[wi].replace(/([\d.]+km)/, `$1 (약 ${Math.round(wt)}분)`);
+        const calc = () => { const hm = (hi * hiPaceOf(s)) / 60, rest = restOf(hm); return { hm, rest, t: ((all - hi) * ePace) / 60 + hm + rest + side + add }; };
+        let c = calc();
+        const lim = (s.s ? num((dO[s.day] || {}).min2) || 45 : avail(s.day)) * 1.2;
+        if (estV.includes("run") && c.t > lim + 2) { // 거리를 직접 적지 않은 사람은 그날 쓸 수 있는 시간에 맞게: 이지 → 쿨다운 → 메인 순서로 줄여요
+          let over = c.t - lim; const all0 = all, hi0 = hi;
+          const cutKm = (re, keep) => { const j = L.findIndex((t) => re.test(t)); if (j < 0) return; const k = kmIn(j), n0 = round1(Math.max(keep, k - (over * 60) / ePace)), nk = n0 < 0.5 ? 0 : n0; if (nk >= k) return; if (nk) L[j] = L[j].replace(/[\d.]+km/, `${nk}km`); else L.splice(j, 1); all -= k - nk; over -= ((k - nk) * ePace) / 60; };
+          cutKm(/^이지: E 페이스 [\d.]+km/, 0); cutKm(/^쿨다운: E 페이스 [\d.]+km/, round1(300 / ePace));
+          const j = mi(), ml = L[j] || "", n = +(/×\s*(\d+)\s*회/.exec(ml) || [0, 0])[1], rec = /회복 합계 약 ([\d.]+)km/.exec(ml), k1 = /^([^×]*?)([\d.]+)km(?!\/h)/.exec(ml);
+          if (over > 2 && j >= 0 && !/세트/.test(ml)) {
+            const f0 = Math.max(0.5, 1 - over / (c.hm + c.rest + (rec ? (+rec[1] * ePace) / 60 : 0))); let f = 1;
+            if (n >= 4) { const nn = Math.max(3, Math.round(n * f0)); if (nn < n) { f = nn / n; L[j] = ml.replace(/×\s*\d+\s*회/, `× ${nn}회`); } }
+            else if (k1) { const nk = round1(+k1[2] * f0); if (nk >= 0.4) { f = nk / +k1[2]; L[j] = ml.replace(k1[0], `${k1[1]}${nk}km`); } }
+            if (f < 1) { hi *= f; if (rec) L[j] = L[j].replace(/회복 합계 약 [\d.]+km/, `회복 합계 약 ${round1(+rec[1] * (n >= 4 ? f : 1))}km`); all = Math.max(hi, round1(L.reduce((q, t) => q + lineKm(t), 0))); }
+          }
+          all = round1(all); hi = round1(hi); const pc = all ? Math.round((hi / all) * 100) : 0;
+          s.dist = s.dist.replace(/[\d.]+km/, `${all}km`); if (hk) s.hiText = `고강도 ${pc}% ${hi}km · 저강도 ${100 - pc}% ${round1(all - hi)}km`;
+          if (targets.run) targets.run = round1(targets.run - (all0 - all)); if (ratio.run) { ratio.run.total = round1(ratio.run.total - (all0 - all)); ratio.run.hi = Math.max(0, ratio.run.hi - (hi0 - hi)); }
+          c = calc();
+        }
+        total = c.t < 30 ? Math.round(c.t) : r5(c.t); hf = total ? c.hm / total : 0; side += add;
+      } else { // 거리 없이 시간으로만 짠 날: 전체 시간은 그대로 두고 드릴 시간만큼 메인을 줄여요
+        const j = L.findIndex((t) => /^메인/.test(t) && /\d+분/.test(t));
+        if (w >= 0 && j >= 0 && side) L[j] = L[j].replace(/(\d+)분/, (q, n) => `${Math.max(10, +n - side)}분`);
+        s.steps = L; return;
+      }
+      s.steps = L; if (!total) return;
+      s.minutes = total; s.range = [total, total]; s.hiMin = Math.round(total * hf); s.tss = tssOf(Math.max(5, total - side), s.lvl, hf);
     });
-    // 🚶 20분이 안 되는 짧은 달리기는 앞뒤로 5분씩 걸어요 (갑자기 뛰지 않게, 짧은 날도 운동이 되게)
+    // 🚴🏃 브릭: 쉬운 구간은 쉬운 속도로 셈해서 전체 시간을 맞춰요 (분을 직접 정한 날은 그대로)
     sessions.forEach((s) => {
-      if (s.disc !== "run" || ["Race", "Test", "Opener"].includes(s.type) || s.tag === "휴식" || !(s.minutes < 20) || !Array.isArray(s.steps) || s.steps.some((t) => /^(워밍업|쿨다운)/.test(String(t)))) return;
-      const at = s.steps.findIndex((t) => /^(보강|합계|끝나고)/.test(String(t)));
-      s.steps.splice(at >= 0 ? at : s.steps.length, 0, "쿨다운: 걷기 5분");
-      s.steps.unshift("워밍업: 걷기 5분 — 천천히 시작하기");
-      s.minutes += 10; s.range = [s.minutes, s.minutes + 10];
+      if (s.disc !== "brick" || brickManual(s.day) || !s.minutes) return;
+      const km = (t, n) => +(new RegExp(`${n} (?:약 )?([\\d.]+)km`).exec(t || "") || [0, 0])[1], hx = String(s.hiText || "").split("·")[0], b = km(s.dist, "자전거"), r = km(s.dist, "달리기"), hb = Math.min(b, km(hx, "자전거")), hr = Math.min(r, km(hx, "달리기"));
+      if (!b || !r || !/km/.test((s.steps || []).join(""))) return;
+      const m = r5(((b - hb) / 25) * 60 + (hb / 30) * 60 + ((r - hr) * ePace + hr * ePace * 0.88) / 60);
+      if (Math.abs(m - s.minutes) >= 5) { s.hiMin = Math.round(((s.hiMin || 0) * m) / s.minutes); s.tss = Math.round(((s.tss || 0) * m) / s.minutes); s.minutes = m; s.range = [m, m]; }
     });
     // 🚴 자전거 정리: ① 훈련마다 거리를 5km 단위로(주간 합계는 그대로) ② 10분 넘는 시간은 5분 단위, 초는 5초 단위
     //  ③ 구간 거리는 시간 × 그 강도의 속도로 다시 계산 ④ 남는 거리는 메인(Z2)에, 메인에 못 넣으면 쿨다운에
@@ -2550,6 +2648,24 @@
         else if (/^고강도 0%/.test(s.hiText || "")) s.hiText = `고강도 0% 0km · 저강도 100% ${kmTxt(D)}`;
       });
     }
+    // 🔥 자전거도 워밍업 10분부터 (대회 주처럼 아래 라이브러리 운동으로 바뀌지 않는 날)
+    sessions.forEach((s) => {
+      if (s.disc !== "bike" || ["Race", "Test"].includes(s.type) || !Array.isArray(s.steps)) return;
+      const L = s.steps.map(String), RX = /(\d+)분 \(약 ([\d.]+)km\)/, w = L.findIndex((t) => /^(워밍업|오전)/.test(t));
+      let up = 0, upKm = 0;
+      if (w >= 0) { const m = RX.exec(L[w]); if (m && +m[1] < 10) { up = 10 - +m[1]; upKm = (+m[2] / +m[1]) * up; L[w] = L[w].replace(RX, `10분 (약 ${round1(+m[2] + upKm)}km)`); } }
+      else {
+        const i = L.findIndex((t) => /^메인/.test(t) && RX.test(t)); if (i < 0) return;
+        const m = RX.exec(L[i]), v = +m[2] / +m[1], wk1 = round1(Math.min(3.5, v * 10)), mm = Math.max(10, +m[1] - 10); up = mm + 10 - +m[1]; upKm = v * up;
+        L[i] = L[i].replace(RX, `${mm}분 (약 ${round1(Math.max(1, +m[2] + upKm - wk1))}km)`); L.unshift(`워밍업: 10분 (약 ${wk1}km) — 아주 가볍게 돌리기`);
+      }
+      s.steps = L;
+      const sum = L.reduce((q, t) => { const m = RX.exec(t); return q + (m ? +m[2] : 0); }, 0), d0 = /([\d.]+)km/.exec(s.dist || "");
+      if (!up && d0 && sum > +d0[1] * 1.3) { s.dist = s.dist.replace(/[\d.]+km/, `${round1(sum)}km`); if (/^고강도 0%/.test(s.hiText || "")) s.hiText = s.hiText.replace(/[\d.]+km$/, `${round1(sum)}km`); } // 아주 짧은 날: 적힌 거리가 구간 합보다 훨씬 작으면 합으로
+      if (!up) return;
+      s.minutes += up; if (s.range) s.range = [s.minutes, s.minutes];
+      const dm = /([\d.]+)km/.exec(s.dist || ""); if (dm) s.dist = s.dist.replace(/[\d.]+km/, `${round1(+dm[1] + upKm)}km`);
+    });
     // 🚴 자전거 "운동 그대로 넣기": 모든 거리·시간 뒷처리가 끝난 뒤, 자전거 세션을 실제 운동(Zwift 라이브러리)으로 교체.
     // 그날 쉬운(Z1·Z2)/강도 구분 + 초점 + 목표 시간에 가장 맞는 운동을 골라 시간 중심으로(거리 숨김) 넣어요. (수영·러닝·브릭·테스트·대회 제외)
     let bikeZw = false, bikeMin = 0;
@@ -2873,7 +2989,8 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom,
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, PLAN_V: "2", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
   TS.parseTime = parseTime;

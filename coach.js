@@ -175,7 +175,7 @@
         return `📉 기록 정체·과훈련 체크\n· 아침 안정시 심박이 평소보다 5~10 높음, 잠이 안 옴, 의욕 없음, 같은 페이스가 더 힘듦 → 과훈련 신호\n· 이럴 땐 1주를 회복 주(양 50~60%, 강도 없이)로 — 쉬고 나면 오히려 기록이 좋아져요\n· 정체의 흔한 원인: 쉬운 날을 너무 빨리 뜀(회색 지대), 매주 같은 훈련, 잠·영양 부족\n· 해결: 80/20 지키기, 훈련 종류 바꾸기(앱이 자동으로 해요), 3주 올리고 1주 쉬기${prev > 5 ? `\n· 최근 달리기: 지난주 ${prev.toFixed(1)}km → 이번 주 ${now.toFixed(1)}km` : ""}`;
       }
       case "weight": return "⚖️ 체중 관리 (지구력 운동)\n· 훈련 많은 날 굶으면 회복·면역이 떨어져요 — 하루 300~500kcal 정도만 적게, 주 0.5kg 이내 감량\n· 감량은 비시즌·기초기에, 대회 4주 전부터는 체중보다 컨디션\n· 단백질 체중 1kg당 1.6g 정도, 탄수화물은 훈련량에 맞춰 (힘든 날 많이·쉬는 날 적게)\n· 질 훈련 전엔 꼭 먹기\n· 생리 불순·잦은 부상·계속되는 피로는 너무 적게 먹는 신호 — 먹는 양을 늘리세요";
-      case "warm": return "🔥 워밍업·쿨다운\n· 이지 런: 첫 5분을 더 천천히 시작하면 충분\n· 질 훈련·대회: 10~15분 조깅 → 동적 스트레칭(레그 스윙·런지) → 스트라이드 20초 × 4 → 본 훈련\n· 짧은 대회일수록 워밍업을 길게 (5K: 20분, 마라톤: 5~10분 걷기·조깅)\n· 쿨다운: 5~10분 천천히 → 정적 스트레칭은 운동 후에";
+      case "warm": return "🔥 워밍업·쿨다운\n· 쉬운 날도 꼭 10분: 걷기로 시작해 아주 천천히 조깅 (부상 예방)\n· 질 훈련·대회: 10~15분 조깅 → 동적 스트레칭(레그 스윙·런지) → 스트라이드 20초 × 4 → 본 훈련\n· 짧은 대회일수록 워밍업을 길게 (5K: 20분, 마라톤: 5~10분 걷기·조깅)\n· 쿨다운: 5~10분 천천히 → 정적 스트레칭은 운동 후에";
       case "doms": return "🦵 근육통(DOMS)\n· 운동 1~3일 뒤 뻐근한 건 정상 — 새 훈련·내리막·빠른 속도 뒤에 잘 생겨요\n· 완전히 쉬기보다 가벼운 회복 조깅·자전거 20~30분이 더 빨리 풀려요\n· 폼롤러·가벼운 마사지, 잠·단백질 충분히\n· 한 곳만 날카롭게 아프거나 붓거나 3~4일 넘게 가면 부상일 수 있어요 → '통증' 질문 참고\n· 오늘 훈련은 '컨디션 맞춤'에서 🦵 근육통을 고르면 자동으로 바꿔 드려요";
       case "cross": return "🏋️ 다른 운동과 같이 하기\n· 근력(웨이트·필라테스)은 주 2회 — 질 훈련 하는 날 저녁에 붙이면 쉬운 날이 진짜 쉬워져요\n· 등산·축구 같은 강한 운동은 '고강도'로 생각하고, 다음 날 질 훈련은 피하기\n· 요가·스트레칭은 쉬는 날 OK\n· 부상으로 못 뛸 땐 자전거·수영·아쿠아 조깅으로 유산소 유지";
       case "motiv": return "🔥 꾸준함이 실력이에요\n· 하기 싫은 날은 '10분만 하자'로 시작 — 대부분 끝까지 하게 돼요\n· 목표 대회를 정하고 달력에 넣기 → 날짜가 생기면 동기가 생겨요\n· 커뮤니티에 기록 올리기, 친구와 같이 뛰기\n· 완벽한 주보다 '빠지지 않는 주'가 중요해요 — 놓친 날은 보내고 다음 훈련만\n· 4주 단위로 작은 목표 (예: 롱런 15km 완주, 5K 30초 단축)";
@@ -269,17 +269,18 @@
   // 고강도·저강도 거리 한 줄 (자세히 화면의 막대가 읽어요)
   const mixTxt = (hi, all, u) => { const pc = all ? Math.round((hi / all) * 100) : 0, f = (v) => (u === "m" ? `${Math.round(v)}m` : `${r1(v)}km`); return `고강도 ${pc}% ${hi ? f(hi) : "0" + u} · 저강도 ${100 - pc}% ${f(Math.max(0, all - hi))}`; };
   const lowLv = (I) => { const L = I.p && TS.E && TS.E.levelOf ? TS.E.levelOf(I.p) : null; return !!(L && L.lv <= 3 && !(I.p && I.p.allowHi)); }; // 레벨 1~3은 Z3까지만 (문진표에서 Z4·Z5를 고른 사람은 제외)
-  const minOf = (z) => (z >= 3 ? 30 : 20);
+  const minOf = (z, disc) => (disc === "brick" ? 40 : disc === "bike" && z >= 4 ? 35 : z >= 3 ? 30 : 20); // 워밍업 10분을 넣고도 훈련이 되는 가장 짧은 시간
   function buildRun(z, min, c, low, keep) {
-    const R = c.run, e = R ? (R.E[0] + R.E[1]) / 2 : 390, sp = [0, e * 1.1, e, R ? R.M : e * 0.87, R ? R.T : e * 0.8, R ? R.I : e * 0.74], km = (m, q) => (m * 60) / sp[q];
+    const R = c.run, e = R ? (R.E[0] + R.E[1]) / 2 : 430, z3 = R ? TS.E.zonePace(R, 3) : [e * 0.9, e * 0.9], sp = [e * 1.25, e * 1.12, e, (z3[0] + z3[1]) / 2, R ? R.T : e * 0.8, R ? R.I : e * 0.74], km = (m, q) => (m * 60) / sp[q]; // sp[0] = 워밍업(걷기·아주 천천히)
     const at = (k) => (R ? ` (${mmss(R[k])}/km)` : "");
-    if (z <= 2) return { name: z === 1 ? "회복 조깅" : "이지 런", tag: z === 1 ? "회복" : "E", steps: [z === 1 ? `메인: ${min}분 아주 천천히` : `메인: E 페이스 ${min}분 (약 ${r1(km(min, 2))}km)`, ...(z === 2 ? keep : [])], main: `${min}분 ${z === 1 ? "아주 천천히" : "편하게"}`, dist: km(min, z), hi: 0 };
-    let wu = clamp(r5(min * 0.2), 5, 15); const cd = wu > 5 ? 10 : 5, room = min - wu - cd; let used, line, main, tag, name;
-    if (z === 3) { used = Math.min(room, low ? 25 : 40); name = "지속주"; tag = "지속주"; line = `메인: ${used}분 지속주 — M 페이스${at("M")}`; main = `${used}분 쭉 · 쉬지 않고`; }
+    let dk = z === 1 ? 0 : keep.reduce((a, t) => a + +((/(\d+)분/.exec(t) || [0, 0])[1]), 0); if (min - dk < (z <= 2 ? 25 : 35)) { dk = 0; keep = []; } // 드릴도 시간에 넣고, 짧은 날은 빼요
+    if (z <= 2) { const m = min - 10 - dk; return { name: z === 1 ? "회복 조깅" : "이지 런", tag: z === 1 ? "회복" : "E", steps: [`워밍업: 10분 (약 ${r1(km(10, 0))}km) — 걷기로 시작해 아주 천천히 조깅`, ...(z === 2 ? keep : []), z === 1 ? `메인: ${m}분 (약 ${r1(km(m, 1))}km) 아주 천천히` : `메인: E 페이스 ${m}분 (약 ${r1(km(m, 2))}km)`], main: `워밍업 10분 → ${m}분 ${z === 1 ? "아주 천천히" : "편하게"}`, dist: +r1(km(10, 0)) + +r1(km(m, z)), hi: 0 }; }
+    let wu = clamp(r5(min * 0.2), 10, 15); const cd = wu > 10 ? 10 : 5, room = min - wu - cd - dk; let used, line, main, tag, name;
+    if (z === 3) { used = Math.min(room, low ? 25 : 40); name = "지속주"; tag = "지속주"; line = `메인: ${used}분 지속주 (조금 숨차게)`; main = `${used}분 쭉 · 쉬지 않고`; }
     else if (z === 4) { const n = clamp(Math.floor((room + 1) / 6), 2, 6); used = n * 6 - 1; name = "역치 인터벌"; tag = "T"; line = `메인: 5분 × ${n}회 T 페이스${at("T")}, 사이 1분 조깅`; main = `5분 × ${n}번 · 사이 1분 조깅`; }
     else { const n = clamp(Math.floor((room + 2) / 5), 3, 6); used = n * 5 - 2; name = "VO2max 인터벌"; tag = "I"; line = `메인: 3분 × ${n}회 I 페이스${at("I")}, 사이 2분 조깅`; main = `3분 × ${n}번 · 사이 2분 조깅`; }
     let ez = room - used; if (ez < 5) { wu += ez; ez = 0; }
-    const work = z === 3 ? used : z === 4 ? ((used + 1) / 6) * 5 : ((used + 2) / 5) * 3, hi = km(work, z), dist = km(wu + cd + ez, 2) + hi + km(used - work, 1);
+    const work = z === 3 ? used : z === 4 ? ((used + 1) / 6) * 5 : ((used + 2) / 5) * 3, hi = km(work, z), dist = km(wu, 0) + km(cd, 1) + km(ez, 2) + hi + km(used - work, 1);
     return { name, tag, main, dist, hi, steps: [`워밍업: ${wu}분 천천히`, ...keep, line, ...(ez ? [`이지: ${ez}분 편하게 (Z2)`] : []), `쿨다운: ${cd}분 천천히`] };
   }
   function buildSwim(z, min, c, drill) {
@@ -296,7 +297,7 @@
   function buildBike(z, min, c) {
     const B = window.BIKELIB; if (!B) return null;
     const ftp = c.bike && c.bike.ftp ? Math.max(60, c.bike.ftp - 20) : null, f = ["", "recovery", "endurance", "tempo", "threshold", "vo2"][z]; // 엔진과 같은 기준
-    let wu = clamp(r5(min * 0.2), 5, 15); const cd = wu > 5 ? 10 : 5, room = min - wu - cd, segs = [];
+    let wu = clamp(r5(min * 0.2), 10, 15); const cd = wu > 10 ? 10 : 5, room = min - wu - cd, segs = [];
     let main;
     if (z <= 2) { segs.push({ m: room, p: z === 1 ? 52 : 68 }); main = `${min}분 쭉 · ${z === 1 ? "가볍게" : "편하게"}`; }
     else {
@@ -311,9 +312,9 @@
   }
   function buildBrick(z, min, c) {
     const R = c.run, e = R ? (R.E[0] + R.E[1]) / 2 : 390, run = clamp(r5(min * 0.3), 10, 30), bike = min - run, W = window.ZONE && window.ZONE.target ? window.ZONE.target("bike", z) : "", w = W ? ` (${W})` : "";
-    const n = clamp(Math.floor((bike - 10) / 8), 2, 5), ez = bike - 10 - (n * 8 - 3), b = z <= 2 ? [`자전거: ${bike}분 Z${z}${w}`] : z === 3 ? ["워밍업: 자전거 10분 Z1", `자전거: ${bike - 10}분 Z3${w}`] : [`워밍업: 자전거 ${10 + Math.max(0, ez)}분 Z1`, `자전거: 5분 × ${n}회 Z4${w}, 사이 3분 가볍게`];
-    const rk = z >= 4 ? "T" : z === 3 ? "M" : "E", hard = z >= 3 ? Math.min(run - 5, 15) : 0, sp = rk === "E" ? e : R ? R[rk] : e * 0.85, d = (hard * 60) / sp + ((run - hard) * 60) / e;
-    return { name: "", tag: "브릭", main: `자전거 ${bike}분 → 달리기 ${run}분`, dist: 0, steps: [...b, "바로 T2 전환 — 최대한 빠르게", hard ? `달리기: ${hard}분 ${rk} 페이스${R ? ` (${mmss(R[rk])}/km)` : ""}` : `달리기: E 페이스 ${run}분`, ...(hard ? [`쿨다운: 달리기 ${run - hard}분 천천히`] : [])], runKm: d };
+    const n = clamp(Math.floor((bike - 10) / 8), 2, 5), ez = bike - 10 - (n * 8 - 3), b = z <= 2 ? ["워밍업: 자전거 10분 Z1", `자전거: ${bike - 10}분 Z${z}${w}`] : z === 3 ? ["워밍업: 자전거 10분 Z1", `자전거: ${bike - 10}분 Z3${w}`] : [`워밍업: 자전거 ${10 + Math.max(0, ez)}분 Z1`, `자전거: 5분 × ${n}회 Z4${w}, 사이 3분 가볍게`];
+    const rk = z >= 4 ? "T" : z === 3 ? "Z3" : "E", hard = z >= 3 ? Math.min(run - 5, 15) : 0, z3 = R ? TS.E.zonePace(R, 3) : [e * 0.9, e * 0.9], sp = rk === "E" ? e : rk === "Z3" ? (z3[0] + z3[1]) / 2 : R ? R.T : e * 0.85, d = (hard * 60) / sp + ((run - hard) * 60) / e;
+    return { name: "", tag: "브릭", main: `자전거 ${bike}분 → 달리기 ${run}분`, dist: 0, steps: [...b, "바로 T2 전환 — 최대한 빠르게", hard ? `달리기: ${hard}분 ${rk === "Z3" ? `Z3 조금 숨차게${R ? ` (${mmss(z3[0])}~${mmss(z3[1])}/km)` : ""}` : `T 페이스${R ? ` (${mmss(R.T)}/km)` : ""}`}` : `달리기: E 페이스 ${run}분`, ...(hard ? [`쿨다운: 달리기 ${run - hard}분 천천히`] : [])], runKm: d };
   }
   // base = 원래 훈련(없으면 새로 만들기). 돌려주는 값은 달력에 바로 넣을 수 있는 한 줄 + 화면에 쓸 짧은 설명
   function buildAt(base, disc, z, min, I) {
@@ -448,7 +449,7 @@
     const make = () => {
       if (sess && z === zN && (m === mN || !z)) return { s: sess, same: true };
       if (base && z === z0 && (m === m0 || !z)) return { s: Object.assign({}, base), undo: true };
-      const o = buildAt(base, disc, z, Math.max(m, z ? minOf(z) : 0), I); if (!o) return null;
+      const o = buildAt(base, disc, z, Math.max(m, z ? minOf(z, disc) : 0), I); if (!o) return null;
       const why = !base ? `${FEEL[z]} 강도로 새로 넣은 훈련이에요.` : !z ? "쉬는 날로 바꿨어요." : z === z0 ? `시간을 ${m0}분에서 ${o.row.duration_min}분으로 바꿨어요.` : `강도를 '${FEEL[z0] || "휴식"}'에서 '${FEEL[z]}'로 바꿨어요.`;
       return { s: Object.assign({}, sess || {}, o.row, { notes: notesOf(o, why) }), main: o.main };
     };
@@ -463,12 +464,12 @@
     const d = TS.meSheet("adjDlg", "강도 조절하기", `<div class="aj"></div>`, `<div class="ap aj-f">${sess ? `<button type="button" data-rest>쉬기</button>` : ""}${btn}</div>`), box = d.querySelector(".aj"), go = d.querySelector("[data-go]");
     let cur;
     const draw = () => {
-      cur = make(); const s = cur && cur.s, n = s && TS.parseNotes(s), tp = tip(), aim = z && window.ZONE && window.ZONE.target && disc !== "brick" && !(s && /언덕|오르막/.test(s.title)) ? window.ZONE.target(disc, z, z, { run: ["", "", "E 페이스", "M 페이스", "T 페이스", "I 페이스"] }[disc] ? ["", "", "E 페이스", "M 페이스", "T 페이스", "I 페이스"][z] : "") : "";
+      cur = make(); const s = cur && cur.s, n = s && TS.parseNotes(s), tp = tip(), aim = z && window.ZONE && window.ZONE.target && disc !== "brick" && !(s && /언덕|오르막/.test(s.title)) ? window.ZONE.target(disc, z, z, disc === "run" ? ["", "", "", "", "T 페이스", "I 페이스"][z] : "") : "";
       const rd = n && n.ride && n.ride.ftp && n.ride.segs, g = rd && (rd.find((x) => x.r > 1) || rd.filter((x) => !x.w && !x.cd).sort((a, q) => q.m - a.m)[0]), pw = g && (g.seq ? Math.max(...g.seq.map((x) => x[1])) : g.on ? g.on[1] : g.p); // 자전거는 그 운동에서 실제로 밟을 와트
       const bars = s && z ? U.blocksOf(s) : [], km = s && z ? U.distOf(s) : "", two = [...km.matchAll(/([\d.]+)km/g)].map((x) => x[1]), kn = two.length === 2 ? [0, two.join("+"), "km"] : /^([\d.,~]+)\s*(.*)$/.exec(km), an = /^(.+?)(\/km|\/100m|W)$/.exec(aim);
       const nums = [kn ? [kn[1], kn[2], two.length === 2 ? "자전거 + 달리기" : "거리"] : 0, pw ? [String(window.BIKELIB.watt(pw, n.ride.ftp)), "W", "파워"] : an ? [an[1], an[2] === "W" ? "W" : "", an[2] === "W" ? "파워" : an[2] === "/km" ? "페이스 (1km)" : "페이스 (100m)"] : 0, n && z ? [String(n.rpe || RPE_OF[z]).replace("–", "~"), "/10", "힘든 정도"] : 0].filter(Boolean);
       box.innerHTML = `<div class="aj-z" role="radiogroup" aria-label="강도">${[1, 2, 3, 4, 5].map((k) => `<button type="button" role="radio" aria-checked="${k === z}" class="${k === z ? "on" : ""}${k > top && k !== zN ? " no" : ""}" data-z="${k}" style="--c:${col[k - 1] || "#60a5fa"};--h:${22 + k * 13}px"><i></i><b>${FEEL[k].replace(" ", "<br>")}</b>${base && k === z0 ? "<u>계획</u>" : ""}</button>`).join("")}</div>
-        <div class="aj-t${z ? "" : " off"}"><span>시간</span><button type="button" data-m="-5" aria-label="5분 줄이기"${!z || m <= minOf(z) ? " disabled" : ""}>−</button><b>${z ? s ? s.duration_min || m : m : 0}<small>분</small></b><button type="button" data-m="5" aria-label="5분 늘리기"${!z || m >= maxM ? " disabled" : ""}>+</button></div>
+        <div class="aj-t${z ? "" : " off"}"><span>시간</span><button type="button" data-m="-5" aria-label="5분 줄이기"${!z || m <= minOf(z, disc) ? " disabled" : ""}>−</button><b>${z ? s ? s.duration_min || m : m : 0}<small>분</small></b><button type="button" data-m="5" aria-label="5분 늘리기"${!z || m >= maxM ? " disabled" : ""}>+</button></div>
         <div class="aj-c"><div class="aj-h"><b>${esc(s ? (z ? U.bare(s) : "휴식") : "만들 수 없어요")}</b>${z ? `<span style="--c:${col[z - 1]}">Z${z}</span>` : ""}</div>
           ${bars.length ? `<div class="aj-g" aria-hidden="true">${bars.map((q) => `<i style="flex:${q.m.toFixed(2)};height:${Math.round(Math.max(0.1, q.rest ? 0.08 : q.lv / 5) * 100)}%;background:${q.c}"></i>`).join("")}</div>` : ""}
           <p>${!z ? "푹 쉬고 다음 훈련을 준비해요." : cur && cur.main ? esc(cur.main) : ["", "노래도 부를 수 있는 세기", "편하게 대화할 수 있는 세기", "짧은 문장만 말할 수 있는 세기", "몇 마디만 겨우 하는 세기", "말을 할 수 없는 세기"][z]}</p>
@@ -476,8 +477,8 @@
         ${tp ? `<p class="aj-n">${tp}</p>` : ""}`;
       go.disabled = !cur || !!cur.same; go.textContent = !cur || cur.same ? "지금 계획이에요" : cur.undo ? "원래 계획으로 되돌리기" : !sess ? "달력에 넣기" : z ? "이걸로 바꾸기" : "쉬는 날로 바꾸기";
       const rs = d.querySelector("[data-rest]"); if (rs) rs.classList.toggle("on", !z);
-      box.querySelectorAll("[data-z]").forEach((b) => { b.onclick = () => { const k = +b.dataset.z; lock = ""; if (k > top && k !== zN) lock = low ? "lv" : "brick"; else { z = k; if (!touched) m = k === zN ? mN || m : k === z0 ? m0 || m : m; m = clamp(m, minOf(z), maxM); } draw(); }; }); // 시간을 손대지 않았으면 원래 계획 강도를 고를 때 시간도 원래대로
-      box.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { touched = true; m = clamp((+b.dataset.m > 0 ? Math.floor(m / 5) : Math.ceil(m / 5)) * 5 + +b.dataset.m, minOf(z), maxM); draw(); }; });
+      box.querySelectorAll("[data-z]").forEach((b) => { b.onclick = () => { const k = +b.dataset.z; lock = ""; if (k > top && k !== zN) lock = low ? "lv" : "brick"; else { z = k; if (!touched) m = k === zN ? mN || m : k === z0 ? m0 || m : m; m = clamp(m, minOf(z, disc), maxM); } draw(); }; }); // 시간을 손대지 않았으면 원래 계획 강도를 고를 때 시간도 원래대로
+      box.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { touched = true; m = clamp((+b.dataset.m > 0 ? Math.floor(m / 5) : Math.ceil(m / 5)) * 5 + +b.dataset.m, minOf(z, disc), maxM); draw(); }; });
     };
     const rest = d.querySelector("[data-rest]"); if (rest) rest.onclick = () => { lock = ""; z = z ? 0 : zN || z0 || 2; draw(); };
     go.onclick = async () => {

@@ -16,7 +16,7 @@
     try { S = E.swimInfo(p); } catch (e) { /* 기본값 */ }
     const e = R && R.E ? (R.E[0] + R.E[1]) / 2 : 390;
     return {
-      run: { 1: e * 1.1, 2: e, 3: (R && R.M) || e * 0.87, 4: (R && R.T) || e * 0.8, 5: (R && R.I) || e * 0.74 }, // 1km당 초
+      run: { 1: e * 1.12, 2: e, 3: R && R.vdot && E.zonePace ? E.zonePace(R, 3).reduce((q, v) => q + v, 0) / 2 : e * 0.9, 4: (R && R.T) || e * 0.8, 5: (R && R.I) || e * 0.74 }, // 1km당 초
       swim: { 1: ((S && S.css) || 125) + 18, 2: ((S && S.css) || 125) + 8, 3: ((S && S.css) || 125) + 3, 4: (S && S.css) || 125, 5: ((S && S.css) || 125) - 5 }, // 100m당 초
       bike: { 1: 163, 2: 144, 3: 124, 4: 116, 5: 109 }, // 1km당 초 (약 22~33km/h)
     };
@@ -67,7 +67,7 @@
     const secOf = (lv, mt) => ((mt / 1000) * (pace && lv >= 3 ? pace : sp[zOf(lv)])) / 60;
     // 워밍업·쿨다운 (+ 짧은 가속)
     if (/^(워밍업|쿨다운)/.test(label)) {
-      const s = spanMin(body.split("+")[0], 1.5, sp, 1000); if (s) add(s.m, 1.5, s.d);
+      body.split("+").filter((q) => !/스트라이드/.test(q)).forEach((q) => { const s = spanMin(q, 1.5, sp, 1000); if (s) add(s.m, 1.5, s.d); }); // "걷기 3분 + E 페이스 1.2km"는 둘 다
       const st = /스트라이드\s*(\d+)초\s*×\s*(\d+)/.exec(body);
       if (st) for (let i = 0; i < +st[2]; i++) { add(+st[1] / 60, 5); add(40 / 60, 1); }
       return { name: label, out };
