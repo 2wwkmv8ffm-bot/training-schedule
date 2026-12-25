@@ -287,7 +287,7 @@
     else step = 0;
     $("wizard").classList.add("show");
     document.body.style.overflow = "hidden";
-    $("wzClose").style.visibility = profile ? "visible" : "hidden";
+    $("wzClose").hidden = !profile;
     renderStep();
   }
   function closeWizard() { $("wizard").classList.remove("show"); document.body.style.overflow = ""; }
@@ -295,8 +295,9 @@
   // ── Planfit식 한 화면 = 질문 하나 (ZONE 리디자인 시안) ──
   function qHead(title, sub) { return `<div class="qhead"><h2>${title}</h2>${sub ? `<p class="qsub">${sub}</p>` : ""}</div>`; }
   function qcard(attr, ic, title, desc, on, rec) { // ic = icons.js 이름
-    return `<button type="button" class="qc${on ? " on" : ""}" ${attr}>${ic ? TS.ic(ic) : ""}<span class="qc-main"><span class="qc-t">${title}</span>${desc ? `<span class="qc-d">${desc}</span>` : ""}${rec ? `<span class="qc-rec">${rec}</span>` : ""}</span></button>`;
+    return `<button type="button" class="qc${on ? " on" : ""}" ${attr}>${ic ? TS.ic(ic) : ""}<span class="qc-main"><span class="qc-t">${title}</span>${desc ? `<span class="qc-d">${desc}</span>` : ""}${rec ? say(rec) : ""}</span></button>`;
   }
+  const say = (t, c) => `<span class="${c || "qc-rec"}">${TS.coachArt("face")}<span>${t}</span></span>`; // 코치 한마디 (고른 카드 안 · 화면 아래)
   function qfield(label, path, unit, ph, type) {
     const v = getPath(draft, path), isTime = type === "time";
     const attrs = isTime ? 'type="text" inputmode="decimal" data-time="1"' : `type="${type || "number"}" ${type === "text" ? "" : 'inputmode="decimal"'}`;
@@ -304,25 +305,21 @@
   }
 
   function qWelcome() {
-    return `<div class="wel"><div class="wel-glow"></div>
-      <div class="wel-hero">
-        <div class="wel-mark"><svg viewBox="0 0 104 104" width="104" height="104" fill="none" aria-hidden="true"><defs><linearGradient id="zgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/></linearGradient></defs><circle cx="52" cy="52" r="47" stroke="url(#zgw)" stroke-width="3" opacity=".22"/><circle cx="52" cy="52" r="36" stroke="url(#zgw)" stroke-width="3.5" opacity=".4"/><circle cx="52" cy="52" r="25" stroke="url(#zgw)" stroke-width="4" opacity=".65"/><circle cx="52" cy="52" r="9" fill="url(#zgw)"/></svg></div>
-        <div class="wel-logo">ZONE</div>
-        <p class="wel-tag">러닝 · 수영 · 자전거 · 철인3종<br><b>내 기록에 맞춘 단 하나의 훈련 계획</b></p>
-      </div>
-      <div class="wel-feats">
-        <div class="wel-feat"><span class="wf-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4M8 14h3"/></svg></span><div><div class="wt">요일·시간만 알려 주면</div><div class="wd">이번 주 할 운동을 거리·페이스까지 짜 드려요</div></div></div>
-        <div class="wel-feat"><span class="wf-ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2 6 4 -14 2 8 2 -3h4"/></svg></span><div><div class="wt">내 심박·기록 기준</div><div class="wd">5개 강도 존으로 딱 맞는 강도를 알려 줘요</div></div></div>
-        <div class="wel-feat"><span class="wf-ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 6.2a3 3 0 0 1 0 5.6M18 20a5.5 5.5 0 0 0 -3 -5"/></svg></span><div><div class="wt">함께 달리는 커뮤니티</div><div class="wd">친구 기록을 보고 좋아요·댓글로 응원해요</div></div></div>
-      </div>
+    return `<div class="wel"><h2>반가워요, ZONE 코치예요.<br>딱 맞는 계획을 위해<br>몇 가지만 물어볼게요.</h2><div class="wel-c">${TS.coachArt("full")}</div>
       <p class="wel-terms">계속하면 <b>만 14세 이상</b>이며 ZONE의 <b>이용약관</b>과 <b>개인정보처리방침</b>에 동의하는 것으로 봅니다.</p></div>`;
   }
-  function qPurpose() {
-    const opts = [["대회", "race", "목표 대회 완주·기록", "마라톤·대회를 준비해요"], ["기록", "time", "기록 단축", "지금보다 더 빨라지고 싶어요"], ["건강", "health", "체력·건강 유지", "꾸준히 운동하는 습관을 만들어요"], ["감량", "fire", "체중 감량", "운동으로 살을 빼고 건강해져요"], ["입문", "plant", "운동 입문", "러닝·수영을 이제 막 시작했어요"]];
-    return qHead("ZONE으로 무엇을 이루고 싶으세요?", "목적에 맞춰 훈련 방향과 추천이 달라져요.") + `<div class="qopts cards">${opts.map(([v, e, t, d]) => qcard(`data-purpose="${v}"`, e, t, d, draft.purpose === v)).join("")}</div>`;
+  function qName() { // 이름 + 프로필 사진 (사진은 나 탭과 같은 사진)
+    const src = TS.avatarSrc ? TS.avatarSrc() : "";
+    return qHead("어떻게 불러 드릴까요?", "이름과 사진은 나중에 바꿀 수 있어요.") + `<div class="nm-q"><label class="nm-av${src ? " has" : ""}" aria-label="프로필 사진 넣기">${src ? `<img src="${esc(src)}" alt="" />` : TS.ic("cam", 1)}<input type="file" accept="image/*" id="wzAv" /></label>
+      <input class="nm-in" type="text" data-f="nickname" maxlength="20" autocomplete="off" value="${esc(draft.nickname || "")}" placeholder="이름을 적어 주세요" aria-label="이름" /></div>`;
   }
+  function qPurpose() {
+    const opts = [["대회", "race", "목표 대회 완주·기록", "마라톤·대회를 준비해요", "대회 날짜도 이따 물어볼게요"], ["기록", "time", "기록 단축", "지금보다 더 빨라지고 싶어요", "지금 기록부터 확인해 볼게요"], ["건강", "health", "체력·건강 유지", "꾸준히 운동하는 습관을 만들어요", "오래 이어 갈 수 있게 도와드릴게요"], ["감량", "fire", "체중 감량", "운동으로 살을 빼고 건강해져요", "꾸준히 할 수 있게 도와드릴게요"], ["입문", "plant", "운동 입문", "러닝·수영을 이제 막 시작했어요", "처음부터 천천히 알려 드릴게요"]];
+    return qHead("ZONE으로 무엇을 이루고 싶으세요?") + `<div class="qopts cards">${opts.map(([v, e, t, d, c]) => qcard(`data-purpose="${v}"`, e, t, d, draft.purpose === v, c)).join("")}</div>`;
+  }
+  const SPORT_SAY = { 수영: "영법에 맞는 드릴도 넣어 드릴게요", 자전거: "내 파워에 맞춰 짜 드릴게요", 육상: "기록에 맞는 속도를 알려 드릴게요", 철인3종: "세 종목을 골고루 섞어 드릴게요" };
   function qSport() {
-    return qHead("어떤 종목을 훈련하시나요?", "종목에 맞춰 기록 칸과 훈련 계획이 만들어져요.") + `<div class="qopts cards">${Object.entries(SPORTS).map(([n, s]) => qcard(`data-sport="${n}"`, { 수영: "swim", 자전거: "bike", 육상: "run", 철인3종: "tri" }[n], n, s.desc, draft.sport === n)).join("")}</div>`;
+    return qHead("어떤 종목을 훈련하시나요?", "종목에 맞춰 기록 칸과 훈련 계획이 만들어져요.") + `<div class="qopts cards">${Object.entries(SPORTS).map(([n, s]) => qcard(`data-sport="${n}"`, { 수영: "swim", 자전거: "bike", 육상: "run", 철인3종: "tri" }[n], n, s.desc, draft.sport === n, SPORT_SAY[n])).join("")}</div>`;
   }
   function qTermLv() {
     const m = (TS.explain && TS.explain.mode) ? TS.explain.mode() : "easy";
@@ -337,25 +334,52 @@
     if (age) return `나이로 추정한 최대심박 약 <b>${Math.round(208 - 0.7 * age)}bpm</b>, MAF 약 <b>${180 - age}</b>. 추정값이라 실제와 조금 다를 수 있어요.`;
     return "나이를 적으면 최대심박·MAF를 계산해 드려요.";
   }
-  function qAge() {
-    return qHead("나이가 어떻게 되시나요?", "심박·강도 구간을 계산하는 데 써요. 외부에 공개되지 않아요.") +
-      `<div class="qform">${qfield("닉네임", "nickname", "", "예: 존러너", "text")}${qfield("나이", "age", "세", "예: 32")}</div><p class="qnote" id="hrHint">${hrHintText()}</p>`;
+  // 큰 숫자 + 아래 돌림판: 돌리거나, 숫자를 눌러 적어요. ph = 아직 안 적었을 때 돌림판이 서 있을 자리
+  const NUMS = { age: { u: "세", lo: 14, hi: 90, ph: () => 30 }, height: { u: "cm", lo: 100, hi: 230, ph: () => (draft.sex === "f" ? 161 : 173) }, weight: { u: "kg", lo: 25, hi: 200, ph: () => (draft.sex === "f" ? 56 : 70) } };
+  function qNum(k, more) {
+    const N = NUMS[k], v = num(draft[k]) ? String(draft[k]) : "";
+    setTimeout(numWheel, 0); // 화면에 붙은 뒤 돌림판을 지금 값에 맞춰요
+    return `<label class="bn"><input class="bn-in${k === "age" ? " must" : ""}" type="text" inputmode="${k === "weight" ? "decimal" : "numeric"}" maxlength="5" autocomplete="off" data-f="${k}" value="${esc(v)}" placeholder="${N.ph()}" aria-label="${FNAME[k]}" /><u>${N.u}</u></label><div id="bnMore">${more ? more() : ""}</div>
+      <div class="rq-w bn-w" style="--n:1"><div class="rq-col"><div class="rq-s" tabindex="0" aria-label="${FNAME[k]} 돌려서 고르기">${Array.from({ length: N.hi - N.lo + 1 }, (_, n) => `<b>${N.lo + n}</b>`).join("")}</div></div></div>`;
+  }
+  const bnFit = () => { const i = $("wzBody").querySelector(".bn-in"); if (i) i.style.width = Math.max(2, (i.value || i.placeholder).length) + "ch"; };
+  function bnPaint() { bnFit(); const q = curList()[step]; if (q && q.more && $("bnMore")) $("bnMore").innerHTML = q.more(); if ($("wzErr")) $("wzErr").textContent = ""; }
+  function numWheel() {
+    const s = $("wzBody").querySelector(".bn-w .rq-s"), inp = $("wzBody").querySelector(".bn-in"); if (!s || !inp) return;
+    const k = inp.dataset.f, lo = NUMS[k].lo, last = s.children.length - 1, idx = (v) => Math.min(last, Math.max(0, Math.round(v) - lo));
+    let at = idx(num(inp.value) || +inp.placeholder), mine = false;
+    const mark = (n) => { s.children[at].classList.remove("on"); at = n; s.children[n].classList.add("on"); };
+    const save = () => { inp.value = String(lo + at); draft[k] = inp.value; inp.classList.remove("bad"); bnPaint(); };
+    s.scrollTop = at * RC_H; mark(at); bnFit();
+    ["pointerdown", "touchstart", "wheel", "keydown"].forEach((ev) => s.addEventListener(ev, () => { mine = true; if (document.activeElement === inp) inp.blur(); }, { passive: true }));
+    s.addEventListener("scroll", () => { // 돌리는 동안 큰 숫자가 같이 바뀌어요 (저절로 맞춰 준 자리는 저장하지 않아요)
+      const n = Math.min(last, Math.max(0, Math.round(s.scrollTop / RC_H))); if (n === at) return;
+      mark(n); if (mine) { save(); if (TS.haptic) TS.haptic("tick"); }
+    }, { passive: true });
+    s.addEventListener("click", (e) => { const n = [...s.children].indexOf(e.target.closest("b")); if (n < 0) return; mine = true; if (n === at) save(); else s.scrollTo({ top: n * RC_H, behavior: "smooth" }); });
+    inp.addEventListener("focus", () => inp.select());
+    inp.addEventListener("input", () => { mine = false; const v = num(inp.value); if (v) { const n = idx(v); mark(n); s.scrollTop = n * RC_H; } });
+  }
+  function qAge() { return qHead("나이가 어떻게 되세요?", "심박·강도 구간을 계산하는 데 써요. 외부에 공개되지 않아요.") + qNum("age", ageMore); }
+  const ageMore = () => `<p class="qnote bn-n" id="hrHint">${hrHintText()}</p>`;
+  function qHeight() { return qHead("키가 어떻게 되세요?") + qNum("height"); }
+  function qWeight() { return qHead("몸무게가 어떻게 되세요?", "자전거 파워(몸무게 대비)와 운동량을 어림할 때 써요.") + qNum("weight", bmiHtml); }
+  function bmiHtml() { // 키를 적었을 때만, 지금 보이는 몸무게로 · 만 19세 이상 기준 (18.5~22.9)
+    const h = num(draft.height), w = num(draft.weight) || NUMS.weight.ph(), a = num(draft.age); if (!h || !w || (a && a < 19)) return "";
+    const b = Math.round(w / Math.pow(h / 100, 2) * 10) / 10, k = b < 18.5 ? 0 : b < 23 ? 1 : 2;
+    return `<div class="bmi${k === 1 ? " ok" : ""}"><b>${b.toFixed(1)}</b><span><strong>${["건강한 범위보다 낮아요", "건강한 범위예요", "건강한 범위보다 높아요"][k]}</strong><small>${k === 2 ? "체질량지수(BMI) · 근육이 많아도 높게 나와요" : "체질량지수(BMI)"}</small></span></div>`;
   }
   function qSex() {
     if (!draft.sex) draft.sex = "m";
-    const opts = [["m", "", "남성"], ["f", "", "여성"]];
-    return qHead("성별이 어떻게 되시나요?", "레벨 기준 기록이 성별에 따라 달라요. 외부에 공개되지 않아요.") + `<div class="qopts">${opts.map(([k, e, l]) => qcard(`data-sex="${k}"`, e, l, "", draft.sex === k)).join("")}</div>`;
-  }
-  function qBody() {
-    return qHead("키와 몸무게를 알려 주세요", "자전거 파워(몸무게 대비)와 운동량 추정에 써요. 모르면 비워도 돼요.") +
-      `<div class="qform">${qfield("키", "height", "cm", "예: 175")}${qfield("몸무게", "weight", "kg", "예: 68")}</div>`;
+    const opts = [["m", "male", "남성"], ["f", "female", "여성"]];
+    return qHead("성별이 어떻게 되세요?", "레벨 기준 기록이 성별에 따라 달라요. 외부에 공개되지 않아요.") + `<div class="qopts">${opts.map(([k, e, l]) => qcard(`data-sex="${k}"`, e, l, "", draft.sex === k)).join("")}</div>`;
   }
   function qHr() {
-    return qHead("심박을 알고 계신가요?", "모르면 건너뛰어도 돼요 — 나이로 추정할게요.") +
+    return qHead("심박을 알고 계신가요?", "모르면 건너뛰어도 돼요. 나이로 어림할게요.") +
       `<div class="qform">${qfield("최대심박", "maxHr", "bpm", "예: 192")}${qfield("안정시 심박", "restHr", "bpm", "예: 52")}</div><p class="qnote" id="hrHint">${hrHintText()}</p>`;
   }
 
-  function testPreview() {
+  function testPreview(sep) {
     const out = [], ds = discsOf(draft.sport); // 고른 종목의 기준점만 (수영이면 수영만, 철인3종은 세 종목)
     const b = E.bikeInfo(draft), s = E.swimInfo(draft), RF = (draft.tests || {}).recFirst || {}; // RF: 정확한 기록을 적은 종목
     if (ds.includes("swim") && s && RF.swim) out.push(`${TS.ui.em("swim")}<b>${fmt(s.css)}/100m</b>`);
@@ -368,7 +392,7 @@
     else if (r && /테스트/.test(r.src)) out.push(`${TS.ui.em("run")}VDOT <b>${r.vdot.toFixed(1)}</b> (T ${fmt(r.T)}/km)`);
     else if (r && / 수준 /.test(r.src)) out.push(`${TS.ui.em("run")}<b>${esc(r.src)}</b>`);
     if (ds.includes("run") && num((draft.tests || {}).lthrRun)) out.push(`${TS.ui.em("run")}러닝 LTHR <b>${draft.tests.lthrRun}bpm</b>`);
-    return out.length ? out.join(" · ") : "아직 입력한 테스트가 없어요. 비워두면 기록·나이로 추정하고, 계획 첫 주에 테스트를 넣어 드려요.";
+    return out.length ? out.join(sep || " · ") : "아직 입력한 테스트가 없어요. 비워두면 기록·나이로 추정하고, 계획 첫 주에 테스트를 넣어 드려요.";
   }
   // 🏊🚴🏃 지금 수준 고르기 — 종목마다 한 화면, 질문 하나 + 버튼만 (철인3종은 수영 → 자전거 → 달리기)
   function qLevel(disc) {
@@ -432,9 +456,9 @@
         <div class="do-grid">${doPart === 2 ? second : first}</div>
         <button type="button" class="do-twice-b${twice ? " on" : ""}" data-dotwice="${d}">${twice ? "✓ 하루 2번 운동해요 (누르면 꺼져요)" : "＋ 이 날 하루 2번 운동"}</button></div>`;
     })();
-    return `${strip}${detail}<p class="qnote do-sum">${draft.days.length
-      ? `주 <b>${draft.days.length}회</b> · 합계 <b>${minLabel(draft.days.reduce((a, d) => a + dayTotal(d), 0))}</b>. 힘든 날과 쉬운 날은 알아서 섞어 드려요.`
-      : "아직 고른 날이 없어요. 위에서 운동할 날을 눌러 주세요."}</p>`;
+    return `${strip}${detail}${say(draft.days.length
+      ? `주 <b>${draft.days.length}회</b> · 합계 <b>${minLabel(draft.days.reduce((a, d) => a + dayTotal(d), 0))}</b>. 힘든 날과 쉬운 날은 제가 섞어 드릴게요.`
+      : "아직 고른 날이 없어요. 위에서 운동할 날을 눌러 주세요.", "do-sum")}`;
   }
   function qDayOpts() {
     return qHead("언제 · 얼마나 운동하세요?", "운동할 요일을 누르세요. 한 번 더 누르면 꺼져요.") + dayOptsCard();
@@ -506,9 +530,7 @@
     rcType = false; draft.tests = draft.tests || {}; draft.tests.recFirst = Object.fromEntries(ds.map((d) => [d, rcHas(d)])); // 이 화면에 보이는 기록대로 계획에 써요
     setTimeout(rcWheel, 0); // 화면에 붙은 뒤 돌림판을 지금 값에 맞춰요
     const sub = "아는 것만 적어 주세요. 스케줄이 더 정확해져요.";
-    return `<div class="rcq${rcType ? " ty" : ""}">` + (bike
-      ? `<div class="qhead"><h2>자전거 스케줄 안내</h2></div><div class="rq-gd"><b>30~90분 · 파워존 기반</b><p>거리 대신 시간으로 짜 드려요.</p></div><h3 class="rq-q">혹시 더 정확한 기록을 아시나요?</h3><p class="rq-sub">${sub}</p>`
-      : qHead("혹시 더 정확한 기록을 아시나요?", sub)) + `<div id="rcBox">${rcBox()}</div></div>`;
+    return `<div class="rcq${rcType ? " ty" : ""}">` + qHead("혹시 더 정확한 기록을 아시나요?", sub) + `<div id="rcBox">${rcBox()}</div>${bike ? say("자전거는 거리 대신 <b>시간</b>으로 짜 드려요. <b>30~90분</b>, 파워존 기준이에요.", "do-sum rq-n") : ""}</div>`;
   }
   // 돌림판 한 칸(--rh)은 늘 44px → 몇 번째 숫자인지 = 스크롤한 높이 ÷ 44
   const RC_H = 44;
@@ -565,7 +587,7 @@
   function qComeback() {
     const IC = { "": "b5", w2: "b4", m1: "b3", m3: "b2", m6: "b1" }; // 배터리: 오래 쉴수록 비어요
     return qHead("규칙적으로 운동한&nbsp;지 얼마나 됐나요?", "쉬다가 다시 시작하면 처음 몇 주는 양을 줄여 몸을 깨워요.") +
-      `<div class="qopts">${CB_OPTS.map(([k, l]) => qcard(`data-cb="${k}"`, IC[k], l, "", (draft.comeback || "") === k)).join("")}</div>`;
+      `<div class="qopts">${CB_OPTS.map(([k, l]) => qcard(`data-cb="${k}"`, IC[k], l, "", (draft.comeback || "") === k, k ? "처음 몇 주는 가볍게 시작할게요" : "좋아요, 그대로 이어 가요")).join("")}</div>`;
   }
 
   const swimRows = (st, ds) => ds.map((d) => [`swim.${st}.${d}`, `${d}m`, E.SWIM_PH[d]]);
@@ -629,19 +651,22 @@
     return `<div class="goal-an">${lines.map((l) => `<div>${l}</div>`).join("")}</div>`;
   }
 
+  function qFrom() { // 어디서 보고 왔는지 (처음 한 번만 · 안 적어도 돼요)
+    return qHead("ZONE을 어떻게 알게 됐나요?", "마지막 질문이에요.") + `<div class="qopts">${[["insta", "인스타그램"], ["tube", "유튜브"], ["friend", "지인 추천"], ["find", "검색"], ["shop", "앱스토어"], ["etc", "기타"]].map(([k, l]) => qcard(`data-from="${k}"`, k, l, "", draft.heardFrom === k)).join("")}</div>`;
+  }
   function stepReview() {
     const ds = discsOf(draft.sport), g = E.goalOf(draft), h = E.hrInfo(draft);
     const vol = ds.filter((d) => num((draft.volume || {})[d])).map((d) => `${DISC[d].name} ${draft.volume[d]}${DISC[d].unit}`).join(" · ");
     const rs = draft.races.filter((r) => r.name || r.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const main = rs.find((r) => r.priority === "A") || rs[0], md = main && main.date ? main.date.split("-") : null;
-    return qHead("확인", "이 내용으로 연간·월간·주간 스케줄을 짜 드릴게요.") + `
+    return qHead("이대로 짜 드릴까요?", "이 내용으로 연간·월간·주간 스케줄을 짜 드려요.") + `
 <div class="card kv-card"><div class="kv">
         <span>종목</span><b>${esc(draft.sport)}</b>
         <span>목표</span><b>${esc(g.name)}${g.timeText ? ` · ${esc(g.timeText)}` : ""}</b>
         <span>훈련 방식</span><b>${E.PHIL[draft.philosophy || "polarized"].name}</b>
         <span>강도 비율</span><b>${ratioTxt(recLow(draft)).replace(/<\/?b>/g, "")}</b>
         <span>신체</span><b>${[draft.weight && draft.weight + "kg", draft.height && draft.height + "cm", draft.age && draft.age + "세"].filter(Boolean).join(" · ") || "-"}</b>
-        <span>기준점</span><b>${testPreview().replace(/<[^>]+>/g, "")}</b>
+        <span>기준점</span><b class="kv-t">${testPreview("<br>").replace(/<\/?b>/g, "").replace(/ 수준 \([남여]성 기준 ([^)]*)\)/g, " $1")}</b>
         <span>최대심박</span><b>${h.max ? `${h.max}bpm ${h.maxMeasured ? "(측정)" : "(추정)"}` : "-"}</b>
         <span>훈련 요일</span><b>주 ${draft.days.length}회 · ${draft.days.map((d) => DAY[d]).join(", ")}</b>
         <span>운동 시간</span><b>1회 ${minLabel(+draft.sessionMin)}${num(draft.weeklyHours) ? ` · 주 ${draft.weeklyHours}시간` : ""}</b>
@@ -661,15 +686,17 @@
       else if (rv && !tv && !draft.tests[LV_OF[t]]) draft.tests[t] = rv; // 수준을 직접 골랐으면 예전 기록으로 덮지 않아요
     });
   }
-  // 📋 한 화면 = 질문 하나 — ZONE 리디자인 시안 순서 그대로 (목적·종목·용어·나이·성별·신체·심박·기준점·횟수·요일·시간·장소·영법·훈련량·복귀·기록·방식·비율·대회·확인)
+  // 📋 한 화면 = 질문 하나 (코치가 물어봐요). opt = 안 적어도 되는 질문 → 아래에 '건너뛰기'가 보여요
   const QUESTIONS = [
     { id: "welcome", render: qWelcome },
+    { id: "name", render: qName },
     { id: "purpose", render: qPurpose },
     { id: "sport", render: qSport, valid: () => draft.sport ? "" : "종목을 골라 주세요." },
     { id: "termLv", render: qTermLv },
-    { id: "age", render: qAge, valid: () => { const a = num(draft.age); return (a >= 14 && a <= 90) ? "" : a && a < 14 ? "ZONE은 만 14세부터 쓸 수 있어요." : "심박·MAF 계산에 필요해요. 나이를 적어 주세요."; } },
+    { id: "age", render: qAge, valid: () => { const a = num(draft.age); return (a >= 14 && a <= 90) ? "" : a && a < 14 ? "ZONE은 만 14세부터 쓸 수 있어요." : "나이를 맞춰 주세요. 심박 계산에 필요해요."; }, more: ageMore },
     { id: "sex", render: qSex },
-    { id: "body", render: qBody },
+    { id: "height", render: qHeight, opt: 1 },
+    { id: "weight", render: qWeight, opt: 1, more: bmiHtml },
     { id: "hr", render: qHr, opt: 1 },
     ...["swim", "bike", "run"].map((d) => ({ id: "lv_" + d, render: () => qLevel(d), opt: 1, when: () => discsOf(draft.sport).includes(d) })),
     { id: "dayopts", render: qDayOpts, valid: () => (draft.days && draft.days.length) ? "" : "운동할 날을 하나 이상 골라 주세요." }, // 빈도·요일·시간을 한 화면(주간 캘린더)에서 — 최소 하루는 골라야 넘어가요
@@ -679,7 +706,8 @@
     { id: "phil", render: qPhil },
     { id: "race", render: stepRaces, opt: 1 },
     { id: "goaldist", render: stepGoalDist },
-    { id: "rec", render: qRecords, valid: rcValid },
+    { id: "rec", render: qRecords, valid: rcValid, opt: 1 },
+    { id: "from", render: qFrom, opt: 1, when: () => !profile },
     { id: "review", render: stepReview },
   ];
   function qOn(q) { if (q.id === "welcome") return !profile; if (q.when && !q.when()) return false; return true; }
@@ -714,11 +742,13 @@
     const q = qs[step];
     $("wzBody").innerHTML = q.render() + '<p class="warn" id="wzErr"></p>';
     const top = $("wizard").querySelector(".wz-top");
-    if (top) top.style.display = q.id === "welcome" ? "none" : "flex"; // 환영 화면은 상단 진행바 숨김
+    top.style.display = "flex"; top.classList.toggle("only", q.id === "welcome"); // 인사 화면은 진행 막대만
+    $("wizard").querySelector(".ov-foot").style.display = ""; wzDone = false;
     fillBar((step + 1) / qs.length, q.id === "welcome");
     $("wzPrev").style.visibility = step === 0 ? "hidden" : "visible";
     const last = step === qs.length - 1;
-    $("wzNext").textContent = q.id === "welcome" ? "시작하기 →" : last ? "훈련 계획 만들기" : q.opt ? "다음 (건너뛰기 가능)" : "다음 ›";
+    $("wzNext").textContent = q.id === "welcome" ? "좋아요" : last ? "훈련 계획 만들기" : "다음";
+    $("wzSkip").hidden = !q.opt;
     fitStep(); requestAnimationFrame(fitStep); // 쉬운 말로 바뀐 뒤(easy.js) 한 번 더
     const tab = $("wzBody").querySelector(".rc-tab.on"); if (tab) tab.parentElement.scrollLeft = Math.max(0, tab.offsetLeft - 40);
   }
@@ -764,8 +794,39 @@
     }
     return "";
   }
+  // ⏳ 만드는 중: 저장과 달력 넣기가 끝날 때까지 동그라미가 차올라요 (너무 빨리 지나가지 않게 2초쯤)
+  let wzDone = false;
+  const wzBare = () => { $("wizard").querySelector(".wz-top").style.display = "none"; $("wizard").querySelector(".ov-foot").style.display = "none"; };
+  function making() {
+    const L = 2 * Math.PI * 92, row = (t) => `<p>${TS.ic("wait", 1)}<span>${t}</span></p>`;
+    wzBare();
+    $("wzBody").innerHTML = `<div class="mk" role="status"><h2>${draft.nickname ? `${esc(draft.nickname)} 님의 계획을` : "훈련 계획을"}<br>만들고 있어요</h2><div class="mk-r"><svg viewBox="0 0 208 208" aria-hidden="true"><circle cx="104" cy="104" r="92"/><circle class="v" cx="104" cy="104" r="92" stroke-dasharray="0 ${L}"/></svg><b><span id="mkN">0</span><small>%</small></b></div><div class="mk-l">${row("레벨 계산하기")}${row("훈련 속도 맞추기")}${row("계획 짜기")}</div></div>`;
+    fitStep();
+    let p = 0, to = 40, end = null;
+    const N = $("mkN"), arc = $("wzBody").querySelector(".mk-r .v"), rows = [...$("wzBody").querySelectorAll(".mk-l p")];
+    const t = setInterval(() => {
+      if (!N.isConnected) { clearInterval(t); if (end) end(); return; }
+      p = Math.min(to, p + 1.6); N.textContent = Math.round(p); arc.setAttribute("stroke-dasharray", `${L * p / 100} ${L}`);
+      rows.forEach((r, i) => { if (p >= [35, 70, 100][i] && !r.className) { r.className = "ok"; r.firstElementChild.outerHTML = TS.ic("ok", 1); } });
+      if (p >= 100) { clearInterval(t); if (TS.haptic) TS.haptic("ok"); setTimeout(() => end && end(), 350); }
+    }, 30);
+    return { to: (v) => { to = v; }, done: () => new Promise((r) => { end = r; to = 100; }) };
+  }
+  // 🎉 완성: 내 레벨과 계획 한눈에 → '내 계획 보기'
+  function showDone() {
+    const L = E.levelOf(profile), g = E.goalOf(profile), lo = recLow(profile), tot = profile.days.reduce((a, d) => a + (num(((profile.dayOpts || {})[d] || {}).min) || num(profile.sessionMin) || 60) + (isTwice((profile.dayOpts || {})[d] || {}) ? num(profile.dayOpts[d].min2) || 45 : 0), 0);
+    const today = iso(new Date()), up = (profile.races || []).filter((r) => r.date >= today).sort((a, b) => a.date.localeCompare(b.date)), race = up.find((r) => r.priority === "A") || up[0];
+    const wk = race ? Math.max(1, Math.round((new Date(race.date + "T00:00:00") - new Date()) / (7 * 864e5))) : 0;
+    let bar = ""; try { const z = TS.mix && window.ZONE && profile.zoneMix !== "off" && TS.mix.recOf(profile, 0); if (z) bar = window.ZONE.zRows([{ z, on: 1 }]); } catch (e) { /* 막대 없이 */ }
+    const cell = (a, b) => `<p><span>${a}</span><b>${b}</b></p>`;
+    $("wzBody").innerHTML = `<div class="dn"><h2>딱 맞는 훈련 계획이<br>준비됐어요!</h2><div class="dn-c"><div class="dn-t">${TS.ic(L ? L.ic : "race")}<small>${L ? `내 레벨 ${L.lv}` : "내 종목"}</small><b>${esc(L ? L.name : profile.sport)}</b>${TS.coachArt("full")}</div>
+      <div class="dn-g">${cell("종목", esc(profile.sport))}${cell("목표", esc(g.name))}${cell("대회", wk ? `${wk}주 뒤` : "없음")}${cell("횟수", `주 ${profile.days.length}회`)}${cell("한 주 시간", minLabel(tot))}${cell("쉬운 훈련", `${lo}%`)}</div>${bar}</div></div>`;
+    $("wizard").querySelector(".ov-foot").style.display = ""; $("wzSkip").hidden = true; $("wzNext").textContent = "내 계획 보기"; wzDone = true; wzBox().scrollTop = 0;
+    fitStep(); requestAnimationFrame(fitStep);
+  }
   async function finish() {
     $("wzNext").disabled = true;
+    const mk = making();
     draft.races = draft.races.filter((r) => r.name || r.date);
     draft.goalSetAt = draft.goalSetAt || new Date().toISOString(); // 목표를 끝까지 들었으니 계획 전에 다시 묻지 않아요
     draft.updatedAt = new Date().toISOString();
@@ -775,15 +836,13 @@
     draft.bySport = draft.bySport || {};
     draft.bySport[draft.sport] = pickSport(draft); // 이 종목 문진표로 저장
     delete draft.holdSync; // 문진표를 새로 저장하면 그 설정대로 바로 달력에 반영해요
-    await saveProfile(draft);
-    $("wzNext").disabled = false;
-    setProfile(clone(draft));
+    try { await saveProfile(draft); } catch (e) { renderStep(); $("wzErr").textContent = "저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; return; } finally { $("wzNext").disabled = false; }
+    setProfile(clone(draft)); mk.to(70);
     clearTimeout(syncTimer);
     // 📅 설정한 대로: 이번 주부터 8주(대회가 있으면 대회까지) 달력·홈 일정을 새 계획으로 바꿔요 (완료한 훈련·코치가 바꾼 날은 그대로)
-    try { const n = await applyPlanToCalendar(); if (n) toastP("달력을 새 계획으로 바꿨어요"); TS.reload(); } catch (e) { /* 무시 */ }
-    closeWizard();
-    planTab = "month"; weekIdx = 0; monthIdx = 0; qIdx = 0;
-    openPlan();
+    try { await applyPlanToCalendar(); TS.reload(); } catch (e) { /* 무시 */ }
+    await mk.done();
+    if ($("mkN")) showDone(); // 그 사이 화면을 닫았으면 그대로 둬요
   }
 
   function onWzInput(e) {
@@ -793,6 +852,7 @@
       const f = E.autoTime(t.value);
       if (f !== t.value) { t.value = f; try { t.setSelectionRange(f.length, f.length); } catch (x) { /* 무시 */ } }
     }
+    if (t.classList.contains("bn-in")) { const v = t.value.replace(t.dataset.f === "weight" ? /[^\d.]/g : /\D/g, ""); if (v !== t.value) t.value = v; } // 나이·키·몸무게는 숫자만
     if (t.id === "rcIn") { rcSave(rcKey(), t.value.trim()); rcPaint(); return; } // 더 정확한 기록: 타자로
     if (t.dataset.dopt) { // 요일별 시간·강도·종목
       const [d, key] = t.dataset.dopt.split(":");
@@ -805,6 +865,7 @@
     if (t.dataset.f) {
       setPath(draft, t.dataset.f, t.value);
       if (e.type === "change") { const m = rangeOne(t.dataset.f); t.classList.toggle("bad", !!m); if ($("wzErr")) $("wzErr").textContent = m; }
+      if (t.classList.contains("bn-in") && e.type === "input") bnPaint();
       if ($("hrHint")) $("hrHint").innerHTML = hrHintText();
       if ($("timeHint")) $("timeHint").textContent = timeHint();
       if ($("testPrev")) $("testPrev").innerHTML = testPreview();
@@ -819,7 +880,8 @@
     if ($("goalAn")) $("goalAn").innerHTML = goalAnalysis(draft); // 대회·목표 단계: 입력하면 바로 다시 분석
   }
   $("wzBody").addEventListener("input", (e) => { onWzInput(e); if ($("wzErr") && $("wzErr").textContent) $("wzErr").textContent = ""; const lp = $("lvPreview"); if (lp) lp.innerHTML = levelLine(E.levelOf(draft)); });
-  $("wzBody").addEventListener("change", (e) => {
+  $("wzBody").addEventListener("change", async (e) => {
+    if (e.target.id === "wzAv") { const f = e.target.files[0]; e.target.value = ""; if (f && TS.setAvatar) { await TS.setAvatar(f); if ($("wzAv")) renderStep(); } return; } // 프로필 사진
     onWzInput(e);
     if (e.target.dataset.f === "goal.time") { const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; }
   });
@@ -900,6 +962,7 @@
     }
     else if (d.env) { const [k, v] = d.env.split(":"); draft.env[k] = v; }
     else if (d.stroke) draft.stroke = d.stroke;
+    else if (d.from) draft.heardFrom = draft.heardFrom === d.from ? "" : d.from; // 다시 누르면 해제
     else if (d.goal) { if (draft.goal.event !== d.goal) draft.goal.time = ""; draft.goal.event = d.goal; } // 거리를 바꾸면 예전 거리의 목표 기록은 지워요
     else if (d.phil) draft.philosophy = d.phil;
     else if (d.low) { draft.lowPct = d.low; draft.lowPctTouched = true; }
@@ -911,10 +974,21 @@
     renderStep();
     wzBox().scrollTop = y;
   });
+  const goNext = () => { if (step < curList().length - 1) { step++; renderStep(); wzBox().scrollTop = 0; } else finish(); };
   $("wzNext").onclick = () => {
+    if (wzDone) { closeWizard(); planTab = "month"; weekIdx = 0; monthIdx = 0; qIdx = 0; openPlan(); return; }
+    const bn = $("wzBody").querySelector(".bn-in");
+    if (bn && !bn.value && !bn.classList.contains("must")) draft[bn.dataset.f] = bn.placeholder; // 키·몸무게: 보이는 숫자 그대로 (모르면 '건너뛰기')
     const err = validate();
     if (err) { $("wzErr").textContent = err; if (!typing()) fitStep(); return; }
-    if (step < curList().length - 1) { step++; renderStep(); wzBox().scrollTop = 0; } else finish();
+    goNext();
+  };
+  $("wzSkip").onclick = () => { // 안 적고 넘어가기: 잘못 적은 칸만 비우고, 맞게 적은 건 그대로 둬요
+    $("wzBody").querySelectorAll("input[data-f]").forEach((el) => { if (rangeOne(el.dataset.f)) setPath(draft, el.dataset.f, ""); });
+    const id = curList()[step].id;
+    if (id === "vol" && rangeErr()) draft.volume = {};
+    if (id === "rec") { const cur = rcD; discsOf(draft.sport).forEach((d) => RC[d].ks.forEach(([k]) => { rcD = d; if (rcCheck(k)) rcSave(k, ""); })); rcD = cur; }
+    goNext();
   };
   $("wzPrev").onclick = () => {
     if (step > 0) { step--; renderStep(); wzBox().scrollTop = 0; }

@@ -1280,6 +1280,7 @@
     }
     renderMe();
   }
+  TS.avatarSrc = avatarSrc; TS.setAvatar = setAvatar; // 문진표 이름 화면에서도 같은 사진을 써요
   function bindAvatar() {
     const pick = () => { const b = $("meAvPick"); b.hidden = !b.hidden; }; // 카메라 · 앨범 · 파일 중 고르기
     $("meAvatar").onclick = pick;
