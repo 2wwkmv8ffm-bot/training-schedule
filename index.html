@@ -792,6 +792,9 @@
     .mv-tab { display: flex; gap: 2px; margin: 0 14px 10px; padding: 4px; border-radius: 14px; background: var(--bg); }
     .mv-tab button { flex: 1 1 0; min-width: 0; padding: 7px 0 6px; border: 0; border-radius: 11px; background: none; color: var(--muted); display: grid; justify-items: center; gap: 3px; font-size: 12px; font-weight: 700; letter-spacing: -.3px; }
     .mv-tab button.on { background: var(--panel2); color: var(--text); } .mv-tab svg { width: 20px; height: 20px; display: block; } .mv-tab .sp-em { width: 20px; height: 20px; margin: 0; vertical-align: 0; } .mv-tab button:not(.on) .sp-em { color: inherit !important; }
+    .mv-tab button span { white-space: nowrap; } @media (max-width: 340px) { .mv-tab { gap: 0; padding: 3px; } .mv-tab:not(.tm-t) button { font-size: 10.5px; letter-spacing: -.5px; } .mv-w button { font-size: 12.5px; } }
+    .mv-w { display: flex; gap: 6px; margin: 0 14px 4px; } .mv-w button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0 4px; border: 0; border-radius: 12px; background: var(--panel2); color: var(--muted); font-size: 13.5px; font-weight: 700; letter-spacing: -.3px; white-space: nowrap; } .mv-w button.on { background: var(--accent); color: #fff; }
+    .mv-gt { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 16px 4px 4px; font-size: 13px; font-weight: 800; color: var(--muted); } .mv-gt small { font-size: 12px; font-weight: 600; color: var(--faint); } .mv-l > .mv-gt:first-child { margin-top: 10px; }
     .mv-l { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 14px 16px; } .mv-l > .hint { margin: 14px 4px 0; font-size: 12.5px; line-height: 1.55; }
     .mv-c + .mv-c { border-top: 1px solid var(--line2); } .mv-c.on, .mv-c.on + .mv-c { border-color: transparent; }
     .mv-h { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 2px; border: 0; background: none; color: var(--text); text-align: left; } .mv-h img { flex: none; width: 56px; height: 56px; border-radius: 13px; background: #1e222b; object-fit: cover; }
@@ -2108,7 +2111,7 @@
   <script src="profile.js?v=202701031200"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202701011500"></script>
-  <script src="hub.js?v=202701031000"></script>
+  <script src="hub.js?v=202701032100"></script>
   <script src="auth.js?v=202701011800"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
@@ -2120,8 +2123,8 @@
   <script src="coach.js?v=202701031000"></script>
   <script src="predict.js?v=202701011500"></script>
   <script src="feedback.js?v=202612281000"></script>
-  <script src="terms.js?v=202701020900"></script>
-  <script src="drills.js?v=202701020900"></script>
+  <script src="terms.js?v=202701032100"></script>
+  <script src="drills.js?v=202701032100"></script>
   <script src="journal.js?v=202701020900"></script>
   <script src="easy.js?v=202701021300"></script>
   <script>

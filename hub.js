@@ -1062,7 +1062,7 @@
       <div class="hm-c me-menu">
         ${item('data-zguide="0"', ICO.heart, "심박 존 가이드")}
         ${item('data-drills="swim"', ICO.drill, "드릴 가이드", "수영·자전거·달리기")}
-        ${item('data-drills="str"', ICO.strength, "보강 가이드", "맨몸·서킷·폼롤러")}
+        ${item('data-drills="warm"', ICO.strength, "보강 가이드", "체조·근력·롤러")}
         ${item('data-terms="1"', ICO.list, "용어 정리", "훈련에 나오는 말 풀이")}
         ${item('id="meExplain"', ICO.abc, "설명 수준", "쉬운 말·전문 용어")}
       </div>

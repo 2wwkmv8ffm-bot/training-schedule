@@ -2,13 +2,14 @@
 import sys,os,json,time,run as RN
 from run import *
 W,H,SP=672,448,6
-FPS=dict(moves_str=24,moves_cir=24,moves_swim=36,moves_run=40,moves_bike=30,moves_roll=24)
+FPS=dict(moves_str=24,moves_cir=24,moves_swim=36,moves_run=40,moves_bike=30,moves_roll=24,moves_warm=24)
 NODEDUP=lambda mv: mv['props'] in ('dashes','dashx','bike','bikeA','bikeR','water')
 SAME=dict(ladder='spinup')
+FAST=('jumpsquat','pogo','plyopush','wjack','wsci','wsljump'); RUN40=('wmarch','wjog','wfast','whop','wstep','wsqreach','whug','wlungereach','wsweep')   # 빠른 동작은 촘촘히
 def nfr(k):
     mv=MV[k]
     if k=='spinup': return 72
-    return round(mv['dur']*(48 if k in ('jumpsquat','pogo','plyopush') else FPS[mv['f'].__module__])) # 빠른 동작은 촘촘히
+    return round(mv['dur']*(48 if k in FAST else 40 if k in RUN40 else FPS[mv['f'].__module__])) # 빠른 동작은 촘촘히
 def P_dbw(P): return float(P.get('dbw',0))
 if __name__=='__main__':
     i,n=int(sys.argv[1]),int(sys.argv[2]); only=sys.argv[3].split(',') if len(sys.argv)>3 else None

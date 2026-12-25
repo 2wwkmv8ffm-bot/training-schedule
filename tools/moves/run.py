@@ -1,7 +1,7 @@
 import sys,time,importlib,os,json,numpy as np,bpy,scene as S
 from pose import *
 MV={}
-for n in ('moves_str','moves_cir','moves_run','moves_bike','moves_swim','moves_roll'):
+for n in ('moves_str','moves_cir','moves_run','moves_bike','moves_swim','moves_roll','moves_warm'):
     if os.path.exists(n+'.py'): MV.update(importlib.import_module(n).MV)
 def props(name):
     if not name: return {}
