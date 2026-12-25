@@ -1292,7 +1292,7 @@
     const MH = window.ZONE.maxHr && window.ZONE.maxHr();
     if (cat === "브릭" || cat === "brick") cat = /달리기|페이스/.test(body) ? "run" : "bike"; // 브릭은 줄마다 종목이 달라요
     const aim = window.ZONE.target && !/언덕|오르막|\d\s*W\b/.test(body) ? window.ZONE.target(cat, best.lo, best.hi, body) : ""; // 🎯 그 심박에 맞는 속도 (달리기 분/km · 수영 분/100m)
-    const own = (cat === "러닝" || cat === "run") && window.ZONE.hrOf ? window.ZONE.hrOf(body) : null, p0 = own ? own[0] : a.pct[0], p1 = own ? own[1] : b.pct[1]; // 'T 페이스'처럼 속도가 정해진 훈련은 그 속도의 실제 심박
+    const own = (cat === "러닝" || cat === "run") && window.ZONE.hrOf ? window.ZONE.hrOf(body, best.lo, best.hi) : null, p0 = own ? own[0] : a.pct[0], p1 = own ? own[1] : b.pct[1]; // 'T 페이스'처럼 속도가 정해진 훈련은 그 속도의 실제 심박
     const pct = `${p0}~${p1}%`;
     const rpe = own ? own[2] : `${a.rpe.split(/[–-]/)[0]}~${b.rpe.split(/[–-]/).pop()}`;
     const bpm = MH && MH.v ? ` · ${Math.round((MH.v * p0) / 100)}~${Math.round((MH.v * p1) / 100)}bpm` : "";

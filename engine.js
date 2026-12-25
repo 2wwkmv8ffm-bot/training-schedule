@@ -192,23 +192,20 @@
     return runFrom(best, src);
   }
   // VDOT 하나로 모든 훈련 페이스 계산 (다니엘스)
-  // ❤️ 심박 존(최대심박 %)에 맞는 페이스: 다니엘스 표(최대심박 65~79% = 산소섭취 59~74%, 80~89% = 75~84%, 88~92% = 83~88%)를 이어서
-  //    최대심박 70% ≈ 산소섭취 64.5% · 80% ≈ 75% · 90% ≈ 85.5%. 이지(E)는 Z2(60~70%)라서 빠른 쪽이 64.5%를 넘지 않아요
-  const HR_VO2 = [0.645, 0.75, 0.855, 1];
-  const easySlow = (e) => Math.min(e * 1.12, Math.max(e * 1.03, 630)); // 느린 쪽은 12%까지, 10분 30초/km보다 느리면 걷기라서 거기까지만
-  function zonePace(R, z) { // [느린 쪽, 빠른 쪽] 초/km
-    const at = HR_VO2.map((f) => paceAt(R.vdot, f)), slow = easySlow(at[0]);
-    return [[slow * 1.15, slow], [slow, at[0]], [at[0], at[1]], [at[1], at[2]], [at[2], at[3]]][z - 1];
-  }
+  // ❤️ 다니엘스 표 그대로 [산소섭취 %], [최대심박 %]: 이지(E) 59~74% · 65~79% / 마라톤(M) 75~84% · 80~88% / 역치(T) 83~88% · 88~92% / 인터벌(I) 95~100% · 95~100%
+  //    회복(Z1)은 다니엘스에 없는 칸이라 '이지의 가장 느린 속도부터 더 천천히'(최대심박 60~65%)로 잡아요
+  const RUN_VO2 = [[0.536, 0.59], [0.59, 0.74], [0.75, 0.84], [0.83, 0.88], [0.95, 1]];
+  const RUN_HR = [[60, 65], [65, 79], [80, 88], [88, 92], [95, 100]];
+  const zonePace = (R, z) => RUN_VO2[z - 1].map((f) => paceAt(R.vdot, f)); // [느린 쪽, 빠른 쪽] 초/km
   function runFrom(v, src) {
-    const I = paceAt(v, 0.975), e = paceAt(v, HR_VO2[0]);
+    const I = paceAt(v, 0.975), [slow, fast] = zonePace({ vdot: v }, 2);
     return {
-      vdot: v, src, E: [e, easySlow(e)], M: predict(v, 42195) / 42.195, T: paceAt(v, 0.88), I, R: I - 15,
+      vdot: v, src, E: [fast, slow], M: predict(v, 42195) / 42.195, T: paceAt(v, 0.88), I, R: I - 15,
       pred: { "5K": predict(v, 5000), "10K": predict(v, 10000), "하프": predict(v, 21097), "풀코스": predict(v, 42195) },
     };
   }
   const RUN_PACES = [
-    ["E", "이지", 2, "최대심박 60~70%. 대화가 가능한 강도, 주간 거리의 대부분.", "심장·모세혈관·미토콘드리아 발달, 무리 없이 거리 쌓기"],
+    ["E", "이지", 2, "최대심박 65~79%. 대화가 가능한 강도, 주간 거리의 대부분.", "심장·모세혈관·미토콘드리아 발달, 무리 없이 거리 쌓기"],
     ["M", "마라톤", 3, "마라톤 레이스 페이스. 한 번에 주간 거리의 20% 또는 29km 이하.", "마라톤 페이스 효율·연료 사용 적응"],
     ["T", "역치", 4, "약 60분 유지할 수 있는 페이스. 템포 20분 또는 크루즈 인터벌. 한 주 합계 주간 거리의 10% 이하.", "젖산 역치 향상 — 빠른 속도를 더 오래"],
     ["I", "인터벌", 5, "VO2max 자극, 한 번 3~5분. 한 주 합계 주간 거리의 8%·10km 이하.", "최대산소섭취량(VO2max) 향상"],
@@ -315,6 +312,7 @@
   }
   function hrText(disc, lvl, H, phil) {
     if (phil === "maf" && H.maf && lvl <= 2) return `심박 ${H.maf - 10}–${H.maf}bpm (MAF ${H.maf})`;
+    if (disc === "run" && !H.runMeasured && H.max) { const r = RUN_HR[lvl - 1]; return `심박 ${Math.round((H.max * r[0]) / 100)}–${Math.round((H.max * r[1]) / 100)}bpm (최대심박 ${r[0]}~${r[1]}%)`; } // 역치 심박을 재지 않은 사람은 페이스와 같은 다니엘스 기준
     const l = disc === "bike" ? H.lthrBike : H.lthrRun;
     if (!l) return null;
     const T = disc === "bike" ? FRIEL_BIKE : FRIEL_RUN;
@@ -1917,7 +1915,7 @@
     const lvlOf = (ty) => (ty === "Rec" ? 1 : EASY.includes(ty) || ty === "Long" || ty === "BrickE" ? 2
       : ["Steady", "Fartlek", "Tempo", "SS", "CSS_long", "OW", "Brick", "M_long", "M_mid", "Opener"].includes(ty) ? 3 : 4);
     const speedKmh = (lvl) => (lvl <= 1 ? 22 : lvl === 2 ? 26 : 28);
-    const runPace = (lvl) => ePace * (lvl >= 4 ? 0.87 : lvl === 3 ? 0.92 : lvl === 1 ? 1.12 : 1);
+    const runPace = (lvl) => ePace * (lvl >= 4 ? 0.88 : lvl === 3 ? 0.93 : lvl === 1 ? 1.12 : 1);
     const sessDist = {}; // 훈련 단위 → { swim: m, bike: km, run: km }
     const targets = {};
     const longKey = longDay != null ? `${longDay}:0` : null;
@@ -2989,7 +2987,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, PLAN_V: "2", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, PLAN_V: "3", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };

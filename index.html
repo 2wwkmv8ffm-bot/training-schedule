@@ -433,7 +433,9 @@
     .zlegend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; margin: 0 2px 8px; color: var(--muted); }
     .zlegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
     .ztable { display: grid; gap: 4px; margin-top: 10px; }
-    .ztable > div { display: grid; grid-template-columns: 1.4fr .9fr 1.2fr .8fr; gap: 6px; padding: 7px 8px; border-radius: 8px; background: var(--panel2, #f8fafc); font-size: 13px; align-items: center; }
+    .ztable > div { display: grid; grid-template-columns: minmax(0, 1fr) 53px 80px 51px; gap: 4px; padding: 7px 8px; border-radius: 8px; background: var(--panel2, #f8fafc); font-size: 12px; align-items: center; font-variant-numeric: tabular-nums; }
+    .ztable > div > span, .ztable > div > b + span + b { white-space: nowrap; }
+    @media (max-width: 350px) { .ztable > div { grid-template-columns: 56px 1fr; } .ztable > div > b:first-child { grid-column: 1 / -1; } .ztable > div > b + span + b + span { display: none; } }
     .zcard { padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
     .zcard summary { cursor: pointer; line-height: 1.6; }
     .ratio-now { margin-top: 10px; padding: 11px 12px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 14.5px; color: #15803d; background: #f0fdf4; border: 1.5px solid #86efac; }
@@ -528,7 +530,7 @@
     @media (max-width: 340px) { .aj-z { gap: 4px; } .aj-z b { font-size: 11.5px; } .aj-t { grid-template-columns: 1fr 44px 78px 44px; } .aj-t button { width: 44px; } .aj-c .hm-n b { font-size: 16px; } .ap-m small { font-size: 10.5px !important; } .gd button { font-size: 12px; } #termDlg .tm-t button { font-size: 11.5px; } }
     /* 코치 소개에서 강조한 글 */
     .coach-about .ab-b { font-weight: 800; font-size: 16.5px; line-height: 1.55; letter-spacing: -.03em; color: #6aa8ff; word-break: keep-all; }
-    .zcard em { margin: 8px 0 0; } .ztable em, .zcard em { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; font-style: normal; } .ztable em i, .zcard em i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; } .ztable em svg, .zcard em svg { width: 15px; height: 15px; }
+    .zcard em { margin: 8px 0 0; } .ztable em, .zcard em { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; font-style: normal; } .ztable em i, .zcard em i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; } .ztable em svg, .zcard em svg { width: 15px; height: 15px; flex: none; } .ztable em i, .zcard em i { flex-wrap: wrap; } .ztable em small, .zcard em small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
     .st2-legend { color: var(--muted); font-size: 12px; padding: 2px 2px 0; line-height: 1.6; } .st2-legend b { color: var(--text); }
     ul.tg { margin: 2px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
     details.why { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
@@ -2093,12 +2095,12 @@
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612211000"></script>
-  <script src="zones.js?v=202701021200"></script>
+  <script src="zones.js?v=202701021300"></script>
   <script src="app.js?v=202701020900"></script>
-  <script src="bikelib.js?v=202701021200"></script>
-  <script src="graph.js?v=202701021200"></script>
-  <script src="engine.js?v=202701021200"></script>
-  <script src="profile.js?v=202701021200"></script>
+  <script src="bikelib.js?v=202701021300"></script>
+  <script src="graph.js?v=202701021300"></script>
+  <script src="engine.js?v=202701021300"></script>
+  <script src="profile.js?v=202701021300"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202701011500"></script>
   <script src="hub.js?v=202701020900"></script>
@@ -2110,13 +2112,13 @@
   <script src="invite.js?v=202701020900"></script>
   <script src="billing.js?v=202701010900"></script>
   <script src="notices.js?v=202612172200"></script>
-  <script src="coach.js?v=202701021200"></script>
+  <script src="coach.js?v=202701021300"></script>
   <script src="predict.js?v=202701011500"></script>
   <script src="feedback.js?v=202612281000"></script>
   <script src="terms.js?v=202701020900"></script>
   <script src="drills.js?v=202701020900"></script>
   <script src="journal.js?v=202701020900"></script>
-  <script src="easy.js?v=202701021200"></script>
+  <script src="easy.js?v=202701021300"></script>
   <script>
     // 📶 인터넷이 끊기면 위에 알려 줘요 (마지막으로 본 화면은 그대로 볼 수 있어요)
     (function () {
