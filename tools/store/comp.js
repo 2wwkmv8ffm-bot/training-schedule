@@ -22,7 +22,7 @@ const cover = () => { const pw = 1090, sw = pw - 52, k = sw / 375, sh = Math.rou
   <img class="rn" src="${img('v2/run_c.png')}" style="left:1445px;top:880px;height:1400px">
   <h1 style="left:92px">아직도<br>감으로 뛰어?</h1><h1 style="left:${W + 92}px">그러니까<br>안 늘지.</h1>
   <div class="lr" style="top:640px">${laurel()}<div><b>철인3종까지</b><span>수영·자전거·달리기를 한 앱에서</span></div>${laurel(1)}</div>
-  <div class="lr" style="top:868px">${laurel()}<div><b>동작 영상 76개</b><span>드릴·체조·보강·폼롤러 가이드</span></div>${laurel(1)}</div>
+  <div class="lr" style="top:868px">${laurel()}<div><b>동작 영상 47개</b><span>드릴·보강·폼롤러 가이드</span></div>${laurel(1)}</div>
   <div class="zone">ZONE</div>`; };
 const dark = ([n, q, a, c, o]) => { const bz = 26, sw = 1030, k = sw / 375, L = (W - sw) / 2, TP = 800, cap = 860; const box = JSON.parse(fs.readFileSync(`v2/s-${n}.json`)); const r = o.rect || box; let pop = '';
   if (o.fig) { const h = 262 * k, w = h * 2016 / 1344; pop = `<img src="${img('v2/big_squat.png')}" style="position:absolute;left:${L + (box[0] + box[2] / 2) * k - w * .5}px;top:${TP + (box[1] + box[3]) * k - h + 26}px;height:${h}px;-webkit-mask-image:linear-gradient(#000 88%,transparent 99%);filter:drop-shadow(0 18px 26px rgba(0,0,0,.35))">`; }

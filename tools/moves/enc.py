@@ -3,9 +3,9 @@ import sys,os,json,subprocess,shutil,tempfile,math,numpy as np
 from PIL import Image
 BG=np.array([30,34,43],float); W,H=672,448
 FPS=dict(run=40,bike=30)
-START=dict(squat=.44,lunge=.48,calf=.38,sbridge=.5,bridge=.5,stepup=.46,plank=.5,sideplank=.5,deadbug=.26,birddog=.26,jumpsquat=.38,sideup=.5,sldl=.29,backlunge=.25,bulgarian=.27,pullup=.30,plyopush=.24,pogo=.74,askip=0,bskip=.05,highknee=0,buttkick=0,carioca=.5,bounding=.05,oneleg=.2,spinup=.2,lowcad=.25,scrape=.85,ladder=.2,fingertip=.42,fist=.4,catchup=.25,onearm=.25,sixkick=.45,tenkick=.45,frcalf=0,frham=.5,frglute=0,frquad=.5,frlat=.5,fradd=0,frshin=0,frback=0,frext=.5,frtfl=0,dance=.2,aero=.2,wmarch=.25,wjack=.5,welbow=.3,wcircle=.38,wankle=0,whug=0,wside=.25,wfree=.27,winch=.5,wsljump=.6,wstep=.25,wsqreach=.5,wneck=0,whip=.25,wknee=.25,wcat=.5,wthread=.5,wlungereach=.25,wsweep=.27,wfast=0,wjog=0,wsci=0,whurdle=.25,wtorso=.25,wlegf=.5,wlegs=.0,wkneehug=.25,wlungetwist=.25,whop=.25)
-RUN='askip bskip highknee buttkick carioca bounding wmarch wjog wfast whop wstep wsqreach whug wlungereach wsweep'.split(); BIKE='oneleg spinup lowcad scrape ladder dance aero'.split()
-REV=dict(askip=3,bskip=3,highknee=4,buttkick=4,carioca=2,bounding=2,oneleg=3,lowcad=2,scrape=2,onearm=2,dance=2,aero=3,wmarch=3,wjog=5,wfast=6,whop=6,wjack=3,wsci=3)
+START=dict(squat=.44,lunge=.48,calf=.38,sbridge=.5,bridge=.5,stepup=.46,plank=.5,sideplank=.5,deadbug=.26,birddog=.26,jumpsquat=.38,sideup=.5,sldl=.29,backlunge=.25,bulgarian=.27,pullup=.30,plyopush=.24,pogo=.74,askip=0,bskip=.05,highknee=0,buttkick=0,carioca=.5,bounding=.05,oneleg=.2,spinup=.2,lowcad=.25,scrape=.85,ladder=.2,fingertip=.42,fist=.4,catchup=.25,onearm=.25,sixkick=.45,tenkick=.45,frcalf=0,frham=.5,frglute=0,frquad=.5,frlat=.5,fradd=0,frshin=0,frback=0,frext=.5,frtfl=0,dance=.2,aero=.2)
+RUN='askip bskip highknee buttkick carioca bounding'.split(); BIKE='oneleg spinup lowcad scrape ladder dance aero'.split()
+REV=dict(askip=3,bskip=3,highknee=4,buttkick=4,carioca=2,bounding=2,oneleg=3,lowcad=2,scrape=2,onearm=2,dance=2,aero=3)
 def feather(b):
     m=np.ones((H,W)); x0,y0,x1,y1=b[0]*W,(1-b[3])*H,b[2]*W,(1-b[1])*H; X=np.arange(W)+.5; Y=np.arange(H)+.5; f=lambda d: np.clip(d/38,0,1)**2*(3-2*np.clip(d/38,0,1))
     if x0>1: m*=f(X-x0)[None]
@@ -26,7 +26,7 @@ def build(k,out):
     t=tempfile.mkdtemp(dir='.'); done={}; dy=34 if k in('fingertip','fist','catchup','onearm','sixkick','tenkick') else 0
     for q in sorted({mp[x] for x in seq}):
         im,al,a=comp(f'{d}/{q:04d}.png',m,dy); done[q]=f'{t}/c{q}.png'; im.save(done[q],compress_level=1)
-    FAST=k in('jumpsquat','pogo','plyopush','wjack','wsci','wsljump'); SW=k in('fingertip','fist','catchup','onearm','sixkick','tenkick'); interp=not SW and k not in RUN and k not in BIKE and not FAST; pre=3 if interp else 0; L=len(seq); full=[seq[(i-pre)%L] for i in range(L+2*pre)]
+    FAST=k in('jumpsquat','pogo','plyopush'); SW=k in('fingertip','fist','catchup','onearm','sixkick','tenkick'); interp=not SW and k not in RUN and k not in BIKE and not FAST; pre=3 if interp else 0; L=len(seq); full=[seq[(i-pre)%L] for i in range(L+2*pre)]
     for i,x in enumerate(full): os.link(done[mp[x]],f'{t}/{i:04d}.png')
     fps=40 if k in RUN else 30 if k in BIKE else 48 if FAST else 36 if SW else 24; vf='format=yuv420p'
     if interp: vf=f'minterpolate=fps=48:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,trim=start={pre/24}:end={(pre+L)/24},setpts=PTS-STARTPTS,format=yuv420p'

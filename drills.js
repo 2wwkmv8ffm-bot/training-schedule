@@ -1,4 +1,4 @@
-// 📖 드릴·보강 가이드 — 수영 6 · 자전거(실내) 7 · 달리기 6 · 체조(수영·자전거·육상 10개씩) · 맨몸 · 서킷 · 폼롤러 10. 하는 법(자세)·좋은 점·흔한 실수
+// 📖 드릴·보강 가이드 — 수영 6 · 자전거(실내) 7 · 달리기 6 · 맨몸 · 서킷 · 폼롤러 10. 하는 법(자세)·좋은 점·흔한 실수
 (function () {
   const TS = window.TS || (window.TS = {});
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -91,73 +91,6 @@
       { mv: "jumpsquat", mus: "허벅지 앞·엉덩이·종아리", name: "점프 스쿼트", how: ["스쿼트로 내려갔다가", "힘차게 위로 점프", "앞꿈치로 부드럽게 착지하며 바로 스쿼트", "8번 × 3세트 (강화기에만, 가볍게 시작)"],
         good: ["탄력·파워 → 스피드와 러닝 경제성", "착지 충격을 받는 힘"], miss: ["쿵 하고 착지 → 소리 안 나게 부드럽게", "피곤할 때 하기 → 쉬운 날 앞쪽에 짧게"] },
     ] },
-    // 🤸 준비 체조: 종목마다 10개, 하는 순서대로 (열 올리기 → 관절 돌리기 → 동적 스트레칭 → 마무리). g = 묶음 이름
-    wswim: { title: "수영 체조", sub: "물에 들어가기 바로 전, 물기 없는 바닥에서 순서대로 하세요. 늘릴 때 튕기지 말고, 아프면 그 동작은 건너뛰어요. 끝나면 10분 안에 물에 들어가 가볍게 수영부터 시작해요.", list: [
-      { g: "열 올리기", mv: "wmarch", mus: "어깨·골반 앞", name: "제자리 걷기 (1분)", how: ["무릎을 허리 높이까지 번갈아 올리기", "팔은 크게 앞뒤로 흔들기", "점점 빠르게, 숨이 살짝 찰 때까지"],
-        good: ["몸에 열이 나고 심박이 천천히 올라가요"], miss: ["상체가 뒤로 젖혀짐 → 배에 힘, 키 크게", "바닥이 젖음 → 물기 없는 곳에서"] },
-      { g: "열 올리기", mv: "wjack", mus: "어깨·엉덩이 옆", name: "팔벌려뛰기 (30초)", how: ["뛰면서 두 발을 어깨보다 넓게 벌리고 팔은 머리 위로", "다시 뛰면서 모으기", "앞꿈치로 가볍게 내려오기"],
-        good: ["어깨와 다리를 한 번에 데워요"], miss: ["쿵쿵 내려옴 → 무릎을 살짝 굽혀 소리 없이", "바닥이 미끄러움 → 뛰지 말고 한 발씩 옆으로 벌리기"] },
-      { g: "관절 돌리기", mv: "welbow", mus: "어깨", name: "팔꿈치 돌리기 (앞뒤 10번씩)", how: ["손끝을 어깨 위에 얹기", "팔꿈치로 큰 원 그리기", "앞으로 10번, 뒤로 10번"],
-        good: ["어깨뼈까지 같이 움직여 어깨가 풀려요"], miss: ["어깨가 귀까지 올라감 → 목은 길게", "원이 작음 → 앞에서는 팔꿈치가 닿을 만큼 모으기"] },
-      { g: "관절 돌리기", mv: "wcircle", mus: "어깨", name: "팔 크게 돌리기 (앞뒤 10번씩)", how: ["팔을 펴고 귀 옆을 지나 크게 돌리기", "뒤로 10번, 앞으로 10번", "작은 원에서 큰 원으로 점점 크게"],
-        good: ["팔을 앞으로 뻗고 되돌리는 길이 편해져요"], miss: ["허리가 꺾임 → 배에 힘, 갈비뼈 내리기", "어깨가 아픈데 크게 돌림 → 안 아픈 만큼만"] },
-      { g: "관절 돌리기", mv: "wankle", mus: "정강이·종아리", name: "발목 돌리기 (한쪽 10번)", how: ["손은 허리에, 한쪽 발끝을 바닥에 살짝 대기", "발끝을 축으로 발목을 크게 돌리기", "안쪽 5번, 바깥쪽 5번"],
-        good: ["발목이 부드러워져 킥과 착지가 편해요"], miss: ["발끝에 체중을 실음 → 체중은 반대쪽 다리에", "빨리 휘저음 → 큰 원으로 천천히"] },
-      { g: "동적 스트레칭", mv: "whug", mus: "가슴·어깨", name: "벌렸다 껴안기 (10번)", how: ["팔을 어깨 높이로 옆으로 활짝 벌리기", "두 팔로 몸을 껴안듯 모으기", "위아래 팔을 번갈아 바꾸기"],
-        good: ["가슴과 어깨뼈 사이가 같이 풀려요"], miss: ["팔을 세게 던짐 → 부드럽게 늘어나는 만큼만", "팔이 처짐 → 어깨 높이 유지"] },
-      { g: "동적 스트레칭", mv: "wside", mus: "옆구리·등 옆", name: "옆구리 늘리기 (좌우 8번)", how: ["두 손을 포개 머리 위로 길게 뻗기(물속 뻗는 자세)", "몸을 옆으로 천천히 기울이기", "가운데로 돌아와 반대쪽"],
-        good: ["팔을 더 길게 뻗을 수 있어요"], miss: ["몸이 앞으로 숙여짐 → 벽에 붙어 있듯 옆으로만", "팔이 풀림 → 귀 옆에 붙이기"] },
-      { g: "동적 스트레칭", mv: "wfree", mus: "등 옆·어깨", name: "서서 자유형 팔 돌리기 (20번)", how: ["무릎을 살짝 굽히고 상체를 앞으로 숙이기", "자유형처럼 한 팔씩 길게 뻗고 뒤로 당기기", "몸통도 좌우로 같이 돌리기"],
-        good: ["물에 들어가기 전에 자유형 동작을 미리 맞춰요"], miss: ["등이 둥글게 말림 → 등은 길게", "팔만 돌림 → 어깨와 몸통을 같이"] },
-      { g: "동적 스트레칭", mv: "winch", mus: "허벅지 뒤·배", name: "손 짚고 걸어 나가기 (5번)", how: ["서서 숙여 손으로 바닥 짚기", "손으로 걸어 나가 엎드려 버티는 자세까지", "손으로 다시 걸어와 일어서기"],
-        good: ["다리 뒤, 배, 어깨를 한 번에 깨워요"], miss: ["허리가 아래로 꺼짐 → 배에 힘", "다리가 당겨 못 짚음 → 무릎을 조금 굽히기"] },
-      { g: "마무리", mv: "wsljump", mus: "허벅지 앞·엉덩이·종아리", name: "두 팔 뻗고 점프 (5번)", how: ["두 팔을 뒤로 보내며 앉기", "벽을 차듯 뛰어오르며 두 손을 머리 위로 포개기", "부드럽게 내려와 자세를 다시 잡고 반복"],
-        good: ["출발과 턴에서 벽을 차는 힘을 깨워요"], miss: ["젖은 바닥에서 뜀 → 물기 없는 곳에서만, 아니면 앉았다 일어서기", "무릎이 안으로 모임 → 무릎은 발끝 방향"] },
-    ] },
-    wbike: { title: "자전거 체조", sub: "자전거 타기 바로 전에 순서대로 하세요. 늘릴 때 튕기지 말고, 아프면 그 동작은 건너뛰어요. 끝나면 가벼운 기어로 천천히 시작해요.", list: [
-      { g: "열 올리기", mv: "wstep", mus: "어깨·엉덩이 옆", name: "옆으로 스텝 (1분)", how: ["한 발을 옆으로 크게 딛으며 두 팔을 머리 위로", "가운데로 돌아와 반대쪽", "점점 빠르게"],
-        good: ["충격 없이 온몸에 열이 나요"], miss: ["몸이 옆으로 쓰러짐 → 엉덩이만 살짝 낮추기", "숨 참기 → 리듬에 맞춰 내쉬기"] },
-      { g: "열 올리기", mv: "wsqreach", mus: "허벅지 앞·엉덩이", name: "앉았다 일어나 손 뻗기 (10번)", how: ["엉덩이를 뒤로 빼며 앉기", "일어나면서 두 팔을 머리 위로", "끝에서 뒤꿈치까지 들기"],
-        good: ["페달을 미는 근육을 먼저 데워요"], miss: ["뒤꿈치가 뜸 → 앉을 때는 발바닥 전체로", "무릎이 안으로 모임 → 발끝 방향으로"] },
-      { g: "관절 돌리기", mv: "wneck", mus: "목·어깨 위", name: "목 반원 돌리기 (5번)", how: ["손은 허리에, 턱을 당겨 아래 보기", "고개를 왼쪽에서 오른쪽으로 반원 그리기", "천천히 다시 반대로"],
-        good: ["고개를 들고 타느라 뻣뻣해지는 목을 풀어요"], miss: ["뒤로 꺾어 한 바퀴 돌림 → 앞쪽 반원만", "어지러움 → 바로 멈추기"] },
-      { g: "관절 돌리기", mv: "whip", mus: "옆구리·엉덩이", name: "골반 돌리기 (방향마다 10번)", how: ["발은 어깨너비, 손은 허리에", "골반으로 큰 원 그리기", "오른쪽 10번, 왼쪽 10번"],
-        good: ["안장에 오래 앉기 전에 허리와 골반을 풀어요"], miss: ["머리까지 크게 돎 → 머리는 가만히, 골반만"] },
-      { g: "관절 돌리기", mv: "wknee", mus: "허벅지 앞", name: "무릎 돌리기 (방향마다 10번)", how: ["두 발을 모으고 무릎을 살짝 굽혀 손 얹기", "무릎을 모아 작은 원 그리기", "오른쪽 10번, 왼쪽 10번"],
-        good: ["페달을 밟기 전에 무릎 둘레를 부드럽게 해요"], miss: ["크게 비틂 → 작은 원으로", "무릎이 아픔 → 건너뛰기"] },
-      { g: "동적 스트레칭", mv: "wcat", mus: "등·배", name: "고양이 등 (10번)", how: ["네발 자세에서 숨을 내쉬며 등을 둥글게 말기", "숨을 마시며 가슴을 펴고 앞 보기", "천천히 이어서"],
-        good: ["숙인 자세로 타기 전에 등과 허리를 풀어요"], miss: ["빨리 함 → 한 번에 4초쯤", "팔을 굽힘 → 팔은 펴고 등만 움직이기"] },
-      { g: "동적 스트레칭", mv: "wthread", mus: "옆구리·등", name: "네발로 등 돌리기 (한쪽 8번)", how: ["네발 자세에서 한 손을 반대쪽 아래로 넣기", "그 손을 천장으로 길게 뻗으며 가슴 열기", "시선은 손끝을 따라가기"],
-        good: ["굽은 등 위쪽이 부드럽게 돌아가요"], miss: ["엉덩이가 같이 돌아감 → 골반은 그대로", "받치는 어깨가 무너짐 → 바닥 밀기"] },
-      { g: "동적 스트레칭", mv: "wlungereach", mus: "골반 앞·허벅지 앞·엉덩이", name: "뒤로 딛고 팔 위로 (한쪽 6번)", how: ["한 발을 뒤로 크게 딛으며 앉기", "두 팔을 머리 위로 뻗고 살짝 뒤로", "돌아와 반대쪽"],
-        good: ["앉아서 타느라 짧아지는 골반 앞쪽을 늘려요"], miss: ["허리만 꺾임 → 뒤쪽 엉덩이에 힘 주기", "앞 무릎이 흔들림 → 발은 골반 너비로"] },
-      { g: "동적 스트레칭", mv: "wsweep", mus: "허벅지 뒤", name: "발끝 들고 쓸어 올리기 (한쪽 8번)", how: ["한 발을 앞에 뒤꿈치로 딛고 발끝 들기", "엉덩이를 뒤로 빼며 두 손으로 바닥을 쓸듯이", "일어나며 팔을 앞으로 올리고 발 바꾸기"],
-        good: ["허벅지 뒤가 풀려 숙인 자세가 편해요"], miss: ["등이 둥글게 말림 → 엉덩이부터 접기", "튕기며 내려감 → 부드럽게 한 번에"] },
-      { g: "마무리", mv: "wfast", mus: "종아리·허벅지 앞", name: "제자리 빠른 발 (10초 × 3번)", how: ["몸을 살짝 앞으로 기울이기", "앞꿈치로 아주 빠르게 발 구르기", "10초 하고 20초 쉬기"],
-        good: ["빠르게 페달을 돌릴 준비가 돼요"], miss: ["무릎을 너무 높이 듦 → 낮고 빠르게", "어깨에 힘 → 손은 가볍게"] },
-    ] },
-    wrun: { title: "육상 체조", sub: "달리기 바로 전에 순서대로 하세요. 늘릴 때 튕기지 말고, 아프면 그 동작은 건너뛰어요. 끝나면 천천히 조깅부터 시작해요.", list: [
-      { g: "열 올리기", mv: "wjog", mus: "종아리·허벅지 앞", name: "제자리 뛰기 (1분)", how: ["앞꿈치로 가볍게 제자리에서 뛰기", "팔은 90도로 앞뒤로 흔들기", "점점 무릎을 조금씩 높이"],
-        good: ["몸에 열이 나고 심박이 천천히 올라가요"], miss: ["쿵쿵 내려옴 → 발소리가 안 나게", "처음부터 빠름 → 말할 수 있는 정도로"] },
-      { g: "열 올리기", mv: "wsci", mus: "허벅지 앞·어깨", name: "앞뒤로 벌려 뛰기 (30초)", how: ["한 발은 앞, 한 발은 뒤로 벌려 서기", "뛰면서 앞뒤 발을 바꾸기", "팔도 크게 엇갈려 흔들기"],
-        good: ["달릴 때 쓰는 앞뒤 움직임을 데워요"], miss: ["보폭이 너무 넓음 → 한 걸음 정도만", "뒤꿈치로 내려옴 → 앞꿈치부터"] },
-      { g: "관절 돌리기", mv: "wankle", mus: "정강이·종아리", name: "발목 돌리기 (한쪽 10번)", how: ["손은 허리에, 한쪽 발끝을 바닥에 살짝 대기", "발끝을 축으로 발목을 크게 돌리기", "안쪽 5번, 바깥쪽 5번"],
-        good: ["발목이 부드러워져 킥과 착지가 편해요"], miss: ["발끝에 체중을 실음 → 체중은 반대쪽 다리에", "빨리 휘저음 → 큰 원으로 천천히"] },
-      { g: "관절 돌리기", mv: "whurdle", mus: "골반 앞·엉덩이 옆", name: "고관절 돌리기 (한쪽 8번)", how: ["손은 허리에, 무릎을 앞으로 허리 높이까지 들기", "든 무릎을 옆으로 크게 열기", "내려놓고 반대쪽, 익숙하면 거꾸로도"],
-        good: ["다리가 골반에서 크게 움직여 보폭이 편해요"], miss: ["몸이 같이 돌아감 → 골반은 앞을 보기", "휘청거림 → 벽을 짚고 하기"] },
-      { g: "관절 돌리기", mv: "wtorso", mus: "옆구리", name: "몸통 돌리기 (좌우 10번)", how: ["두 손을 가슴 앞에 모으기", "가슴을 좌우로 돌리기", "돌리는 반대쪽 뒤꿈치는 자연스럽게 들기"],
-        good: ["팔을 흔들 때 몸통이 부드럽게 따라와요"], miss: ["무릎이 비틀림 → 뒤꿈치를 들어 발도 같이 돌리기", "반동으로 던짐 → 배에 힘 주고 천천히"] },
-      { g: "동적 스트레칭", mv: "wlegf", mus: "골반 앞·허벅지 뒤", name: "다리 앞뒤로 흔들기 (한쪽 10번)", how: ["난간이나 벽을 잡고 옆으로 서기", "바깥쪽 다리를 앞뒤로 흔들기", "작게 시작해 점점 크게"],
-        good: ["허벅지 뒤와 골반 앞을 움직이며 늘려요"], miss: ["힘으로 차올림 → 다리 무게로 편하게", "허리가 꺾임 → 상체는 곧게"] },
-      { g: "동적 스트레칭", mv: "wlegs", mus: "엉덩이 옆·허벅지 안쪽", name: "다리 옆으로 흔들기 (한쪽 10번)", how: ["난간이나 벽을 두 손으로 잡고 마주 서기", "한 다리를 몸 앞에서 좌우로 흔들기", "발끝은 앞을 보기"],
-        good: ["골반을 잡아 주는 옆 근육과 안쪽 허벅지를 풀어요"], miss: ["골반이 같이 흔들림 → 다리만 움직이기"] },
-      { g: "동적 스트레칭", mv: "wkneehug", mus: "엉덩이·종아리", name: "무릎 안고 뒤꿈치 들기 (한쪽 6번)", how: ["한쪽 무릎을 두 손으로 가슴 쪽으로 당기기", "선 다리는 뒤꿈치를 들어 1초", "내려놓고 반대쪽"],
-        good: ["엉덩이가 풀리고 발목 균형이 깨어나요"], miss: ["등이 굽음 → 무릎을 몸으로 당기고 키 크게", "흔들림 → 뒤꿈치는 붙이고 하기"] },
-      { g: "동적 스트레칭", mv: "wlungetwist", mus: "골반 앞·옆구리", name: "런지하고 몸통 돌리기 (한쪽 6번)", how: ["한 발을 앞으로 크게 딛고 앉기", "팔을 벌려 앞다리 쪽으로 몸통 돌리기", "가운데로 돌아와 일어서고 반대쪽"],
-        good: ["다리·골반·몸통을 한 번에 깨워요"], miss: ["앞 무릎이 안으로 모임 → 발끝 방향", "빨리 돌림 → 멈춘 뒤에 돌리기"] },
-      { g: "마무리", mv: "whop", mus: "종아리", name: "앞꿈치로 통통 뛰기 (20초 × 2번)", how: ["무릎은 거의 편 채 앞꿈치로 서기", "낮고 빠르게 통통 뛰기", "바닥에 닿는 시간은 짧게"],
-        good: ["발목 탄력을 깨워 첫걸음이 가벼워요"], miss: ["높이 뜀 → 3~5cm만 낮게", "아킬레스나 정강이가 아픔 → 건너뛰기"] },
-    ] },
     roll: { title: "폼롤러", sub: "운동 뒤 5~10분, 한 부위 30초~1분. 뼈·관절·허리 위는 굴리지 않아요. 날카로운 통증이나 저림이 있으면 멈추고, 혈전·골절·임신 중이면 먼저 의사와 상의하세요.", list: [
       { mv: "frcalf", mus: "종아리", name: "종아리", how: ["앉아서 한쪽 종아리를 롤러에 올리고 반대 발목을 그 위에 얹기", "손으로 바닥을 밀어 엉덩이를 들기", "발목 위부터 무릎 아래까지 천천히 굴리기", "한쪽 30초~1분씩"],
         good: ["달린 뒤 뭉친 종아리를 풀어요", "발목이 부드럽게 움직여요"], miss: ["무릎 뒤까지 굴림 → 무릎 아래에서 멈추기", "빠르게 왔다 갔다 → 1초에 3cm쯤 천천히"] },
@@ -182,15 +115,10 @@
     ] },
   };
   // 🎬 동작 영상(moves/키.mp4) + 첫 장면(키.webp) + 목록 그림(키-t.webp). 영상을 다시 만들면 아래 숫자를 올려요 (폰에 저장된 옛 영상 대신 새로 받게)
-  const MV = "202612251500", src = (k, ext) => `moves/${k}${ext}?v=${MV}`;
+  const MV = "202612250100", src = (k, ext) => `moves/${k}${ext}?v=${MV}`;
   const ico = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const TABS = [["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["warm", "체조"], ["str", "맨몸"], ["circuit", "서킷"], ["roll", "폼롤러"]];
-  const WARM = [["wswim", "수영"], ["wbike", "자전거"], ["wrun", "육상"]], isWarm = (k) => /^w(swim|bike|run)$/.test(k);
-  // '체조'로 열면 그 사람 종목부터 (수영·철인3종은 수영, 자전거는 자전거, 나머지는 육상)
-  let warm = null;
-  const warmOf = () => { const p = (TS.getProfile && TS.getProfile()) || {}, k = TS.E && TS.E.sportKey ? TS.E.sportKey(p.sport) : "run"; return warm || (k === "bike" ? "wbike" : k === "swim" || k === "tri" ? "wswim" : "wrun"); };
-  const tabIco = (k) => k === "warm" ? ico('<circle cx="12" cy="4.6" r="2.1"/><path d="M12 10v5M4.5 4.5 12 10l7.5-5.5M12 15l-4.5 6M12 15l4.5 6"/>')
-    : k === "str" ? ico('<circle cx="12" cy="4.6" r="2.1"/><path d="M4 9.2l8 1.3 8-1.3M12 10.5v4.2M12 14.7l-3.4 6.3M12 14.7l3.4 6.3"/>')
+  const TABS = [["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["str", "맨몸"], ["circuit", "서킷"], ["roll", "폼롤러"]];
+  const tabIco = (k) => k === "str" ? ico('<circle cx="12" cy="4.6" r="2.1"/><path d="M4 9.2l8 1.3 8-1.3M12 10.5v4.2M12 14.7l-3.4 6.3M12 14.7l3.4 6.3"/>')
     : k === "circuit" ? ico('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>')
     : k === "roll" ? ico('<ellipse cx="6.5" cy="12" rx="3" ry="5"/><path d="M6.5 7h11c1.7 0 3 2.2 3 5s-1.3 5-3 5h-11M12 7.4v9.2M16 7.4v9.2"/>') : TS.ui && TS.ui.em ? TS.ui.em(k) : "";
   let slow = false; // 0.5배속으로 보던 사람은 다음 동작도 0.5배속으로
@@ -201,7 +129,7 @@
       d.onclick = (e) => { if (e.target === d) d.close(); };
       d.addEventListener("close", () => shut(d.querySelector(".mv-c.on")));
     }
-    let cur = sport === "warm" ? warmOf() : D[sport] ? sport : "swim";
+    let cur = D[sport] ? sport : "swim";
     const shut = (c) => {
       if (!c) return;
       c.classList.remove("on"); c.querySelector(".mv-h").setAttribute("aria-expanded", "false");
@@ -243,17 +171,15 @@
       c.querySelectorAll("[data-r]").forEach((b) => { b.onclick = () => { slow = b.dataset.r === "0.5"; c.querySelectorAll("[data-r]").forEach((o) => o.classList.toggle("on", o === b)); go(); }; });
     };
     const draw = () => {
-      const g = D[cur], w = isWarm(cur), tab = w ? "warm" : cur; if (w) warm = cur;
+      const g = D[cur];
       d.innerHTML = `<div class="mv-d">
-        <div class="mv-hd"><b>${["warm", "str", "circuit", "roll"].includes(tab) ? "보강 가이드" : "드릴 가이드"}</b><button type="button" class="x-btn" data-dr="x" aria-label="닫기">✕</button></div>
-        <div class="mv-tab" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-drs="${k}">${tabIco(k)}<span>${l}</span></button>`).join("")}</div>
-        ${w ? `<div class="mv-w" role="group" aria-label="체조 종목">${WARM.map(([k, l]) => `<button type="button" aria-pressed="${cur === k}" class="${cur === k ? "on" : ""}" data-drw="${k}">${l} 체조</button>`).join("")}</div>` : ""}
-        <div class="mv-l">${g.list.map((x, i) => { const m = x.name.match(/^(\d+\.\s*)?(.+?)(?:\s*\((.+)\))?$/); return `${x.g && x.g !== (g.list[i - 1] || {}).g ? `<h4 class="mv-gt">${esc(x.g)}${i ? "" : "<small>운동 바로 전 · 약 8분</small>"}</h4>` : ""}<div class="mv-c" data-i="${i}"><button type="button" class="mv-h" aria-expanded="false"><img src="${src(x.mv, "-t.webp")}" width="56" height="56" loading="lazy" alt=""><span class="mv-n"><b>${esc((m[1] || "") + m[2])}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}</span>${focus && x.name === focus ? '<span class="zb" style="background:#1d6bf3">이번 주</span>' : ""}<i>${ico('<path d="M6.5 9.5 12 15l5.5-5.5"/>')}</i></button></div>`; }).join("")}
+        <div class="mv-hd"><b>${["str", "circuit", "roll"].includes(cur) ? "보강 가이드" : "드릴 가이드"}</b><button type="button" class="x-btn" data-dr="x" aria-label="닫기">✕</button></div>
+        <div class="mv-tab" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${cur === k}" class="${cur === k ? "on" : ""}" data-drs="${k}">${tabIco(k)}<span>${l}</span></button>`).join("")}</div>
+        <div class="mv-l">${g.list.map((x, i) => { const m = x.name.match(/^(\d+\.\s*)?(.+?)(?:\s*\((.+)\))?$/); return `<div class="mv-c" data-i="${i}"><button type="button" class="mv-h" aria-expanded="false"><img src="${src(x.mv, "-t.webp")}" width="56" height="56" loading="lazy" alt=""><span class="mv-n"><b>${esc((m[1] || "") + m[2])}</b>${m[3] ? `<small>${esc(m[3])}</small>` : ""}</span>${focus && x.name === focus ? '<span class="zb" style="background:#1d6bf3">이번 주</span>' : ""}<i>${ico('<path d="M6.5 9.5 12 15l5.5-5.5"/>')}</i></button></div>`; }).join("")}
           <p class="hint">${esc(g.sub)}</p></div>
       </div>`;
       d.querySelector('[data-dr="x"]').onclick = () => d.close();
-      d.querySelectorAll("[data-drs]").forEach((b) => { b.onclick = () => { if (b.dataset.drs === tab) return; shut(d.querySelector(".mv-c.on")); cur = b.dataset.drs === "warm" ? warmOf() : b.dataset.drs; focus = null; draw(); }; });
-      d.querySelectorAll("[data-drw]").forEach((b) => { b.onclick = () => { if (b.dataset.drw === cur) return; shut(d.querySelector(".mv-c.on")); cur = b.dataset.drw; focus = null; draw(); }; });
+      d.querySelectorAll("[data-drs]").forEach((b) => { b.onclick = () => { if (b.dataset.drs === cur) return; shut(d.querySelector(".mv-c.on")); cur = b.dataset.drs; focus = null; draw(); }; });
       d.querySelectorAll(".mv-c").forEach((c) => { c.querySelector(".mv-h").onclick = () => show(c, g.list[+c.dataset.i]); });
     };
     draw();

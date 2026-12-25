@@ -83,11 +83,3 @@ def roll():
         q=math.radians(i*30)
         for j in range(5): x=-.18+j*.09; o.append(S.box((x,.0655*math.cos(q),.0655*math.sin(q)),(.066,.020,.010),S.GREY(),.003)); o[-1].rotation_euler=(q-math.pi/2,0,0)
     return dict(r=S.group(o,'r'))
-
-def _rail(P):
-    """잡고 서는 난간"""
-    P=[np.array(q,float) for q in P]; S.tube(tuple(P[0]),tuple(P[1]),.019,S.METAL())
-    for q in (P[0]*.93+P[1]*.07,P[0]*.07+P[1]*.93): S.tube((q[0],q[1],0),tuple(q),.016,S.METAL()); S.tube((q[0],q[1],0),(q[0],q[1],.014),.07,S.DARK(),40)
-    return {}
-def railx(): return _rail([(.44,-.80,1.0),(.44,.62,1.0)])
-def raily(): return _rail([(-.70,-.44,1.0),(.76,-.44,1.0)])

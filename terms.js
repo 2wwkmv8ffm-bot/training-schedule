@@ -110,7 +110,7 @@
   }
   // 훈련 화면 아래 세 칸: 드릴 가이드 · 보강 가이드 · 용어 정리
   const DISC = { 수영: "swim", 사이클: "bike", 브릭: "bike", swim: "swim", bike: "bike", brick: "bike" };
-  const guideRow = (cat, focus) => { const I = TS.ICO || {}; return `<div class="gd"><button type="button" data-drills="${DISC[cat] || "run"}" data-focus="${esc(focus || "")}">${I.drill || ""}드릴 가이드</button><button type="button" data-drills="${/보강|근력/.test(cat) ? "str" : "w" + (DISC[cat] || "run")}">${I.strength || ""}보강 가이드</button><button type="button" data-terms="${esc(DISC[cat] || "run")}">${I.abc || ""}용어 정리</button></div>`; };
+  const guideRow = (cat, focus) => { const I = TS.ICO || {}; return `<div class="gd"><button type="button" data-drills="${DISC[cat] || "run"}" data-focus="${esc(focus || "")}">${I.drill || ""}드릴 가이드</button><button type="button" data-drills="str">${I.strength || ""}보강 가이드</button><button type="button" data-terms="${esc(DISC[cat] || "run")}">${I.abc || ""}용어 정리</button></div>`; };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-terms]"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
