@@ -348,6 +348,18 @@
     return out;
   }
 
+  // 레벨 7~10 강한 날: 메인 뒤에 다른 종류의 강한 구간을 이어 붙여요 (날을 늘리지 않고 그날 Z4 이상 시간을 want분까지, 전체는 cap분 안에서)
+  const hardMin = (segs) => segs.reduce((a, s) => a + (s.w || s.cd ? 0 : s.r ? s.r * (s.seq || [s.on, s.off]).reduce((x, y) => x + (y[1] > 90 ? y[0] : 0), 0) : s.p > 90 ? s.m : 0), 0);
+  function addSecond(segs, focus, want, cap, seed) {
+    const cd = segs[segs.length - 1]; if (!cd || !cd.cd) return segs;
+    const body = segs.slice(0, -1), last = body[body.length - 1]; if (body.length > 2 && !last.r && !last.w && last.p > 75 && last.p <= 90) body.pop(); // 남는 시간을 채우던 템포 구간 자리에
+    const need = want - hardMin(body), c = Math.min(cd.m, 8); if (need < 4) return segs;
+    const V = /vo2|anaerobic|race/.test(focus) ? [[8, 98, 4], [6, 100, 3], [5, 102, 2]] : [[3, 114, 3], [1, 120, 1], [2, 117, 2]], [on, p, off] = V[Math.abs(seed | 0) % V.length];
+    const n = Math.min(12, Math.round(Math.min(need, /vo2|anaerobic|race/.test(focus) ? 30 : 15) / on), Math.floor((cap - total(body) - c - 4) / (on + off)));
+    if (n < 2 || n * on < 4) return segs;
+    return body.concat([{ m: 4, p: 55 }, { r: n, on: [on, p], off: [off, 55] }, { cd: 1, m: c, p: 50 }]);
+  }
+
   // 강도 구간(Z2~Z5)에 유지할 심박 한 줄 — 워밍업·회복 Z1·전력 Z6은 생략(사용자 요청)
   const HZMAP = [0, 1, 2, 3, 4, 5, 5]; // 파워존(1~6) → 심박존(1~5)
   function hrHint(pct) {
@@ -494,5 +506,5 @@
     return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 막대 밑 숫자 = 분</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div>${stepList}<p style="margin:12px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">▶ 운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
   }
 
-  window.BIKELIB = { blocksOf, list: L, pick, segsFor, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, bigChart, watt, zoneOf, PZ };
+  window.BIKELIB = { blocksOf, list: L, pick, segsFor, addSecond, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, bigChart, watt, zoneOf, PZ };
 })();

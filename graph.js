@@ -105,7 +105,7 @@
     }
     // 마무리 리듬: 400m × 2 + 200m — 레이스 페이스, 사이 200m 조깅
     // 반복: 1km × 8회 · 10분 × 4회 · 스트라이드 20초 × 6 · 오르막 100m × 4회
-    const head = body.split(" — ")[0].replace(/\(약[^)]*\)/g, "");
+    const head = body.split(" — ")[0].replace(/\(약[^)]*\)/g, "").replace(/오르막 (\d+)m \+ [^×]*?(\d+)m 이어서 빠르게/, (q, a, b) => `오르막 ${+a + +b}m`); // 오르막 + 평지까지 이어 달리기는 합친 거리로
     const reps = [...head.matchAll(/(?:(\d+)~)?(\d+(?:\.\d+)?)\s?(km|m|분|초)(?![a-z/당])[^×+,]*×\s*(\d+)/g)];
     if (reps.length) {
       const sets = +(/=\s*(\d+)세트로|\((\d+)세트로 나눠서/.exec(body) || []).slice(1).find(Boolean) || 1, setRest = clock((/세트 사이\s*([^,)]*)/.exec(body) || [])[1] || "") || 0;
@@ -113,9 +113,8 @@
       const L = [];
       reps.forEach((r) => { for (let i = 0; i < +r[4]; i++) L.push([+r[2], r[3]]); });
       const tail = /\+\s*(\d+)\s?(km|m)(?!\s*×)/.exec(head); if (tail) L.push([+tail[1], tail[2]]);
-      const flat = /이어서 빠르게/.test(body) ? 2 : 1; // 오르막 + 평지까지 이어 달리기
       L.slice(0, 80).forEach(([n, u], i) => {
-        const mt = /m/.test(u) ? meters(n, u) * flat : 0, w = u === "분" ? n : u === "초" ? n / 60 : secOf(lift, mt) * (/오르막|언덕/.test(body) ? 1.15 : 1);
+        const mt = /m/.test(u) ? meters(n, u) : 0, w = u === "분" ? n : u === "초" ? n / 60 : secOf(lift, mt) * (/오르막|언덕/.test(body) ? 1.15 : 1);
         add(w, lift, mt);
         if (i < L.length - 1) add(sets > 1 && setRest && (i + 1) % Math.ceil(L.length / sets) === 0 ? setRest : rest(w, mt), 1);
       });

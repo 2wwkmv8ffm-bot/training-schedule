@@ -218,7 +218,7 @@
     const rows = (data || []).filter((s) => !s.completed && !/🧑‍🏫 코치:/.test(s.notes || "")), jobs = [];
     if (rows.length) {
       const VS = makeVariants(profile), P = VS[pickIdx(VS)].plan, last = rows.reduce((a, s) => (s.date > a ? s.date : a), today), by = {}, near = {}, head = (s) => `${s.date}|${s.category}|${String(s.notes).split("\n")[0].replace(/ · RPE.*$/, "")}`;
-      for (let i = 0; i < 20; i++) { const W = P.week(i); if (iso(W.start) > last) break; W.sessions.forEach((s) => { const r = rowOf(s, iso(addDays(W.start, s.day))); by[`${r.date}|${r.title}`] = r; near[head(r)] = near[head(r)] ? "x" : r; }); }
+      for (let i = 0; i < 20; i++) { const W = P.week(i); if (iso(W.start) > last) break; W.sessions.forEach((s) => { const r = rowOf(s, iso(addDays(W.start, s.day))); by[`${r.date}|${r.title}`] = r; if (s.name1) by[`${r.date}|${String(r.title).replace(s.name, s.name1)}`] = r; near[head(r)] = near[head(r)] ? "x" : r; }); }
       rows.forEach((s) => { const n = near[head(s)], r = by[`${s.date}|${s.title}`] || (n !== "x" && rows.filter((x) => head(x) === head(s)).length === 1 ? n : null); if (r && r.notes !== s.notes) jobs.push([s.id, { title: r.title, notes: r.notes, duration_min: r.duration_min, intensity: r.intensity }]); });
     }
     let bad = false;
