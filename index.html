@@ -114,7 +114,8 @@
     .brand i { color: var(--accent); font-style: italic; }
     h1.big { font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -.5px; white-space: nowrap; flex: none; } /* 제목은 한 줄로 */
     .top > div { flex-wrap: wrap; justify-content: flex-end; } .top .pill { font-size: 12.5px; padding: 6px 10px; }
-    .view-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 14px; } /* 수정 · 컨디션 맞춤 · 완료 같은 크기로 */
+    .view-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 14px; } .view-acts:has([data-v="ai"]):has([data-v="done"]) { grid-template-columns: 1fr 1.6fr 1fr; } /* 수정 · 강도 조절하기 · 완료 */
+    .view-acts button { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; letter-spacing: -.04em; } .view-acts svg.ico { flex: none; width: 17px; height: 17px; color: inherit; } @media (max-width: 340px) { .view-acts svg.ico { display: none; } }
     .view-acts button { padding: 12px 6px; border-radius: 12px; font-size: 14px; font-weight: 700; white-space: nowrap; }
     .sched-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; } .sched-tools .pill { padding: 10px; font-size: 14px; }
     dialog.wide-dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: var(--safe-top) 0 env(safe-area-inset-bottom); display: flex; flex-direction: column; }
@@ -505,6 +506,29 @@
     .st2-b .l-li { position: relative; padding: 2px 0 2px 15px; } .st2-b .l-li::before { content: "·"; position: absolute; left: 4px; font-weight: 800; }
     .st2-b .l-tip { color: var(--muted); font-size: 12.5px; padding: 2px 0; }
     .st2-b .gl { color: var(--muted); font-size: 12px; }
+    .st2-b .l-go { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin: 6px 0 2px; padding: 0 9px 0 13px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--accent) 24%, transparent); color: #a9c9ff; font-size: 13px; font-weight: 700; letter-spacing: -.03em; } .l-go svg { width: 15px; height: 15px; }
+    .st2-zrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; } .st2-p { font-size: 15.5px; font-weight: 800; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* 훈련 아래 세 칸: 드릴 가이드 · 보강 가이드 · 용어 정리 */
+    .gd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; } .gd button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 66px; padding: 10px 2px 9px; border: 0; border-radius: 16px; background: var(--panel2); color: var(--text); font-size: 13px; font-weight: 700; letter-spacing: -.045em; white-space: nowrap; } .gd svg.ico { width: 21px; height: 21px; margin: 0; color: #8ab4ff; }
+    .hs-rest { margin: 6px 0 4px; font-size: 14.5px; line-height: 1.55; color: #c3ccda; letter-spacing: -.025em; word-break: keep-all; }
+    /* 📖 용어 정리 창 (terms.js) */
+    #termDlg .sh { height: min(82dvh, 720px); } #termDlg .sh-b { display: flex; flex-direction: column; min-height: 0; overflow: hidden; } #termDlg .tm-t { flex: none; margin: 0 0 12px; background: var(--panel); } #termDlg .tm-t button { padding: 10px 0; font-size: 13.5px; letter-spacing: -.045em; white-space: nowrap; }
+    .tm { flex: 1; min-height: 0; margin: 0; padding: 4px 16px; overflow-y: auto; overscroll-behavior: contain; } .tm-r { padding: 13px 0; } .tm-r + .tm-r { border-top: 1px solid var(--line2); } .tm dt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.035em; } .tm dt em { flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: #8ab4ff; font-variant-numeric: tabular-nums; } .tm dd { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: #c3ccda; letter-spacing: -.025em; word-break: keep-all; }
+    /* 🎚 강도 조절하기 (coach.js) */
+    .aj { display: grid; gap: 12px; } .aj > * { margin: 0; min-width: 0; }
+    .aj-z { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .aj-z button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; height: 158px; padding: 0 0 9px; border: 0; border-radius: 16px; background: var(--panel); color: var(--muted); }
+    .aj-z i { width: 26px; height: var(--h); border-radius: 8px; background: var(--c); opacity: .4; transition: opacity .18s; } .aj-z b { height: 32px; display: grid; align-content: center; text-align: center; font-size: 12.5px; font-weight: 700; line-height: 1.25; letter-spacing: -.05em; } .aj-z u { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); text-decoration: none; }
+    .aj-z .on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 2px var(--c); } .aj-z .on i { opacity: 1; } .aj-z .no { opacity: .45; }
+    .aj-t { display: grid; grid-template-columns: 1fr 48px 92px 48px; align-items: center; padding: 8px 8px 8px 16px; border-radius: 18px; background: var(--panel); } .aj-t span { font-size: 15px; font-weight: 700; letter-spacing: -.03em; } .aj-t button { width: 48px; height: 46px; min-height: 46px; padding: 0; border: 0; border-radius: 14px; background: var(--panel2); color: var(--text); font-size: 24px; font-weight: 600; line-height: 1; } .aj-t button:disabled { opacity: .35; } .aj-t b { text-align: center; font-size: 25px; font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; } .aj-t small { margin-left: 2px; font-size: 14px; font-weight: 600; color: var(--muted); } .aj-t.off { opacity: .5; }
+    .aj-c { display: grid; gap: 10px; align-content: start; min-height: 202px; padding: 15px 16px; box-sizing: border-box; border-radius: 20px; background: var(--panel); } .aj-c > * { margin: 0; min-width: 0; } .aj-h { display: flex; align-items: center; gap: 8px; } .aj-h b { flex: 1; min-width: 0; font-size: 18.5px; font-weight: 800; letter-spacing: -.045em; line-height: 1.3; word-break: keep-all; } .aj-h span { flex: none; padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--c) 26%, transparent); color: color-mix(in srgb, var(--c) 60%, #fff); font-size: 12.5px; font-weight: 800; }
+    .aj-g { display: flex; align-items: flex-end; gap: 2px; height: 52px; } .aj-g i { min-width: 1px; border-radius: 3px 3px 0 0; } .aj-c p { font-size: 14.5px; font-weight: 600; letter-spacing: -.035em; color: #c3ccda; } .aj-c .hm-n b { font-size: 18px; }
+    .aj-n { display: flex; gap: 8px; padding: 11px 14px; border-radius: 14px; background: rgba(251, 191, 36, .14); color: #fcd980; font-size: 13.5px; font-weight: 600; line-height: 1.45; letter-spacing: -.03em; word-break: keep-all; }
+    .sh-f .aj-f { display: flex; gap: 8px; } .aj-f [data-rest] { flex: none; width: 84px; height: 54px; padding: 0; border: 0; border-radius: 17px; background: var(--panel2); color: var(--text); font-size: 16px; font-weight: 700; letter-spacing: -.03em; } .aj-f [data-rest].on { box-shadow: inset 0 0 0 2px #8ab4ff; } .aj-f .ap-go { flex: 1; width: auto; min-width: 0; }
+    @media (max-height: 760px) { .aj { gap: 10px; } .aj-z button { height: 140px; } .aj-z i { height: calc(var(--h) * .82); } .aj-c { min-height: 190px; padding: 12px 14px; gap: 8px; } .aj-g { height: 44px; } }
+    @media (max-width: 340px) { .aj-z { gap: 4px; } .aj-z b { font-size: 11.5px; } .aj-t { grid-template-columns: 1fr 44px 78px 44px; } .aj-t button { width: 44px; } .aj-c .hm-n b { font-size: 16px; } .ap-m small { font-size: 10.5px !important; } .gd button { font-size: 12px; } #termDlg .tm-t button { font-size: 11.5px; } }
+    /* 코치 소개에서 강조한 글 */
+    .coach-about .ab-b { font-weight: 800; font-size: 16.5px; line-height: 1.55; letter-spacing: -.03em; color: #6aa8ff; word-break: keep-all; }
+    .zcard em { margin: 8px 0 0; } .ztable em, .zcard em { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; font-style: normal; } .ztable em i, .zcard em i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; } .ztable em svg, .zcard em svg { width: 15px; height: 15px; }
     .st2-legend { color: var(--muted); font-size: 12px; padding: 2px 2px 0; line-height: 1.6; } .st2-legend b { color: var(--text); }
     ul.tg { margin: 2px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
     details.why { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
@@ -1321,11 +1345,11 @@
 
     /* 모든 안쪽 창 통일: 아래 버튼 줄은 같은 폭·같은 높이, 열 때 생기는 파란 테두리 없애기 */
     dialog { outline: none !important; }
-    dialog .actions { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+    dialog .actions { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 8px; margin-top: 4px; }
     dialog .actions .right { display: contents !important; }
     dialog .actions > [hidden], dialog .actions .right > [hidden],
     dialog .actions > [style*="visibility: hidden"], dialog .actions .right > [style*="visibility: hidden"] { display: none !important; }
-    dialog .actions button { width: 100%; min-height: 50px; padding: 0 6px !important; border-radius: 14px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+    dialog .actions button { width: 100%; min-height: 50px; padding: 6px !important; border-radius: 14px; font-size: 15px; font-weight: 700; line-height: 1.25; letter-spacing: -.03em; white-space: normal; word-break: keep-all; } /* 글이 길면 두 줄로 — 버튼 밖으로 나가지 않게 */
     #zoneAlert button, #importBody > button, #importBody .actions button { min-height: 50px; border-radius: 14px; font-size: 15px; font-weight: 700; }
     dialog button:focus-visible, .ov button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, .22); }
     /* ✕ 닫기: 어디서나 같은 동그라미 — 글자(✕)는 기기마다 모양이 달라서 숨기고 선 아이콘으로 그려요 */
@@ -1443,7 +1467,7 @@
     .cg-ic { display: inline-flex; vertical-align: -0.28em; margin-right: 6px; }
     .cg-ic svg.ico { width: 18px; height: 18px; color: var(--muted); }
     .coach-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-    @media (max-width: 345px) { .coach-tools .cg-ic { display: none; } }
+    @media (max-width: 365px) { .coach-tools .cg-ic { display: none; } }
     .coach-tools button .cg-ic { margin-right: 0; }
     .coach-tools button .cg-ic svg.ico { width: 16px; height: 16px; }
     .coach-title b { display: inline-flex; align-items: center; gap: 7px; }
@@ -2054,32 +2078,44 @@
   <!-- 로그인 · 회원가입 -->
   <div class="ov" id="authOv"><div class="ov-inner" id="authBody"></div></div>
 
+  <script>
+    // 🪟 창을 연 순서를 기억해요: 여러 창이 겹쳐 있으면 맨 위 창부터 닫히게 (ZONE_TOP() = 맨 위 창)
+    (function () {
+      var order = [], P = window.HTMLDialogElement && HTMLDialogElement.prototype, show = P && P.showModal;
+      if (show) P.showModal = function () { var r = show.apply(this, arguments); order = order.filter(function (d) { return d !== this; }, this); order.push(this); return r; };
+      window.ZONE_TOP = function () {
+        for (var i = order.length - 1; i >= 0; i--) if (order[i].open && order[i].isConnected) return order[i];
+        var all = document.querySelectorAll("dialog[open]"); return all[all.length - 1] || null;
+      };
+    })();
+  </script>
   <script src="errlog.js?v=202701011800"></script>
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612211000"></script>
-  <script src="zones.js?v=202612251000"></script>
-  <script src="app.js?v=202701011500"></script>
+  <script src="zones.js?v=202701020900"></script>
+  <script src="app.js?v=202701020900"></script>
   <script src="bikelib.js?v=202612251400"></script>
   <script src="graph.js?v=202612242000"></script>
-  <script src="engine.js?v=202701011500"></script>
-  <script src="profile.js?v=202701011600"></script>
+  <script src="engine.js?v=202701020900"></script>
+  <script src="profile.js?v=202701020900"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202701011500"></script>
-  <script src="hub.js?v=202701011800"></script>
+  <script src="hub.js?v=202701020900"></script>
   <script src="auth.js?v=202701011800"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
   <script src="crop.js?v=202612311930"></script>
-  <script src="community.js?v=202701011500"></script>
-  <script src="invite.js?v=202701011500"></script>
+  <script src="community.js?v=202701020900"></script>
+  <script src="invite.js?v=202701020900"></script>
   <script src="billing.js?v=202701010900"></script>
   <script src="notices.js?v=202612172200"></script>
-  <script src="coach.js?v=202701011500"></script>
+  <script src="coach.js?v=202701020900"></script>
   <script src="predict.js?v=202701011500"></script>
   <script src="feedback.js?v=202612281000"></script>
-  <script src="drills.js?v=202701010900"></script>
-  <script src="journal.js?v=202612091610"></script>
+  <script src="terms.js?v=202701020900"></script>
+  <script src="drills.js?v=202701020900"></script>
+  <script src="journal.js?v=202701020900"></script>
   <script src="easy.js?v=202612281000"></script>
   <script>
     // 📶 인터넷이 끊기면 위에 알려 줘요 (마지막으로 본 화면은 그대로 볼 수 있어요)
@@ -2134,7 +2170,7 @@
     // ✕ 스크롤을 내리면 오른쪽 위에 '닫기' 버튼이 따라다녀요 (모든 팝업·전체 화면)
     (function () {
       var CLOSE = '[data-c="x"]:not(.fx-close),[data-dr="x"],[data-pf="x"],[data-nx="x"],#pvX,#planClose,#tkClose,[aria-label="닫기"]:not(.fx-close)';
-      function top() { var all = document.querySelectorAll("dialog[open], .ov.show"); return all.length ? all[all.length - 1] : null; }
+      function top() { var d = window.ZONE_TOP && window.ZONE_TOP(); if (d) return d; var all = document.querySelectorAll(".ov.show"); return all.length ? all[all.length - 1] : null; }
       function closer(box) {
         var c = box.querySelector(CLOSE); if (c) return c;
         return [].slice.call(box.querySelectorAll("button:not(.fx-close)")).filter(function (x) { var t = (x.textContent || "").trim(); return t === "✕" || t === "×" || t === "닫기"; })[0] || null;
@@ -2182,7 +2218,7 @@
       }, true);
     })();
   </script>
-  <script src="nav.js?v=202612241210"></script>
+  <script src="nav.js?v=202701020900"></script>
   <script src="motion.js?v=202612291000"></script>
 </body>
 </html>

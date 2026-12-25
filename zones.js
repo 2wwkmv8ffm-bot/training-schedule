@@ -88,6 +88,25 @@
     return null;
   }
   const bpm = (z, max) => { const r = Z[z - 1].pct; return `${Math.round((max * r[0]) / 100)}–${Math.round((max * r[1]) / 100)}bpm`; };
+  // 🎯 심박 존에 맞는 속도: 달리기 "5:52~5:35/km" · 자전거 "150~175W" · 수영 "2:10~2:05/100m" (문진표 기록 기준, 기록이 없으면 빈 글자)
+  const SP = { 러닝: "run", 사이클: "bike", 수영: "swim", run: "run", bike: "bike", swim: "swim" };
+  const f5 = (sec) => f1(Math.round(sec / 5) * 5), f1 = (sec) => { const t = Math.round(sec); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
+  const FT = [[0.4, 0.55], [0.56, 0.75], [0.76, 0.9], [0.91, 1.05], [1.06, 1.2]];
+  function target(cat, lo, hi, body) {
+    const E = window.TS && TS.E, p = profile(), sp = SP[cat]; hi = hi || lo;
+    if (!E || !p || !sp || !(lo >= 1 && hi <= 5)) return "";
+    try {
+      if (sp === "bike") { const B = E.bikeInfo(p); if (!B || !B.ftp) return ""; const f = Math.max(60, B.ftp - 20), w = (v) => Math.round((f * v) / 5) * 5; return `${w(FT[lo - 1][0])}~${w(FT[hi - 1][1])}W`; } // 훈련의 와트와 같은 기준(FTP − 20W)
+      if (sp === "swim") { const S = E.swimInfo(p); if (!S || !S.css) return ""; const c = S.css, b = [[c + 25, c + 13], [c + 12, c + 5], [c + 5, c + 2], [c + 2, c - 2], [c - 2, c - 6]]; return `${f1(b[lo - 1][0])}~${f1(b[hi - 1][1])}/100m`; }
+      const R = E.runInfo(p); if (!R || !R.E) return "";
+      const a = (R.E[0] + R.M) / 2, m = (R.M + R.T) / 2, t = (R.T + R.I) / 2;
+      let b = [[R.E[1] * 1.1, R.E[1]], [R.E[1], R.E[0]], [a, m], [m, t], [t, R.R]], slow = b[lo - 1][0], fast = b[hi - 1][1];
+      // 글에 'T 페이스'처럼 속도 이름이 적혀 있으면 그 속도에 딱 맞게
+      const L = [...new Set([...String(body || "").split(/ — 사이 회복|, 사이/)[0].matchAll(/(?:^|[^A-Za-z])([EMTIR])(?= 페이스|\s*→\s*[EMTIR]| 빠른 쪽| ~ [MTIR] )/g)].map((x) => x[1]))];
+      if (L.length) { const q = L.map((k) => (k === "E" ? (/E(?: 페이스)? 빠른 쪽/.test(body) ? [R.E[0], R.E[0]] : R.E) : [R[k] * 0.975, R[k] * 1.025])); slow = Math.max(...q.map((x) => x[1])); fast = Math.min(...q.map((x) => x[0])); if (slow - fast < 10) slow = fast + 15; }
+      return `${f5(slow)}~${f5(fast)}/km`;
+    } catch (e) { return ""; }
+  }
   const zoneOfSession = (s) => {
     const m = /\bZ(\d)/.exec(((s && s.notes) || "").split("\n")[0] || "");
     if (m) return +m[1];
@@ -108,6 +127,8 @@
     let d = document.getElementById("zoneDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "zoneDlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
     const p = profile() || {};
+    const mine = window.TS && TS.discsOf && p.sport ? TS.discsOf(p.sport) : [];
+    const aim = (z) => { const t = [["run", "러닝"], ["bike", "사이클"], ["swim", "수영"]].filter(([k]) => mine.includes(k)).map(([k, c]) => { const v = target(k, z); return v ? `<i>${TS.spIco ? TS.spIco(c) : ""}${v}</i>` : ""; }).join(""); return t ? `<em>${t}</em>` : ""; };
     const draw = (open) => {
       const M = maxHr();
       d.innerHTML = `<div style="padding:18px;display:grid;gap:12px;max-height:88vh;overflow:auto">
@@ -118,14 +139,14 @@
             <span>bpm</span><button type="button" class="primary" data-zc="save">계산</button></div>
           <p class="hint" style="margin:8px 0 0">${M ? (M.measured ? `최대심박 <b>${M.v}bpm</b> 기준이에요.` : `나이(${p.age}세)로 추정한 <b>${M.v}bpm</b> 기준이에요 (208 − 0.7 × 나이). 직접 재면 더 정확해요.`) : "최대심박이나 나이를 넣으면 존별 심박수를 계산해 드려요."}
             <br>모르면: 충분히 워밍업 후 3분 오르막 전력 달리기를 2번 — 두 번째 끝의 최고 심박이 최대심박에 가까워요. (건강에 문제가 있으면 하지 마세요)</p>
-          ${M ? `<div class="ztable">${Z.map((x) => `<div style="border-left:6px solid ${x.color}"><b>Z${x.z} ${x.name}</b><span>${x.pct[0]}–${x.pct[1]}%</span><b>${bpm(x.z, M.v)}</b><span>RPE ${x.rpe}</span></div>`).join("")}</div>
+          ${M ? `<div class="ztable">${Z.map((x) => `<div style="border-left:6px solid ${x.color}"><b>Z${x.z} ${x.name}</b><span>${x.pct[0]}–${x.pct[1]}%</span><b>${bpm(x.z, M.v)}</b><span>RPE ${x.rpe}</span>${aim(x.z)}</div>`).join("")}</div>
           <div class="eyebrow" style="margin:12px 0 6px">지금 심박은 몇 존?</div>
           <div style="display:flex;gap:8px;align-items:center"><input id="zNow" type="number" inputmode="numeric" placeholder="운동 중 심박 예: 150" style="flex:1" /><span>bpm</span></div>
           <p id="zNowOut" class="hint" style="margin:6px 0 0">시계에 보이는 심박을 넣으면 어느 존인지 알려드려요.</p>` : ""}
         </div>
         ${Z.map((x) => `<details class="zcard" ${open === x.z || !open ? "open" : ""} style="border-left:6px solid ${x.color}">
           <summary><b>Z${x.z} · ${x.name}</b> <span class="hint">최대심박 ${x.pct[0]}–${x.pct[1]}%${M ? ` · ${bpm(x.z, M.v)}` : ""} · RPE ${x.rpe}</span></summary>
-          <p style="margin:8px 0 4px"><b>느낌</b> — ${x.feel} (${x.talk})</p>
+          ${M ? "" : aim(x.z)}<p style="margin:8px 0 4px"><b>느낌</b> — ${x.feel} (${x.talk})</p>
           <p style="margin:8px 0 4px"><b>이 존에서 좋아지는 것</b></p>
           <ul style="margin:0;padding-left:18px;line-height:1.7">${x.good.map((g) => `<li>${g}</li>`).join("")}</ul>
           <p style="margin:8px 0 0"><b>언제 하나요</b> — ${x.when}</p></details>`).join("")}
@@ -168,7 +189,6 @@
     const b = e.target.closest("[data-zguide]");
     if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    const dv = b.closest("dialog"); if (dv && dv.id !== "zoneDlg" && dv.open) dv.close();
     healthGate(() => openGuide(+b.dataset.zguide || 0));
   }, true);
 
@@ -183,5 +203,5 @@
       <div class="mix-leg"><span><i class="lo"></i>저강도 <b>${lo}%</b> · <b>${e(m[4])}</b></span><span><i class="hi"></i>고강도 <b>${hi}%</b> · <b>${e(m[2])}</b></span></div></div>`;
   }
 
-  window.ZONE = { list: Z, colors, maxHr, bpm, zoneOfSession, guideLine, legend, openGuide, mixBar };
+  window.ZONE = { list: Z, colors, maxHr, bpm, target, zoneOfSession, guideLine, legend, openGuide, mixBar };
 })();

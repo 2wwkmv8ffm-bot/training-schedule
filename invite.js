@@ -776,7 +776,7 @@
     d.innerHTML = `<div class="wide-hd"><b>💝 쿠폰 직접 보내기</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="rep-body"><p class="hint" style="margin:0 0 8px">받는 사람 쿠폰함에 <b>바로 쓸 수 있는 쿠폰</b>이 들어가요. 종류는 <b>1개월권 · 1년권 · 🎉 모임 멤버십 체험 (1회)</b> 중에서 골라요. (멤버십 쿠폰은 메일도 같이 가요.)</p>
         <form id="gfFind" class="ref-row"><input id="gfQ" maxlength="30" placeholder="닉네임 (예: 러너지민 또는 러너지민#1234)" /><button type="submit" class="pill">찾기</button></form>
-        <div style="margin-top:10px"><span class="hint">보낼 쿠폰 종류</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-kind="month">🎫 1개월권</button><button type="button" data-kind="year">🏆 1년권</button><button type="button" data-kind="launch">🎉 모임 멤버십 체험 (1회)</button></div>
+        <div style="margin-top:10px"><span class="hint">보낼 쿠폰 종류</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-kind="month">🎫 1개월권</button><button type="button" data-kind="year">🏆 1년권</button><button type="button" data-kind="launch">🎉 모임 체험</button></div>
           <p class="hint" id="gfKindDesc" style="margin:4px 2px 0">멤버십 30일 — 모임 + 통화 + 피드백</p></div>
         <label style="display:block;margin-top:10px">보내는 이유 <span class="hint">(메일과 쿠폰에 보여요 · 선택)</span><input id="gfWhy" maxlength="40" placeholder="예: 첫 모임 참석 감사" /></label>
         <div id="gfList" style="margin-top:10px"><button type="button" class="pill" id="gfMe" style="width:100%">🙋 나(운영자)에게 시험으로 보내기</button></div></div>`;

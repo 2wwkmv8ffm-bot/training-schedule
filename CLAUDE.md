@@ -42,6 +42,10 @@
 - 로그인: 가입은 카카오·애플·구글만. 맨 아래 '이메일로 로그인'(auth.js `renderMail()`)은 예전 이메일 회원과 **앱 심사관**이 쓰니 없애지 않음. 애플은 아이폰 앱에서만(`appleKit()` → `appleLogin()`, `@capacitor-community/apple-sign-in` + patch-ios.js가 넣는 권한, 서버에는 Client IDs만·Secret 없음). 카카오·구글은 `@capacitor/browser`로 앱 안에서 열림. 부품이 바뀌면 **네이티브 빌드를 새로 해야** 반영. 심사 순서와 메모는 docs/애플_심사_순서.md.
 - 로그인/동의 디자인은 auth.js의 `ensureLandingCss()`·`ensureConsentCss()` 안 CSS 문자열에 있음(블루로 전환 완료).
 
+- 강도 조절하기(자세히 화면·코치 대화)는 coach.js `openAdjust()`: 다섯 막대(Z1~Z5) + 시간 −/+ → `buildAt()`이 종목별 훈련을 새로 만듦(글 모양은 engine.js와 같아야 그래프·표가 그려짐, 자전거는 라이딩데이터까지). 레벨 1~3은 Z3까지. 바꾸기 전 훈련은 이 기기 `zone.adj`에 남아 되돌릴 수 있음. 글 끝의 `🧑‍🏫 코치:` 줄이 있어야 자동 계획이 그날을 덮어쓰지 않음. 쉬는 날로 바꾸면 종목이 '휴식'(app.js `isRest`). CSS `.aj*`.
+- 용어 정리는 terms.js(목록 `T`에 한 줄씩, 훈련에서 열면 '이 훈련'에 나온 말만). 훈련 아래 세 칸(드릴·보강·용어)은 `TS.terms.guideRow()`.
+- 심박 존에 맞는 속도는 zones.js `ZONE.target(종목, 존, 존, 글)` 하나(달리기 분/km · 자전거 W · 수영 분/100m).
+- 창은 닫지 않고 위에 겹쳐 엶 → 닫으면 보던 곳으로. 맨 위 창은 index.html `ZONE_TOP()`(뒤로 가기·따라오는 ✕가 씀).
 - 훈련 엔진을 고치면 `node tools/engine-check/audit.js 씨앗 사람수`로 전수 점검(무작위 사람 × 13주). 규칙: 첫 훈련일은 편하게, 레벨 1~3은 Z3까지, 하루 한도(달리기 35km·자전거 180km·수영 6,000m), 대회 앞뒤로 강한 훈련 없음, 시간 = 거리 × 페이스. 자전거는 bikelib.js 운동으로 바뀌어 거리 대신 시간으로 셈.
 - 멤버십 선물하기는 모임·코칭·프라이빗 3종(schema_gift_private.sql을 실행해야 프라이빗 카드가 보임: invite.js `giftPriv`). 같은 파일이 공지 표시(`posts.notice_at`)를 운영자만 바꾸게 막음.
 - 앱 오류 자동 알림은 errlog.js(index.html에서 **가장 먼저** 불러야 함) → 서버 `zone_log_error`(schema_errors.sql, 같은 오류는 한 줄로 묶음) → 새 오류면 메일 함수 coupon-mail `error`가 운영자에게(30분에 한 통) → 나 탭 '앱 오류'(운영자만, `ZONE_ERR.open()`)에서 복사·'고쳤어요'. 회원 번호·이름·기록은 절대 넣지 않음(`clean()`이 메일·번호·주소를 지움). 인터넷 끊김처럼 앱 잘못이 아닌 건 `SKIP`에. 직접 알리려면 `ZONE_ERR.add("js", 내용, 위치)`. 컴퓨터(localhost)와 미리보기에서는 보내지 않음.

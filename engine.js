@@ -2607,7 +2607,7 @@
         s.range = [wm, wm];
         s.dist = null;
         s.tag = TAGKO[w.f] || s.tag;
-        s.lvl = LVLOF[w.f] || s.lvl; // 카드 색·강도 표시가 실제 운동 강도와 맞게
+        s.lvl = LVLOF[w.f] || s.lvl; s.rpe = RPE[s.lvl] || s.rpe; // 카드 색·강도·힘든 정도 표시가 실제 운동 강도와 맞게
         s.hiFrac = (z6[3] + z6[4] + z6[5]) / 100;
         s.hiMin = Math.round(wm * s.hiFrac);
         s.tss = tssOf(wm, s.lvl, s.hiFrac);
