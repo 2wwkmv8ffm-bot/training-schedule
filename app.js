@@ -267,7 +267,9 @@
     사이클: '<circle cx="18" cy="16.5" r="3.7"/><circle cx="6" cy="16.5" r="3.7"/><path d="M6 16.5l3.5-7h6l2.5 7M9.5 9.5l3 7 3-7M8 9.5h2.5M15.5 9.5l-.7-3H17"/>',
     수영: '<circle cx="17" cy="8" r="1.9"/><path d="M4 12.5l5.5-5 4.5 4.5M2.5 16.5c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3 1.3M2.5 20.5c1.6 0 1.6-1.3 3.2-1.3s1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3.2 1.3 1.6-1.3 3.2-1.3 1.6 1.3 3 1.3"/>',
     기타: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>',
+    휴식: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>',
   };
+  const isRest = (s) => s.category === "휴식"; // 강도 조절에서 쉬는 날로 바꾼 날
   const spIco = (cat) => svgI(SP_ICO[cat === "브릭" ? "사이클" : cat] || SP_ICO.기타);
   // 제목에서 이모지·종목 이름을 뺀 훈련 이름 ("오전 · 🏊 수영 · 지구력 수영" → "지구력 수영"), 시간대는 따로
   const slotOf = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title || "") || [])[1] || "";
@@ -277,13 +279,14 @@
     [/언덕/, "언덕"], [/파틀렉/, "파틀렉"], [/역치|크루즈|CSS|FTP/, "역치"], [/VO2|인터벌/, "인터벌"], [/스프린트|스피드|반복/, "스피드"], [/템포|지속주|스윗스팟/, "템포"], [/레이스|대회/, "레이스"], [/지구력|Z2/, "지구력"]];
   const ZWORD = { 1: "회복", 2: "이지", 3: "템포", 4: "역치", 5: "인터벌" };
   function wordOf(s) {
+    if (isRest(s)) return "휴식";
     const t = bare(s), hit = WORDS.find(([re]) => re.test(t));
     return hit ? hit[1] : ZWORD[zoneOf(s)] || (SPNAME[s.category] ? t.slice(0, 3) : s.category) || "훈련";
   }
   const distOf = (s) => { const l = (s.notes || "").split("\n").find((x) => x.startsWith("목표: 권장 거리 ")); return l ? l.replace("목표: 권장 거리 ", "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "") : ""; };
   const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
   // 강도 색 동그라미 + 종목 아이콘 (끝낸 훈련은 옅게)
-  const chip = (s, cls) => { const z = zoneOf(s), c = z ? ZCOL[z - 1] : "#94a3b8"; return `<span class="cx-ic${s.completed ? " dn" : ""}${cls || ""}" style="--z:${c}">${spIco(s.category)}</span>`; };
+  const chip = (s, cls) => { const z = isRest(s) ? 0 : zoneOf(s), c = z ? ZCOL[z - 1] : "#94a3b8"; return `<span class="cx-ic${s.completed ? " dn" : ""}${cls || ""}" style="--z:${c}">${spIco(s.category)}</span>`; };
 
   // 종목별로 이번 주에 얼마나 채웠는지 (분) — 하는 종목만큼만 링이 생겨요
   // 이번 주 요약: 링 + 종목별 분 → { ring, lg }
@@ -380,13 +383,14 @@
 
     // 고른 날이 들어 있는 주
     const wMon = new Date(selMon + "T00:00:00"), wkList = visible.filter((s) => s.date >= selMon && s.date <= iso(addDays(wMon, 6)));
-    const isNow = selMon === iso(mondayOf(now)), doneN = wkList.filter((s) => s.completed).length;
+    const isNow = selMon === iso(mondayOf(now)), trList = wkList.filter((s) => !isRest(s)), doneN = trList.filter((s) => s.completed).length;
     let list = "";
     for (let i = 0; i < 7; i++) {
       const d = addDays(wMon, i), dIso = iso(d), items = on(dIso), sel = dIso === selDay;
       const day = `<div class="wr-d"><small>${dIso === todayIso ? "오늘" : DAYS[i]}</small><b>${d.getDate()}</b>${!raceOn[dIso] && taperOn[dIso] ? `<em>D-${taperOn[dIso].k}</em>` : ""}</div>`;
       const cls = `wr${sel ? " sel" : ""}`;
       list += items.length ? items.map((s, k) => { const z = zoneOf(s);
+        if (isRest(s)) return `<div class="${cls} rest" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}<span class="wr-b">휴식</span><span class="wr-p">${svgI('<path d="M9 6l6 6-6 6"/>', 2)}</span></div>`;
         return `<div class="${cls}${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}${chip(s)}
           <div class="wr-b"><b>${escapeHtml(bare(s))}</b><span>${escapeHtml([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "))}</span></div>
           <button type="button" class="wr-c" data-done="${s.id}" aria-label="${s.completed ? "완료 취소" : "완료로 표시"}" aria-pressed="${!!s.completed}">${svgI('<path d="M5 12.500l4.5 4.500L19 7.5"/>', 2.8)}</button></div>`; }).join("")
@@ -396,8 +400,8 @@
     const wLab = isNow ? "이번 주" : `${label(wMon)}–${label(addDays(wMon, 6))}`;
     const sd = new Date(selDay + "T00:00:00"), gap = Math.round((sd - new Date(todayIso + "T00:00:00")) / 864e5), dItems = on(selDay).slice().sort((p, q) => String(p.start_time || "").localeCompare(String(q.start_time || "")));
     const dLab = gap === 0 ? "오늘" : gap === 1 ? "내일" : gap === -1 ? "어제" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAYS[(sd.getDay() + 6) % 7]}`;
-    const race = raceOn[selDay], tpr = !race && taperOn[selDay], one = dItems.length === 1 && !race, todo = dItems.find((s) => !s.completed);
-    const dLine = (s) => [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
+    const race = raceOn[selDay], tpr = !race && taperOn[selDay], one = dItems.length === 1 && !race, todo = dItems.find((s) => !s.completed && !isRest(s));
+    const dLine = (s) => isRest(s) ? "쉬는 날" : [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
     const chev = svgI('<path d="M9 6l6 6-6 6"/>', 2.2);
     let dc = race ? `<div class="dc-r"><span class="cx-ic race">🏁</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
     dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b"><span>${k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `}${escapeHtml(dLine(s))}</span><b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
@@ -416,7 +420,7 @@
     week.className = `pl${calFold ? " fold" : ""}`;
     week.innerHTML = `<div class="cal"><div class="cw-h">${DAYS.map((x) => `<span>${x}</span>`).join("")}</div>${rows}</div>
       <section class="wk"><button type="button" class="wk-grab" aria-label="달력 접기 펼치기"><i></i></button>
-        <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${wkList.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>
+        <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${trList.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>
           ${wkList.length ? '<button type="button" class="wk-o" data-fold="1"></button>' : ""}${lg}</div>
         <div class="wk-d">${dc}<div class="dc-a">${acts}</div></div>
         <div class="wk-l">${list}</div>
@@ -513,17 +517,17 @@
         <span class="view-tools"><button type="button" data-v="share" aria-label="이날 훈련 공유" title="이날 훈련 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button><button type="button" data-v="big" aria-label="크게 보기" title="크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4H20v5.5M20 4l-6.5 6.5M9.5 20H4v-5.5M4 20l6.5-6.5"/></svg></button><button type="button" class="x-btn" data-v="x" aria-label="닫기">✕</button></span></div>
       ${TS.sessHtml(s, isToday, true)}
       <div class="view-acts">
-        <button type="button" data-v="edit">✏️ 수정</button>
-        ${TS.coach && !s.completed ? '<button type="button" data-v="ai">🧑‍🏫 컨디션 맞춤</button>' : ""}
-        <button type="button" class="${s.completed ? "" : "primary"}" data-v="done">${s.completed ? "완료 취소" : "✓ 완료"}</button></div>
+        <button type="button" data-v="edit">${TS.ICO.edit}수정</button>
+        ${TS.coach && !s.completed && !/🏁/.test(s.title) && ["수영", "사이클", "러닝", "브릭", "휴식"].includes(s.category) ? `<button type="button" data-v="ai">${TS.ICO.level}강도 조절하기</button>` : ""}
+        ${isRest(s) && !s.completed ? "" : `<button type="button" class="${s.completed ? "" : "primary"}" data-v="done">${s.completed ? "완료 취소" : `${TS.ICO.check}완료`}</button>`}</div>
     </div>`;
     d.querySelector('[data-v="x"]').onclick = () => d.close();
     d.querySelector('[data-v="share"]').onclick = () => shareDay(s.date); // 📤 이날 훈련만 공유
     d.querySelector('[data-v="big"]').onclick = () => openBig(s, isToday); // ⛶ 구성·강도·대안까지 화면 가득
-    d.querySelector('[data-v="edit"]').onclick = () => { d.close(); openForm(s); };
-    d.querySelector('[data-v="done"]').onclick = () => { d.close(); toggleDone(s); };
+    d.querySelector('[data-v="edit"]').onclick = () => openForm(s); // 보던 창은 그대로 두고 위에 열어요 → 닫으면 여기로 돌아와요
+    const dn = d.querySelector('[data-v="done"]'); if (dn) dn.onclick = () => { d.close(); toggleDone(s); };
     const ai = d.querySelector('[data-v="ai"]');
-    if (ai) ai.onclick = () => { d.close(); TS.coach.openAdjust(s.date, s); };
+    if (ai) ai.onclick = () => TS.coach.openAdjust(s.date, s, { done: (n) => { if (d.open) openView(n); } }); // 바꾸면 바뀐 훈련을 그 자리에서 보여줘요
     const st = d.querySelector("[data-start]");
     if (st) st.onclick = () => { d.close(); TS.startSession(s); };
     d.onclick = (e) => { if (e.target === d) d.close(); };
@@ -570,7 +574,9 @@
     const ok = await save(row);
     $("save").disabled = false;
     if (ok) {
+      const vd = document.getElementById("viewDlg"), was = editingId && sessions.find((x) => x.id === editingId);
       $("dlg").close();
+      if (vd && vd.open) openView(Object.assign({}, was || { id: editingId }, row)); // 자세히 화면에서 고쳤으면 고친 내용으로 다시
       weekStart = mondayOf(new Date(row.date + "T00:00:00"));
       monthCursor = new Date(+row.date.slice(0, 4), +row.date.slice(5, 7) - 1, 1);
       selDay = row.date;
@@ -580,7 +586,7 @@
 
   $("del").onclick = async () => {
     if (!editingId || !await ask("이 훈련을 삭제할까요?")) return;
-    if (await remove(editingId)) { $("dlg").close(); load(); }
+    if (await remove(editingId)) { $("dlg").close(); const vd = document.getElementById("viewDlg"); if (vd && vd.open) vd.close(); load(); }
   };
   $("cancel").onclick = () => $("dlg").close();
   $("add").onclick = () => openForm(null, selDay);

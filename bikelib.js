@@ -330,9 +330,9 @@
 
   // 운동 → 세그먼트 목록 (정확히 아는 건 그대로, 아니면 초점·시간·이름으로 생성)
   function segsFor(w, M) {
-    if (EXACT[w.n]) return EXACT[w.n];
-    const isHard = !(w.f === "recovery" || w.f === "endurance"); // 강도 운동은 워밍업·쿨다운을 줄여 '목표 존'이 그래프에서 더 크게
-    const wu = isHard ? (M >= 55 ? 8 : M >= 35 ? 6 : 4) : (M >= 70 ? 10 : M >= 40 ? 8 : M >= 25 ? 5 : 3);
+    if (EXACT[w.n]) return EXACT[w.n].map((s) => (s.w && s.m < 10 ? { ...s, m: 10 } : s)); // 워밍업은 언제나 10분 이상 (부상 예방)
+    const isHard = !(w.f === "recovery" || w.f === "endurance"); // 강도 운동은 쿨다운을 줄여 '목표 존'이 그래프에서 더 크게
+    const wu = 10; // 워밍업은 쉬운 날도 10분 (부상 예방)
     const cdBase = M < 25 ? 3 : w.f === "threshold" ? (M >= 70 ? 12 : 8) : isHard ? (M >= 55 ? 8 : 6) : (M >= 70 ? 10 : M >= 40 ? 7 : 5);
     const mid = Math.max(6, R(M - wu - cdBase));
     const scaleSeg = (s, f) => s.seq ? { r: s.r, seq: s.seq.map(([m, p]) => [Math.max(0.25, R(m * f)), p]) }
@@ -346,6 +346,18 @@
     if (rest > cdBase + 2) { out.push({ m: R(rest - cdBase), p: w.f === "recovery" ? 55 : isHard ? 80 : 68 }); rest = cdBase; } // 남는 시간은 지구력(쉬운날)·템포(강도날) 블록으로 채워 존이 밋밋하지 않게
     out.push({ cd: 1, m: clamp(rest, 3, 15), p: 50 });
     return out;
+  }
+
+  // 레벨 7~10 강한 날: 메인 뒤에 다른 종류의 강한 구간을 이어 붙여요 (날을 늘리지 않고 그날 Z4 이상 시간을 want분까지, 전체는 cap분 안에서)
+  const hardMin = (segs) => segs.reduce((a, s) => a + (s.w || s.cd ? 0 : s.r ? s.r * (s.seq || [s.on, s.off]).reduce((x, y) => x + (y[1] > 90 ? y[0] : 0), 0) : s.p > 90 ? s.m : 0), 0);
+  function addSecond(segs, focus, want, cap, seed) {
+    const cd = segs[segs.length - 1]; if (!cd || !cd.cd) return segs;
+    const body = segs.slice(0, -1), last = body[body.length - 1]; if (body.length > 2 && !last.r && !last.w && last.p > 75 && last.p <= 90) body.pop(); // 남는 시간을 채우던 템포 구간 자리에
+    const need = want - hardMin(body), c = Math.min(cd.m, 8); if (need < 4) return segs;
+    const V = /vo2|anaerobic|race/.test(focus) ? [[8, 98, 4], [6, 100, 3], [5, 102, 2]] : [[3, 114, 3], [1, 120, 1], [2, 117, 2]], [on, p, off] = V[Math.abs(seed | 0) % V.length];
+    const n = Math.min(12, Math.round(Math.min(need, /vo2|anaerobic|race/.test(focus) ? 30 : 15) / on), Math.floor((cap - total(body) - c - 4) / (on + off)));
+    if (n < 2 || n * on < 4) return segs;
+    return body.concat([{ m: 4, p: 55 }, { r: n, on: [on, p], off: [off, 55] }, { cd: 1, m: c, p: 50 }]);
   }
 
   // 강도 구간(Z2~Z5)에 유지할 심박 한 줄 — 워밍업·회복 Z1·전력 Z6은 생략(사용자 요청)
@@ -494,5 +506,5 @@
     return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 막대 밑 숫자 = 분</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div>${stepList}<p style="margin:12px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">▶ 운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
   }
 
-  window.BIKELIB = { blocksOf, list: L, pick, segsFor, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, bigChart, watt, zoneOf, PZ };
+  window.BIKELIB = { blocksOf, list: L, pick, segsFor, addSecond, stepsText, koName, zones, sp, total, chart, zoneBar, profileGraph, bigChart, watt, zoneOf, PZ };
 })();

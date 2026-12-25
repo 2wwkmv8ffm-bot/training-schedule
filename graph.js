@@ -16,7 +16,7 @@
     try { S = E.swimInfo(p); } catch (e) { /* 기본값 */ }
     const e = R && R.E ? (R.E[0] + R.E[1]) / 2 : 390;
     return {
-      run: { 1: e * 1.1, 2: e, 3: (R && R.M) || e * 0.87, 4: (R && R.T) || e * 0.8, 5: (R && R.I) || e * 0.74 }, // 1km당 초
+      run: { 1: e * 1.12, 2: e, 3: R && R.vdot && E.zonePace ? E.zonePace(R, 3).reduce((q, v) => q + v, 0) / 2 : e * 0.9, 4: (R && R.T) || e * 0.8, 5: (R && R.I) || e * 0.74 }, // 1km당 초
       swim: { 1: ((S && S.css) || 125) + 18, 2: ((S && S.css) || 125) + 8, 3: ((S && S.css) || 125) + 3, 4: (S && S.css) || 125, 5: ((S && S.css) || 125) - 5 }, // 100m당 초
       bike: { 1: 163, 2: 144, 3: 124, 4: 116, 5: 109 }, // 1km당 초 (약 22~33km/h)
     };
@@ -67,7 +67,7 @@
     const secOf = (lv, mt) => ((mt / 1000) * (pace && lv >= 3 ? pace : sp[zOf(lv)])) / 60;
     // 워밍업·쿨다운 (+ 짧은 가속)
     if (/^(워밍업|쿨다운)/.test(label)) {
-      const s = spanMin(body.split("+")[0], 1.5, sp, 1000); if (s) add(s.m, 1.5, s.d);
+      body.split("+").filter((q) => !/스트라이드/.test(q)).forEach((q) => { const s = spanMin(q, 1.5, sp, 1000); if (s) add(s.m, 1.5, s.d); }); // "걷기 3분 + E 페이스 1.2km"는 둘 다
       const st = /스트라이드\s*(\d+)초\s*×\s*(\d+)/.exec(body);
       if (st) for (let i = 0; i < +st[2]; i++) { add(+st[1] / 60, 5); add(40 / 60, 1); }
       return { name: label, out };
@@ -105,7 +105,7 @@
     }
     // 마무리 리듬: 400m × 2 + 200m — 레이스 페이스, 사이 200m 조깅
     // 반복: 1km × 8회 · 10분 × 4회 · 스트라이드 20초 × 6 · 오르막 100m × 4회
-    const head = body.split(" — ")[0].replace(/\(약[^)]*\)/g, "");
+    const head = body.split(" — ")[0].replace(/\(약[^)]*\)/g, "").replace(/오르막 (\d+)m \+ [^×]*?(\d+)m 이어서 빠르게/, (q, a, b) => `오르막 ${+a + +b}m`); // 오르막 + 평지까지 이어 달리기는 합친 거리로
     const reps = [...head.matchAll(/(?:(\d+)~)?(\d+(?:\.\d+)?)\s?(km|m|분|초)(?![a-z/당])[^×+,]*×\s*(\d+)/g)];
     if (reps.length) {
       const sets = +(/=\s*(\d+)세트로|\((\d+)세트로 나눠서/.exec(body) || []).slice(1).find(Boolean) || 1, setRest = clock((/세트 사이\s*([^,)]*)/.exec(body) || [])[1] || "") || 0;
@@ -113,9 +113,8 @@
       const L = [];
       reps.forEach((r) => { for (let i = 0; i < +r[4]; i++) L.push([+r[2], r[3]]); });
       const tail = /\+\s*(\d+)\s?(km|m)(?!\s*×)/.exec(head); if (tail) L.push([+tail[1], tail[2]]);
-      const flat = /이어서 빠르게/.test(body) ? 2 : 1; // 오르막 + 평지까지 이어 달리기
       L.slice(0, 80).forEach(([n, u], i) => {
-        const mt = /m/.test(u) ? meters(n, u) * flat : 0, w = u === "분" ? n : u === "초" ? n / 60 : secOf(lift, mt) * (/오르막|언덕/.test(body) ? 1.15 : 1);
+        const mt = /m/.test(u) ? meters(n, u) : 0, w = u === "분" ? n : u === "초" ? n / 60 : secOf(lift, mt) * (/오르막|언덕/.test(body) ? 1.15 : 1);
         add(w, lift, mt);
         if (i < L.length - 1) add(sets > 1 && setRest && (i + 1) % Math.ceil(L.length / sets) === 0 ? setRest : rest(w, mt), 1);
       });
@@ -158,14 +157,14 @@
     if (easy) {
       body.split("+").forEach((q) => {
         const r = /(\d+)m\s*×\s*(\d+)/.exec(q) || (/(\d+)\s*×\s*(\d+)m/.exec(q) ? [0, /×\s*(\d+)m/.exec(q)[1], /(\d+)\s*×/.exec(q)[1]] : null), fast = /빠르게/.test(q);
-        if (r) { for (let i = 0; i < +r[2]; i++) rep(+r[1], fast ? 5 : 1.5, i === +r[2] - 1); return; }
+        if (r) { for (let i = 0; i < +r[2]; i++) rep(+r[1], fast ? 5 : zoneIn(q) || 1.5, i === +r[2] - 1); return; }
         const d = DIST.exec(q); if (d) swim(meters(d[1], d[2]), /이지/.test(label) ? 2 : 1.5);
       });
       return { name: label || (/워밍업/.test(body) ? "워밍업" : /쿨다운/.test(body) ? "쿨다운" : "이지"), out };
     }
     if (/^드릴/.test(label)) {
       const n = /총\s*(\d[\d,]*)m/.exec(body), one = +(/×\s*(\d+)m/.exec(body) || [0, 50])[1], tot = n ? meters(n[1], "m") : 0;
-      for (let i = 0, c = Math.round(tot / one); i < c; i++) rep(one, 1.5, i === c - 1, 1.2);
+      for (let i = 0, c = Math.round(tot / one); i < c; i++) rep(one, 2, i === c - 1, 1.2);
       return { name: "드릴", out };
     }
     const top = /최대 노력|스프린트|빠르게/.test(label + body) && !zoneIn(body) ? 5 : /레이스 페이스/.test(body) ? Math.max(4, base || 4) : /CSS/.test(body) ? 3 : /개인혼영/.test(label) ? 3 : /^(기술|킥|풀)/.test(label) ? 2 : base || 2;

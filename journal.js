@@ -203,7 +203,7 @@
         : '<p class="hint" style="text-align:center">아직 쓴 일지가 없어요. 홈이나 달력에서 날짜를 눌러 써 보세요.</p>'}</div>`;
     d.querySelector("[data-x]").onclick = () => d.close();
     d.querySelectorAll("[data-jy]").forEach((b) => { b.onclick = () => { jy = b.dataset.jy; openList(); }; });
-    d.querySelectorAll("[data-jn]").forEach((b) => { b.onclick = () => { d.close(); open(b.dataset.jn); }; });
+    d.querySelectorAll("[data-jn]").forEach((b) => { b.onclick = async () => { await open(b.dataset.jn); const e = document.getElementById("jnDlg"); if (e) e.addEventListener("close", () => { if (d.open) openList(); }, { once: true }); }; }); // 목록은 그대로 두고 위에 열어요 → 닫으면 새 내용으로 목록에
     if (!d.open) d.showModal();
   }
 

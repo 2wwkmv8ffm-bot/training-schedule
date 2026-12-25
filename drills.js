@@ -191,7 +191,7 @@
     const b = e.target.closest("[data-drills]");
     if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    const dv = b.closest("dialog"); if (dv && dv.id !== "drillDlg" && dv.open) dv.close();
+    // 보고 있던 창은 그대로 두고 위에 열어요 (닫으면 보던 곳으로 돌아가게)
     open(b.dataset.drills, b.dataset.focus || null);
   }, true);
   TS.drills = { open, data: D };

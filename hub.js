@@ -17,6 +17,7 @@
     clipboard: _s('<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/>'),
     coach: _s('<path d="M20 14.5a3 3 0 0 1-3 3H9l-4 3v-3H6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8.5 9.5h7M8.5 12.5h4"/>'),
     gear: _s('<g transform="translate(1.7 1.7) scale(.86)"><circle cx="12" cy="12" r="3.4"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></g>'),
+    level: _s('<path d="M5 20v-5M10 20V11.500M15 20V8M20 20V4"/>'),
     drill: _s('<path d="M5 5.5A2 2 0 0 1 7 4h11v13H7a2 2 0 0 0-2 2V5.5Z"/><path d="M5 19a2 2 0 0 1 2-2h11v3H7a2 2 0 0 1-2-2Z"/>'),
     strength: _s('<path d="M6.5 9v6M4 10v4M17.5 9v6M20 10v4M8 12h8"/>'),
     journal: _s('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17l3 3v12.5A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5Z"/><path d="M8 9h6M8 13h8M8 17h5"/>'),
@@ -54,6 +55,7 @@
     cloud: _s('<path d="M7.200 18.500a4.300 4.300 0 0 1-.5-8.560 5.600 5.600 0 0 1 10.900 1.160 3.750 3.750 0 0 1-.6 7.400Z"/>'),
     block: _s('<circle cx="12" cy="12" r="8"/><path d="m6.400 6.400 11.200 11.200"/>'),
     mail: _s('<rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="m4.500 7.500 7.500 5.500 7.500-5.500"/>'),
+    warn: _s('<path d="M12 4.200 3.200 19.500h17.600zM12 10.200v4.300M12 17v.010"/>'),
     shield: _s('<path d="M12 3.500 5 6v5.500c0 4.400 2.900 7.500 7 9 4.100-1.500 7-4.600 7-9V6Z"/>'),
     phone: _s('<rect x="6.500" y="3" width="11" height="18" rx="2.600"/><path d="M10.500 18h3"/>'),
     like: _s('<path d="M12 20s-7.500-4.600-7.500-10.200A4.200 4.200 0 0 1 12 7.300a4.200 4.200 0 0 1 7.500 2.500C19.500 15.400 12 20 12 20Z"/>'),
@@ -515,7 +517,6 @@
     return {
       z, tag: head.startsWith("[자동 계획]") ? hp[1] : "", rpe: head.startsWith("[자동 계획]") ? (hp[2] || "").replace("RPE ", "") : "",
       steps, dist, set: setSummary(s.notes), point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
-      hiText: ((lines.find((l) => l.startsWith("목표: 강도 거리 ")) || "").replace("목표: 강도 거리 ", "")),
       alt: (() => { const a = lines.find((l) => l.startsWith("대안: ")); if (!a) return null; const [name, why] = a.replace("대안: ", "").split(" — "); return { name, why: why || "", steps: altSteps }; })(),
       ride: (() => { const r = lines.find((l) => l.startsWith("라이딩데이터: ")); if (!r) return null; try { return JSON.parse(r.replace("라이딩데이터: ", "")); } catch (e) { return null; } })(), // 🚴 인라이드 가이드용 구간 데이터
     };
@@ -531,23 +532,22 @@
   // 훈련 한 개를 깔끔한 카드로 (홈·계획 탭에서 같이 씀)
   function sessHtml(s, canStart, expanded) { // expanded: 팝업에서는 자세히까지 펼쳐서
     const n = parseNotes(s);
+    if (s.category === "휴식") return `<div class="hsess"><b class="t">휴식</b><p class="hs-rest">${esc(n.point || "푹 쉬고 다음 훈련을 준비해요.")}</p></div>`;
     return `<div class="hsess${s.completed ? " done" : ""}">
       <div class="spread"><b class="t">${esc(s.title)}</b>${n.z ? `<span class="zb" style="background:${ZC[n.z - 1]};color:${ZFG(n.z)}">Z${n.z}${n.tag ? " " + esc(n.tag) : ""}</span>` : ""}</div>
       <div class="tiles mt" style="margin-top:8px">
         ${s.category === "사이클" ? "" : `<div><span>거리</span><b>${n.dist ? esc(n.dist) : "-"}</b></div>`}
         <div><span>시간</span><b>${s.duration_min ? s.duration_min + "분" : "-"}</b></div>
-        <div><span>강도</span><b style="color:${n.z ? (n.z === 3 ? "#a16207" : ZC[n.z - 1]) : "inherit"}">${n.z ? `Z${n.z}` : esc(s.intensity || "-")}</b></div>
+        <div><span>강도</span><b style="color:${n.z ? ZC[n.z - 1] : "inherit"}">${n.z ? `Z${n.z}` : esc(s.intensity || "-")}</b></div>
         <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>
       <div class="spread" style="margin-top:10px">${s.completed ? '<span class="hint">완료 ✓</span>' : `<span class="hint">${canStart ? "준비되면 시작하세요" : ""}</span>`}
         ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
-      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(s, n)}</div>
-      ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : n.dist && n.z ? `<p class="hint" style="margin:8px 0 0">⚖️ 계획에서 '달력에 넣기'를 다시 누르면 고강도·저강도 km가 보여요.</p>` : "") : ""}
-      ${window.ZONE && n.z ? "" : ""}
+      ${(n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(s, n)}</div>
+      ${window.ZONE && window.ZONE.sessBar && n.steps.length ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride) : ""}
       ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
-      ${n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps)}</div>` : ""}
-      ${n.steps.some((t) => /드릴/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="${({ 수영: "swim", 사이클: "bike", 브릭: "bike" })[s.category] || "run"}" data-focus="${esc(((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1] || "")}">📖 드릴 가이드</button>` : ""}
-      ${n.steps.some((t) => /보강 가이드/.test(t)) ? `<button type="button" class="pill drill-btn" data-drills="str">💪 보강 가이드</button>` : ""}
-      ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps)}</details></div>` : ""}
+      ${n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps, n.z, s.category)}</div>` : ""}
+      ${n.steps.length && TS.terms ? TS.terms.guideRow(s.category, ((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1]) : ""}
+      ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps, 0, s.category)}</details></div>` : ""}
       ${n.point && !s.completed ? `<p class="hint" style="margin:8px 0 0">💡 ${esc(n.point)}</p>` : ""}
       </div>` : ""}
     </div>`;
@@ -613,7 +613,7 @@
     const nameDay = (dIso) => { const d = new Date(dIso + "T00:00:00"), g = Math.round((d - today0) / 864e5); return g === 0 ? "오늘" : g === 1 ? "내일" : g === -1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()} ${DAY[(d.getDay() + 6) % 7]}`; };
     const byTime = (a, b) => String(a.start_time || "").localeCompare(String(b.start_time || ""));
     const list = plan.filter((s) => s.date === homeDay).sort(byTime), lab = nameDay(homeDay);
-    const mainS = list.find((s) => !s.completed) || list[0] || null;
+    const isRest = (s) => s.category === "휴식", mainS = list.find((s) => !s.completed && !isRest(s)) || list.find((s) => !isRest(s)) || null, restS = !mainS && list[0]; // 쉬는 날로 바꾼 날은 휴식 카드로
     const sport = (s) => U.SPNAME[s.category] || s.category || "훈련";
     const row = (s, top, mini) => `<div class="dc-r${s.completed ? " done" : ""}" data-view="${esc(s.id)}" role="button" tabindex="0">${U.chip(s)}<div class="dc-b"><span>${esc(top)}</span><b>${esc(U.bare(s))}</b></div>${mini || `<i class="dc-c">${ICO.chev}</i>`}</div>`;
     const graph = (s) => barGraph(s);
@@ -625,12 +625,12 @@
       const nums = [mainS.duration_min ? [mainS.duration_min, "분", "시간"] : 0, U.distOf(mainS) ? [...(/^([\d.,~]+)\s*(.*)$/.exec(U.distOf(mainS)) || [0, esc(U.distOf(mainS)), ""]).slice(1), "거리"] : 0, n.z ? [U.FEEL[n.z], "", "강도"] : 0].filter(Boolean);
       hero = `${row(mainS, [lab, U.slotOf(mainS), sport(mainS), mainS.completed ? "완료" : ""].filter(Boolean).join(" · "))}${graph(mainS)}${nums.length ? numRow(nums) : ""}
         <div class="dc-a">${mainS.completed ? "" : t ? `<button type="button" class="primary" data-start="${esc(mainS.id)}">${mainS.category === "수영" ? "기록하기" : `${ICO.play}시작하기`}</button>` : homeDay < todayIso ? `<button type="button" class="primary" data-hdone="${esc(mainS.id)}">완료로 표시</button>` : ""}<button type="button" data-view="${esc(mainS.id)}">자세히</button>${jBtn}</div>
-        ${list.filter((s) => s !== mainS).map((s) => `<div class="hm-x">${row(s, [U.slotOf(s), sport(s), s.duration_min ? s.duration_min + "분" : "", s.completed ? "완료" : ""].filter(Boolean).join(" · "))}</div>`).join("")}`;
+        ${list.filter((s) => s !== mainS && !isRest(s)).map((s) => `<div class="hm-x">${row(s, [U.slotOf(s), sport(s), s.duration_min ? s.duration_min + "분" : "", s.completed ? "완료" : ""].filter(Boolean).join(" · "))}</div>`).join("")}`;
     } else if (plan.length) { // 쉬는 날: 다음 훈련을 미리 보여줘요
-      next = plan.concat((TS.getSessions ? TS.getSessions() : []).filter((s) => !plan.some((q) => q.id === s.id))).filter((s) => s.date > homeDay && !s.completed).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))[0] || null;
-      hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.moon}</span><div class="dc-b"><span>${lab}</span><b>휴식</b></div></div>
+      next = plan.concat((TS.getSessions ? TS.getSessions() : []).filter((s) => !plan.some((q) => q.id === s.id))).filter((s) => s.date > homeDay && !s.completed && !isRest(s)).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))[0] || null;
+      hero = `<div class="dc-r rest"${restS ? ` data-view="${esc(restS.id)}" role="button" tabindex="0"` : ""}><span class="cx-ic">${ICO.moon}</span><div class="dc-b"><span>${lab}</span><b>휴식</b></div></div>
         ${next ? `<div class="hm-x">${row(next, ["다음", nameDay(next.date), `${sport(next)} ${next.duration_min ? next.duration_min + "분" : ""}`.trim()].join(" · "))}${graph(next)}</div>` : ""}
-        <div class="dc-a"><button type="button" data-hadd="${homeDay}">훈련 추가</button>${jBtn}</div>`;
+        <div class="dc-a">${restS ? `<button type="button" data-view="${esc(restS.id)}">자세히</button>` : `<button type="button" data-hadd="${homeDay}">훈련 추가</button>`}${jBtn}</div>`;
     } else hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.plan}</span><div class="dc-b"><span>이번 주</span><b>아직 계획이 없어요</b></div></div>
         <div class="dc-a"><button type="button" class="primary" id="hMakePlan">자동 계획 만들기</button><button type="button" data-hadd="${homeDay}">직접 추가</button></div>`;
 
@@ -1063,6 +1063,7 @@
         ${item('data-zguide="0"', ICO.heart, "심박 존 가이드")}
         ${item('data-drills="swim"', ICO.drill, "드릴 가이드", "수영·자전거·달리기")}
         ${item('data-drills="str"', ICO.strength, "보강 가이드", "맨몸·서킷·폼롤러")}
+        ${item('data-terms="1"', ICO.list, "용어 정리", "훈련에 나오는 말 풀이")}
         ${item('id="meExplain"', ICO.abc, "설명 수준", "쉬운 말·전문 용어")}
       </div>
       <h3 class="me-h">앱 · 계정</h3>
@@ -1070,6 +1071,7 @@
         ${item('id="meDevice"', ICO.watch, "기기 · 센서 연결")}
         ${item('id="meNoti"', ICO.bell, "알림 설정")}
         ${item('id="meAppset"', ICO.gear, "앱 설정", "설치·차단 목록")}
+        ${window.ZONE_ERR && TS.isOwner && TS.isOwner() ? item('id="meErr"', ICO.warn, "앱 오류", window.ZONE_ERR.label()) : ""}
         ${item('id="meLogout"', ICO.logout, "로그아웃")}
       </div>
       <p class="me-ft"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener"><b>개인정보처리방침</b></a><br>ZONE의 훈련 안내는 일반적인 운동 정보예요. 몸에 이상이 있으면 운동을 멈추고 의사와 상의하세요.</p>`;
@@ -1092,6 +1094,7 @@
     if ($("meInvite")) $("meInvite").onclick = () => { TS.invite.tab("inv"); openInvite("invite"); };
     if ($("meMsAdm")) $("meMsAdm").onclick = () => openInvite("admin");
     if ($("meAppset")) $("meAppset").onclick = () => openAppset();
+    if ($("meErr")) $("meErr").onclick = () => window.ZONE_ERR.open();
     if ($("meLogout")) $("meLogout").onclick = () => TS.auth && TS.auth.signOut();
     ["meSocPosts", "meSocFollowers", "meSocFollowing"].forEach((id) => { if ($(id)) $(id).onclick = () => TS.community && TS.community.openMyProfile && TS.community.openMyProfile(); });
     (async () => { // 게시물·팔로워·팔로잉 숫자 채우기 (follows 스키마 없거나 오프라인이면 그대로 –)

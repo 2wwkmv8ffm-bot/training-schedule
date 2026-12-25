@@ -48,7 +48,7 @@
 
   window.addEventListener("popstate", (e) => {
     if (ignore) { ignore--; return; }
-    const dlg = document.querySelector("dialog[open]");
+    const dlg = window.ZONE_TOP ? window.ZONE_TOP() : document.querySelector("dialog[open]"); // 겹쳐 열렸으면 맨 위 창만
     if (dlg) { // 작은 창이 열려 있으면 그것만 닫고 제자리
       dlg.close();
       try { history.pushState(stack.length ? { ov: stack[stack.length - 1] } : { tab: TS.currentTab ? TS.currentTab() : "home" }, ""); } catch (x) { /* 무시 */ }

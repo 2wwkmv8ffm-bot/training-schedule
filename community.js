@@ -404,7 +404,7 @@
     d.querySelectorAll("[data-npost]").forEach((b) => { b.onclick = async () => {
       const id = b.dataset.npost; if (!id) return;
       if (!findPost(id)) { const { data } = await db.from("posts").select(SEL).eq("id", id).maybeSingle(); if (data) clean([data]).forEach((p) => { extra[p.id] = p; }); }
-      d.close(); openPost(id);
+      openPost(id); // 알림 창은 그대로 두고 위에 열어요 → 닫으면 알림으로 돌아와요
     }; });
     if (!d.open) d.showModal();
     const unread = notif.rows.filter((r) => !r.read).map((r) => r.id);
@@ -882,6 +882,7 @@
     if (!d) { d = document.createElement("dialog"); d.id = "postView"; d.className = "sheet-dlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
     d.innerHTML = `<div style="padding:12px;max-height:90vh;overflow:auto"><div class="spread" style="margin-bottom:6px"><b>게시물</b><button type="button" class="link" style="font-size:20px" id="pvX">✕</button></div>${card(p)}</div>`;
     $("pvX").onclick = () => d.close();
+    if (d.open && window.ZONE_TOP && window.ZONE_TOP() !== d) d.close(); // 다른 창 밑에 깔려 있으면 맨 위로
     if (!d.open) d.showModal();
     bindPosts(d);
   }
@@ -892,6 +893,7 @@
     let d = $("profDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "profDlg"; d.className = "sheet-dlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
     d.innerHTML = '<div style="padding:18px">' + TS.loadingHtml() + '</div>'; TS.startTip(d);
+    if (d.open && window.ZONE_TOP && window.ZONE_TOP() !== d) d.close();
     if (!d.open) d.showModal();
     const isMe = uid === me();
     let q = db.from("posts").select(SEL).eq("user_id", uid).order("created_at", { ascending: false }).limit(60);
@@ -1180,7 +1182,7 @@
       return `<div class="lk-row" data-u="${esc(u)}"><button type="button" class="lk-who" data-lk-prof="${esc(u)}">${avatar(m, 44)}<span class="lk-nm">${nameTag(m.nickname, u)}${badge(u)}</span></button><span class="lk-act">${btns(u)}</span></div>`; };
     const draw = () => {
       d.innerHTML = `<div class="cm-grab"></div><div class="as-head"><b>❤️ 좋아요 ${ids.length}명</b></div><div class="lk-list">${order.map(row).join("")}</div>`;
-      d.querySelectorAll("[data-lk-prof]").forEach((b) => { b.onclick = () => { d.close(); openProfile(b.dataset.lkProf); }; });
+      d.querySelectorAll("[data-lk-prof]").forEach((b) => { b.onclick = () => openProfile(b.dataset.lkProf); });
       d.querySelectorAll("[data-lk-fol]").forEach((b) => { b.onclick = async () => { b.disabled = true; await toggleFollow(b.dataset.lkFol); draw(); }; });
       d.querySelectorAll("[data-lk-ask]").forEach((b) => { b.onclick = async () => {
         if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 친구 요청을 보낼 수 없어요."); return; }
