@@ -182,7 +182,7 @@
     ] },
   };
   // 🎬 동작 영상(moves/키.mp4) + 첫 장면(키.webp) + 목록 그림(키-t.webp). 영상을 다시 만들면 아래 숫자를 올려요 (폰에 저장된 옛 영상 대신 새로 받게)
-  const MV = "202612250100", src = (k, ext) => `moves/${k}${ext}?v=${MV}`;
+  const MV = "202612251500", src = (k, ext) => `moves/${k}${ext}?v=${MV}`;
   const ico = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const TABS = [["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["warm", "체조"], ["str", "맨몸"], ["circuit", "서킷"], ["roll", "폼롤러"]];
   const WARM = [["wswim", "수영"], ["wbike", "자전거"], ["wrun", "육상"]], isWarm = (k) => /^w(swim|bike|run)$/.test(k);

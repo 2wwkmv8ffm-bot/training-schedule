@@ -26,7 +26,7 @@ if __name__=='__main__':
             if hit is None: reps.append((j,v,q)); mp.append(j)
             else: mp.append(hit)
         json.dump(mp,open(d+f'/map.json.{i}','w')); os.replace(d+f'/map.json.{i}',d+'/map.json')
-        todo=[j for j in sorted(set(mp))][i::n]; todo=[j for j in todo if not os.path.exists(f'{d}/{j:04d}.png')]
+        todo=[j for j in sorted(set(mp))][i::n]; todo=[j for j in todo if os.environ.get('AGAIN') or not os.path.exists(f'{d}/{j:04d}.png')]   # AGAIN=1 이면 처음부터 다시
         T=time.time()
         for j in todo:
             if pr is None: pr=setup(mv,m,rg,W,H); json.dump(mv['border'],open(d+f'/border.json.{i}','w')); os.replace(d+f'/border.json.{i}',d+'/border.json')

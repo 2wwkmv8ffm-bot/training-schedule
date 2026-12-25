@@ -187,7 +187,7 @@ def winch(t,rg):
     return body(pl,pt+dl,u)
 @mv('wcat',(-4.4,-1.7,1.2),(0,.0,.42),['back','abs'],['trap','serr','glute'],5.0)
 def wcat(t,rg):
-    s=K(t,(0,0),(.05,0),(.42,1),(.55,1),(.95,0)); P=dict(pel=(0,.26,.50),prot=R(lerp(104,34,s)),chest=R(lerp(60,112,s)),head=R(lerp(22,142,s)))
+    s=K(t,(0,0),(.05,0),(.42,1),(.55,1),(.95,0)); P=dict(pel=(0,.26,.50),prot=R(lerp(104,22,s)),chest=R(lerp(60,97,s)),head=R(lerp(22,138,s)))
     for k,g in LR: P['leg'+k]=dict(to=(g*.09,.665,.066),pole=(0,-.3,-1),fd=(0,1,-.18),fu=(0,-.18,-1)); P['arm'+k]=dict(to=(g*.18,-.165,.052),pole=(g*.6,1,.1),fd=(g*.05,-1,0),palm=(0,0,-1),curl=.02)
     return P
 @mv('wthread',(-3.9,-2.6,1.5),(0,0,.5),['obl','back'],['delt','pec','serr'],5.4)
