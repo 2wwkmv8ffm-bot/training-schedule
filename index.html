@@ -483,7 +483,7 @@
     .step.ez .st-l { color: #16a34a; }
     .lv-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 8px 0 4px; } .lv-bar i { height: 8px; border-radius: 4px; }
     .lv-table { display: grid; gap: 4px; } .lv-row { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 10px; background: var(--panel2, #f8fafc); font-size: 13.5px; line-height: 1.5; }
-    .lv-row > b { font-size: 18px; text-align: center; color: var(--accent); } .lv-row.me { outline: 2px solid var(--accent); }
+    .lv-row > b { font-size: 18px; text-align: center; color: var(--accent); } .lv-row.me { outline: 2px solid var(--accent); } .lv-row .zr { margin-top: 5px; } .lv-ev { display: grid; gap: 9px; }
     .step .st-c { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
     .step .st-c b { font-size: 12px; background: var(--panel); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
     /* 🟢 읽기 쉬운 구성(stepTable) — 종류 이름 + 단계별 줄 */
@@ -615,13 +615,14 @@
     .q-ses { display: flex; gap: 6px; align-items: flex-start; padding: 4px 0; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.45; }
     .q-ses .q-d { flex: none; width: 16px; font-weight: 800; color: var(--muted); } .q-ses .q-m { color: var(--muted); font-size: 12.5px; }
     .q-ses.hard .q-t b { color: #c2410c; }
-    .mix { margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--panel2, #f8fafc); }
-    .mix-h { font-size: 13px; font-weight: 800; margin-bottom: 6px; }
-    .mix-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: #e2e8f0; }
-    .mix-bar i.lo, .mix-leg i.lo { background: #22c55e; }
-    .mix-bar i.hi, .mix-leg i.hi { background: #f97316; }
-    .mix-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 13px; }
-    .mix-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+    /* ⚖️ Z1~Z5 비율 막대 (zones.js zRows · sessBar) */
+    .zr { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 9px; height: 23px; } .zr.nn { grid-template-columns: minmax(0, 1fr) auto; }
+    .zr em { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; } .zr > span { min-width: 104px; font-size: 12.5px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: -.2px; white-space: nowrap; }
+    .zr.on em { color: var(--text); font-weight: 800; } .zr.on > span { color: var(--text); font-weight: 700; }
+    .zr-b { display: flex; gap: 2px; height: 11px; min-width: 0; } .zr-b i { border-radius: 3px; min-width: 2px; } .zr.on .zr-b { height: 15px; }
+    .zr-k { display: flex; gap: 11px; font-size: 12px; font-weight: 600; color: var(--muted); } .zr-k span, .zr-m span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } .zr-k i, .zr-m i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+    .zr-s { margin-top: 12px; } .zr-s > b { display: block; font-size: 14px; font-weight: 800; margin-bottom: 8px; } .zr-s .zr-b { height: 16px; } .zr-m { display: flex; flex-wrap: wrap; gap: 5px 13px; margin-top: 8px; font-size: 13px; color: var(--muted); } .zr-m b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .zr-d { margin: 2px 0 10px; }
     .ratio-tag { margin-top: 8px; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 8px; background: linear-gradient(90deg, rgba(34,197,94,.12), rgba(249,115,22,.12)); }
     .share-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; }
     .share-grid button { display: grid; justify-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; font-size: 12px; color: var(--text); }
@@ -1602,7 +1603,8 @@
     .fl-n { width: 38px; height: 34px; min-height: 34px; padding: 0; border: 0; background: none; color: var(--muted); display: grid; place-items: center; } .fl-n svg { width: 18px; height: 18px; } .fl-n:disabled { opacity: .3; } .fl-n:last-child { margin-right: -10px; }
     .fl-sum { margin: -3px 0 0 1px; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; } .fl-sum b { font-size: 42px; font-weight: 800; letter-spacing: -.055em; } .fl-sum i { font-style: normal; font-size: 21px; font-weight: 800; letter-spacing: -.05em; margin: 0 9px 0 3px; }
     .fl-c { display: block; width: 100%; height: auto; margin: 8px 0 12px; overflow: visible; }
-    .fl-int { background: var(--panel); border-radius: 20px; padding: 13px 16px 12px; } .fl-int .spread > b { font-size: 15px; } #ratioVal { font-size: 13.5px; color: var(--muted); white-space: nowrap; } #ratioVal b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .fl-int { background: var(--panel); border-radius: 20px; padding: 13px 16px 12px; } .fl-int .spread > b { font-size: 15px; } .fl-int .spread small { margin-left: 7px; font-size: 12px; font-weight: 600; color: var(--muted); } #ratioBars { margin-top: 7px; }
+    .fl-adj { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 34px; margin-top: 2px; padding: 0; border: 0; background: none; } .fl-adj > span { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: #93c5fd; } .fl-adj > span svg { width: 16px; height: 16px; transition: transform .2s; } .fl-adj.op > span svg { transform: rotate(180deg); } #ratioVal { font-size: 13.5px; color: var(--muted); white-space: nowrap; } #ratioVal b { color: var(--text); font-variant-numeric: tabular-nums; }
     #ratioRange { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 30px; margin: 5px 0 0; padding: 0; background: none; cursor: pointer; touch-action: pan-y; }
     #ratioRange::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #22c55e calc(13px + (100% - 26px) * var(--v)), #f97316 0); }
     #ratioRange::-moz-range-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #22c55e calc(13px + (100% - 26px) * var(--v)), #f97316 0); }
@@ -1627,7 +1629,7 @@
     #planBody .plan-more summary, .fl-safe summary { display: flex; align-items: center; justify-content: center; gap: 5px; height: 28px; margin: 0; cursor: pointer; list-style: none; color: var(--faint); font-size: 12.5px; font-weight: 600; } #planBody .plan-more summary { color: var(--muted); }
     #planBody .plan-more summary::-webkit-details-marker, .fl-safe summary::-webkit-details-marker { display: none; } #planBody .plan-more summary::after, .fl-safe summary::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); } #planBody .plan-more[open] summary::after, .fl-safe[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
     body:has(#planOv.show) .back-fab { display: none; } /* 오른쪽 위 ✕가 따라다녀서 아래 '뒤로'는 겹치기만 해요 */
-    @media (max-height: 719px) { #planBody { padding-top: calc(10px + var(--safe-top)); } .plan-hd { margin-bottom: 10px !important; } .plan-hd h2 { font-size: 23px; } #planBody .seg { padding: 3px; } #planBody .seg button { min-height: 36px; } .fl-top { margin-top: 8px; } .fl-sum b { font-size: 35px; } .fl-sum i { font-size: 18px; } .fl-c { margin: 4px 0 8px; } .fl-int { padding: 9px 14px 6px; border-radius: 18px; } #ratioRange { margin-top: 0; }
+    @media (max-height: 719px) { #planBody { padding-top: calc(10px + var(--safe-top)); } .plan-hd { margin-bottom: 10px !important; } .plan-hd h2 { font-size: 23px; } #planBody .seg { padding: 3px; } #planBody .seg button { min-height: 36px; } .fl-top { margin-top: 8px; } .fl-sum b { font-size: 35px; } .fl-sum i { font-size: 18px; } .fl-c { margin: 4px 0 8px; } .fl-int { padding: 9px 14px 4px; border-radius: 18px; } .fl-int .zr { height: 20px; } #ratioBars { margin-top: 4px; } .fl-adj { min-height: 30px; margin-top: 0; } #ratioRange { margin-top: 0; }
       .fl-list { margin-top: 4px; } .fl-dow { min-height: 22px; } .fl-w:not(.fl-dow) { min-height: 45px; } .fl-d > button { height: 44px; gap: 1px; } .fl-d > button:has(.fl-i + .fl-i) .fl-i { width: 19px; height: 19px; } .fl-l b { font-size: 14.5px; line-height: 1.2; } .fl-l small { font-size: 11px; line-height: 1.2; display: block; } .fl-s { min-height: 50px; padding: 3px 4px; } .fl-s .fl-i { width: 32px; height: 32px; } .fl-cta { padding-top: 20px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); } .fl-cta button { min-height: 50px; } }
     .fl-cta { position: sticky; bottom: 0; z-index: 3; margin: auto -16px 0; padding: 26px 16px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(42, 47, 58, 0), var(--bg) 24px); pointer-events: none; } .fl-cta button { pointer-events: auto; width: 100%; min-height: 54px; border-radius: 18px; font-size: 16.5px; font-weight: 800; letter-spacing: -.03em; }
     /* ═══ 🏠 홈 · 💬 커뮤니티 · 👤 나 — 계획 탭과 같은 모양 (강도 색 아이콘 · 링 · 둥근 카드) ═══ */
@@ -2096,15 +2098,16 @@
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612211000"></script>
-  <script src="zones.js?v=202701021300"></script>
+  <script src="zones.js?v=202701031000"></script>
   <script src="app.js?v=202701020900"></script>
   <script src="bikelib.js?v=202701021400"></script>
-  <script src="graph.js?v=202701021700"></script>
-  <script src="engine.js?v=202701021600"></script>
-  <script src="profile.js?v=202701021410"></script>
+  <script src="graph.js?v=202701031000"></script>
+  <script src="engine.js?v=202701031000"></script>
+  <script src="mix.js?v=202701031000"></script>
+  <script src="profile.js?v=202701031000"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202701011500"></script>
-  <script src="hub.js?v=202701020900"></script>
+  <script src="hub.js?v=202701031000"></script>
   <script src="auth.js?v=202701011800"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
@@ -2113,7 +2116,7 @@
   <script src="invite.js?v=202701020900"></script>
   <script src="billing.js?v=202701010900"></script>
   <script src="notices.js?v=202612172200"></script>
-  <script src="coach.js?v=202701021300"></script>
+  <script src="coach.js?v=202701031000"></script>
   <script src="predict.js?v=202701011500"></script>
   <script src="feedback.js?v=202612281000"></script>
   <script src="terms.js?v=202701020900"></script>

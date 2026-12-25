@@ -8,7 +8,7 @@ const DAYS={2:[1,4],3:[0,2,5],4:[0,2,4,6],5:[0,1,2,4,5],6:[0,1,2,3,4,5],7:[0,1,2
 exports.prof=(s,ev,lv,nd,x={})=>{const i=lv-1,c=SW[i][0],t4=(n)=>Math.floor(c*n/60)+':'+String(Math.round(c*n%60)).padStart(2,'0');
 const tests={recFirst:{}},records={},volume={};
 if(s==='육상'||s==='철인3종'){tests.recFirst.run=true;records['run.10km']={pr:RUN[i][0]};volume.run=String(s==='육상'?RUN[i][1]:Math.round(RUN[i][1]*(lv<7?.7:.9)))}
-if(s==='수영'||s==='철인3종'){tests.css=c;tests.swim400=t4(4);tests.swim200=t4(1.9);tests.recFirst.swim=true;volume.swim=String(s==='수영'?SW[i][1]:Math.round(SW[i][1]*(lv<7?.7:.9)))}
+if(s==='수영'||s==='철인3종'){tests.css400=t4(4);tests.css200=t4(2);tests.swim400=t4(4);tests.swim200=t4(1.9);tests.recFirst.swim=true;volume.swim=String(s==='수영'?SW[i][1]:Math.round(SW[i][1]*(lv<7?.7:.9)))}
 if(s==='자전거'||s==='철인3종'){tests.ftp=BK[i][0];volume.bike=String(s==='자전거'?BK[i][1]:Math.round(BK[i][1]*(lv<7?.7:.9)))}
 return Object.assign({sport:s,sex:'m',age:32,weight:'68',days:DAYS[nd],daysPerWeek:nd,sessionMin:s==='수영'?90:120,tests,records,races:[],goal:{event:ev,time:''},philosophy:'polarized',lowPct:80,volume,dayOpts:{}},x)};
 // 한 훈련 → [z1..z5] 분

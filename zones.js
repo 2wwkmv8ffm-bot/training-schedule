@@ -207,16 +207,22 @@
     healthGate(() => openGuide(+b.dataset.zguide || 0));
   }, true);
 
-  // 훈련 하나의 강도 구성 막대: "고강도 10% 2.5km · 저강도 90% 22.5km"
-  function mixBar(txt, label) {
-    const m = /고강도 (\d+)% (.+?) · 저강도 (\d+)% (.+)$/.exec(txt || "");
-    if (!m) return "";
-    const hi = +m[1], lo = +m[3];
-    const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    return `<div class="mix"><div class="mix-h">${e(label || "오늘 강도 구성")} <span class="hint">(거리 기준)</span></div>
-      <div class="mix-bar"><i class="lo" style="width:${lo}%"></i><i class="hi" style="width:${hi}%"></i></div>
-      <div class="mix-leg"><span><i class="lo"></i>저강도 <b>${lo}%</b> · <b>${e(m[4])}</b></span><span><i class="hi"></i>고강도 <b>${hi}%</b> · <b>${e(m[2])}</b></span></div></div>`;
+  // ⚖️ Z1~Z5 비율 막대: rows = [{ n: 이름, z: [5개 숫자(분이나 %)], on: 굵게 }] → 이름 | 막대 | 34 / 50 / 9 / 5 / 2 (합이 늘 100)
+  function pct5(z) {
+    const t = z.reduce((a, b) => a + b, 0) || 1, v = z.map((x) => (x / t) * 100), f = v.map(Math.floor); let d = 100 - f.reduce((a, b) => a + b, 0);
+    v.map((x, i) => [x - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (d > 0) { f[i]++; d--; } }); return f;
+  }
+  const zSeg = (q) => `<div class="zr-b">${q.map((v, i) => (v ? `<i style="flex:${v} 1 0;background:${colors[i]}"></i>` : "")).join("")}</div>`;
+  const zRows = (rows) => rows.map((r) => { const q = pct5(r.z); return `<div class="zr${r.on ? " on" : ""}${r.n ? "" : " nn"}" role="img" aria-label="${r.n ? r.n + " " : ""}${q.map((v, i) => `Z${i + 1} ${v}%`).join(", ")}">${r.n ? `<em>${r.n}</em>` : ""}${zSeg(q)}<span>${q.join(" / ")}</span></div>`; }).join("");
+  const zKey = () => `<div class="zr-k no-easy">${colors.map((c, i) => `<span><i style="background:${c}"></i>Z${i + 1}</span>`).join("")}</div>`;
+  // 훈련 하나: 막대 + 존마다 몇 분 (쉬는 구간은 가장 쉬운 Z1에)
+  function sessBar(steps, sport, lvl, ride) {
+    const z = [0, 0, 0, 0, 0];
+    if (ride && ride.segs && window.BIKELIB) { const T = window.BIKELIB.total(ride.segs); window.BIKELIB.zones(ride.segs).forEach((p, i) => { z[Math.min(4, i)] += (p * T) / 100; }); }
+    else { const G = window.GRAPH && window.GRAPH.build(steps, sport, lvl); if (!G) return ""; G.blocks.forEach((b) => { z[b.rest ? 0 : Math.max(1, Math.min(5, Math.ceil(b.lv - 0.5))) - 1] += b.m; }); }
+    if (z.reduce((a, b) => a + b, 0) < 1) return "";
+    return `<div class="zr-s no-easy"><b>오늘 강도</b>${zSeg(pct5(z))}<div class="zr-m">${z.map((v, i) => (v >= 0.5 ? `<span><i style="background:${colors[i]}"></i>Z${i + 1} <b>${Math.round(v)}분</b></span>` : "")).join("")}</div></div>`;
   }
 
-  window.ZONE = { list: Z, colors, maxHr, bpm, bpmOf, pctOf, runHr, target, hrOf, zoneOfSession, guideLine, legend, openGuide, mixBar };
+  window.ZONE = { zRows, zKey, sessBar, list: Z, colors, maxHr, bpm, bpmOf, pctOf, runHr, target, hrOf, zoneOfSession, guideLine, legend, openGuide };
 })();

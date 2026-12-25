@@ -133,7 +133,8 @@
       case "level": {
         const L = plan && plan.level;
         if (!L) return "문진표에서 수준을 고르거나 주간 거리를 넣으면 레벨(1~10)을 알려 드려요.";
-        return `레벨 ${L.lv}/10 · ${L.name}${L.comeback ? ` (🔄 ${L.comeback.name} — 복귀 기간이라 낮춰 잡았어요)` : ""}\n${Object.entries(L.per).map(([x, v]) => `· ${{ run: "달리기", bike: "자전거", swim: "수영" }[x]} 레벨 ${v.lv} — ${v.perf != null ? `${v.perfTxt} → ${v.perf}` : "기록 없음"}, ${v.volLv != null ? `주 ${x === "swim" ? v.vol.toLocaleString() + "m" : v.vol + "km"} → ${v.volLv}` : "주간 거리 없음"}`).join("\n")}\n레벨 = 기록 60% + 주간 거리 40%. 1은 처음 시작, 10은 엘리트 상위 그룹이에요.\n질 훈련 ${L.q} · 고강도 최대 ${TS.E.LEVEL_HI_MAX[L.lv]}%. ${L.desc}\n${L.next}\n계획 화면의 '레벨 기준표'에서 종목별 1~10레벨 기록을 볼 수 있어요.`;
+        const Z = TS.mix ? TS.mix.recOf(TS.getProfile(), 0) : null;
+        return `레벨 ${L.lv}/10 · ${L.name}${L.comeback ? ` (🔄 ${L.comeback.name} — 복귀 기간이라 낮춰 잡았어요)` : ""}\n${Object.entries(L.per).map(([x, v]) => `· ${{ run: "달리기", bike: "자전거", swim: "수영" }[x]} 레벨 ${v.lv} — ${v.perf != null ? `${v.perfTxt} → ${v.perf}` : "기록 없음"}, ${v.volLv != null ? `주 ${x === "swim" ? v.vol.toLocaleString() + "m" : v.vol + "km"} → ${v.volLv}` : "주간 거리 없음"}`).join("\n")}\n레벨 = 기록 60% + 주간 거리 40%. 1은 처음 시작, 10은 엘리트 상위 그룹이에요.\n질 훈련 ${L.q}${Z ? ` · 추천 비율 Z1~Z5 ${Z.map(Math.round).join(" / ")}` : ""}. ${L.desc}\n${L.next}\n계획 화면의 '레벨 기준표'에서 종목별 1~10레벨 기록을 볼 수 있어요.`;
       }
       case "today": {
         const tmr = iso(addDays(new Date(), 1));

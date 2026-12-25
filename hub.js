@@ -517,7 +517,6 @@
     return {
       z, tag: head.startsWith("[자동 계획]") ? hp[1] : "", rpe: head.startsWith("[자동 계획]") ? (hp[2] || "").replace("RPE ", "") : "",
       steps, dist, set: setSummary(s.notes), point: ((lines.find((l) => l.startsWith("포인트:")) || "").replace("포인트: ", "")),
-      hiText: ((lines.find((l) => l.startsWith("목표: 강도 거리 ")) || "").replace("목표: 강도 거리 ", "")),
       alt: (() => { const a = lines.find((l) => l.startsWith("대안: ")); if (!a) return null; const [name, why] = a.replace("대안: ", "").split(" — "); return { name, why: why || "", steps: altSteps }; })(),
       ride: (() => { const r = lines.find((l) => l.startsWith("라이딩데이터: ")); if (!r) return null; try { return JSON.parse(r.replace("라이딩데이터: ", "")); } catch (e) { return null; } })(), // 🚴 인라이드 가이드용 구간 데이터
     };
@@ -539,13 +538,12 @@
       <div class="tiles mt" style="margin-top:8px">
         ${s.category === "사이클" ? "" : `<div><span>거리</span><b>${n.dist ? esc(n.dist) : "-"}</b></div>`}
         <div><span>시간</span><b>${s.duration_min ? s.duration_min + "분" : "-"}</b></div>
-        <div><span>강도</span><b style="color:${n.z ? (n.z === 3 ? "#a16207" : ZC[n.z - 1]) : "inherit"}">${n.z ? `Z${n.z}` : esc(s.intensity || "-")}</b></div>
+        <div><span>강도</span><b style="color:${n.z ? ZC[n.z - 1] : "inherit"}">${n.z ? `Z${n.z}` : esc(s.intensity || "-")}</b></div>
         <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>
       <div class="spread" style="margin-top:10px">${s.completed ? '<span class="hint">완료 ✓</span>' : `<span class="hint">${canStart ? "준비되면 시작하세요" : ""}</span>`}
         ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
-      ${(n.hiText || n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(s, n)}</div>
-      ${window.ZONE ? (n.hiText ? window.ZONE.mixBar(n.hiText) : n.dist && n.z && n.z <= 2 ? window.ZONE.mixBar(`고강도 0% 0km · 저강도 100% ${n.dist}`) : n.dist && n.z ? `<p class="hint" style="margin:8px 0 0">⚖️ 계획에서 '달력에 넣기'를 다시 누르면 고강도·저강도 km가 보여요.</p>` : "") : ""}
-      ${window.ZONE && n.z ? "" : ""}
+      ${(n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(s, n)}</div>
+      ${window.ZONE && window.ZONE.sessBar && n.steps.length ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride) : ""}
       ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
       ${n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps, n.z, s.category)}</div>` : ""}
       ${n.steps.length && TS.terms ? TS.terms.guideRow(s.category, ((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1]) : ""}

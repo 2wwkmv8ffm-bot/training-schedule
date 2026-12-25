@@ -1,4 +1,4 @@
-// 🧪 강도 비율 새 안 (아직 기본은 꺼짐 — 프로필에 zoneMix: "table"이 있을 때만 켜져요)
+// ⚖️ 강도 비율 표 (훈련 방식 '목표 맞춤'의 기본. 노르웨이·MAF 방식은 engine.js 그대로 · 프로필에 zoneMix: "off"를 넣으면 예전 방식)
 // 종목 × 목표 거리 × 레벨마다 정한 Z1~Z5 시간 비율(사용자가 준 참고 표)에 맞춰, engine.js가 짠 한 주의 '강한 날'과 '쉬운 날'을 다시 채워요.
 // 지키는 것: 첫 훈련일은 편하게 · 강한 날 이틀 연속 없음 · 회복 주/조정기/대회 주/복귀 주는 그대로 · 워밍업 10분 이상 · 그날 시간 그대로
 (() => {
@@ -41,11 +41,14 @@
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r5 = (v) => Math.round(v / 5) * 5, r1 = (v) => Math.round(v * 10) / 10, sum = (a) => a.reduce((x, y) => x + y, 0);
   const f = (s) => E.fmt(Math.round(s));
-  // 표의 한 칸. 레벨 1~3은 앱 규칙(Z3까지)대로 Z4를 Z3에 합쳐요
-  function target(sk, key, lv, allowHi) {
+  // 표의 한 칸. 레벨 1~3은 앱 규칙(Z3까지)대로 Z4를 Z3에 합쳐요. low = 계획 화면에서 직접 고른 쉬운 훈련(Z1+Z2) %
+  const lowOf = (z) => z[0] + z[1];
+  function target(sk, key, lv, allowHi, low) {
     const t = REF[sk] && (REF[sk][key] || Object.values(REF[sk])[1]); if (!t) return null;
     const z = t[clamp(lv, 1, 7) - 1].slice(); if (lv <= 3 && !allowHi) { z[2] += z[3] + z[4]; z[3] = z[4] = 0; }
-    return z;
+    const L0 = lowOf(z); if (!low || Math.abs(low - L0) < 1) return z;
+    const L = Math.max(low, lv <= 3 ? 100 - [0, 5, 8, 10][lv] : 50), h0 = 100 - L0, h = 100 - L; // 레벨 1~3은 직접 골라도 5·8·10%까지
+    return z.map((v, i) => (i < 2 ? (v * L) / L0 : h0 > 0 ? (v * h) / h0 : i === 2 ? h : 0));
   }
 
   // ---- 한 번에 할 수 있는 양 (분) : 레벨 1~10 ----
@@ -78,31 +81,31 @@
   const rot = (L, v) => L[((v % L.length) + L.length) % L.length];
 
   // ================= 🏃 달리기 =================
-  function runBlock(z, m, R, v, ev) { // 존 z로 약 m분 → {글, 실제 분, 거리, 쉬는 분}
+  function runBlock(z, m, R, v, ev, ph) { // 존 z로 약 m분 → {글, 실제 분, 거리, 쉬는 분}
     if (z === 3) { const sp = (E.zonePace(R, 3)[0] + E.zonePace(R, 3)[1]) / 2, M = R.M, km = Math.max(1, r1((m * 60) / M)); void sp;
       if (m >= 24 && v % 3 === 1) { const h = r1(km / 2); return { t: `M 페이스 ${h}km × 2회 (${f(M)}/km), 사이 1km E 조깅`, m: (h * 2 * M) / 60, km: h * 2 + 1, rest: R.E[1] / 60, n: "M 페이스" }; }
       return { t: `M 페이스 ${km}km 지속 (${f(M)}/km)`, m: (km * M) / 60, km, rest: 0, n: "M 페이스" }; }
     if (z === 4) { const P = R.T, all = (m * 60) / P; // km
       const L = all >= 6 ? [2, 1.6, 1, 3] : all >= 3.2 ? [1, 1.6, 0.8] : [1, 0.8, 0.6], u = rot(L, v), n = Math.max(2, Math.round(all / u)), rs = u >= 2 ? 90 : 60;
       return { t: `${u < 1 ? `${u * 1000}m` : `${u}km`} × ${n}회 T 페이스 (${f(P)}/km), 사이 ${rs === 60 ? "1분" : "90초"} 조깅`, m: (n * u * P) / 60, km: n * u + ((n - 1) * rs) / 420, rest: ((n - 1) * rs) / 60, n: "역치" }; }
-    const fast = ev === "5K" || ev === "sprint" ? v % 2 === 1 : v % 3 === 2; // 짧은 거리일수록 스피드(R)를 자주
+    const fast = ph === "r2" ? true : ph === "r3" ? false : ph === "r1" || ev === "5K" || ev === "sprint" ? v % 2 === 1 : v % 3 === 2; // 2단계는 스피드(R), 3단계는 인터벌(I), 나머지는 섞어서 (짧은 거리일수록 R을 자주)
     if (fast) { const P = R.R, u = rot([0.4, 0.2, 0.3], v), n = clamp(Math.round((Math.min(m, 14) * 60) / P / u), 4, 24); return { t: `${u * 1000}m × ${n}회 R 페이스 (${f(P)}/km), 사이 같은 거리 천천히 조깅`, m: (n * u * P) / 60, km: (2 * n - 1) * u, rest: ((n - 1) * u * R.E[1] * 1.12) / 60, n: "스피드" }; }
     const P = R.I, u = rot(m >= 12 ? [1, 0.8, 1.2] : [0.6, 0.8, 0.4], v), n = clamp(Math.round((m * 60) / P / u), 3, 12);
     return { t: `${u * 1000}m × ${n}회 I 페이스 (${f(P)}/km), 사이 2분 조깅`, m: (n * u * P) / 60, km: n * u + ((n - 1) * 120) / 420, rest: (n - 1) * 2, n: "인터벌" };
   }
   const WU = "워밍업: 10분";
-  function writeRun(s, R, z, v, ev, kind) { // z = {3:분, 4:분, 5:분}, kind = key | long | easy | rec
-    const e = (R.E[0] + R.E[1]) / 2, M = s.minutes, str = keep(s, /^보강:/), wkm = r1(600 / (e * 1.25));
-    const wu = `${WU} (약 ${wkm}km) — 걷기로 시작해 아주 천천히 조깅`, D = +((/([\d.]+)km/.exec(s.dist || "") || [0, 0])[1]) || r1((M * 60) / e); // 그날 거리는 그대로 (주간 거리도 그대로)
+  function writeRun(s, R, z, v, ev, kind, ph) { // z = {3:분, 4:분, 5:분}, kind = key | long | easy | rec
+    const e = (R.E[0] + R.E[1]) / 2, M = s.minutes, str = keep(s, /^보강:/), D = +((/([\d.]+)km/.exec(s.dist || "") || [0, 0])[1]) || r1((M * 60) / e); // 그날 거리는 그대로 (주간 거리도 그대로)
+    const w0 = r1(600 / (e * 1.25)), walk = D < w0 + 0.7, wkm = walk ? 0 : w0, wu = walk ? "워밍업: 걷기 10분 — 천천히 시작해 점점 빠르게" : `${WU} (약 ${wkm}km) — 걷기로 시작해 아주 천천히 조깅`; // 아주 짧은 날은 걷기로 몸을 풀어요
     if (kind === "easy" || kind === "rec") {
-      const dr = kind === "easy" ? keep(s, /^드릴:/) : [], dm = dr.reduce((a, t) => a + +((/(\d+)분/.exec(t) || [0, 0])[1]), 0), pc = kind === "rec" ? e * 1.12 : e, km = Math.max(1, r1(D - wkm)), ms = Math.max(5, Math.round((km * pc) / 60));
+      const dr = kind === "easy" ? keep(s, /^드릴:/) : [], dm = dr.reduce((a, t) => a + +((/(\d+)분/.exec(t) || [0, 0])[1]), 0), pc = kind === "rec" ? e * 1.12 : e, km = Math.max(0.5, r1(D - wkm)), ms = Math.max(5, Math.round((km * pc) / 60));
       return dress(s, { type: kind === "rec" ? "Rec" : "E", lvl: kind === "rec" ? 1 : 2, tag: kind === "rec" ? "회복" : "E", name: kind === "rec" ? "회복 조깅" : "이지 런", title: titleOf(s, kind === "rec" ? "회복 조깅" : "이지 런"), point: POINT[kind], effect: EFF[kind === "rec" ? 1 : 0], hiMin: 0, hiFrac: 0, minutes: 10 + dm + ms,
         steps: [wu, ...dr, kind === "rec" ? `메인: ${ms}분 (약 ${km}km) 아주 천천히` : `메인: E 페이스 ${ms}분 (약 ${km}km)`, ...str], km: r1(wkm + km), dist: `달리기 ${r1(wkm + km)}km` });
     }
-    const B = [5, 4, 3].filter((k) => z[k] > 0).map((k) => [k, runBlock(k, z[k], R, v + k, ev)]);
+    const B = [5, 4, 3].filter((k) => z[k] > 0).map((k) => [k, runBlock(k, z[k], R, v + k, ev, ph)]);
     if (kind === "long") {
-      const b = B[0][1], cd = 5, ck = (cd * 60) / (e * 1.12), main = Math.max(10, Math.round(((D - wkm - b.km - ck) * e) / 60)), km = r1(wkm + (main * 60) / e + b.km + ck), nm = "롱런 + M 페이스";
-      return dress(s, { type: "Long", lvl: 3, tag: "롱 M", name: nm, title: titleOf(s, nm), point: POINT.long, effect: EFF[3], minutes: Math.round(10 + main + b.m + b.rest + cd), hiMin: Math.round(b.m), steps: [wu, `이지: E 페이스 ${main}분 (약 ${r1((main * 60) / e)}km)`, `메인: ${b.t}`, `쿨다운: ${cd}분 천천히`, ...str], km, dist: `달리기 ${km}km` });
+      const b = B[0][1], cd = 5, ck = (cd * 60) / (e * 1.12), tiny = D - wkm - b.km - ck < 600 / e, wk = tiny ? 0 : wkm, main = Math.max(10, Math.round(((D - wk - b.km - ck) * e) / 60)), km = r1(wk + (main * 60) / e + b.km + ck), nm = "롱런 + M 페이스";
+      return dress(s, { type: "Long", lvl: 3, tag: "롱 M", name: nm, title: titleOf(s, nm), point: POINT.long, effect: EFF[3], minutes: Math.round(10 + main + b.m + b.rest + cd), hiMin: Math.round(b.m), steps: [tiny ? "워밍업: 걷기 10분 — 천천히 시작해 점점 빠르게" : wu, `이지: E 페이스 ${main}분 (약 ${r1((main * 60) / e)}km)`, `메인: ${b.t}`, `쿨다운: ${cd}분 천천히`, ...str], km, dist: `달리기 ${km}km` });
     }
     B.sort((a, b) => b[1].m - a[1].m); // 양이 많은 것부터
     const hard = sum(B.map((b) => b[1].m + b[1].rest)) + (B.length > 1 ? 3 : 0), top = Math.max(...B.map((b) => b[0]));
@@ -143,11 +146,11 @@
   const iv = (d, sec, rest) => { const t = Math.ceil(((d / 100) * sec + rest) / 5) * 5; return `@${Math.floor(t / 60)}'${String(t % 60).padStart(2, "0")}"`; };
   function writeSwim(s, css, z, v, kind) {
     const D = +((/합계:\s*([\d,]+)m/.exec((s.steps || []).join("\n")) || [0, "0"])[1].replace(/,/g, "")) || +((/([\d,]+)m/.exec(s.dist || "") || [0, "0"])[1].replace(/,/g, "")); if (!D) return s;
-    const sec = [0, css + 18, css + 8, css + 3, css, css - 5], wu = D >= 1500 ? 400 : D >= 800 ? 200 : 100, cd = D >= 1500 ? 200 : 100;
+    const sec = [0, css + 18, css + 8, css + 3, css, css - 5], wu = D >= 3000 ? 600 : D >= 1500 ? 400 : D >= 800 ? 200 : 100, cd = D >= 3000 ? 300 : D >= 1500 ? 200 : 100;
     const drill = D >= 1200 ? keep(s, /^드릴:/)[0] : null, dm = drill ? +((/총 ([\d,]+)m/.exec(drill) || [0, "0"])[1].replace(/,/g, "")) : 0;
     let room = D - wu - cd - dm; const main = [], ks = [5, 4, 3].filter((k) => z[k] > 0).sort((a, b) => z[b] - z[a]); let hi = 0;
     ks.forEach((k) => {
-      const want = Math.min(room, (z[k] * 60 * 100) / sec[k]), L = k === 5 ? (want >= 400 ? [50, 100, 50, 25] : [50, 25]) : k === 4 ? (want >= 1200 ? [100, 200, 150] : want >= 500 ? [100, 50] : [50]) : want >= 1200 ? [200, 400, 300] : want >= 400 ? [200, 100] : [100, 50], u = rot(L, v); let n = Math.max(2, Math.min(40, Math.round(want / u)));
+      const want = Math.min(room, (z[k] * 60 * 100) / sec[k]), L = k === 5 ? (want >= 400 ? [50, 100, 50, 25] : [50, 25]) : k === 4 ? (want >= 1200 ? [100, 200, 150] : want >= 500 ? [100, 50] : [50]) : want >= 1200 ? [200, 400, 300] : want >= 400 ? [200, 100] : [100, 50], u = rot(L, v); let n = Math.max(2, Math.min(40, Math.round(want / u))); if (u === 25 && n % 2) n++;
       if (n * u > room) n = Math.floor(room / u); if (n < 1) return; room -= n * u; hi += n * u;
       main.push([k, `○${u}m × ${n} ${iv(u, sec[k], k === 5 ? (u >= 100 ? 40 : 25) : k === 4 ? (u >= 200 ? 20 : 15) : 15)} (z${k})`]);
     });
@@ -158,10 +161,21 @@
       steps: [`워밍업: ${wu}m (자유형 위주로 편하게)`, ...(drill ? [drill] : []), ...(kind === "long" ? ez : []), ...(main.length > 1 ? main.map((x, i) => `${i + 1}. 메인: ${x[1]}`) : main.map((x) => `메인: ${x[1]}`)), ...(kind === "long" ? [] : ez), `쿨다운: ${cd}m (편하게)`, `합계: ${all.toLocaleString()}m · 🧰 장비: 없음`, ...keep(s, /^보강:/)] });
   }
 
+  // 새로 쓴 훈련의 '강도 목표' 줄·부하(TSS)·힘든 정도를 그 훈련에 맞게
+  const AIM = { M: ["M", 3], T: ["T", 4], I: ["I", 5], R: ["R", 5] };
+  function finish(s, cx) {
+    const T = (l, k) => E.targetsOf(s.disc, l, cx, k), z = zonesOf(s), all = sum(z) || 1;
+    if (s.disc === "run") { const ks = s.type === "Long" ? ["M"] : s.tag.split("+").filter((k) => AIM[k]); s.targets = ks.length ? ks.flatMap((k) => T(AIM[k][1], AIM[k][0])) : s.lvl === 1 ? T(1, "Rec") : T(2, "E"); if (s.type === "Long") s.targets.push(T(2, "E")[0]); s.range = [s.minutes, s.minutes]; }
+    else { const L = [5, 4, 3].filter((k) => z[k - 1] >= 1); s.targets = (L.length ? L : [Math.min(2, s.lvl)]).flatMap((k) => T(k)); }
+    s.hiFrac = sum(z.slice(2)) / all; s.hiMin = Math.round(sum(z.slice(2))); s.tss = E.tssOf(s.minutes, s.lvl, s.hiFrac);
+    if (s.disc === "run" && cx.env && cx.env.run === "indoor") { s.steps = s.steps.flatMap((t) => (/^드릴:|^보강:/.test(t) ? [t] : E.treadmill([t]))); s.treadmill = true; }
+    return s;
+  }
+
   // ================= 한 주에 나눠 담기 =================
   const subsets = (a, max) => { const out = [[]]; a.forEach((x) => { out.slice().forEach((q) => { if (q.length < max) out.push([...q, x]); }); }); return out; };
-  function share(disc, lv, K, M, want, base, act, L) { // 고른 날들에 존별 분을 나눠요 → {날: {3,4,5}}
-    const got = {}, w = { 3: want[2], 4: want[3], 5: want[4] }, mn = MIN[disc], big = lv >= 7;
+  function share(disc, lv, K, M, want, base, act, L, one) { // 고른 날들에 존별 분을 나눠요 → {날: {3,4,5}}
+    const got = {}, w = { 3: want[2], 4: want[3], 5: want[4] }, mn = MIN[disc], big = lv >= 7 && !one;
     const capK = (d) => Math.min(L.key[lv], act[d] * (disc === "swim" ? 0.5 : 0.55)), put = (d, z, v) => { got[d] = got[d] || { 3: 0, 4: 0, 5: 0 }; got[d][z] += v; w[z] -= v; };
     const free = (d) => capK(d) - (got[d] ? got[d][3] + got[d][4] + got[d][5] : 0), ks = K.slice().sort((a, b) => act[b] - act[a]);
     ks.forEach((d, i) => { // 첫 번째 종류
@@ -176,16 +190,17 @@
   }
 
   function applyWeek(K0, plan, p, carry) {
-    const sk = plan.ctx.goal.sk, key = plan.ctx.goal.key, easyWk = K0.i === 0 || K0.recovery || K0.comeback || ["taper", "race", "trans", "peak"].includes(K0.key) || (K0.races || []).length || (K0.raceDays && (K0.raceDays.size || K0.raceDays.length));
-    if (easyWk) return K0;
+    const sk = plan.ctx.goal.sk, key = plan.ctx.goal.key, easyWk = K0.recovery || K0.comeback || ["taper", "race", "trans", "peak"].includes(K0.key) || (K0.races || []).length || Object.keys(K0.raceDays || {}).length;
+    if (easyWk) return stats(K0, null);
     const K = Object.assign({}, K0, { sessions: K0.sessions.map((s) => Object.assign({}, s, { steps: (s.steps || []).slice() })) }), all = K.sessions, days = [...new Set(all.map((s) => s.day))].sort((a, b) => a - b), first = days[0];
-    const per = (d) => { const L = plan.level; return !L ? 5 : L.per && L.per[d] && L.per[d].lv ? L.per[d].lv : L.lv; }, dO = p.dayOpts || {};
+    const per = (d) => { const L = plan.level; return !L ? 5 : perOf(L, d); }, dO = p.dayOpts || {};
+    const cx = K0.ctxW || plan.ctx, aim = []; // aim: [종목 분, 표 비율] — 화면의 '목표' 막대
     const isHard = (s) => s.lvl >= 3 && !SKIP.includes(s.type), others = (d) => all.filter((s) => s.disc !== d && isHard(s)).map((s) => s.day);
     E.discsOf(p.sport).forEach((disc) => {
       const S = all.filter((s) => s.disc === disc && !SKIP.includes(s.type)); if (!S.length) return;
-      const lv = per(disc), pct = target(sk, key, lv, p.allowHi); if (!pct) return;
+      const lv = per(disc), pct = target(sk, key, lv, p.allowHi, +p.mixLow || 0); if (!pct) return;
       const A = S.map((s) => sum(zonesOf(s))), tot = sum(A), base = pct.map((v) => (tot * v) / 100), C = (carry[disc] = carry[disc] || [0, 0, 0, 0, 0]);
-      const want = base.map((v, i) => Math.max(0, v + C[i])), act = {}; S.forEach((s, i) => { s._k = i; act[i] = A[i]; });
+      const want = base.map((v, i) => Math.max(0, v + C[i])), act = {}; S.forEach((s, i) => { act[i] = A[i]; }); aim.push([tot, pct]);
       const longI = S.findIndex((s) => s.type === "Long") >= 0 ? S.findIndex((s) => s.type === "Long") : A.indexOf(Math.max(...A)), n = Math.min(7, S.length);
       const run = disc === "run", tri = sk === "tri", wasHard = S.map(isHard);
       // 후보: 첫 훈련일(주 3일 이상)·'가볍게' 요일은 빼요
@@ -193,21 +208,23 @@
       const kn = lv <= 3 ? Math.min(1, DAYSN[disc].k[n]) : DAYSN[disc].k[n], mn = lv <= 3 ? (n >= 6 ? 1 : 0) : DAYSN[disc].m[n];
       const gap = (a, b) => Math.abs(S[a].day - S[b].day), oth = tri ? others(disc) : [];
       const lim = disc === "swim" && key === "sprint" && sk === "swim" ? { ...LIM.swim, z5: LIM.swim.z5.map((x) => x * 1.5), key: LIM.swim.key.map((x) => x * 1.1) } : LIM[disc]; // 50~100m 목표는 빠른 구간을 더 (그래도 하루 한도 안에서)
+      const up = p.mixLow ? clamp((100 - lowOf(pct)) / Math.max(1, 100 - lowOf(target(sk, key, lv, p.allowHi))), 1, 1.35) : 1; // 계획 화면에서 추천보다 세게 고르면 하루 한도도 조금 늘려요
+      const lm = up > 1 ? Object.fromEntries(Object.entries(lim).map(([k, x]) => [k, Array.isArray(x) ? x.map((q) => q * up) : Math.min(0.7, x * up)])) : lim;
       let best = null;
       if (base[2] + base[3] + base[4] > 0) subsets(ok.filter((i) => i !== longI || n <= 1), kn).forEach((Ks) => {
         if (Ks.some((a) => Ks.some((b) => a !== b && gap(a, b) < 2))) return;
         subsets(ok.filter((i) => !Ks.includes(i)), mn).forEach((Ms) => {
           if (Ms.some((a) => Ms.some((b) => a !== b && gap(a, b) < 2) || Ks.some((b) => gap(a, b) < 2))) return; // 강한 날과 숨찬 날도 이틀 연속으로 붙이지 않아요
           if (run && Ms.some((a) => a !== longI)) return;
-          const r = share(disc, lv, Ks, Ms, want, base, act, lim), used = Object.keys(r.got).length;
+          const r = share(disc, lv, Ks, Ms, want, base, act, lm, K.i === 0), used = Object.keys(r.got).length;
           const cost = r.left + used * 0.6 + Ks.filter((i) => !wasHard[i]).length * 0.8 + Ms.filter((i) => i !== longI).length * (run ? 3 : 0.5) + Ks.filter((i) => gap(i, longI) < 2).length * 0.5 + (tri ? [...Ks].filter((i) => oth.some((d) => Math.abs(d - S[i].day) < 1)).length * 4 : 0);
           if (!best || cost < best.cost - 1e-9) best = { cost, got: r.got, Ms };
         });
       });
-      const got = best ? best.got : {}, v = (K.aw || K.i) + (disc === "bike" ? 1 : 0), R = plan.ctx.run && K.vdotWeek ? E.runFrom(K.vdotWeek, "") : plan.ctx.run, ftp = (S.find((s) => s.zwift) || { zwift: {} }).zwift.ftp || null, css = plan.ctx.swim ? plan.ctx.swim.css : 125;
-      const write = (s, z, kind) => (disc === "run" ? R && writeRun(s, R, z, v + s.day, key, kind) : disc === "bike" ? writeBike(s, ftp, z, v + s.day, kind) : writeSwim(s, css, z, v + s.day, kind));
-      const plain = (s) => { if (pct[4] > 0) return; s.steps = s.steps.map((t) => t.replace(/ \+ 스트라이드 \d+초 × \d+(?: \([^)]*\))?/, "")).filter((t) => !/^(마무리|끝나고|마지막에)[^가]*(스트라이드|스프린트)/.test(t)); if (/ \+ (스트라이드|언덕 스프린트)/.test(s.name)) { const n = s.name.replace(/ \+ .*/, ""); s.title = s.title.replace(s.name, n); s.name = n; } };
-      S.forEach((s, i) => { const g = got[i]; if (g) write(s, g, best.Ms.includes(i) && i === longI ? "long" : "key"); else if (run && !wasHard[i]) { if (sum(zonesOf(s).slice(2, 4)) > 1) write(s, {}, "easy"); else plain(s); } else if (wasHard[i] || (disc === "bike" && sum(zonesOf(s).slice(2)) > 1)) { if (disc === "swim") writeSwim(s, css, {}, v + s.day, "easy"); else write(s, {}, s.type === "Rec" ? "rec" : "easy"); } });
+      const got = best ? best.got : {}, v = (K.aw || K.i) + (disc === "bike" ? 1 : 0), R = cx.run || E.runFrom(38, ""), ftp = (S.find((s) => s.zwift) || { zwift: {} }).zwift.ftp || null, css = cx.swim ? cx.swim.css : 125;
+      const write = (s, z, kind) => { if (disc === "bike" && !window.BIKELIB) return s; const t0 = s.steps; if (disc === "run") writeRun(s, R, z, v + s.day, key, kind, K.key); else if (disc === "bike") writeBike(s, ftp, z, v + s.day, kind); else writeSwim(s, css, z, v + s.day, kind); if (disc === "run" && !cx.run) s.steps = s.steps.map((t) => t.replace(/ \(\d+:\d\d\/km\)/g, "")); return s.steps === t0 ? s : finish(s, cx); }; // 달리기 기록이 없으면 페이스 숫자는 적지 않아요
+      const plain = (s) => { if (pct[4] > 0) return; s.steps = s.steps.map((t) => t.replace(/^마무리 스프린트: ([^—]*)— [^,]*, /, "마무리 리듬: $1— 빠르지만 편안하게 (Z3), ").replace(/ \+ 스트라이드 \d+초 × \d+(?: \([^)]*\))?/, "").replace(/^마무리:[^가]*(스트라이드|스프린트).*/, "쿨다운: 5분 천천히 걷기")).filter((t) => !/^(마무리|끝나고|마지막에)[^가]*(스트라이드|스프린트)/.test(t)); if (/ \+ (스트라이드|언덕 스프린트)/.test(s.name)) { const n = s.name.replace(/ \+ .*/, ""); s.title = s.title.replace(s.name, n); s.name = n; } };
+      S.forEach((s, i) => { const g = got[i]; if (g) write(s, g, best.Ms.includes(i) && i === longI ? "long" : "key"); else if (run && !wasHard[i]) { if (sum(zonesOf(s).slice(2, 4)) > 1) write(s, {}, "easy"); else plain(s); } else if (wasHard[i] || (disc === "bike" && sum(zonesOf(s).slice(2)) > 1)) { write(s, {}, disc !== "swim" && s.type === "Rec" ? "rec" : "easy"); } });
       // Z1과 Z2의 비율: 회복 날과 편한 날을 바꿔 가며 표에 가깝게 (강한 날 바로 뒤는 회복 먼저)
       const cur = () => S.map(zonesOf).reduce((a, z) => a.map((x, i) => x + z[i]), [0, 0, 0, 0, 0]), ez = S.map((s, i) => i).filter((i) => !got[i] && i !== longI);
       if (disc !== "swim") for (let t = 0; t < 4; t++) {
@@ -217,17 +234,32 @@
       }
       // 못 채운(넘친) 분은 다음 주로 — 최대 2주치
       const z = cur(), q = sum(z); pct.forEach((pc, i) => { const b = (q * pc) / 100; C[i] = clamp(C[i] + b - z[i], -b * 2, Math.max(b * 2, i > 1 && pc > 0 ? MIN[disc][i] * 1.2 : 0)); });
-      S.forEach((s) => { delete s._k; });
     });
-    K.total = sum(all.map((s) => s.minutes || 0)); K.mix = true; return K;
+    K.total = sum(all.map((s) => s.minutes || 0)); K.mix = true;
+    const w = sum(aim.map((a) => a[0])) || 1; return stats(K, aim.length ? [0, 1, 2, 3, 4].map((i) => sum(aim.map((a) => a[0] * a[1][i])) / w) : null);
+  }
+  // 한 주의 숫자: 존별 분(zones)·종목별(zonesBy)·목표 비율(zoneTo) + 예전 화면이 쓰는 저강도 % 와 안내 글
+  function stats(K0, to) {
+    const K = to ? K0 : Object.assign({}, K0), by = {}, z = [0, 0, 0, 0, 0];
+    K.sessions.forEach((s) => { if (s.type === "Race") return; const q = zonesOf(s), b = (by[s.disc] = by[s.disc] || [0, 0, 0, 0, 0]); q.forEach((v, i) => { z[i] += v; b[i] += v; }); });
+    const t = sum(z);
+    Object.assign(K, { zones: z, zonesBy: by, zoneTo: to, byDist: false, levelCap: false, ratio: null, lowPct: t ? Math.round((lowOf(z) / t) * 100) : 100, tss: sum(K.sessions.map((s) => s.tss || 0)) });
+    if (to) { K.lowTarget = K.planLow = K.userLow = Math.round(lowOf(to)); }
+    const bm = sum(K.sessions.filter((s) => s.zwift).map((s) => s.minutes));
+    K.notes = (K.notes || []).filter((x) => !/^⚖️ 강도 비율|^🔥 레벨|^🚀 레벨|^⚠️ 레벨 [4-6]|^⚡ 이번 주 구성|^이번 주 달리기 약 [\d.]+km 기준/.test(x)).map((x) => (bm && /^🎯 이번 주 목표/.test(x) ? x.replace(/자전거 약 [^·(—]+?(?= [·(—]|$)/, `자전거 약 ${E.minLabel(bm)}`) : x));
+    return K;
   }
 
   const build0 = E.buildPlan;
   E.buildPlan = (p) => {
-    const plan = build0(p); if (!p || p.zoneMix !== "table" || !["polarized", "pyramidal", undefined].includes(p.philosophy) || !window.GRAPH) return plan;
+    const plan = build0(p); if (!p || p.zoneMix === "off" || !["polarized", "pyramidal", undefined].includes(p.philosophy) || !window.GRAPH) return plan;
     const w0 = plan.week, C = {}, carry = {};
     plan.week = (i) => { for (let j = 0; j <= i; j++) if (!C[j]) C[j] = applyWeek(w0(j), plan, p, carry); return C[i]; };
     return plan;
   };
-  TS.mix = { REF, target, zonesOf };
+  // 종목 레벨 (쉬다 복귀한 사람은 전체 레벨이 내려간 만큼 같이 내려요)
+  function perOf(L, d) { return L.per && L.per[d] && L.per[d].lv ? Math.max(1, L.per[d].lv - (L.before ? L.before - L.lv : 0)) : L.lv; }
+  // 이 사람의 목표 비율(추천값): 종목이 여럿이면 종목 레벨의 가운데 값
+  const recOf = (p, low) => { const L = E.levelOf(p), g = E.goalOf(p); if (!L || !g) return null; const T = E.discsOf(p.sport).map((d) => target(g.sk, g.key, perOf(L, d), p.allowHi, low)).filter(Boolean); return T.length ? [0, 1, 2, 3, 4].map((i) => sum(T.map((z) => z[i])) / T.length) : null; };
+  TS.mix = { REF, target, zonesOf, recOf, lowOf };
 })();

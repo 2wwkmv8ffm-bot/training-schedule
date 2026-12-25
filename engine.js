@@ -323,12 +323,20 @@
     return `심박 ${idx.map((i) => T[i][0]).join("–")}: ${range}${disc === "swim" ? " (수영은 10~15 낮게 나와요 — RPE 우선)" : ""}`;
   }
   const RPE = { 1: "1–2", 2: "3–4", 3: "5–6", 4: "7–8", 5: "9–10" };
+  // 훈련 하나의 '강도 목표' 줄: 페이스·와트·심박 (k: 달리기 페이스 이름 E·M·T·I·R / 회복은 "Rec")
+  function targetsOf(disc, lvl, ctx, k) {
+    const H = ctx.H, R = ctx.run, S = ctx.swim, B = ctx.bike;
+    if (disc === "run") return (k === "Rec" ? [R ? `E 페이스(${fmt(R.E[1])}/km)보다 느리게` : "RPE 1–2", hrText("run", 1, H, ctx.phil)]
+      : [R ? `${k} 페이스: ${runPaceText(R, k)}` : `${k} 페이스: 달리기 기록을 입력하면 계산돼요`, hrText("run", lvl, H, ctx.phil)]).filter(Boolean);
+    if (disc === "bike") { const [, , lo, hi] = COGGAN[lvl - 1]; return [B ? `FTP ${lo}–${hi}%: ${watt(B.ftp, lo, hi)}` : `FTP ${lo}–${hi}% (FTP를 입력하면 와트로 계산돼요)`, hrText("bike", lvl, H, ctx.phil)].filter(Boolean); }
+    return [S ? `${SWIM_Z[lvl - 1][0]}: ${swimPace(S.css, lvl - 1)}` : `${SWIM_Z[lvl - 1][0]}: CSS를 측정하면 계산돼요`];
+  }
 
   // ---------- 훈련 방식 ----------
   const PHIL = {
-    polarized: { name: "폴라리제드", by: "스티븐 세일러 · 맷 피츠제럴드",
-      desc: "훈련 시간의 약 80%는 저강도(Z1–2), 20%는 중·고강도. 쉬운 날은 확실히 쉽게, 힘든 날은 확실히 힘들게. 고강도는 주 2회면 충분해요.",
-      descEasy: "훈련의 약 80%는 대화가 될 만큼 아주 편하게, 20%만 확실히 힘들게 해요. 쉬운 날은 푹 쉬듯 천천히, 힘든 날은 제대로. 힘든 날은 일주일에 2번이면 충분해요. 가장 안전하고 무난해서 처음이라면 이 방식을 추천해요." },
+    polarized: { name: "목표 맞춤", by: "스티븐 세일러 · 맷 피츠제럴드",
+      desc: "Z1·Z2를 가장 많이, 그다음 Z3, Z4·Z5는 가장 적게 해요. 짧은 대회는 Z4·Z5를, 긴 대회는 Z3를 조금 더 넣고, 레벨마다 비율이 달라요.",
+      descEasy: "대부분은 대화가 될 만큼 편하게, 조금은 숨차게, 아주 힘든 훈련은 가장 적게 해요. 목표 거리와 레벨에 맞춰 비율이 정해져요. 가장 무난해서 처음이라면 이 방식을 추천해요." },
     norwegian: { name: "노르웨이 방식 (역치)", by: "잉에브릭트센·블루멘펠트·이덴",
       desc: "역치 바로 아래(젖산 2.0~3.0mmol)에서 많은 양을 쌓고 나머지 날은 진짜 쉽게. 아마추어는 3주에 한 번 더블 역치(하루 2회)부터 시작해요.",
       descEasy: "쉬운 날·힘든 날로 나누는 대신, ‘적당히 힘든’ 세기로 자주 반복해요. 강도가 조금 더 있어요." },
@@ -785,6 +793,7 @@
     return steps.map((t) => {
       let s = t.replace(/(\d{1,2}):(\d{2})(?:\s?[–~-]\s?(\d{1,2}):(\d{2}))?\s?\/km/g, (m, a, b, c, d) => `${m} (${c ? `${kmh(c, d)}–${kmh(a, b)}` : kmh(a, b)}km/h)`);
       if (brick) return s;
+      s = s.replace(/흙길·공원 같은 부드러운 길에서 /, "");
       if (/^드릴:/.test(s) && /러닝 드릴/.test(s)) s = `드릴: 트레드밀 옆 평평한 바닥에서 제자리 A스킵 · 하이니 · 버트킥 각 20초 × 2 → 트레드밀 위에서 빠른 걸음 → 가속 20초 × 3 (약 ${(/(\d+)분/.exec(s) || [0, 8])[1]}분) — 📖 드릴 가이드`;
       if (/^메인:/.test(s) && /언덕|오르막/.test(s)) { // 🏠 트레드밀 언덕: 순서대로 쉽게
         const m = s.match(/(\d+)m[^×]*× (\d+)회/), g = (s.match(/경사 ([\d~]+)%/) || [])[1] || "5~7", fast = /평지 100m|빠르게 ×/.test(s) && /꼭대기/.test(s);
@@ -2812,6 +2821,7 @@
         s.hiFrac = (z6[3] + z6[4] + z6[5]) / 100;
         s.hiMin = Math.round(wm * s.hiFrac);
         s.tss = tssOf(wm, s.lvl, s.hiFrac);
+        s.targets = targetsOf("bike", s.lvl, ctx);
         s.hiText = null;
         s.zwift = { zones: z6, segs, ftp, intensity: w.i, sp: window.BIKELIB.sp(segs), min: wm, focus: w.f };
         s.steps = window.BIKELIB.stepsText(segs, ftp)
@@ -2954,17 +2964,17 @@
       if (level && level.lv >= 4 && level.lv <= 6 && !capOn && i === 0) r.notes.push(`⚠️ 레벨 ${level.lv}이지만 본인 선택으로 설정한 비율(${lowTarget0}:${100 - lowTarget0})대로 강도를 올렸어요. 다음 날까지 피곤하거나 아픈 곳이 있으면 '강도 비율 조절'에서 90:10으로 낮춰 주세요.`);
       if (level && level.lv >= 7 && i === 0) r.notes.push(`🚀 레벨 ${level.lv}(${level.name}) — 강한 훈련에 적응된 단계라 설정한 비율(${lowTarget0}:${100 - lowTarget0}) 그대로 넣어요.`);
       if (prog && prog.pace && ["r4", "taper", "race", "peak", "build2"].includes(wk.key)) r.notes.push(`🏁 목표 레이스 페이스 ${fmt(prog.pace)}/km — 레이스 특화 시기라 M·T 세션 일부와 오프너를 이 페이스로 연습해요.`);
-      return { ...wk, ...r, sig, hardSigs, total: m.tot, lowPct: m.low, lowTarget: wkLow, planLow: lowTarget, userLow: lowTarget0, levelCap: capOn && baseLow > lowTarget0, byDist: m.byDist, vdotWeek: cw.run ? cw.run.vdot : null, tss: r.sessions.reduce((a, s) => a + (s.tss || 0), 0) };
+      return { ...wk, ...r, sig, hardSigs, total: m.tot, lowPct: m.low, lowTarget: wkLow, planLow: lowTarget, userLow: lowTarget0, levelCap: capOn && baseLow > lowTarget0, byDist: m.byDist, vdotWeek: cw.run ? cw.run.vdot : null, ctxW: cw, tss: r.sessions.reduce((a, s) => a + (s.tss || 0), 0) };
     })());
     // 📈 체력(CTL·42일)·피로(ATL·7일)·컨디션(TSB) 예상 — TrainingPeaks 퍼포먼스 매니지먼트 차트 방식
     let pmcCache = null;
     function pmc(nWeeks = 52) {
       if (pmcCache && pmcCache.n >= nWeeks) return pmcCache;
-      const w0 = week(0);
+      const w0 = api.week(0);
       let ctl = Math.max(20, (w0.tss || 0) / 7 * 0.85), atl = ctl; // 지금 하던 양을 꾸준히 해 왔다고 가정해서 시작
       const weeks = [], races = [];
       for (let i = 0; i < nWeeks; i++) {
-        const W = week(i), startCtl = ctl;
+        const W = api.week(i), startCtl = ctl;
         const daily = [0, 0, 0, 0, 0, 0, 0];
         W.sessions.forEach((s) => { daily[s.day] += s.tss || 0; });
         for (let d = 0; d < 7; d++) {
@@ -2982,10 +2992,10 @@
     // 이번 주가 저강도 위주라면, 몇 주 뒤부터 강도가 올라가는지 알려주기
     const intense = (w) => w.sessions.some((s) => s.lvl >= 4 && s.type !== "Test" && s.type !== "Race");
     function intensityNote(i) {
-      const w = week(i);
+      const w = api.week(i);
       if (intense(w)) return { level: "high", text: `이번 주는 강도 훈련(${w.sessions.filter((s) => s.lvl >= 4 && s.type !== "Test").map((s) => s.tag).join(", ")})이 들어가는 주예요. 그 외의 날은 꼭 쉽게!` };
       for (let j = i + 1; j < 52; j++) {
-        const x = week(j);
+        const x = api.week(j);
         if (intense(x)) {
           const d = x.start;
           return { level: "low", text: `${w.recovery ? "회복 주라 양과 강도를 줄였어요." : "지금은 몸을 만드는 시기라 저강도 위주예요 (주 1회 가벼운 지속주·템포만)."} ${j - i}주 뒤(${d.getMonth() + 1}/${d.getDate()}, ${x.phase.name})부터 인터벌·역치 등 강도가 올라가요.` };
@@ -3058,7 +3068,8 @@
     const dO = p.dayOpts || {};
     const dayTot = (p.days || []).reduce((a, d) => a + (num((dO[d] || {}).min) || sMin), 0) || n * sMin;
     const avail = (wh ? Math.min(wh * 60, dayTot) : dayTot) / 60;
-    return { ctx, season: ss, week, gap, availHours: avail, intensityNote, level, prog, feas, pmc };
+    const api = { ctx, season: ss, week, gap, availHours: avail, intensityNote, level, prog, feas, pmc }; // api.week: mix.js가 강도 비율 표에 맞춘 주로 바꿔 끼워요
+    return api;
   }
 
   // 문진표에 적을 수 있는 현실적인 범위 (이 밖의 숫자는 계획이 이상해져요)
@@ -3074,7 +3085,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, PLAN_V: "6", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "7", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };

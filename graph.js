@@ -164,7 +164,7 @@
     }
     if (/^드릴/.test(label)) {
       const n = /총\s*(\d[\d,]*)m/.exec(body), one = +(/×\s*(\d+)m/.exec(body) || [0, 50])[1], tot = n ? meters(n[1], "m") : 0;
-      for (let i = 0, c = Math.round(tot / one); i < c; i++) rep(one, 1.5, i === c - 1, 1.2);
+      for (let i = 0, c = Math.round(tot / one); i < c; i++) rep(one, 2, i === c - 1, 1.2);
       return { name: "드릴", out };
     }
     const top = /최대 노력|스프린트|빠르게/.test(label + body) && !zoneIn(body) ? 5 : /레이스 페이스/.test(body) ? Math.max(4, base || 4) : /CSS/.test(body) ? 3 : /개인혼영/.test(label) ? 3 : /^(기술|킥|풀)/.test(label) ? 2 : base || 2;
