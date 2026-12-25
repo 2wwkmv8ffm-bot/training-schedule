@@ -2,7 +2,7 @@
 const Z=require('./zmix.js');const s=process.argv[2];const W=Z.load();
 const EV={수영:['sprint','middle','distance','ow'],자전거:['tt','road','gran','crit'],육상:['5K','10K','half','full'],철인3종:['sprint','olympic','half','full']}[s];
 const bad={},ex={};const B=(k,t)=>{bad[k]=(bad[k]||0)+1;ex[k]=ex[k]||t};let weeks=0,dk=[],dm=[],hi=0;const kmOf=(x)=>+((/([\d.,]+)(km|m)/.exec(x.dist||'')||[0,'0'])[1].replace(/,/g,''));
-for(const nd of (process.argv[3]||"2,3,4,5,6,7").split(",").map(Number))for(const e of EV)for(let lv=1;lv<=10;lv++){const p0=Z.prof(s,e,lv,nd,{zoneMix:'off'}),p1=Z.prof(s,e,lv,nd);W.__p=p1;const A=W.TS.E.buildPlan(p0),P=W.TS.E.buildPlan(p1);
+for(const nd of (process.argv[3]||"2,3,4,5,6,7").split(",").map(Number))for(const e of EV)for(let lv=1;lv<=10;lv++){const ph=process.env.PHIL||'polarized',p0=Z.prof(s,e,lv,nd,{zoneMix:'off',philosophy:ph}),p1=Z.prof(s,e,lv,nd,{philosophy:ph});W.__p=p1;const A=W.TS.E.buildPlan(p0),P=W.TS.E.buildPlan(p1);
 for(let w=0;w<26;w++){const a=A.week(w),K=P.week(w),tag=`${e} L${lv} ${nd}일 ${w}주`;if(K===a||!K.mix)continue;weeks++;const days=[...new Set(K.sessions.map(x=>x.day))].sort((x,y)=>x-y),H=K.sessions.filter(x=>x.lvl>=3&&!['Test','Opener','Race'].includes(x.type)&&x.disc!=='brick');
 if(days.length!==new Set(a.sessions.map(x=>x.day)).size)B('요일이 바뀜',tag);
 if(days.length>2&&H.some(x=>x.day===days[0]))B('첫날 강함',tag);

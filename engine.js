@@ -327,6 +327,7 @@
   function targetsOf(disc, lvl, ctx, k) {
     const H = ctx.H, R = ctx.run, S = ctx.swim, B = ctx.bike;
     if (disc === "run") return (k === "Rec" ? [R ? `E 페이스(${fmt(R.E[1])}/km)보다 느리게` : "RPE 1–2", hrText("run", 1, H, ctx.phil)]
+      : k === "Nor" ? [R ? `페이스: ${fmt(R.T + 3)}–${fmt(R.T + 6)} /km` : "RPE 6–7", hrText("run", 4, H, ctx.phil)]
       : [R ? `${k} 페이스: ${runPaceText(R, k)}` : `${k} 페이스: 달리기 기록을 입력하면 계산돼요`, hrText("run", lvl, H, ctx.phil)]).filter(Boolean);
     if (disc === "bike") { const [, , lo, hi] = COGGAN[lvl - 1]; return [B ? `FTP ${lo}–${hi}%: ${watt(B.ftp, lo, hi)}` : `FTP ${lo}–${hi}% (FTP를 입력하면 와트로 계산돼요)`, hrText("bike", lvl, H, ctx.phil)].filter(Boolean); }
     return [S ? `${SWIM_Z[lvl - 1][0]}: ${swimPace(S.css, lvl - 1)}` : `${SWIM_Z[lvl - 1][0]}: CSS를 측정하면 계산돼요`];
@@ -338,10 +339,10 @@
       desc: "Z1·Z2를 가장 많이, 그다음 Z3, Z4·Z5는 가장 적게 해요. 짧은 대회는 Z4·Z5를, 긴 대회는 Z3를 조금 더 넣고, 레벨마다 비율이 달라요.",
       descEasy: "대부분은 대화가 될 만큼 편하게, 조금은 숨차게, 아주 힘든 훈련은 가장 적게 해요. 목표 거리와 레벨에 맞춰 비율이 정해져요. 가장 무난해서 처음이라면 이 방식을 추천해요." },
     norwegian: { name: "노르웨이 방식 (역치)", by: "잉에브릭트센·블루멘펠트·이덴",
-      desc: "역치 바로 아래(젖산 2.0~3.0mmol)에서 많은 양을 쌓고 나머지 날은 진짜 쉽게. 아마추어는 3주에 한 번 더블 역치(하루 2회)부터 시작해요.",
+      desc: "역치 바로 아래(젖산 2.0~3.0mmol)에서 많은 양을 쌓고 나머지 날은 진짜 쉽게. 레벨 7부터는 하루에 역치를 두 번 하는 '더블 역치'도 해요.",
       descEasy: "쉬운 날·힘든 날로 나누는 대신, ‘적당히 힘든’ 세기로 자주 반복해요. 강도가 조금 더 있어요." },
     maf: { name: "MAF (심박 상한 훈련)", by: "필 마페톤",
-      desc: "180 − 나이(건강 상태로 보정)를 상한으로, 그보다 10 낮은 범위에서 훈련해 유산소 기초를 만들어요. 기초기에는 고강도를 하지 않아요.",
+      desc: "180 − 나이(건강 상태로 보정)를 상한으로, 그보다 10 낮은 범위에서 훈련해 유산소 기초를 만들어요. 기초기에는 고강도를 하지 않고, 그 뒤에 조금만 넣어요.",
       descEasy: "심박수에 상한선을 정해 두고(대략 180에서 내 나이를 뺀 값), 그 아래에서만 천천히 달려 유산소 기초를 탄탄히 쌓아요. 처음 몇 달은 숨이 턱까지 차는 고강도를 아예 하지 않아요." },
   };
   // 초보용(쉬운 설명)이 켜져 있으면 쉬운 버전을, 아니면 원래 설명을 돌려줘요
@@ -620,7 +621,7 @@
       case "MAF": return { lvl: 2, tag: "MAF", name: "MAF 런", point: "심박이 MAF 상한을 넘으면 속도를 줄이거나 걸어요. 같은 심박에서 점점 빨라지는 게 목표예요.",
         steps: [`${min}분 내내 MAF 심박 범위`], targets: [hrText("run", 2, H, "maf") || "MAF: 나이를 입력해 주세요"], effect: "지방 대사와 유산소 기초를 무리 없이 키워요." };
       case "Test": return ctx.phil === "maf"
-        ? { lvl: 3, tag: "테스트", name: "MAF 테스트", point: "같은 코스에서 4주마다 비교. 같은 심박에서 빨라지면 성장한 거예요.",
+        ? { lvl: 2, tag: "테스트", name: "MAF 테스트", point: "같은 코스에서 4주마다 비교. 같은 심박에서 빨라지면 성장한 거예요.",
           steps: ["워밍업 15분", "MAF 심박으로 5km — 1km마다 페이스 기록", "쿨다운 10분"], targets: [hrText("run", 2, H, "maf") || "-"], effect: "유산소 기초 성장 확인.", hiFrac: 0 }
         : { lvl: 5, tag: "테스트", name: "5K 타임트라이얼 / LTHR 테스트", point: "결과를 문진표에 입력하면 VDOT·페이스·심박 존이 다시 계산돼요. (4~6주마다 다시 측정하면 좋아요)",
           steps: [wu, "A) 5km 최대 노력 → '5km 최고 기록'에 입력", "B) 또는 혼자 30분 최대로: 10분째 랩 → 마지막 20분 평균 심박 = 러닝 LTHR", cd],
@@ -1889,6 +1890,8 @@
     Object.keys(plan).forEach((d) => {
       const [x, t] = plan[d];
       if (pref(+d) === "easy" && !EASY.includes(t) && !["Long", "MAF", "Opener", "BrickE"].includes(t)) { if (x === "brick") { plan[d] = ["brick", "BrickE"]; } else { plan[d] = [x, easyType(x, phil, phase)]; } } // 가볍게 날: 브릭은 강도 없는 '쉬운 브릭'으로 유지 (없애지 않음)
+      else if (x === "brick" && t === "Brick" && phil === "maf") plan[d] = ["brick", "BrickE"]; // MAF: 브릭도 심박 상한 아래로
+      else if (x === "bike" && t === "Race" && phil === "maf") plan[d] = ["bike", "MAF"]; // MAF: 레이스 강도 라이딩 대신 심박 상한 아래로
     });
     if (cbw && cbw.easy) Object.keys(plan).forEach((d) => { // 복귀 앞 절반: 브릭·질 훈련 없이 쉬운 강도만
       const [x, t] = plan[d];
@@ -2180,7 +2183,7 @@
     units.forEach((u) => {
       if (u.p[0] !== "brick") return;
       const man = brickManual(u.d), o = sessDist[u.k];
-      const easyBrick = u.p[1] === "BrickE" && !man; // 쉬운 날 '이어하기': 직접 설정 없으면 자전거:달리기 시간 50:50
+      const easyBrick = u.p[1] === "BrickE" && !man && (phil !== "maf" || pref(u.d) === "easy"); // 쉬운 날 '이어하기': 직접 설정 없으면 자전거:달리기 시간 50:50
       if ((!man && !easyBrick) || !o) return;
       const lvl = lvlOf(u.p[1]);
       let bikeMin, runMin;
