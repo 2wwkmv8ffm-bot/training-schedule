@@ -111,13 +111,13 @@
     if (!d) { d = document.createElement("dialog"); d.id = "raceDlg"; document.body.appendChild(d); }
     const draw = () => {
       d.innerHTML = `<div style="padding:18px;display:grid;gap:12px;max-height:88vh;overflow:auto">
-        <div class="spread"><b style="font-size:17px">🏁 대회 추가</b><button type="button" class="link" data-r="x" style="font-size:20px">✕</button></div>
+        <div class="spread"><b style="font-size:17px">대회 추가</b><button type="button" class="link" data-r="x" style="font-size:20px">✕</button></div>
         <div class="fields" style="grid-template-columns:1fr 1fr"><label>대회 이름<input id="rName" value="${esc(st.name)}" placeholder="예: 춘천마라톤" /></label>
           <label>날짜<input id="rDate" type="date" min="${iso(new Date())}" value="${esc(st.date)}" /></label></div>
         ${(() => { // 종목과 대회가 안 맞으면 알려주기 (예: 수영 종목인데 마라톤 대회)
           const nm = (st.name || "").toLowerCase();
           const want = /마라톤|러닝|10k|5k|하프|풀코스/.test(nm) && !/철인|트라이|아이언/.test(nm) ? "육상" : /철인|트라이|아이언/.test(nm) ? "철인3종" : /그란폰도|자전거|사이클|라이딩/.test(nm) ? "자전거" : /수영|오픈워터/.test(nm) ? "수영" : null;
-          return want && want !== profile.sport && !(want === "육상" && profile.sport === "철인3종") ? `<div class="note" style="margin:0">💡 지금 종목은 <b>${esc(profile.sport)}</b>이에요. '${esc(st.name)}'가 ${want} 대회라면 홈 오른쪽 위 종목 버튼에서 <b>${want}</b>으로 바꾼 뒤 추가해 주세요 — 그래야 거리·훈련이 맞게 짜여요.</div>` : "";
+          return want && want !== profile.sport && !(want === "육상" && profile.sport === "철인3종") ? `<div class="note" style="margin:0">지금 종목은 <b>${esc(profile.sport)}</b>이에요. '${esc(st.name)}'가 ${want} 대회라면 홈 오른쪽 위 종목 버튼에서 <b>${want}</b>으로 바꾼 뒤 추가해 주세요 — 그래야 거리·훈련이 맞게 짜여요.</div>` : "";
         })()}
         <div><div class="eyebrow" style="margin:0 0 6px">어떤 거리를 뛰나요? <span class="hint">(${esc(profile.sport)} 종목 기준)</span></div>
           <div class="chips">${goals.map(([k, n]) => `<button type="button" class="chip${st.ev === k ? " on" : ""}" data-ev="${k}">${esc(n)}</button>`).join("")}<button type="button" class="chip${st.ev === "etc" ? " on" : ""}" data-ev="etc">기타</button></div>
@@ -142,7 +142,7 @@
         p.bySport = p.bySport || {}; if (p.sport) p.bySport[p.sport] = pickSport(p);
         await saveProfile(p); setProfile(p);
         d.close();
-        await askScheduleChange(`🏁 ${st.name || "대회"} (${(goals.find((g) => g[0] === st.ev) || [0, evName])[1]}) · ${st.date.slice(5).replace("-", "/")} 를 등록했어요.`, st.pri);
+        await askScheduleChange(`${st.name || "대회"} (${(goals.find((g) => g[0] === st.ev) || [0, evName])[1]}) · ${st.date.slice(5).replace("-", "/")} 를 등록했어요.`, st.pri);
       };
     };
     draw();
@@ -155,18 +155,18 @@
     p.env = Object.assign({}, p.env, { [kind]: v });
     p.bySport = p.bySport || {}; if (p.sport) p.bySport[p.sport] = pickSport(p);
     await saveProfile(p); setProfile(p);
-    toastP(kind === "run" ? (v === "indoor" ? "🏠 트레드밀로 바꿨어요 — 페이스 옆에 속도(km/h), 언덕은 경사(%)로 알려 드려요" : "🌳 야외로 바꿨어요") : v === "indoor" ? "🏠 실내로 바꿨어요 — 자전거 훈련에 8분 이내 페달링 드릴이 들어가요" : "🌳 야외로 바꿨어요");
+    toastP(kind === "run" ? (v === "indoor" ? "트레드밀로 바꿨어요 — 페이스 옆에 속도(km/h), 언덕은 경사(%)로 알려 드려요" : "야외로 바꿨어요") : v === "indoor" ? "실내로 바꿨어요 — 자전거 훈련에 8분 이내 페달링 드릴이 들어가요" : "야외로 바꿨어요");
   }
   async function removeRace(idx) {
     if (!profile || !profile.races || !profile.races[idx]) return;
     const r = profile.races[idx];
-    if (!await TS.ask(`🏁 ${r.name || "대회"} (${r.date})를 삭제할까요?`, "삭제", "취소")) return;
+    if (!await TS.ask(`${r.name || "대회"} (${r.date})를 삭제할까요?`, "삭제", "취소")) return;
     const p = clone(profile);
     p.races.splice(idx, 1);
     p.holdSync = true;
     p.bySport = p.bySport || {}; if (p.sport) p.bySport[p.sport] = pickSport(p);
     await saveProfile(p); setProfile(p);
-    await askScheduleChange(`🗑 ${r.name || "대회"}를 삭제했어요.`, r.priority);
+    await askScheduleChange(`${r.name || "대회"}를 삭제했어요.`, r.priority);
   }
   async function askScheduleChange(head, pri) {
     const yes = await TS.ask(`${head}\n\n이 대회 일정에 맞춰 스케줄도 바꿀까요?\n• 대회 2주 전 조정기 · 대회 날 · 대회 후 회복이 들어가요${pri === "A" ? "\n• A 대회라 시즌 계획(기초 → 강화 → 조정기)도 이 날짜에 맞춰져요" : ""}\n• 완료한 훈련 · 코치로 바꾼 날 · 직접 넣은 일정은 그대로예요`, "네, 바꿔줘", "나중에");
@@ -1203,7 +1203,7 @@
   }
   // ═══ 훈련 계획 화면 '흐름': 큰 숫자 → 훈련량 곡선 → 강도 막대 → 주(또는 날) 목록 ═══
   const dCat = (s) => (s.disc === "brick" ? "브릭" : DISC[s.disc].cat);
-  const flIco = (s) => (s.type === "Race" ? '<i class="fl-i race">🏁</i>' : `<i class="fl-i" style="--z:${LV_COLOR[s.lvl - 1]}">${TS.spIco(dCat(s))}</i>`);
+  const flIco = (s) => (s.type === "Race" ? `<i class="fl-i race">${TS.ICO.flag}</i>` : `<i class="fl-i" style="--z:${LV_COLOR[s.lvl - 1]}">${TS.spIco(dCat(s))}</i>`);
   const bareT = (s) => s.title.replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^.*?· /, ""), slotT = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title) || [])[1] || "";
   const mdKo = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
   const svgP = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -1232,7 +1232,7 @@
       <defs><linearGradient id="flG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".5"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
       <path d="${d} V${H} H${X(0)}Z" fill="url(#flG)"/><path d="${d}" fill="none" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
       ${pts.map((q, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(q.v).toFixed(1)}" r="${i === top ? 6.5 : small ? 3.4 : 4.3}" fill="${q.race ? "#ef4444" : i === top ? "#fff" : "#60a5fa"}" stroke="var(--bg)" stroke-width="2.5"/>`).join("")}
-      ${pts.map((q, i) => (q.l && (!small || i % 4 === 0 || q.race) ? `<text x="${X(i).toFixed(1)}" y="${H + 15}" text-anchor="${i === 0 && !small && n < 7 ? "start" : i === n - 1 ? (n < 7 || small ? "end" : "middle") : i === 0 && small ? "start" : "middle"}" ${i === 0 && n < 7 ? `dx="${-pad}"` : i === n - 1 && (n < 7 || small) ? `dx="${pad}"` : ""} font-size="11.5" font-weight="600" fill="var(--faint)">${q.race ? "🏁" : esc(q.l)}</text>` : "")).join("")}</svg>`;
+      ${pts.map((q, i) => (q.race ? `<path d="M6 21V4.500M6 5c2-1.200 4-1.200 6 0s4 1.200 6 0v8.500c-2 1.200-4 1.200-6 0s-4-1.200-6 0" transform="translate(${Math.min(Math.max(X(i) - 7, 0), W - 14).toFixed(1)} ${H + 3}) scale(.62)" fill="none" stroke="#f87171" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : q.l && (!small || i % 4 === 0) ? `<text x="${X(i).toFixed(1)}" y="${H + 15}" text-anchor="${i === 0 && !small && n < 7 ? "start" : i === n - 1 ? (n < 7 || small ? "end" : "middle") : i === 0 && small ? "start" : "middle"}" ${i === 0 && n < 7 ? `dx="${-pad}"` : i === n - 1 && (n < 7 || small) ? `dx="${pad}"` : ""} font-size="11.5" font-weight="600" fill="var(--faint)">${esc(q.l)}</text>` : "")).join("")}</svg>`;
   }
   // 쉬운 말로 이 주가 어떤 주인지 (회복·대회·조정이 아니면 앞 주와 훈련량을 비교)
   function wkWord(W, list) {
@@ -1320,16 +1320,16 @@
     const ok = Math.abs(low - tg) <= 2;
     // 왜 설정한 비율과 다른지 꼭 설명해요
     const why = [];
-    if (plan && plan.ctx && plan.ctx.phil === "maf") why.push("💚 지금 훈련 방식이 MAF(심박 낮게 유지)라 기초기에는 저강도 100%로 짜요. 다른 강도도 넣으려면 아래 ‘목표 맞춤으로 바꾸기’를 누르세요");
-    if (tapWk) why.push(`🏁 조정기라 운동량은 줄이고(평소의 50~90%) 고강도는 ${100 - tg}%만 넣었어요 — 레이스 페이스 감각은 유지하고 피로는 빼는 시기예요`);
-    else if (W && W.levelCap && plan && plan.level) why.push(`🏅 레벨 ${plan.level.lv}(${plan.level.name})이라 고강도를 최대 ${100 - tg}%까지만 넣었어요 (설정 ${W.userLow}:${100 - W.userLow}). 몸이 적응해 레벨이 오르면 설정한 비율에 가까워져요`);
-    if (W && W.comeback) why.push(`🔄 복귀 ${W.comeback.k}/${W.comeback.n}주차라 ${W.comeback.easy ? "강한 훈련 없이" : "가벼운 질 훈련 1회만"} 넣었어요`);
+    if (plan && plan.ctx && plan.ctx.phil === "maf") why.push("지금 훈련 방식이 MAF(심박 낮게 유지)라 기초기에는 저강도 100%로 짜요. 다른 강도도 넣으려면 아래 ‘목표 맞춤으로 바꾸기’를 누르세요");
+    if (tapWk) why.push(`조정기라 운동량은 줄이고(평소의 50~90%) 고강도는 ${100 - tg}%만 넣었어요 — 레이스 페이스 감각은 유지하고 피로는 빼는 시기예요`);
+    else if (W && W.levelCap && plan && plan.level) why.push(`레벨 ${plan.level.lv}(${plan.level.name})이라 고강도를 최대 ${100 - tg}%까지만 넣었어요 (설정 ${W.userLow}:${100 - W.userLow}). 몸이 적응해 레벨이 오르면 설정한 비율에 가까워져요`);
+    if (W && W.comeback) why.push(`복귀 ${W.comeback.k}/${W.comeback.n}주차라 ${W.comeback.easy ? "강한 훈련 없이" : "가벼운 질 훈련 1회만"} 넣었어요`);
     const msg = ok ? `✓ 이번 주 목표 비율(${tg}:${100 - tg})에 맞췄어요`
       : low > tg ? (easyWk ? (W.recovery ? "회복 주라 쉬운 강도로만 짰어요 — 쌓인 피로를 빼고 다음 주에 다시 비율대로 해요" : "전환기·복귀 초기라 쉬운 강도로만 짰어요") : "거리 목표가 없는 종목은 시간 기준이라 조금 차이가 날 수 있어요")
       : `고강도 비중이 목표(${100 - tg}%)보다 높은 주예요 — 쉬운 날은 꼭 쉽게`;
     const fv = (x, v) => (x === "swim" ? `${(Math.round(v / 50) * 50).toLocaleString()}m` : `${Math.round(v * 10) / 10}km`);
     const rv = (x, r, v) => (r.min ? minLabel(Math.round(v)) : fv(x, v)); // 자전거는 시간
-    const rows = W && W.ratio ? Object.entries(W.ratio).map(([x, r]) => `<div class="ratio-row"><span>${E.DISC[x].icon} ${E.DISC[x].name} ${rv(x, r, r.total)}</span>
+    const rows = W && W.ratio ? Object.entries(W.ratio).map(([x, r]) => `<div class="ratio-row"><span>${/^(swim|bike|run)$/.test(x) ? TS.ui.em(x) : ""} ${E.DISC[x].name} ${rv(x, r, r.total)}</span>
         <span><b style="color:#16a34a">저강도 ${rv(x, r, r.total - r.hi)}</b> · <b style="color:#ea580c">고강도 ${rv(x, r, r.hi)}</b> <span class="hint">${r.n ? `(질 훈련 ${r.n}회에 나눠서)` : ""}</span></span></div>`).join("") : "";
     return `<div class="spread" style="font-size:13px;margin-bottom:4px"><span>저강도 <b>${low}%</b></span><span class="hint">목표 ${tg} : ${100 - tg}${W && W.byDist ? " · 거리 기준" : " · 시간 기준"}</span><span>중·고강도 <b>${100 - low}%</b></span></div>
       <div class="progress" style="height:10px;background:#fde68a;position:relative"><i style="width:${low}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></i>
@@ -1356,7 +1356,7 @@
       ["Kick · Pull", "킥 = 킥판 잡고 다리만 · 풀 = 풀부이 끼우고 팔만."],
       ["W-up · CD", "W-up = 몸풀기 · CD = 쿨다운(정리 수영)."],
     ];
-    return `<details class="card" style="padding:12px"><summary><b>❓ 수영 CSS · z · @ 가 뭐예요?</b> <span class="hint">눌러서 보기</span></summary>
+    return `<details class="card" style="padding:12px"><summary><b>수영 CSS · z · @ 가 뭐예요?</b> <span class="hint">눌러서 보기</span></summary>
       <div style="display:grid;gap:8px;margin-top:10px">${rows.map(([k, d]) => `<div><b>${k}</b><br><span class="hint">${d}</span></div>`).join("")}</div></details>`;
   }
   // ❓ 달리기 페이스 이름(E·M·T·I·R) 쉬운 설명 — 내 기록으로 계산한 페이스도 같이
@@ -1372,7 +1372,7 @@
       ["R", "반복 (스피드)", "짧고 아주 빠르게(200~400m). 완전히 숨을 고른 뒤 다음 번."],
       ["RPE", "힘든 정도 (1~10)", "1 = 아주 편함, 5 = 보통, 7 = 힘들지만 버틸 만함, 10 = 더는 못 함."],
     ];
-    return `<details class="card" style="padding:12px"><summary><b>❓ 달리기 E · M · T · I · R 이 뭐예요?</b> <span class="hint">눌러서 보기</span></summary>
+    return `<details class="card" style="padding:12px"><summary><b>달리기 E · M · T · I · R 이 뭐예요?</b> <span class="hint">눌러서 보기</span></summary>
       <div style="display:grid;gap:8px;margin-top:10px">${rows.map(([k, n, d]) => `<div><b>${k} = ${n}</b>${k !== "RPE" ? P(k) : ""}<br><span class="hint">${d}</span></div>`).join("")}
       ${R ? "" : '<p class="hint" style="margin:0">문진표에서 달리기 페이스를 고르면 내 페이스(분/km)도 같이 보여요.</p>'}</div></details>`;
   }
@@ -1380,15 +1380,15 @@
     const W = plan.week(weekIdx), byDay = DAY.map((l, k) => ({ l, v: W.sessions.filter((s) => s.day === k).reduce((a, s) => a + (s.minutes || 0), 0), race: W.sessions.some((s) => s.day === k && s.type === "Race") }));
     const rows = W.sessions.map((s) => flowDay(s, W)).join("") || '<p class="hint">훈련 요일이 없어요.</p>';
     return { top: flowTop(W.start, addDays(W.start, 6), "wk", weekIdx === 0, weekIdx >= 51, W.total, flowCurve(byDay)) + cutNote([W]), Ws: [W], add: `${weekIdx}:1`, cta: weekIdx === 0 ? "달력에 이번 주 넣기" : "달력에 이 주 넣기",
-      list: `${W.prep && W.prep.advice ? W.prep.advice.map((a) => `<details class="prep-box"><summary><b>🏁 ${esc(a.stage)}</b> <span class="hint">코치 안내 보기</span></summary><p style="margin:8px 0 0;font-weight:700">${esc(a.title.replace(/^🏁\s*/, ""))}</p><ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`).join("") : ""}
+      list: `${W.prep && W.prep.advice ? W.prep.advice.map((a) => `<details class="prep-box"><summary><b>${TS.tic("flag")}${esc(a.stage)}</b> <span class="hint">코치 안내 보기</span></summary><p style="margin:8px 0 0;font-weight:700">${esc(a.title.replace(/^🏁\s*/, ""))}</p><ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`).join("") : ""}
       <div class="fl-list">${rows}</div>
       <details class="card plan-more">
         <summary>이번 주 강도·양 기준${plan.level && weekIdx === 0 ? " · 내 레벨" : ""}</summary>
         <div style="margin-top:12px">
           <p class="hint" style="margin:0 0 10px;line-height:1.6"><b>${esc(W.phase.name)}</b> — ${esc(W.phase.desc)}</p>
           ${W.zones ? discBars([W]) : distBar(W.lowPct, W)}
-          ${W.tss && plan.pmc ? (() => { const pw = plan.pmc(weekIdx + 1).weeks[weekIdx]; return `<p class="hint" style="margin:10px 0 0">📈 이번 주 훈련 부하 약 <b>${W.tss} TSS</b> · 주말 예상 체력 CTL <b>${Math.round(pw.ctl)}</b> (${pw.ramp >= 0 ? "+" : ""}${pw.ramp.toFixed(1)}) · 컨디션 TSB <b>${pw.tsb >= 0 ? "+" : ""}${Math.round(pw.tsb)}</b></p>`; })() : ""}
-          ${W.notes.length ? `<h3 style="margin:14px 0 4px">📏 이번 주 강도·양 기준</h3><ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14px">${W.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+          ${W.tss && plan.pmc ? (() => { const pw = plan.pmc(weekIdx + 1).weeks[weekIdx]; return `<p class="hint" style="margin:10px 0 0">이번 주 훈련 부하 약 <b>${W.tss} TSS</b> · 주말 예상 체력 CTL <b>${Math.round(pw.ctl)}</b> (${pw.ramp >= 0 ? "+" : ""}${pw.ramp.toFixed(1)}) · 컨디션 TSB <b>${pw.tsb >= 0 ? "+" : ""}${Math.round(pw.tsb)}</b></p>`; })() : ""}
+          ${W.notes.length ? `<h3 style="margin:14px 0 4px">이번 주 강도·양 기준</h3><ul style="margin:0;padding-left:18px;line-height:1.7;font-size:14px">${W.notes.map((x) => `<li>${esc(x.replace(/^[^\wㄱ-힣'"‘“(]+/, ""))}</li>`).join("")}</ul>` : ""}
           ${plan.level && weekIdx === 0 ? `<div style="margin-top:14px">${levelCard(plan.level)}</div>` : ""}
           ${paceGuide()}
           ${swimGuide()}
@@ -1431,7 +1431,7 @@
     };
     const mGoal = (m) => {
       const ks = [...new Set(m.map((w) => w.phase.name))], ph = m[Math.floor(m.length / 2)].phase;
-      const rc = m.some((w) => w.races.length) ? " · 🏁 대회 있음" : m.some((w) => w.key === "taper") ? " · 조정기" : "";
+      const rc = m.some((w) => w.races.length) ? " · 대회 있음" : m.some((w) => w.key === "taper") ? " · 조정기" : "";
       return `<b>${esc(ks.join(" → "))}</b>${rc}<br><span class="hint">중점: ${esc(ph.focus || "")}</span>`;
     };
     return { top: flowTop(all[0].start, addDays(all[all.length - 1].start, 6), "q", qIdx === 0, qIdx >= 3, totMin, flowCurve(wkPts(all))),
@@ -1441,8 +1441,8 @@
         ${all[0].zones ? discBars(all) : `<div class="spread" style="font-size:13px"><span>3개월 저강도 <b>${lowAvg}%</b> : 고강도 <b>${100 - lowAvg}%</b></span><span class="hint">목표 ${tg}:${100 - tg}</span></div>
         ${lowTrn != null && lowTrn !== lowAvg ? `<p class="hint" style="margin:2px 0 0">훈련 주(${trn.length}주)만 보면 저강도 <b>${lowTrn}%</b> : 고강도 <b>${100 - lowTrn}%</b> — 회복·대회·전환 주는 쉬운 강도만 해서 전체 평균이 조금 높아요</p>` : ""}
         <div class="progress" style="height:8px;background:#fde68a;position:relative;margin:4px 0 8px"><i style="width:${lowAvg}%;background:linear-gradient(90deg,#16a34a,#4ade80)"></i><span style="position:absolute;left:${tg}%;top:-3px;bottom:-3px;width:2px;background:#0f172a"></span></div>
-        ${Object.keys(disc).length ? `<div class="ratio-box">${Object.entries(disc).map(([x, d]) => `<div class="ratio-row"><span>${E.DISC[x].icon} ${E.DISC[x].name} ${fv(x, d.total)}</span><span><b style="color:#16a34a">저강도 ${fv(x, d.total - d.hi)}</b> · <b style="color:#ea580c">고강도 ${fv(x, d.hi)}</b> <span class="hint">(${Math.round((d.hi / Math.max(1, d.total)) * 100)}%)</span></span></div>`).join("")}</div>` : ""}`}
-        <p class="hint" style="margin:8px 0 0">🔄 훈련 종류 ${types.size}가지 · 강한 훈련(Z4·Z5) ${hard.length}개 중 <b>${uniq}개 서로 다름</b>${races.length ? ` · 🏁 ${races.map((o) => `${esc(o.r.name || o.r.event || "대회")}(${o.w.i + 1}주차)`).join(", ")}` : ""}</p>
+        ${Object.keys(disc).length ? `<div class="ratio-box">${Object.entries(disc).map(([x, d]) => `<div class="ratio-row"><span>${/^(swim|bike|run)$/.test(x) ? TS.ui.em(x) : ""} ${E.DISC[x].name} ${fv(x, d.total)}</span><span><b style="color:#16a34a">저강도 ${fv(x, d.total - d.hi)}</b> · <b style="color:#ea580c">고강도 ${fv(x, d.hi)}</b> <span class="hint">(${Math.round((d.hi / Math.max(1, d.total)) * 100)}%)</span></span></div>`).join("")}</div>` : ""}`}
+        <p class="hint" style="margin:8px 0 0">훈련 종류 ${types.size}가지 · 강한 훈련(Z4·Z5) ${hard.length}개 중 <b>${uniq}개 서로 다름</b>${races.length ? ` · ${races.map((o) => `${esc(o.r.name || o.r.event || "대회")}(${o.w.i + 1}주차)`).join(", ")}` : ""}</p>
         ${months.map((m, mi) => `<div style="margin-top:14px"><b style="font-size:14px">${mi + 1}개월째</b> <span class="hint">${m[0].i + 1}~${m[m.length - 1].i + 1}주차</span><p style="margin:4px 0;font-size:14px;line-height:1.6">${mGoal(m)}</p><p class="hint" style="margin:0">${prog(m)}</p></div>`).join("")}
       </div></details>` };
   }
@@ -1459,10 +1459,10 @@
       <div class="seg">${[["week", "주간"], ["month", "월간"], ["quarter", "3개월"]].map(([k, l]) => `<button type="button" data-tab="${k}" class="${planTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       ${T.top}
       ${ratioCtl(T.Ws)}
-      ${p.holdSync ? '<div class="note" style="margin:12px 0 0">🏁 새 대회 일정이 아직 달력에 반영되지 않았어요. <button type="button" class="pill" data-syncnow="1">지금 반영</button></div>' : ""}
+      ${p.holdSync ? '<div class="note" style="margin:12px 0 0">새 대회 일정이 아직 달력에 반영되지 않았어요. <button type="button" class="pill" data-syncnow="1">지금 반영</button></div>' : ""}
       ${T.list}
       ${p.detail === "quick" ? `<button type="button" class="fl-nudge" data-detail-go="1"><span><b>더 정확한 계획으로 바꾸기</b><small>지금은 빨리 끝내기로 만든 계획이에요 · 약 5분</small></span>${svgP('<path d="M9 6l6 6-6 6"/>')}</button>` : ""}
-      ${cloudOk ? "" : `<div class="note" style="margin:12px 0 0">⚠️ 프로필이 지금은 이 기기에만 저장됐어요. 로그인하고 인터넷이 연결되면 다른 기기에서도 보여요.</div>`}
+      ${cloudOk ? "" : `<div class="note" style="margin:12px 0 0">프로필이 지금은 이 기기에만 저장됐어요. 로그인하고 인터넷이 연결되면 다른 기기에서도 보여요.</div>`}
       <details class="fl-safe"><summary>안전 안내</summary><div style="margin-top:8px;line-height:1.6">이 계획은 운동 참고용이며 의료 조언이 아니에요. 가슴 통증·어지러움·숨이 비정상적으로 차거나 관절이 아프면 <b>바로 멈추고</b> 쉬거나 전문가와 상의하세요. 처음 운동하거나 지병이 있으면 먼저 의사와 상의하세요.</div></details>
       <div class="fl-cta"><button type="button" class="primary" data-add="${T.add}">${T.cta}</button></div>`;
     $("planClose").onclick = closePlan;
@@ -1496,7 +1496,7 @@
       plan = E.buildPlan(profile);
       const n = await addToCalendar(0, savedCalWeeks() || 8, el, true, true);
       renderPlan(); ov.scrollTop = keepY;
-      toastP(want ? "💪 강도를 올린 계획으로 바꿨어요" : "✅ 천천히 올리는 계획으로 바꿨어요");
+      toastP(want ? "강도를 올린 계획으로 바꿨어요" : "천천히 올리는 계획으로 바꿨어요");
       void n; return;
     }
     if (d.tab) { if ((d.tab === "year" || d.tab === "quarter") && TS.plan && !TS.plan.can("yearPlan")) return; planTab = d.tab; openSess = null; } // 💎 유료 전환 시 잠금 (지금은 무료) · 탭 바꾸면 펼친 요일 접기
@@ -1615,10 +1615,10 @@
     if (!d) { d = document.createElement("dialog"); d.id = "sportDlg"; document.body.appendChild(d); }
     d.innerHTML = `<div style="padding:18px;display:grid;gap:12px">
       <div class="spread"><h2 style="margin:0">종목 바꾸기</h2><button type="button" data-sq="close" class="wide-x" aria-label="닫기">✕</button></div>
-      <p class="hint" style="margin:0">종목을 누르면 홈이 바로 그 종목으로 바뀌어요. 문진표는 종목마다 따로 저장돼서, 각 종목의 <b>✏️ 문진표</b>를 누르면 그 종목 것만 고칠 수 있어요.</p>
+      <p class="hint" style="margin:0">종목을 누르면 홈이 바로 그 종목으로 바뀌어요. 문진표는 종목마다 따로 저장돼서, 각 종목의 <b>문진표</b>를 누르면 그 종목 것만 고칠 수 있어요.</p>
       <div class="sport-grid">${Object.entries(SPORTS).map(([n, s]) => `<div class="sq-cell"><button type="button" class="sport-card${profile.sport === n ? " selected" : ""}" data-sq="${n}">
-          <span class="ico">${s.icon}</span><span class="nm">${n}</span><span class="ds">${profile.sport === n ? "✓ 지금 종목" : hasSaved(n) ? "설정 저장됨" : "설정 전"}</span></button>
-          <button type="button" class="pill" data-sqset="${n}">✏️ ${n} 문진표</button></div>`).join("")}</div>
+          <span class="ico">${TS.ic({ 수영: "swim", 자전거: "bike", 육상: "run", 철인3종: "tri" }[n])}</span><span class="nm">${n}</span><span class="ds">${profile.sport === n ? "✓ 지금 종목" : hasSaved(n) ? "설정 저장됨" : "설정 전"}</span></button>
+          <button type="button" class="pill" data-sqset="${n}">${n} 문진표</button></div>`).join("")}</div>
       <p class="hint" style="margin:0;text-align:center">이름·몸무게·나이·심박은 모든 종목 공통이에요.</p></div>`;
     d.onclick = async (e) => {
       if (e.target === d) { d.close(); return; }
@@ -1634,7 +1634,7 @@
       next.updatedAt = new Date().toISOString();
       await saveProfile(next);
       setProfile(next);
-      toastP(`${SPORTS[v].icon} ${josa(v, "으로", "로")} 바꿨어요`);
+      toastP(`${josa(v, "으로", "로")} 바꿨어요`);
     };
     d.showModal();
   }

@@ -31,11 +31,11 @@
   function hrBoxHtml() {
     const H = TS.HR;
     if (!H) return "";
-    if (!H.supported) return `<div class="note" style="margin-top:12px">⌚ 이 브라우저는 블루투스 연결을 지원하지 않아요. 가민 심박 연결은 <b>안드로이드 크롬</b>이나 <b>PC 크롬·엣지</b>에서 돼요 (아이폰은 불가). 기록은 '활동 → 시계 기록 가져오기'로 옮길 수 있어요.</div>`;
-    if (H.status === "on") return `<div class="note" style="margin-top:12px">❤️ <b>${TS.escapeHtml(H.name)}</b> 연결됨 · ${H.bpm ? `<b>${H.bpm}bpm</b>` : "심박 기다리는 중…"} <button type="button" class="link" id="tkHrOff">연결 끊기</button></div>`;
-    if (H.status === "connecting") return `<div class="note" style="margin-top:12px">❤️ 연결 중…</div>`;
-    return `<div style="margin-top:12px;text-align:center"><button type="button" class="pill" id="tkHrOn">❤️ 가민 시계 심박 연결</button>
-      <p class="hint" style="margin:6px 0 0">시계에서 <b>설정 → 센서 및 액세서리(또는 심박) → 심박 전송</b>을 켠 뒤 눌러 주세요.${H.error ? `<br>⚠️ ${TS.escapeHtml(H.error)}` : ""}</p></div>`;
+    if (!H.supported) return `<div class="note" style="margin-top:12px">이 브라우저는 블루투스 연결을 지원하지 않아요. 가민 심박 연결은 <b>안드로이드 크롬</b>이나 <b>PC 크롬·엣지</b>에서 돼요 (아이폰은 불가). 기록은 '활동 → 시계 기록 가져오기'로 옮길 수 있어요.</div>`;
+    if (H.status === "on") return `<div class="note" style="margin-top:12px">${TS.tic("heart")}<b>${TS.escapeHtml(H.name)}</b> 연결됨 · ${H.bpm ? `<b>${H.bpm}bpm</b>` : "심박 기다리는 중…"} <button type="button" class="link" id="tkHrOff">연결 끊기</button></div>`;
+    if (H.status === "connecting") return `<div class="note" style="margin-top:12px">연결 중…</div>`;
+    return `<div style="margin-top:12px;text-align:center"><button type="button" class="pill" id="tkHrOn">${TS.tic("heart")}가민 시계 심박 연결</button>
+      <p class="hint" style="margin:6px 0 0">시계에서 <b>설정 → 센서 및 액세서리(또는 심박) → 심박 전송</b>을 켠 뒤 눌러 주세요.${H.error ? `<br>${TS.escapeHtml(H.error)}` : ""}</p></div>`;
   }
   function bindHrBox() {
     if ($("tkHrOn")) $("tkHrOn").onclick = () => TS.HR.connect().catch(() => {});
@@ -45,7 +45,7 @@
     const bpm = TS.HR && TS.HR.current();
     if (!TS.HR || TS.HR.status !== "on") return "";
     const z = bpm && TS.hrZone ? TS.hrZone(bpm, st.sport) : null;
-    return `❤️ <b class="num" style="font-size:40px">${bpm || "--"}</b> <span class="hint">bpm</span>${z ? ` <span class="zb" style="background:${["#94a3b8", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#dc2626", "#991b1b"][z.i]}">${z.z} ${z.name}</span>` : ""}`;
+    return `<span class="tk-ht">${TS.ICO.heart}</span><b class="num" style="font-size:40px">${bpm || "--"}</b> <span class="hint">bpm</span>${z ? ` <span class="zb" style="background:${["#94a3b8", "#16a34a", "#ca8a04", "#ea580c", "#dc2626", "#dc2626", "#991b1b"][z.i]}">${z.z} ${z.name}</span>` : ""}`;
   }
   if (TS.HR) TS.HR.on(() => {
     if ($("tkHrBox")) { $("tkHrBox").innerHTML = hrBoxHtml(); bindHrBox(); }
@@ -82,7 +82,7 @@
     if (!d) return false;
     draftAsked = true;
     const km = (d.dist / 1000).toFixed(2), when = new Date(d.startedAt);
-    const ok = await TS.ask(`💾 저장하지 못한 운동 기록이 있어요.\n\n${when.getMonth() + 1}/${when.getDate()} ${TS.pad(when.getHours())}:${TS.pad(when.getMinutes())} · ${km}km · ${Math.round(d.dur / 60)}분\n(기록 중에 앱이 꺼졌던 것 같아요)\n\n이 기록을 저장할까요?`, "저장하기", "버리기");
+    const ok = await TS.ask(`저장하지 못한 운동 기록이 있어요.\n\n${when.getMonth() + 1}/${when.getDate()} ${TS.pad(when.getHours())}:${TS.pad(when.getMinutes())} · ${km}km · ${Math.round(d.dur / 60)}분\n(기록 중에 앱이 꺼졌던 것 같아요)\n\n이 기록을 저장할까요?`, "저장하기", "버리기");
     if (!ok) { if (await TS.ask("정말 버릴까요? 되돌릴 수 없어요.", "버리기", "남겨 두기")) clearDraft(); else draftAsked = false; return true; }
     let saved = null;
     try { saved = await TS.addActivity({ started_at: d.startedAt, sport: d.sport, title: defaultTitle(d.sport, when), distance_m: Math.round(d.dist), duration_s: d.dur, rpe: 5,
@@ -117,7 +117,7 @@
     let locOk = false; try { locOk = !!localStorage.getItem("zone.locOk"); } catch (e) { locOk = true; }
     if (!locOk) {
       ov.innerHTML = `<div class="trk"><div class="trk-top"><button type="button" class="icon" id="lcX" aria-label="닫기">✕</button></div>
-        <div class="card" style="margin-top:20px"><div style="font-size:44px;text-align:center">📍</div>
+        <div class="card" style="margin-top:20px"><div class="tk-pin">${TS.ICO.pin}</div>
           <h3 style="text-align:center">위치 정보 사용 안내</h3>
           <ul class="rules-list">
             <li>ZONE은 <b>운동을 기록하는 동안에만</b> 위치(GPS)를 써서 거리·페이스·경로를 재요.</li>
@@ -248,7 +248,7 @@
     st.hiddenAt = null;
     if (gap > 15) {
       const el = document.createElement("div"); el.className = "toast";
-      el.textContent = `⚠️ 화면이 꺼져 있던 ${gap >= 60 ? Math.round(gap / 60) + "분" : Math.round(gap) + "초"} 동안은 GPS가 끊겼을 수 있어요. 기록 중에는 화면을 켜 두세요.`;
+      el.textContent = `화면이 꺼져 있던 ${gap >= 60 ? Math.round(gap / 60) + "분" : Math.round(gap) + "초"} 동안은 GPS가 끊겼을 수 있어요. 기록 중에는 화면을 켜 두세요.`;
       document.body.appendChild(el); setTimeout(() => el.remove(), 6000);
       if (TS.buzz) TS.buzz([200, 100, 200]);
     }
@@ -381,19 +381,19 @@
       </div>
       ${hint}
       <div class="chips center mt">${["run", "bike", "tri"].map((k) =>
-        `<button type="button" class="chip${st.sport === k ? " on" : ""}" data-sp="${k}">${SP[k].icon} ${SP[k].name}</button>`).join("")}</div>
-      <div class="goal-pick"><div class="eyebrow" style="text-align:center">🎯 목표 거리 ${st.goalFromPlan ? "<span class='hint'>(오늘 계획)</span>" : ""}</div>
+        `<button type="button" class="chip${st.sport === k ? " on" : ""}" data-sp="${k}">${k === "tri" ? TS.ic("tri", 1) : TS.ui.em(k)}${SP[k].name}</button>`).join("")}</div>
+      <div class="goal-pick"><div class="eyebrow" style="text-align:center">목표 거리 ${st.goalFromPlan ? "<span class='hint'>(오늘 계획)</span>" : ""}</div>
         <div class="chips center">${goalOptions().map(([m, l]) => `<button type="button" class="chip${(st.goalM || 0) === m ? " on" : ""}" data-goal="${m}">${l}</button>`).join("")}
           <span class="unit" style="width:auto"><input type="number" inputmode="decimal" id="tkGoalIn" min="0" step="0.1" placeholder="직접" style="width:72px;padding:6px 8px" /><span>km</span></span></div></div>
       ${TS.nativeGps ? "" : `<div class="gps-warn">
-        <b>📱 ${IOS ? "아이폰은" : "웹에서는"} 화면이 꺼지거나 다른 앱으로 넘어가면 GPS 기록이 멈춰요</b>
+        <b>${IOS ? "아이폰은" : "웹에서는"} 화면이 꺼지거나 다른 앱으로 넘어가면 GPS 기록이 멈춰요</b>
         <span>기록하는 동안 화면이 꺼지지 않게 해 둘게요. <b>휴대폰을 잠그지 말고, 다른 앱을 켜지 마세요.</b></span>
-        ${"wakeLock" in navigator || BG ? "" : `<span>⚠️ 이 브라우저는 화면 꺼짐을 막을 수 없어요 — <b>설정 → 디스플레이 및 밝기 → 자동 잠금 → '안 함'</b>으로 바꾼 뒤 시작해 주세요.</span>`}
+        ${"wakeLock" in navigator || BG ? "" : `<span>이 브라우저는 화면 꺼짐을 막을 수 없어요 — <b>설정 → 디스플레이 및 밝기 → 자동 잠금 → '안 함'</b>으로 바꾼 뒤 시작해 주세요.</span>`}
       </div>`}
       <button type="button" class="go" id="tkGo">시작</button>
       <p class="hint" style="text-align:center">${TS.nativeGps
-        ? "📱 앱 모드: 화면을 꺼도 GPS가 계속 기록돼요. 휴대폰은 팔·허리·주머니 어디든 괜찮아요."
-        : "📍 GPS가 '좋음'이 되면 시작하세요. 웹에서는 <b>기록 중 화면을 켜 두세요</b> — 화면이 꺼지면 측정이 멈출 수 있어요 (ZONE 앱을 설치하면 꺼져도 돼요)."}</p>
+        ? "화면을 꺼도 GPS가 계속 기록돼요. 휴대폰은 팔·허리·주머니 어디든 괜찮아요."
+        : "GPS가 '좋음'이 되면 시작하세요. 웹에서는 <b>기록 중 화면을 켜 두세요</b> — 화면이 꺼지면 측정이 멈출 수 있어요 (ZONE 앱을 설치하면 꺼져도 돼요)."}</p>
       <button type="button" class="link" id="tkManual" style="margin:8px auto 0">GPS 없이 직접 기록하기 (수영·실내 훈련)</button>
     </div>`;
     if (st.fix) onPos({ coords: { latitude: st.fix.lat, longitude: st.fix.lng, accuracy: st.fix.accuracy } });
@@ -510,7 +510,7 @@
       const left = Math.max(0, st.goalM - st.dist);
       $("tkGoalBar").style.width = pct + "%";
       $("tkGoalTxt").textContent = `목표 ${fmtKm(st.goalM)}km 중 ${Math.round(pct)}%`;
-      $("tkGoalLeft").textContent = left > 0 ? `남은 ${fmtKm(left)}km${avgV > 0.5 ? ` · 약 ${fmtDur(left / avgV)} 더` : ""}` : "목표 달성! 🎉";
+      $("tkGoalLeft").textContent = left > 0 ? `남은 ${fmtKm(left)}km${avgV > 0.5 ? ` · 약 ${fmtDur(left / avgV)} 더` : ""}` : "목표 달성!";
       if (!st.half && pct >= 50) { st.half = true; speak("목표 거리의 절반을 지났어요"); }
       if (!st.goalDone && left <= 0) { st.goalDone = true; if (TS.buzz) TS.buzz([300, 150, 300, 150, 300]); speak("목표 거리 달성! 수고했어요"); }
     }
@@ -537,7 +537,7 @@
     updateLive();
   }
   function lapsHtml(laps, bike) {
-    if (!laps.length) return '<p class="hint" style="margin:0;text-align:center">🏁 랩 버튼을 누르면 여기에 바퀴마다 시간·거리가 쌓여요.</p>';
+    if (!laps.length) return '<p class="hint" style="margin:0;text-align:center">랩 버튼을 누르면 여기에 바퀴마다 시간·거리가 쌓여요.</p>';
     const best = Math.min(...laps.map((l) => l.sec));
     const tS = laps.reduce((a, l) => a + l.sec, 0), tM = laps.reduce((a, l) => a + l.m, 0);
     const avg = `<div class="lap-row lap-avg"><span>평균</span><b>${fmtDur(Math.round(tS / laps.length))}</b><b>${(tM / laps.length / 1000).toFixed(2)}km</b><b>${tM > 20 ? (bike ? ((tM / tS) * 3.6).toFixed(1) + "km/h" : fmtPace((tS * 1000) / tM)) : "-"}</b></div>`;
@@ -600,25 +600,30 @@
     const v = (st && st.hrs || []).map((x) => x[1]);
     return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), max: v.reduce((m, x) => (x > m ? x : m), -Infinity) } : {};
   }
+  // 힘든 정도(RPE) 막대: 숫자 · 말 · 색을 같이 바꿔요 (직접 기록하기 · 운동 끝 화면)
+  function paintRpe(el, out) {
+    const v = +el.value, [t, z] = RPE_TXT[v].split(" · Z"), box = el.closest(".rp");
+    box.style.setProperty("--rc", (window.ZONE ? window.ZONE.colors : [])[z - 1] || "#3b82f6"); el.style.setProperty("--pn", ((v - 1) / 9).toFixed(3));
+    out.innerHTML = `<u>${v}</u>${t}`;
+  }
   async function renderDone() {
     const sec = elapsed() / 1000;
     const bike = st.sport === "bike";
     const sess = await todaysSessions();
     ov.innerHTML = `<div class="trk">
-      <div class="eyebrow">운동 완료 🎉</div>
+      <div class="eyebrow">운동 완료</div>
       <div class="num hero">${fmtKm(st.dist)}</div><div class="hero-unit">킬로미터</div>
       <div class="trio">
         <div><b class="num">${bike ? ((st.dist / Math.max(sec, 1)) * 3.6).toFixed(1) : fmtPace(st.dist > 0 ? (sec * 1000) / st.dist : 0)}</b><span>${bike ? "평균 km/h" : "평균 페이스"}</span></div>
         <div><b class="num">${fmtDur(sec)}</b><span>시간</span></div>
         <div><b class="num">${hrStat().avg || st.splits.length}</b><span>${hrStat().avg ? "평균 심박" : "구간"}</span></div>
       </div>
-      ${hrStat().avg ? `<p class="hint" style="text-align:center">❤️ 평균 ${hrStat().avg}bpm · 최고 ${hrStat().max}bpm (가민 시계 심박)</p>` : ""}
+      ${hrStat().avg ? `<p class="hint" style="text-align:center">평균 ${hrStat().avg}bpm · 최고 ${hrStat().max}bpm (가민 시계 심박)</p>` : ""}
       <div class="card mt">${routeSvg(st.points) || '<p class="hint">GPS 경로가 없어요.</p>'}</div>
-      ${st.laps.length ? `<div class="card lap-list"><div class="eyebrow">🏁 랩 기록 (${st.laps.length})</div>${lapsHtml(st.laps, bike)}</div>` : ""}
+      ${st.laps.length ? `<div class="card lap-list"><div class="eyebrow">랩 기록 (${st.laps.length})</div>${lapsHtml(st.laps, bike)}</div>` : ""}
       <div style="display:grid;gap:12px">
         <label>제목 <input id="tkTitle" value="${esc(defaultTitle(st.sport, new Date(st.startedAt)))}" maxlength="100" /></label>
-        <label>운동 자각도(RPE) — 얼마나 힘들었나요? <b id="tkRpeV" style="color:var(--text)">5 · ${RPE_TXT[5]}</b>
-          <input type="range" id="tkRpe" min="1" max="10" value="5" /></label>
+        <label class="rp">힘든 정도<b id="tkRpeV"></b><input type="range" id="tkRpe" min="1" max="10" value="5" /></label>
         <label>오늘의 계획과 연결 (완료로 표시돼요)
           <select id="tkSess"><option value="">연결 안 함</option>${sess.map((s) =>
             `<option value="${esc(s.id)}"${s.id === st.sessionId ? " selected" : ""}>${esc(s.title)}</option>`).join("")}</select></label>
@@ -629,7 +634,7 @@
         <button type="button" class="primary" id="tkSave" style="width:auto;height:auto;border-radius:12px;padding:14px 28px;flex:1">저장</button>
       </div>
     </div>`;
-    $("tkRpe").oninput = (e) => { $("tkRpeV").textContent = `${e.target.value} · ${RPE_TXT[e.target.value]}`; };
+    $("tkRpe").oninput = () => paintRpe($("tkRpe"), $("tkRpeV")); $("tkRpe").oninput();
     $("tkDiscard").onclick = async () => { if (await TS.ask("이 기록을 버릴까요? 되돌릴 수 없어요.", "버리기")) closeAll(); };
     $("tkSave").onclick = save;
   }
@@ -677,8 +682,9 @@
 
   // ---------- 직접 기록 ----------
   const mf = $("manualForm");
-  function syncManualUnit() { $("mDistLbl").textContent = mf.sport.value === "swim" ? "거리 (m)" : "거리 (km)"; }
-  function syncManualRpe() { $("mRpeV").textContent = mf.rpe.value; $("mRpeTxt").textContent = RPE_TXT[mf.rpe.value]; }
+  $("mSport").innerHTML = [["run", "달리기"], ["bike", "자전거"], ["swim", "수영"], ["tri", "철인3종"]].map(([k, t], i) => `<label><input type="radio" name="sport" value="${k}"${i ? "" : " checked"} /><i>${k === "tri" ? TS.ic("tri", 1) : TS.spIco(SP[k].cat)}</i>${t}</label>`).join("");
+  function syncManualUnit() { const m = mf.sport.value === "swim"; $("mDistU").textContent = m ? "m" : "km"; mf.distance.placeholder = m ? "1500" : "10"; }
+  const syncManualRpe = () => paintRpe(mf.rpe, $("mRpeT"));
   TS.openManual = function (opts = {}) {
     mf.reset();
     mf.sport.value = opts.sport && SP[opts.sport] ? opts.sport : "run";
@@ -691,12 +697,11 @@
     syncManualUnit(); syncManualRpe();
     $("manualDlg").showModal();
   };
-  mf.sport.onchange = syncManualUnit;
+  $("mSport").onchange = syncManualUnit;
   mf.duration.addEventListener("input", () => { // 4530 → 45:30
     const v = TS.E ? TS.E.autoTime(mf.duration.value) : mf.duration.value;
     if (v !== mf.duration.value) mf.duration.value = v;
   });
-  mf.duration.setAttribute("inputmode", "decimal");
   mf.rpe.oninput = syncManualRpe;
   $("mCancel").onclick = () => $("manualDlg").close();
   mf.addEventListener("submit", async (e) => {
@@ -726,7 +731,7 @@
     if (TS.showTab) TS.showTab("activity");
     if (TS.openActivity) TS.openActivity(saved, true);
   });
-  TS.RPE_TXT = RPE_TXT;
+  TS.RPE_TXT = RPE_TXT; TS.paintRpe = paintRpe;
 })();
 
 // ===================================================================
@@ -818,7 +823,7 @@
       .bg-ctrl .pause{background:var(--panel2,#434b5b);color:var(--text,#f2f5fa)}
       .bg-ctrl .stop{background:#ef4444;color:#fff}
       .bg-done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
-      .bg-done .big{font-size:46px}
+      .bg-done .big{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:rgba(59,130,246,.2);color:#8ab4ff} .bg-done .big svg{width:38px;height:38px;color:inherit}
       .bg-done .t{font-size:20px;font-weight:800}
       .bg-done .s{color:var(--muted,#a4aec0);font-size:14px}
       .bg-chart{flex:0 0 auto;margin:6px 16px 2px}
@@ -852,13 +857,13 @@
     }).join("");
     ov.innerHTML = `
       <div class="bg-top"><button type="button" class="x" id="bgX" aria-label="닫기">✕</button>
-        <div class="bg-name">🚴 ${esc(p.name || "라이딩")}</div>
+        <div class="bg-name">${esc(p.name || "라이딩")}</div>
         <div class="bg-total">종료까지 <b id="bgTotal">${fmtClock(state.total)}</b></div></div>
       ${chart ? `<div class="bg-chart">${chart}</div>` : ""}
       <div class="bg-now" id="bgNow"></div>
       <div class="bg-next" id="bgNext"></div>
       <div class="bg-list" id="bgList">${rows}</div>
-      <div class="bg-ctrl"><button type="button" class="pause" id="bgPause">▶ 시작</button>
+      <div class="bg-ctrl"><button type="button" class="pause" id="bgPause">시작</button>
         <button type="button" class="stop" id="bgStop">종료</button></div>`;
     state.rows = Array.prototype.slice.call(ov.querySelectorAll(".bg-row"));
     $("bgX").onclick = () => quit(true);
@@ -904,7 +909,7 @@
   function togglePause() {
     if (!state) return;
     state.paused = !state.paused;
-    $("bgPause").textContent = state.paused ? "▶ 계속" : "⏸ 일시정지";
+    $("bgPause").textContent = state.paused ? "계속" : "일시정지";
     if (!state.paused && !timer) timer = setInterval(tick, 1000);
     if (state.paused && timer) { clearInterval(timer); timer = null; }
   }
@@ -929,14 +934,14 @@
     const now = $("bgNow"); const next = $("bgNext"); if (next) next.remove();
     ov.querySelector(".bg-ctrl").innerHTML = `<button type="button" class="stop" id="bgSave" style="background:var(--accent,#3b82f6)">기록 저장</button>
       <button type="button" class="pause" id="bgClose">닫기</button>`;
-    if (now) now.outerHTML = `<div class="bg-done"><div class="big">🎉</div><div class="t">라이딩 완료!</div>
-      <div class="s">${esc(state.plan.name || "")} · ${fmtClock(dur)}${hrStat().avg ? ` · 평균 ❤️ ${hrStat().avg}bpm` : ""}</div></div>`;
+    if (now) now.outerHTML = `<div class="bg-done"><div class="big">${TS.ICO.check}</div><div class="t">라이딩 완료!</div>
+      <div class="s">${esc(state.plan.name || "")} · ${fmtClock(dur)}${hrStat().avg ? ` · 평균 심박 ${hrStat().avg}bpm` : ""}</div></div>`;
     $("bgClose").onclick = () => quit(false);
     $("bgSave").onclick = async () => {
       $("bgSave").disabled = true;
       const row = {
         started_at: new Date(Date.now() - dur * 1000).toISOString(),
-        sport: "bike", title: state.plan.title || ("🚴 " + (state.plan.name || "라이딩")),
+        sport: "bike", title: state.plan.title || (state.plan.name || "라이딩"),
         distance_m: 0, duration_s: dur, rpe: 5, route: null, splits: null,
         notes: "라이딩 가이드로 완료: " + (state.plan.name || ""),
         visibility: (TS.privacy && TS.privacy().visibility) || "all",

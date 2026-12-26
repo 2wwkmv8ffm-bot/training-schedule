@@ -171,17 +171,17 @@
   async function open() {
     let d = document.getElementById("predDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "predDlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
-    d.innerHTML = `<div style="padding:18px"><b>🔮 기록 예측</b><p class="hint">훈련 기록을 분석하는 중…</p></div>`;
+    d.innerHTML = `<div style="padding:18px"><b>기록 예측</b><p class="hint">훈련 기록을 분석하는 중…</p></div>`;
     if (!d.open) d.showModal();
     const o = await compute();
     const H = (s) => `<div class="eyebrow" style="margin:14px 0 6px">${s}</div>`;
-    let html = `<div class="spread"><b style="font-size:17px">🔮 대회 기록 예측</b><button type="button" class="link" data-p="x" style="font-size:20px">✕</button></div>`;
+    let html = `<div class="spread"><b style="font-size:17px">대회 기록 예측</b><button type="button" class="link" data-p="x" style="font-size:20px">✕</button></div>`;
     if (o.runs.length) html += `<p class="hint" style="margin:6px 0 0">최근 ${o.weeks}주 달리기 <b>${o.n}회</b> · 주 평균 <b>${r1(o.K)}km</b> · 평균 페이스 <b>${fmt(o.P)}/km</b> · 가장 긴 달리기 ${r1(o.longest)}km</p>`;
     else html += `<p class="hint" style="margin:6px 0 0">최근 8주 달리기 기록이 없어요. 문진표의 최고기록·테스트로만 예측해요 — 앱으로 기록하거나 시계 기록(FIT)을 가져오면 훨씬 정확해져요.</p>`;
     if (!o.vdot) html += `<div class="note">예측할 정보가 부족해요. 문진표에서 달리기 페이스를 고르거나, 달리기 기록을 3회 이상 쌓아 주세요.</div>`;
     else {
       html += `<div class="pred-head"><div><span>종합 VDOT</span><b>${r1(o.vdot)}</b></div><div><span>신뢰도</span><b style="color:${o.conf[1]}">${o.conf[0]}</b></div>${o.trend ? `<div><span>최근 8주 변화</span><b style="color:${o.trend.delta >= 0 ? "#16a34a" : "#dc2626"}">${o.trend.delta >= 0 ? "▲" : "▼"} ${Math.abs(r1(o.trend.delta))}</b></div>` : ""}</div>`;
-      html += H("🏃 달리기 예상 기록");
+      html += H("달리기 예상 기록");
       html += `<table class="pred-t"><tr><th>거리</th><th>예상 기록</th><th>범위</th><th>평균 페이스</th></tr>${o.rows.map((r) => `<tr><td><b>${r.nm}</b></td><td><b>${fmt(r.t)}</b></td><td class="hint">${fmt(r.lo)} ~ ${fmt(r.hi)}</td><td>${fmt(r.pace)}/km</td></tr>`).join("")}</table>`;
       const full = o.rows[3], half = o.rows[2];
       const adjNotes = [];
@@ -196,22 +196,22 @@
         const splits = []; for (let x = step; x < k; x += step) splits.push(x); splits.push(k);
         // 네거티브 스플릿: 전반 +1%, 후반 −1%
         const sp = (x) => (x <= k / 2 ? x * pace * 1.01 : (k / 2) * pace * 1.01 + (x - k / 2) * pace * 0.99);
-        html += H(`🏁 ${esc(R.r.name || "목표 대회")} (${esc(R.r.event || row.nm)}) · ${R.weeks}주 남음`);
-        html += `<div class="pred-race"><div>지금 예상 <b>${fmt(t)}</b> (${fmt(pace)}/km)</div>${R.goal ? `<div>목표 <b>${fmt(R.goal)}</b> (${fmt(R.goal / k)}/km) → ${R.goal >= t ? `<b style="color:#16a34a">지금 수준으로 가능해요 ✅</b>` : `<b style="color:#ea580c">${fmt(t - R.goal)} 더 줄여야 해요</b> — VDOT ${r1(E.vdotFrom(row.d, R.goal))} 필요 (지금 ${r1(o.vdot)})`}</div>` : ""}
+        html += H(`${esc(R.r.name || "목표 대회")} (${esc(R.r.event || row.nm)}) · ${R.weeks}주 남음`);
+        html += `<div class="pred-race"><div>지금 예상 <b>${fmt(t)}</b> (${fmt(pace)}/km)</div>${R.goal ? `<div>목표 <b>${fmt(R.goal)}</b> (${fmt(R.goal / k)}/km) → ${R.goal >= t ? `<b style="color:#16a34a">지금 수준으로 가능해요</b>` : `<b style="color:#ea580c">${fmt(t - R.goal)} 더 줄여야 해요</b> — VDOT ${r1(E.vdotFrom(row.d, R.goal))} 필요 (지금 ${r1(o.vdot)})`}</div>` : ""}
           <div class="hint">대회 전략: 처음 ${k > 20 ? "5km" : "1~2km"}는 ${fmt(pace * 1.015)}/km로 여유 있게 출발 → 중반 ${fmt(pace)} → 마지막 ${k > 20 ? "10km" : "2km"}에 ${fmt(pace * 0.985)}로 올리기</div>
           <table class="pred-t"><tr><th>구간</th><th>통과 시간</th></tr>${splits.map((x) => `<tr><td>${Number.isInteger(x) ? x : r1(x)}km</td><td>${fmt(sp(x))}</td></tr>`).join("")}</table></div>`;
       }
-      if (o.whatIf) html += H("📈 주간 거리를 늘리면? (풀코스)") + `<ul class="pred-ul">${o.whatIf.map((w) => `<li>주 ${Math.round(w.k)}km로 늘리면 약 <b>${Math.max(0, Math.round(w.gain / 60))}분</b> 단축 (같은 평균 페이스 기준)</li>`).join("")}</ul><p class="hint" style="margin:0">양은 주당 10% 안팎으로 천천히 늘려야 부상 위험이 적고 효과도 좋아요.</p>`;
-      html += H("🔍 어떻게 계산했나요") + `<table class="pred-t"><tr><th>방법</th><th>VDOT</th><th>반영</th></tr>${o.methods.map((m) => `<tr><td><b>${esc(m.name)}</b><br><span class="hint">${esc(m.why)}</span></td><td>${r1(m.vdot)}</td><td>${Math.round((m.w / o.methods.reduce((s, x) => s + x.w, 0)) * 100)}%</td></tr>`).join("")}</table>`;
+      if (o.whatIf) html += H("주간 거리를 늘리면? (풀코스)") + `<ul class="pred-ul">${o.whatIf.map((w) => `<li>주 ${Math.round(w.k)}km로 늘리면 약 <b>${Math.max(0, Math.round(w.gain / 60))}분</b> 단축 (같은 평균 페이스 기준)</li>`).join("")}</ul><p class="hint" style="margin:0">양은 주당 10% 안팎으로 천천히 늘려야 부상 위험이 적고 효과도 좋아요.</p>`;
+      html += H("어떻게 계산했나요") + `<table class="pred-t"><tr><th>방법</th><th>VDOT</th><th>반영</th></tr>${o.methods.map((m) => `<tr><td><b>${esc(m.name)}</b><br><span class="hint">${esc(m.why)}</span></td><td>${r1(m.vdot)}</td><td>${Math.round((m.w / o.methods.reduce((s, x) => s + x.w, 0)) * 100)}%</td></tr>`).join("")}</table>`;
       const tips = [...o.notes];
       if (!o.methods.some((m) => m.key === "hr")) tips.push("심박이 들어간 기록(시계 FIT 파일)과 최대·안정시 심박을 넣으면 훈련 페이스로도 예측해서 더 정확해져요.");
       if (!o.methods.some((m) => m.key === "rec")) tips.push("문진표에서 달리기 페이스를 골라 주세요 — 가장 믿을 만한 기준이에요.");
       if ((o.n || 0) < 8) tips.push("최근 8주 기록이 적어요. 기록이 쌓일수록 범위가 좁아져요.");
-      if (tips.length) html += H("💡 더 정확하게 하려면") + `<ul class="pred-ul">${tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+      if (tips.length) html += H("더 정확하게 하려면") + `<ul class="pred-ul">${tips.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
     }
-    if (o.swim) html += H("🏊 수영 (CSS " + fmt(o.ctx.swim.css) + "/100m 기준)") + `<table class="pred-t">${o.swim.map(([n, t]) => `<tr><td>${n}</td><td><b>${fmt(t)}</b></td></tr>`).join("")}</table>`;
-    if (o.bike) html += H(`🚴 자전거 (FTP ${o.ctx.bike.ftp}W · 체중 ${+o.p.weight || 70}kg · 평지·무풍 기준)`) + `<table class="pred-t"><tr><th>거리</th><th>예상 기록</th><th>평균 속도 · 강도</th></tr>${o.bike.map((b) => `<tr><td>${b.n}</td><td><b>${fmt(b.t)}</b></td><td>${r1(b.kmh)}km/h · FTP ${Math.round(b.f * 100)}%</td></tr>`).join("")}</table><p class="hint" style="margin:4px 0 0">언덕·바람·자세(공기저항)에 따라 크게 달라져요.</p>`;
-    if (o.tri) html += H("🏊🚴🏃 철인3종 (바꿈터 포함)") + `<table class="pred-t"><tr><th>코스</th><th>수영</th><th>자전거</th><th>달리기</th><th>합계</th></tr>${o.tri.map((t) => `<tr><td>${t.n}</td><td>${fmt(t.s)}</td><td>${fmt(t.b)}</td><td>${fmt(t.r)}</td><td><b>${fmt(t.t)}</b></td></tr>`).join("")}</table><p class="hint" style="margin:4px 0 0">달리기는 자전거 뒤라 단독 기록보다 4~16% 느리게 잡았어요.</p>`;
+    if (o.swim) html += H("수영 (CSS " + fmt(o.ctx.swim.css) + "/100m 기준)") + `<table class="pred-t">${o.swim.map(([n, t]) => `<tr><td>${n}</td><td><b>${fmt(t)}</b></td></tr>`).join("")}</table>`;
+    if (o.bike) html += H(`자전거 (FTP ${o.ctx.bike.ftp}W · 체중 ${+o.p.weight || 70}kg · 평지·무풍 기준)`) + `<table class="pred-t"><tr><th>거리</th><th>예상 기록</th><th>평균 속도 · 강도</th></tr>${o.bike.map((b) => `<tr><td>${b.n}</td><td><b>${fmt(b.t)}</b></td><td>${r1(b.kmh)}km/h · FTP ${Math.round(b.f * 100)}%</td></tr>`).join("")}</table><p class="hint" style="margin:4px 0 0">언덕·바람·자세(공기저항)에 따라 크게 달라져요.</p>`;
+    if (o.tri) html += H("철인3종 (바꿈터 포함)") + `<table class="pred-t"><tr><th>코스</th><th>수영</th><th>자전거</th><th>달리기</th><th>합계</th></tr>${o.tri.map((t) => `<tr><td>${t.n}</td><td>${fmt(t.s)}</td><td>${fmt(t.b)}</td><td>${fmt(t.r)}</td><td><b>${fmt(t.t)}</b></td></tr>`).join("")}</table><p class="hint" style="margin:4px 0 0">달리기는 자전거 뒤라 단독 기록보다 4~16% 느리게 잡았어요.</p>`;
     html += `<p class="hint" style="margin:14px 0 0">예측은 날씨·코스·컨디션·페이스 조절에 따라 달라져요.</p>`;
     d.innerHTML = `<div style="padding:18px;max-height:88vh;overflow:auto">${html}</div>`;
     d.querySelector('[data-p="x"]').onclick = () => d.close();

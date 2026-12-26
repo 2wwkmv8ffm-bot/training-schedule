@@ -151,7 +151,7 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-like], [data-sv='like']");
     if (b) {
-      const wasOn = b.classList.contains("on") || b.textContent.includes("❤️");
+      const wasOn = b.classList.contains("on");
       pop(b, 1.3);
       if (!wasOn) burst(b, BURST_LIKE);
     }

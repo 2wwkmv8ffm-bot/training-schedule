@@ -43,7 +43,7 @@
     const started = new Date(startIso);
     return {
       started_at: startIso, sport,
-      title: `🍎 ${TS.defaultTitle ? TS.defaultTitle(sport, started) : sport}`,
+      title: `${TS.defaultTitle ? TS.defaultTitle(sport, started) : sport}`,
       distance_m: Math.round(dist), duration_s: Math.round(dur) || 0, rpe: null,
       route: null, splits: null,
       notes: "애플 건강에서 가져오기", source: "healthkit",

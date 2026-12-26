@@ -213,7 +213,7 @@
     const started = new Date(t0 * 1000);
     return {
       started_at: started.toISOString(), sport: r.sport,
-      title: `⌚ ${TS.defaultTitle ? TS.defaultTitle(r.sport, started) : r.sport}`,
+      title: `${TS.defaultTitle ? TS.defaultTitle(r.sport, started) : r.sport}`,
       distance_m: Math.round(dist), duration_s: Math.round(dur), rpe: null,
       route: route.length > 1 ? route : null, splits: splits.length ? splits : null,
       notes: `가민 기록 가져오기: ${fileName}`, source: "garmin",

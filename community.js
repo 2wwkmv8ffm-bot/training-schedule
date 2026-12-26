@@ -191,10 +191,10 @@
   TS.isBanned = (uid) => banned.has(uid || me());
   TS.isOwner = (uid) => owners.has(uid || me());
   function badge(uid) {
-    const own = owners.has(uid) ? '<span class="obadge" title="ZONE 운영자">✔ ZONE 운영자</span>' : "";
+    const own = owners.has(uid) ? `<span class="obadge" title="ZONE 운영자">${TS.tic("check")}ZONE 운영자</span>` : "";
     // 🏅 닉네임 옆에는 '지금 좋아요 1등'인 사람에게만 배지 1개 (1등이 바뀌면 새 1등에게로 옮겨 가요)
     const c = champOf[uid];
-    return own + (c ? `<span class="cbadge cb-${c.top}" title="${c.all.map((k) => CHAMP_LABEL[k]).join(" · ")}">${CHAMP_ICON[c.top]} ${CHAMP_LABEL[c.top]}</span>` : "");
+    return own + (c ? `<span class="cbadge cb-${c.top}" title="${c.all.map((k) => CHAMP_LABEL[k]).join(" · ")}">${TS.tic(CHAMP_ICON[c.top])}${CHAMP_LABEL[c.top]}</span>` : "");
   }
   // 🔢 이름 뒤 번호 (예: 존러너#4821) — 아이디로 자동으로 정해져서 바뀌지 않고, 같은 닉네임끼리 구분돼요
   function tagNo(uid) { return uid ? String(parseInt(String(uid).replace(/-/g, "").slice(0, 8), 16) % 9000 + 1000) : ""; }
@@ -270,32 +270,32 @@
         b.disabled = false;
         if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "지금은 신고할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "신고하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
         // 🛡️ 운영자에게 바로 메일 (누가 신고했는지는 빼고, 어떤 글인지만)
-        try { const P = findPost(postId) || {}; TS.notifyOwner && TS.notifyOwner("[ZONE] 신고 접수", { 이유: b.dataset.rep, 글쓴이: (P.members && P.members.nickname) || "-", 글: String(P.body || "(사진만 있는 글)").slice(0, 200), 글번호: postId, 시간: new Date().toLocaleString("ko-KR"), 확인: "앱 → 나 탭 → 🛡️ 신고된 글" }); } catch (e) { /* 무시 */ }
-        d.close(); toast("🚩 신고했어요. 운영자가 확인할게요");
+        try { const P = findPost(postId) || {}; TS.notifyOwner && TS.notifyOwner("[ZONE] 신고 접수", { 이유: b.dataset.rep, 글쓴이: (P.members && P.members.nickname) || "-", 글: String(P.body || "(사진만 있는 글)").slice(0, 200), 글번호: postId, 시간: new Date().toLocaleString("ko-KR"), 확인: "앱 → 나 탭 → 신고된 글" }); } catch (e) { /* 무시 */ }
+        d.close(); toast("신고했어요. 운영자가 확인할게요");
       }; });
       const bl = d.querySelector('[data-m="block"]');
       if (bl) bl.onclick = async () => {
         if (!await TS.ask("이 사람을 차단할까요? 이 사람의 글과 댓글이 더 이상 보이지 않아요. (나 → 앱 설정 → 차단한 사람에서 풀 수 있어요)", "차단")) return;
         const { error } = await db.from("user_blocks").insert({ blocker: me(), blocked: uid });
         if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "지금은 차단할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "차단하지 못했어요."); return; }
-        blocked.add(uid); d.close(); toast("🚫 차단했어요"); render();
+        blocked.add(uid); d.close(); toast("차단했어요"); render();
       };
       const bn = d.querySelector('[data-m="ban"]');
       if (bn) bn.onclick = async () => { d.close(); await TS.setBan(uid, !banned.has(uid)); };
       const nt = d.querySelector('[data-m="notice"]');
       if (nt) nt.onclick = async () => {
         const on = !(noticeP && String(noticeP.id) === String(postId)); // 지금 공지가 아니면 올리기, 맞으면 내리기
-        if (!await TS.ask(on ? "이 글을 커뮤니티 맨 위 '📢 공지'로 올릴까요? (공지는 하나만 떠요 — 전에 올린 공지는 자동으로 내려가요)" : "공지를 내릴까요? 글은 그대로 남아요.", on ? "공지로 올리기" : "공지 내리기")) return;
+        if (!await TS.ask(on ? "이 글을 커뮤니티 맨 위 '공지'로 올릴까요? (공지는 하나만 떠요 — 전에 올린 공지는 자동으로 내려가요)" : "공지를 내릴까요? 글은 그대로 남아요.", on ? "공지로 올리기" : "공지 내리기")) return;
         const { data, error } = await db.rpc("zone_set_notice", { pid: postId, on_flag: on });
         if (error || !data) { msg(error && /function|schema cache/i.test(error.message || "") ? "지금은 공지를 바꿀 수 없어요 (서버 설정을 확인해 주세요)." : "바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-        d.close(); toast(on ? "📢 공지로 올렸어요" : "공지를 내렸어요"); render();
+        d.close(); toast(on ? "공지로 올렸어요" : "공지를 내렸어요"); render();
       };
       const ad = d.querySelector('[data-m="adel"]');
       if (ad) ad.onclick = async () => {
         if (!await TS.ask("운영자 권한으로 이 글을 지울까요?", "삭제")) return;
         const { error } = await db.from("posts").delete().eq("id", postId);
         if (error) { msg("지우지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-        d.close(); toast("🛡️ 글을 지웠어요"); render();
+        d.close(); toast("글을 지웠어요"); render();
       };
     };
     d.innerHTML = main(); bind();
@@ -304,36 +304,35 @@
   // 🛡️ 운영자: 신고된 글 모아 보기 (나 탭) — 글마다 신고 이유·횟수, 지우기·처리 완료
   TS.openReports = async () => {
     if (!(TS.isOwner && TS.isOwner(me()))) return;
-    let d = $("repDlg");
-    if (!d) { d = document.createElement("dialog"); d.id = "repDlg"; d.className = "wide-dlg"; document.body.appendChild(d); }
-    const draw = (body) => { d.innerHTML = `<div class="wide-hd"><b>🛡️ 신고된 글</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="rep-body">${body}</div>`; d.querySelector(".wide-x").onclick = () => d.close(); };
-    draw('<p class="hint">불러오는 중…</p>'); if (!d.open) d.showModal();
+    const I = TS.ICO, no = (t) => `<section class="gf-no"><i>${I.check}</i><p>${t}</p></section>`;
+    const draw = (body) => TS.meSheet("repDlg", "신고된 글", body);
+    draw('<p class="sh-n sh-mt">불러오는 중…</p>');
     const { data: reps, error } = await db.from("post_reports").select("*").order("created_at", { ascending: false }).limit(500);
-    if (error) { draw(`<div class="note">신고 목록을 읽을 권한이 아직 없어요. 수파베이스에서 <b>운영자 신고 보기 설정</b>(SQL 한 번 실행)을 해 주세요.<br><span class="hint">${esc(error.message)}</span></div>`); return; }
+    if (error) { draw(`<p class="sh-n">신고 목록을 읽을 권한이 아직 없어요. 수파베이스에서 운영자 신고 보기 설정(SQL 한 번 실행)을 해 주세요.</p>`); return; }
     const open = (reps || []).filter((r) => !r.handled);
-    if (!open.length) { draw('<div class="note">✅ 처리할 신고가 없어요.</div>'); return; }
+    if (!open.length) { draw(no("처리할 신고가 없어요")); return; }
     const byPost = {}; open.forEach((r) => { (byPost[r.post_id] = byPost[r.post_id] || []).push(r); });
     const ids = Object.keys(byPost);
     await loadHidden();
     const { data: ps } = await db.from("posts").select("id,body,media,user_id,created_at,members(nickname)").in("id", ids);
     const pmap = {}; (ps || []).forEach((p) => { pmap[p.id] = p; });
+    const day = (t) => { const x = new Date(t || Date.now()); return `${x.getMonth() + 1}월 ${x.getDate()}일`; };
     const card = (id) => { const rs = byPost[id], p = pmap[id]; const why = {}; rs.forEach((r) => { why[r.reason] = (why[r.reason] || 0) + 1; });
-      return `<div class="card rep-card" data-pid="${esc(id)}">
-        <div class="spread"><b>${p ? esc((p.members && p.members.nickname) || "알 수 없음") : "지워진 글"}</b><span class="rep-n">신고 ${rs.length}건${hiddenP.has(String(id)) ? " · 🙈 자동 숨김 중" : ""}</span></div>
-        <div class="rep-why">${Object.entries(why).map(([k, v]) => `<span class="chip">${esc(k)}${v > 1 ? ` ×${v}` : ""}</span>`).join("")}</div>
-        <p class="rep-text">${p ? esc(String(p.body || "(사진·영상만 있는 글)").slice(0, 300)) : "이미 지워진 글이에요."}</p>
+      return `<section class="gf-c ad-c" data-pid="${esc(id)}">
+        <div class="ad-h"><i class="ad-i">${I.warn}</i><span><b>${p ? esc((p.members && p.members.nickname) || "알 수 없음") : "지워진 글"}</b><small>신고 ${rs.length}건${hiddenP.has(String(id)) ? " · 자동으로 숨겨졌어요" : ""}</small></span><em>${day(rs[0].created_at)}</em></div>
+        <div class="rep-why ad-y">${Object.entries(why).map(([k, v]) => `<span class="chip">${esc(k)}${v > 1 ? ` ${v}` : ""}</span>`).join("")}</div>
+        <p class="ad-tx">${p ? esc(String(p.body || "사진 · 영상만 있는 글").slice(0, 300)) : "이미 지워진 글이에요"}</p>
         ${p && p.media && p.media.length ? `<div class="rep-media">${p.media.slice(0, 4).map((m) => mediaTag(m, "rep-th")).join("")}</div>` : ""}
-        <p class="hint" style="margin:0">마지막 신고 ${new Date(rs[0].created_at || Date.now()).toLocaleString("ko-KR")}</p>
-        <div class="rep-act">${p ? '<button type="button" class="pill danger-pill" data-r="del">🗑 글 지우기</button>' : ""}${p && p.user_id !== me() ? `<button type="button" class="pill danger-pill" data-r="ban">${banned.has(p.user_id) ? "정지 풀기" : "🚫 글쓴이 정지"}</button>` : ""}<button type="button" class="pill" data-r="ok">✓ 문제없음 · 처리 완료</button></div></div>`; };
-    draw(`<p class="hint" style="margin:0 0 10px">처리할 신고 ${open.length}건 · 글 ${ids.length}개. 지우거나 '처리 완료'를 누르면 목록에서 빠져요.</p>${ids.map(card).join("")}`);
-    d.querySelectorAll(".rep-card").forEach((c) => {
+        <div class="ad-b">${p ? '<button type="button" class="del" data-r="del">글 지우기</button>' : ""}${p && p.user_id !== me() ? `<button type="button" class="del" data-r="ban">${banned.has(p.user_id) ? "정지 풀기" : "글쓴이 정지"}</button>` : ""}<button type="button" data-r="ok">문제없음</button></div></section>`; };
+    const d = draw(ids.map(card).join(""));
+    d.querySelectorAll(".ad-c").forEach((c) => {
       const pid = c.dataset.pid, repIds = byPost[pid].map((r) => r.id);
-      const done = async () => { await db.from("post_reports").update({ handled: true }).in("id", repIds); await db.from("hidden_posts").delete().eq("post_id", String(pid)); hiddenP.delete(String(pid)); c.remove(); if (!d.querySelector(".rep-card")) draw('<div class="note">✅ 처리할 신고가 없어요.</div>'); };
+      const done = async () => { await db.from("post_reports").update({ handled: true }).in("id", repIds); await db.from("hidden_posts").delete().eq("post_id", String(pid)); hiddenP.delete(String(pid)); c.remove(); if (!d.querySelector(".ad-c")) draw(no("처리할 신고가 없어요")); };
       const del = c.querySelector('[data-r="del"]');
-      if (del) del.onclick = async () => { if (!await TS.ask("이 글을 지울까요? 되돌릴 수 없어요.", "삭제")) return; const { error: e1 } = await db.from("posts").delete().eq("id", pid); if (e1) { toast("지우지 못했어요 (서버 설정 확인)"); return; } await done(); toast("🛡️ 글을 지웠어요"); render(); };
-      c.querySelector('[data-r="ok"]').onclick = async () => { await done(); toast("✓ 처리 완료"); };
+      if (del) del.onclick = async () => { if (!await TS.ask("이 글을 지울까요? 되돌릴 수 없어요.", "삭제")) return; const { error: e1 } = await db.from("posts").delete().eq("id", pid); if (e1) { toast("지우지 못했어요 (서버 설정 확인)"); return; } await done(); toast("글을 지웠어요"); render(); };
+      c.querySelector('[data-r="ok"]').onclick = async () => { await done(); toast("처리했어요"); };
       const bb = c.querySelector('[data-r="ban"]'); const P0 = pmap[pid];
-      if (bb && P0) bb.onclick = async () => { if (await TS.setBan(P0.user_id, !banned.has(P0.user_id))) bb.textContent = banned.has(P0.user_id) ? "정지 풀기" : "🚫 글쓴이 정지"; };
+      if (bb && P0) bb.onclick = async () => { if (await TS.setBan(P0.user_id, !banned.has(P0.user_id))) bb.textContent = banned.has(P0.user_id) ? "정지 풀기" : "글쓴이 정지"; };
     });
   };
   TS.setBan = async (uid, on) => {
@@ -342,27 +341,24 @@
       if (!await TS.ask("이 회원을 이용 정지할까요?\n정지하면 글과 댓글을 올릴 수 없고, 이 사람의 글은 다른 사람에게 안 보여요. (나중에 풀 수 있어요)", "정지")) return false;
       const { error } = await db.from("banned_users").insert({ user_id: uid });
       if (error && !/duplicate/i.test(error.message)) { toast(/relation|schema cache/i.test(error.message) ? "이용 정지는 서버 설정(SQL) 후에 쓸 수 있어요." : "정지하지 못했어요."); return false; }
-      banned.add(uid); toast("🚫 이용 정지했어요");
+      banned.add(uid); toast("이용 정지했어요");
     } else {
       const { error } = await db.from("banned_users").delete().eq("user_id", uid);
       if (error) { toast("정지를 풀지 못했어요."); return false; }
-      banned.delete(uid); toast("✓ 정지를 풀었어요");
+      banned.delete(uid); toast("정지를 풀었어요");
     }
     render(); window.dispatchEvent(new Event("ts:owner")); return true;
   };
   TS.bannedCount = () => banned.size;
   TS.openBans = async () => {
     if (!(TS.isOwner && TS.isOwner(me()))) return;
-    let d = $("banDlg");
-    if (!d) { d = document.createElement("dialog"); d.id = "banDlg"; d.className = "wide-dlg"; document.body.appendChild(d); }
     const ids = [...banned];
     const { data: ms } = ids.length ? await db.from("members").select("id,nickname").in("id", ids) : { data: [] };
     const nm = {}; (ms || []).forEach((m) => { nm[m.id] = m.nickname; });
-    d.innerHTML = `<div class="wide-hd"><b>🛡️ 이용 정지한 회원</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body">${ids.length ? ids.map((u) => `<div class="card rep-card"><div class="spread"><b>${esc(nm[u] || "알 수 없음")}<span class="ntag">#${tagNo(u)}</span></b><button type="button" class="pill" data-unban="${esc(u)}">정지 풀기</button></div></div>`).join("") : '<div class="note">정지한 회원이 없어요. 커뮤니티 글의 "…" 메뉴나 신고된 글 화면에서 정지할 수 있어요.</div>'}</div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
-    d.querySelectorAll("[data-unban]").forEach((b) => { b.onclick = async () => { if (await TS.setBan(b.dataset.unban, false)) b.closest(".rep-card").remove(); }; });
-    if (!d.open) d.showModal();
+    const d = TS.meSheet("banDlg", "이용 정지한 회원", ids.length
+      ? `<div class="sh-g">${ids.map((u) => TS.shRow(`<i class="ad-i">${TS.ICO.user}</i>`, `${esc(nm[u] || "알 수 없음")}<span class="ntag">#${tagNo(u)}</span>`, "", `<button type="button" class="pill" data-unban="${esc(u)}">정지 풀기</button>`)).join("")}</div>`
+      : `<section class="gf-no"><i>${TS.ICO.check}</i><p>정지한 회원이 없어요</p></section>`);
+    d.querySelectorAll("[data-unban]").forEach((b) => { b.onclick = async () => { if (await TS.setBan(b.dataset.unban, false)) TS.openBans(); }; });
   };
   TS.reportCount = async () => { const { data, error } = await db.from("post_reports").select("id,handled").limit(1000); if (error) return null; return (data || []).filter((r) => !r.handled).length; };
   TS.blocks = { list: async () => { const { data } = await db.from("user_blocks").select("blocked").eq("blocker", me()); const ids = (data || []).map((r) => r.blocked); if (!ids.length) return []; const { data: ms } = await db.from("members").select("id,nickname").in("id", ids); return ids.map((id) => ({ id, nickname: ((ms || []).find((m) => m.id === id) || {}).nickname || "?" })); },
@@ -395,10 +391,10 @@
     d.innerHTML = `<div style="padding:16px;max-height:85vh;overflow:auto;display:grid;gap:10px">
       <div class="spread"><b style="font-size:17px">알림</b><button type="button" class="link" data-nx="x" style="font-size:20px">✕</button></div>
       ${!notif.ok ? '<p class="hint" style="margin:0">알림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'
-        : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 → 알림 설정에서 다시 켤 수 있어요.</p>' : ""}
+        : off ? '<p class="hint" style="margin:0">알림을 꺼 두었어요. 나 → 알림 설정에서 다시 켤 수 있어요.</p>' : ""}
       ${notif.rows.length ? notif.rows.map((r) => { const m = fr.names[r.actor_id] || {};
         return `<button type="button" class="pr-row" data-npost="${esc(r.post_id || "")}" style="text-align:left;width:100%;background:${r.read ? "transparent" : "var(--soft, #eff6ff)"};border:0;border-radius:10px;padding:8px">
-          <span>${avatar(m, 30)} <b>${nameTag(m.nickname, r.actor_id)}</b>님이 ${r.kind === "like" ? "내 글을 좋아해요 ❤️" : `댓글을 남겼어요 💬 <span class="hint">${spText(r.body || "")}</span>`}</span>
+          <span>${avatar(m, 30)} <b>${nameTag(m.nickname, r.actor_id)}</b>님이 ${r.kind === "like" ? "내 글을 좋아해요" : `댓글을 남겼어요 <span class="hint">${spText(r.body || "")}</span>`}</span>
           <span class="hint">${ago(r.created_at)}</span></button>`; }).join("")
         : notif.ok ? '<p class="hint" style="margin:0;text-align:center">아직 알림이 없어요.</p>' : ""}</div>`;
     d.querySelector('[data-nx="x"]').onclick = () => d.close();
@@ -474,7 +470,7 @@
     return out;
   }
   // 🏅 지금 1등: 기간마다 좋아요가 가장 많은 글을 쓴 사람 (같으면 먼저 올린 글) — 피드에 안 보이는 글까지 모두 세요
-  const CHAMP_ICON = { all: "👑", fol: "💗", mil: "🏃", month: "🏆", week: "🎖️", day: "⭐" };
+  const CHAMP_ICON = { all: "crown", fol: "heart", mil: "run", month: "cup", week: "medal", day: "star" };
   const CHAMP_LABEL = { all: "전체 1등", fol: "팔로워 1등", mil: "마일리지왕", month: "월간 1등", week: "주간 1등", day: "오늘 1등" };
   let champOf = {};
   async function loadChamps() {
@@ -516,7 +512,7 @@
   }
   // 1등 배지 — 한 번이라도 1등이면 1단계, 그다음은 다시 0부터 세어서 다음 단계로 (1 → 3 → 10 → 30번)
   const WIN_STEPS = [1, 3, 10, 30], WIN_NAME = ["1단계", "2단계", "3단계", "4단계"];
-  const WIN_ICON = { day: "🔥", week: "⚡", month: "🏆", all: "👑" };
+  const WIN_ICON = { day: "fire", week: "bolt", month: "cup", all: "crown" };
   const winKey = () => "zone.likeWins." + (me() || "");
   function loadWins() { try { return JSON.parse(localStorage.getItem(winKey()) || "{}"); } catch (e) { return {}; } }
   function recordWins(ch) {
@@ -534,7 +530,7 @@
       let lv = 0; while (lv < WIN_STEPS.length && n >= WIN_STEPS[lv]) lv++;
       const prev = lv ? WIN_STEPS[lv - 1] : 0, next = WIN_STEPS[lv];
       const prog = next ? `${n - prev}/${next - prev}` : "최고 단계";
-      return `<div class="wb${lv ? " got" : ""}" title="${l} 1등 ${n}번"><span class="wb-i">${WIN_ICON[k]}</span><b>${l} 1등</b><small>${lv ? WIN_NAME[lv - 1] : "아직"} · ${prog}</small></div>`;
+      return `<div class="wb${lv ? " got" : ""}" title="${l} 1등 ${n}번"><span class="wb-i">${TS.ICO[WIN_ICON[k]]}</span><b>${l} 1등</b><small>${lv ? WIN_NAME[lv - 1] : "아직"} · ${prog}</small></div>`;
     }).join("");
   }
 
@@ -872,8 +868,8 @@
   function toggleSave(id) {
     if (saved.has(id)) saved.delete(id); else saved.add(id);
     keepSaved();
-    document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach((b) => { b.textContent = saved.has(id) ? "🔖" : "📑"; b.classList.toggle("on", saved.has(id)); });
-    toast(saved.has(id) ? "🔖 저장했어요 — 저장 탭에서 다시 볼 수 있어요" : "저장을 취소했어요");
+    document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach((b) => { b.classList.toggle("on", saved.has(id)); });
+    toast(saved.has(id) ? "저장했어요 — 저장 탭에서 다시 볼 수 있어요" : "저장을 취소했어요");
   }
   // 글 하나 크게 보기
   function openPost(id) {
@@ -924,12 +920,12 @@
       <div class="pf-id">${avatar(m, 64)}<div style="min-width:0"><b class="nm-row" style="font-size:17px">${nameTag(m.nickname, uid)}${badge(uid)}</b><p>${[m.sport ? esc(m.sport) : "", fol.ok ? `팔로워 ${nFol} · 팔로잉 ${nFing}` : ""].filter(Boolean).join(" · ")}</p></div><button type="button" class="link" style="font-size:20px" data-pf="x" aria-label="닫기">✕</button></div>
       ${st === "me" ? "" : `<div class="pf-bt"><button type="button" class="${isF ? "" : "primary"}" data-pf="follow">${isF ? "팔로잉" : "팔로우"}</button>
         ${st === "friend" ? '<button type="button" disabled>친구</button>' : st === "sent" ? '<button type="button" disabled>친구 요청 보냄</button>' : st === "got" ? '<button type="button" class="primary" data-pf="acc">친구 요청 수락</button>' : '<button type="button" data-pf="ask">친구 요청</button>'}</div>`}
-      ${champOf[uid] ? `<p class="hint" style="margin:0">🏅 지금 <b>${champOf[uid].all.map((k) => CHAMP_LABEL[k]).join(" · ")}</b> — 다른 사람이 좋아요를 더 받으면 배지가 옮겨 가요.</p>` : ""}
+      ${champOf[uid] ? `<p class="hint" style="margin:0">지금 <b>${champOf[uid].all.map((k) => CHAMP_LABEL[k]).join(" · ")}</b> — 다른 사람이 좋아요를 더 받으면 배지가 옮겨 가요.</p>` : ""}
       ${isMe ? `<details class="wbox"><summary><b>내 좋아요 1등 배지</b></summary><div class="wb-grid">${winBadges()}</div></details>` : ""}
       <div class="seg" style="margin:0"><button type="button" data-pv="posts" class="${profView === "posts" ? "on" : ""}">게시물 ${posts.length}</button><button type="button" data-pv="photos" class="${profView === "photos" ? "on" : ""}">사진 ${photos.length}</button></div>
       ${isMe && posts.length ? `<p class="hint" style="margin:0">글을 누르고 ⋯ 에서 <b>고정</b>(최대 ${MAX_PINS}개)하거나 <b>지울</b> 수 있어요.</p>` : ""}
       ${profView === "photos"
-        ? (photos.length ? `<div class="ex-grid">${photos.map((x) => `<button type="button" class="ex-cell" data-open="${esc(x.id)}">${isVidPath(x.ph) ? `<video src="${esc(pubUrl(x.ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">▶</span>` : `<img src="${esc(pubUrl(x.ph))}" alt="" loading="lazy" />`}${pins.has(String(x.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`).join("")}</div>`
+        ? (photos.length ? `<div class="ex-grid">${photos.map((x) => `<button type="button" class="ex-cell" data-open="${esc(x.id)}">${isVidPath(x.ph) ? `<video src="${esc(pubUrl(x.ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">${TS.ICO.play}</span>` : `<img src="${esc(pubUrl(x.ph))}" alt="" loading="lazy" />`}${pins.has(String(x.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`).join("")}</div>`
           : `<p class="hint" style="text-align:center">${isMe ? "아직 올린 사진이 없어요." : "볼 수 있는 사진이 없어요."}</p>`)
         : (posts.length ? `<div class="ex-grid">${posts.map((p) => gridCell(p).replace("</button>", `${pins.has(String(p.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`)).join("")}</div>`
           : `<p class="hint" style="text-align:center">${isMe ? "아직 올린 글이 없어요." : "볼 수 있는 글이 없어요 (친구가 되면 친구 공개 글도 보여요)."}</p>`)}</div>`;
@@ -1002,7 +998,7 @@
       });
       y -= 150;
       const t = (a.title || (SP[a.sport] ? SP[a.sport].name : "")).slice(0, 22);
-      c.font = `800 64px ${F}`; c.fillText(`${SP[a.sport] ? SP[a.sport].icon + " " : ""}${t}`, 56, y);
+      c.font = `800 64px ${F}`; c.fillText(`${t}`, 56, y);
       y -= 90;
     }
     if (p.body) {
@@ -1033,20 +1029,20 @@
     if (!d) { d = document.createElement("dialog"); d.id = "shareDlg"; document.body.appendChild(d); d.onclick = (e) => { if (e.target === d) d.close(); }; }
     const url = postUrl(p), text = shareText(p);
     d.innerHTML = `<div style="padding:18px;display:grid;gap:12px;max-height:88vh;overflow:auto">
-      <div class="spread"><b style="font-size:17px">📤 공유하기</b><button type="button" class="link" data-s="x" style="font-size:20px">✕</button></div>
+      <div class="spread"><b style="font-size:17px">공유하기</b><button type="button" class="link" data-s="x" style="font-size:20px">✕</button></div>
       <div id="shPrev" style="aspect-ratio:4/5;border-radius:14px;background:#0f172a;display:grid;place-items:center;color:#94a3b8;overflow:hidden">이미지 만드는 중…</div>
-      <button type="button" class="primary" data-s="native" style="padding:13px;border-radius:12px">📱 카톡 · 인스타 · 문자로 보내기</button>
+      <button type="button" class="primary" data-s="native" style="padding:13px;border-radius:12px">카톡 · 인스타 · 문자로 보내기</button>
       <div class="share-grid">
-        <button type="button" data-s="kakao"><span style="background:#fee500;color:#191919">💬</span>카카오톡</button>
-        <button type="button" data-s="insta"><span style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">📸</span>인스타그램</button>
+        <button type="button" data-s="kakao"><span style="background:#fee500;color:#191919">${TS.ICO.chat}</span>카카오톡</button>
+        <button type="button" data-s="insta"><span style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">${TS.ICO.camera}</span>인스타그램</button>
         <button type="button" data-s="fb"><span style="background:#1877f2">f</span>페이스북</button>
         <button type="button" data-s="tw"><span style="background:#000">𝕏</span>X</button>
         <button type="button" data-s="band"><span style="background:#2db400">B</span>밴드</button>
         <button type="button" data-s="line"><span style="background:#06c755">L</span>라인</button>
-        <button type="button" data-s="copy"><span style="background:#64748b">🔗</span>링크 복사</button>
-        <button type="button" data-s="save"><span style="background:#334155">⬇️</span>이미지 저장</button>
+        <button type="button" data-s="copy"><span style="background:#64748b">${TS.ICO.link}</span>링크 복사</button>
+        <button type="button" data-s="save"><span style="background:#334155">${TS.ICO.down}</span>이미지 저장</button>
       </div>
-      <p class="hint" id="shHint" style="margin:0">${p.visibility === "public" ? "" : "🔒 이 글은 전체 공개가 아니라서, 링크를 받은 사람은 로그인·친구여야 볼 수 있어요. 이미지로 공유하면 누구나 볼 수 있어요."}</p>
+      <p class="hint" id="shHint" style="margin:0">${p.visibility === "public" ? "" : "이 글은 전체 공개가 아니라서, 링크를 받은 사람은 로그인·친구여야 볼 수 있어요. 이미지로 공유하면 누구나 볼 수 있어요."}</p>
     </div>`;
     d.querySelector('[data-s="x"]').onclick = () => d.close();
     if (!d.open) d.showModal();
@@ -1079,8 +1075,8 @@
         else if (k === "tw") open(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`);
         else if (k === "band") open(`https://band.us/plugin/share?body=${enc(`${text}\n${url}`)}&route=${enc(appUrl())}`);
         else if (k === "line") open(`https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(text)}`);
-        else if (k === "copy") { if (await copy(url)) toast("🔗 링크를 복사했어요"); }
-        else if (k === "save" && file) { download(file, file.name); toast("⬇️ 이미지를 저장했어요"); }
+        else if (k === "copy") { if (await copy(url)) toast("링크를 복사했어요"); }
+        else if (k === "save" && file) { download(file, file.name); toast("이미지를 저장했어요"); }
       };
     });
   }
@@ -1146,7 +1142,7 @@
     document.querySelectorAll(`[data-like="${CSS.escape(String(id))}"]`).forEach((b) => {
       b.classList.toggle("on", on);
       if (b.classList.contains("ic-svg")) b.innerHTML = `${on ? ICON.heartOn : ICON.heart}<b class="n">${n || ""}</b>`; // 하트(채움) + 숫자
-      else b.textContent = on ? "❤️" : "🤍";
+      
       const ic = b.querySelector("svg") || b; // 하트를 톡 튀게
       if (on) { ic.classList.remove("pop"); void ic.offsetWidth; ic.classList.add("pop"); }
     });
@@ -1182,7 +1178,7 @@
     const row = (u) => { const m = mm[u] || { nickname: "알 수 없음" };
       return `<div class="lk-row" data-u="${esc(u)}"><button type="button" class="lk-who" data-lk-prof="${esc(u)}">${avatar(m, 44)}<span class="lk-nm">${nameTag(m.nickname, u)}${badge(u)}</span></button><span class="lk-act">${btns(u)}</span></div>`; };
     const draw = () => {
-      d.innerHTML = `<div class="cm-grab"></div><div class="as-head"><b>❤️ 좋아요 ${ids.length}명</b></div><div class="lk-list">${order.map(row).join("")}</div>`;
+      d.innerHTML = `<div class="cm-grab"></div><div class="as-head"><b>좋아요 ${ids.length}명</b></div><div class="lk-list">${order.map(row).join("")}</div>`;
       d.querySelectorAll("[data-lk-prof]").forEach((b) => { b.onclick = () => openProfile(b.dataset.lkProf); });
       d.querySelectorAll("[data-lk-fol]").forEach((b) => { b.onclick = async () => { b.disabled = true; await toggleFollow(b.dataset.lkFol); draw(); }; });
       d.querySelectorAll("[data-lk-ask]").forEach((b) => { b.onclick = async () => {
@@ -1190,12 +1186,12 @@
         b.disabled = true; const u = b.dataset.lkAsk;
         const { error: e1 } = await db.from("friendships").insert({ requester: me(), addressee: u, status: "pending" });
         if (e1 && !/duplicate/i.test(e1.message)) { toast("친구 요청을 보내지 못했어요"); b.disabled = false; return; }
-        if (!fr.outgoing.includes(u)) fr.outgoing.push(u); toast("🤝 친구 요청을 보냈어요"); draw(); }; });
+        if (!fr.outgoing.includes(u)) fr.outgoing.push(u); toast("친구 요청을 보냈어요"); draw(); }; });
       d.querySelectorAll("[data-lk-acc]").forEach((b) => { b.onclick = async () => {
         b.disabled = true; const u = b.dataset.lkAcc;
         const { error: e2 } = await db.from("friendships").update({ status: "accepted" }).eq("requester", u).eq("addressee", me());
         if (e2) { toast("수락하지 못했어요"); b.disabled = false; return; }
-        fr.incoming = fr.incoming.filter((x) => x !== u); if (!fr.accepted.includes(u)) fr.accepted.push(u); toast("🤝 이제 친구예요"); draw(); }; });
+        fr.incoming = fr.incoming.filter((x) => x !== u); if (!fr.accepted.includes(u)) fr.accepted.push(u); toast("이제 친구예요"); draw(); }; });
     };
     draw();
   }
@@ -1335,7 +1331,7 @@
     const { error } = await db.from("posts").update({ pinned_at: on ? null : new Date().toISOString() }).eq("id", id).eq("user_id", me());
     if (error) { toast("고정하지 못했어요. 잠시 뒤 다시 시도해 주세요"); return; }
     if (on) pins.delete(id); else pins.add(id);
-    toast(on ? "고정을 풀었어요" : "📌 내 프로필 맨 위에 고정했어요 (피드 순서는 그대로예요)");
+    toast(on ? "고정을 풀었어요" : "내 프로필 맨 위에 고정했어요 (피드 순서는 그대로예요)");
     const pv = $("postView"); if (pv && pv.open) openPost(id);
     const pd = $("profDlg"); if (pd && pd.open) openProfile(me());
   }
@@ -1354,25 +1350,25 @@
   async function openComposer() {
     clearPics();
     const MAXN = MAX_PHOTOS;
-    $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">✍️ 게시물 올리기</h2><button type="button" id="pcClose" class="wide-x" aria-label="닫기">✕</button></div>
+    $("postBody").innerHTML = `<div class="spread"><h2 style="margin:0">게시물 올리기</h2><button type="button" id="pcClose" class="wide-x" aria-label="닫기">✕</button></div>
       <textarea id="pcText" rows="4" maxlength="1000" placeholder="오늘 운동 어땠어요? #오운완 처럼 태그를 달면 같은 태그 글을 모아 볼 수 있어요"></textarea>
       <div class="tag-grid">${["#오운완", "#러닝", "#수영", "#자전거", "#철인3종", "#인터벌", "#롱런", "#대회", "#새벽운동"].map((t) => `<button type="button" class="chip" data-addtag="${t}">${t}</button>`).join("")}
-        <button type="button" class="chip" id="pcToday" style="grid-column:1/-1">📋 오늘 훈련 불러오기</button></div>
-      <div><div class="spread"><span class="eyebrow" style="margin:0">📷 사진 최대 ${MAX_PHOTOS}장 또는 🎬 동영상 1개 (${VID_MAX_SEC}초까지)</span>
+        <button type="button" class="chip" id="pcToday" style="grid-column:1/-1">${TS.tic("clipboard")}오늘 훈련 불러오기</button></div>
+      <div><div class="spread"><span class="eyebrow" style="margin:0">사진 최대 ${MAX_PHOTOS}장 또는 동영상 1개 (${VID_MAX_SEC}초까지)</span>
         </div>
-        <button type="button" class="pc-cam" id="pcCamBtn" aria-label="사진 추가">📷</button>
+        <button type="button" class="pc-cam" id="pcCamBtn" aria-label="사진 추가">${TS.ICO.camera}</button>
         <div class="chips" id="pcPickMenu" hidden style="margin-top:6px">
-          <button type="button" class="pill" data-pick="pcCam">📷 카메라로 찍기</button>
-          <button type="button" class="pill" data-pick="pcAlb">🖼️ 앨범에서 고르기</button>
-          <button type="button" class="pill" data-pick="pcDoc">📁 파일에서 고르기</button></div>
+          <button type="button" class="pill" data-pick="pcCam">${TS.tic("camera")}카메라로 찍기</button>
+          <button type="button" class="pill" data-pick="pcAlb">${TS.tic("image")}앨범에서 고르기</button>
+          <button type="button" class="pill" data-pick="pcDoc">${TS.tic("folder")}파일에서 고르기</button></div>
         <input type="file" id="pcCam" accept="image/*" capture="environment" hidden />
         <input type="file" id="pcAlb" accept="image/*,video/*" multiple hidden />
         <input type="file" id="pcDoc" accept="image/*,.heic,.heif,video/*,.mp4,.mov" multiple hidden />
         <div class="media" id="pcPrev" style="margin-top:8px"></div></div>
       <label>공개 범위
         <select id="pcVis">${["public", "friends", "private"].map((v) => `<option value="${v}"${v === "public" ? " selected" : ""}>${VIS[v]}</option>`).join("")}</select></label>
-      <p class="hint" style="margin:-6px 0 0">🌏 전체 공개로 올리면 모든 ZONE 사람들이 보고 응원할 수 있어요.</p>
-      <p class="hint" style="margin:0">⚠️ 사진에 집 주소·다른 사람 얼굴이나 개인정보가 보이지 않는지 확인하고 올려 주세요.</p>
+      <p class="hint" style="margin:-6px 0 0">전체 공개로 올리면 모든 ZONE 사람들이 보고 응원할 수 있어요.</p>
+      <p class="hint" style="margin:0">사진에 집 주소·다른 사람 얼굴이나 개인정보가 보이지 않는지 확인하고 올려 주세요.</p>
       <p class="warn" id="pcMsg" style="margin:0"></p>
       <div class="pc-go-bar"><button type="button" class="primary" id="pcGo">올리기</button></div>`;
     $("postDlg").showModal();
@@ -1387,8 +1383,8 @@
     $("pcToday").onclick = () => { // 오늘 달력의 훈련·일지로 문구 만들기
       const today = TS.iso(new Date()), ss = (TS.getSessions ? TS.getSessions() : []).filter((s) => s.date === today);
       const j = TS.journal && TS.journal.get(today);
-      const lines = ss.map((s) => `${s.completed ? "✅" : "▫️"} ${s.title}${s.duration_min ? ` (${s.duration_min}분)` : ""}`);
-      if (j && j.condition) lines.push(`컨디션 ${["", "😫", "😕", "🙂", "😀", "🤩"][j.condition]}${j.rpe ? ` · 힘든 정도 ${j.rpe}/10` : ""}`);
+      const lines = ss.map((s) => `${s.completed ? "✓" : "·"} ${s.title.replace(/^[^\wㄱ-힣]+/, "")}${s.duration_min ? ` (${s.duration_min}분)` : ""}`);
+      if (j && j.condition) lines.push(`컨디션 ${["", "아주 나쁨", "별로", "보통", "좋음", "최고"][j.condition]}${j.rpe ? ` · 힘든 정도 ${j.rpe}/10` : ""}`);
       const t = $("pcText"); t.value = (t.value ? t.value + "\n" : "") + (lines.length ? lines.join("\n") + "\n#오운완" : "#오운완");
     };
     ["pcCam", "pcAlb", "pcDoc"].forEach((id) => { $(id).onchange = async (e) => {
@@ -1470,7 +1466,7 @@
       box.innerHTML = `<div class="eyebrow">찾은 사람</div>` + (results.length ? results.map((m) => {
         const st = fr.accepted.includes(m.id) ? "✓ 친구" : fr.outgoing.includes(m.id) ? "요청 보냄" : fr.incoming.includes(m.id) ? "요청 받음 (위에서 수락)" : null;
         return `<div class="pr-row"><span>${avatar(m, 30)} ${who(m.id)}</span>
-          ${st ? `<span class="hint">${st}</span>` : `<button type="button" class="primary pill" data-ask="${m.id}">➕ 친구 요청</button>`}</div>`;
+          ${st ? `<span class="hint">${st}</span>` : `<button type="button" class="primary pill" data-ask="${m.id}">친구 요청</button>`}</div>`;
       }).join("") : '<p class="hint" style="margin:0">찾는 사람이 없어요. 닉네임을 다시 확인해 주세요.</p>');
       $("friendBody").appendChild(box); // 검색 결과는 맨 아래
     }
