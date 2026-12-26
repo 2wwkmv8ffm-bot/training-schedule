@@ -127,7 +127,7 @@
           </ul>
           <p class="hint" style="margin:0 0 12px">다음 화면에서 휴대폰이 위치 권한을 물으면 '앱 사용 중 허용'을 눌러 주세요. 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 있어요.</p>
           <button type="button" class="primary" id="lcOk" style="width:100%">동의하고 계속</button></div></div>`;
-      const go = () => { try { localStorage.setItem("zone.locOk", new Date().toISOString()); } catch (e) { /* 무시 */ } renderReady(); startWatch(); };
+      const go = () => { try { localStorage.setItem("zone.locOk", new Date().toISOString()); } catch (e) { /* 무시 */ } { const A = TS.auth || {}, c = A.consent && A.consent(); if (c && !c.location) A.setConsent("location", true).catch(() => {}); } renderReady(); startWatch(); };
       $("lcOk").onclick = go;
       $("lcX").onclick = () => { st = null; hide(); };
       return;

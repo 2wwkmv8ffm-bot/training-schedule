@@ -462,6 +462,16 @@
     };
     consentEl.querySelector("#cOut").onclick = async () => { try { await db.auth.signOut(); } catch (e) { /* 무시 */ } hideConsent(); };
   }
+  // 선택 동의(위치·이벤트 소식)를 나중에 켜고 끄기 — 바꾼 날짜도 함께 남겨요 (앱 설정 · 알림 설정)
+  async function setConsent(k, on) {
+    const c = consentData(); if (!A.user || !c) return false;
+    const next = Object.assign({}, c, { [k]: !!on, [k + "At"]: new Date().toISOString() });
+    const { error } = await db.auth.updateUser({ data: { consent: next } });
+    if (error) return false;
+    A.user.user_metadata = Object.assign({}, A.user.user_metadata, { consent: next });
+    return true;
+  }
+  TS.auth.consent = consentData; TS.auth.setConsent = setConsent;
   TS.auth.needsConsent = needsConsent; TS.auth.showConsent = showConsent;
 
   function render(why = "") {

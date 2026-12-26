@@ -790,7 +790,7 @@
     "글을 올릴 때 공개 범위를 전체 공개 · 친구만 · 나만 중에서 고를 수 있어요.",
     "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
     "나 → 앱 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
-    "나 → 앱 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
+    "나 → 알림 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
   ];
   // 🏃 화면 가운데에서 달리는 그림 (앱 아이콘과 같은 선 그림 · 움직임은 index.html .rn 묶음)
   const RUNNER = (document.querySelector("#boot .rn") || {}).outerHTML || ""; // 그림은 index.html 맨 위 #boot에 한 번만 적어 두고 같이 써요
@@ -834,6 +834,10 @@
     ask, NET_MSG, loadingHtml, startTip, isNetErr: (e) => !!e && (navigator.onLine === false || /fetch|network|abort|load failed/i.test(String((e && e.message) || e))),
     listActivities, addActivity, deleteActivity, uploadLocal, setVisibility, privacy, setPrivacy, trimRoute, mine, session,
     lsLocalCount: () => lsActs().length,
+    toast(msg, ms) { // 짧은 알림: 창이 열려 있으면 그 창 위에 (안 그러면 창 뒤에 가려져요)
+      const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = msg;
+      ((window.ZONE_TOP && window.ZONE_TOP()) || document.body).appendChild(el); setTimeout(() => el.remove(), ms || 2600);
+    },
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
       session.user = u || null;
       actsCache = null;

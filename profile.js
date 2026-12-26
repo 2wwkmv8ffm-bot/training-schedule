@@ -93,7 +93,7 @@
     try {
       // 설정이 바뀌면 → 이번 주부터 8주(대회가 있으면 대회까지) 달력·홈 일정을 새 계획 그대로 (완료한 훈련·코치가 바꾼 날은 그대로)
       const n = await applyPlanToCalendar();
-      if (n) { const el = document.createElement("div"); el.className = "toast"; el.textContent = "달력을 새 계획으로 바꿨어요"; document.body.appendChild(el); setTimeout(() => el.remove(), 2400); }
+      if (n) TS.toast("달력을 새 계획으로 바꿨어요");
       TS.reload();
       return n;
     } finally { syncBusy = false; }
@@ -178,7 +178,7 @@
     TS.reload();
     window.dispatchEvent(new Event("ts:profile"));
   }
-  function toastP(msg) { const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 4000); }
+  const toastP = (msg) => TS.toast(msg, 4000);
   // 오늘부터 대회(+회복)까지 (4~16주) 앞으로의 자동 계획을 새 계획으로 바꿔요
   async function applyPlanToCalendar() {
     clearTimeout(syncTimer);
@@ -273,7 +273,9 @@
   }
   const hasSaved = (sport) => !!(profile && (profile.sport === sport || (profile.bySport && profile.bySport[sport])));
 
-  function openWizard(startStep = 0, sport) {
+  let only = null, onlyEnd = null; // 앱 설정에서 고를 때: 그 질문만 (id 목록) · 닫은 뒤 할 일
+  function openWizard(startStep = 0, sport, ids, end) {
+    only = ids && profile ? ids : null; onlyEnd = only ? end || null : null;
     draft = Object.assign(emptyProfile(), profile ? clone(sport && sport !== profile.sport ? withSport(profile, sport) : profile) : {});
     if (!draft.nickname && TS.auth && TS.auth.member) draft.nickname = TS.auth.member.nickname; // 새 문진표: 계정 닉네임으로 시작
     if (sport && !profile) draft.sport = sport;
@@ -281,16 +283,19 @@
     draft.tests = draft.tests || {};
     draft.goal = draft.goal || { event: "", time: "" };
     // 🆕 '처음부터 다시 쓰기'(startStep 0, 종목 지정 없음)는 종목·요일을 아무것도 선택 안 된 빈 상태로 시작해요 (신체 정보·닉네임은 유지)
-    if (startStep === 0 && !sport) { draft.sport = null; draft.days = []; draft.dayOpts = {}; draft.goal = { event: "", time: "" }; draft.goalSetAt = ""; }
+    if (startStep === 0 && !sport && !only) { draft.sport = null; draft.days = []; draft.dayOpts = {}; draft.goal = { event: "", time: "" }; draft.goalSetAt = ""; }
     // startStep>0 또는 종목을 받고 들어오면(종목 전환) 종목 질문 다음부터, 아니면 처음부터
-    if (sport || startStep > 0) { const qs = curList(), si = qs.findIndex((q) => q.id === "sport"); step = sport && si >= 0 ? Math.min(si + 1, qs.length - 1) : (si >= 0 ? si + 1 : 0); }
+    if (!only && (sport || startStep > 0)) { const qs = curList(), si = qs.findIndex((q) => q.id === "sport"); step = sport && si >= 0 ? Math.min(si + 1, qs.length - 1) : (si >= 0 ? si + 1 : 0); }
     else step = 0;
     $("wizard").classList.add("show");
     document.body.style.overflow = "hidden";
     $("wzClose").hidden = !profile;
     renderStep();
   }
-  function closeWizard() { $("wizard").classList.remove("show"); document.body.style.overflow = ""; }
+  function closeWizard() {
+    $("wizard").classList.remove("show"); document.body.style.overflow = "";
+    const end = onlyEnd; only = onlyEnd = null; if (end) end();
+  }
 
   // ── Planfit식 한 화면 = 질문 하나 (ZONE 리디자인 시안) ──
   function qHead(title, sub) { return `<div class="qhead"><h2>${title}</h2>${sub ? `<p class="qsub">${sub}</p>` : ""}</div>`; }
@@ -712,7 +717,7 @@
     { id: "review", render: stepReview },
   ];
   function qOn(q) { if (q.id === "welcome") return !profile; if (q.when && !q.when()) return false; return true; }
-  function curList() { return QUESTIONS.filter(qOn); }
+  function curList() { return QUESTIONS.filter((q) => qOn(q) && (!only || only.includes(q.id))); }
   // 🔋 진행바: 다음 질문으로 넘어가면 탄력 있게 차오르고(CSS transition), 도착할 때 진동 한 번
   let barStep = 0, barTimer = null;
   function fillBar(r, quiet) {
@@ -743,13 +748,13 @@
     const q = qs[step];
     $("wzBody").innerHTML = q.render() + '<p class="warn" id="wzErr"></p>';
     const top = $("wizard").querySelector(".wz-top");
-    top.style.display = "flex"; top.classList.toggle("only", q.id === "welcome"); // 인사 화면은 진행 막대만
+    top.style.display = "flex"; top.classList.toggle("only", q.id === "welcome"); top.classList.toggle("one", !!only && qs.length === 1); $("wzHome").hidden = !!only; // 인사 화면은 진행 막대만 · 하나만 고칠 때는 막대도 없이
     $("wizard").querySelector(".ov-foot").style.display = ""; wzDone = false;
     fillBar((step + 1) / qs.length, q.id === "welcome");
     $("wzPrev").style.visibility = step === 0 ? "hidden" : "visible";
     const last = step === qs.length - 1;
-    $("wzNext").textContent = q.id === "welcome" ? "좋아요" : last ? "훈련 계획 만들기" : "다음";
-    $("wzSkip").hidden = !q.opt;
+    $("wzNext").textContent = q.id === "welcome" ? "좋아요" : last ? (only ? "저장" : "훈련 계획 만들기") : "다음";
+    $("wzSkip").hidden = !q.opt || (!!only && qs.length === 1);
     fitStep(); requestAnimationFrame(fitStep); // 쉬운 말로 바뀐 뒤(easy.js) 한 번 더
     const tab = $("wzBody").querySelector(".rc-tab.on"); if (tab) tab.parentElement.scrollLeft = Math.max(0, tab.offsetLeft - 40);
   }
@@ -825,7 +830,21 @@
     $("wizard").querySelector(".ov-foot").style.display = ""; $("wzSkip").hidden = true; $("wzNext").textContent = "내 계획 보기"; wzDone = true; wzBox().scrollTop = 0;
     fitStep(); requestAnimationFrame(fitStep);
   }
+  // 앱 설정에서 질문 몇 개만 고쳤을 때: 바뀐 게 있으면 저장하고, 달력은 setProfile이 알아서 새 계획으로 바꿔요
+  async function saveOnly() {
+    const same = (a) => { const o = clone(a); delete o.updatedAt; delete o.bySport; return JSON.stringify(o); };
+    const was = Object.assign(emptyProfile(), clone(profile)); was.env = Object.assign({ swim: "indoor", bike: "outdoor", run: "outdoor" }, was.env); was.tests = was.tests || {}; was.goal = was.goal || { event: "", time: "" };
+    if (same(draft) === same(was)) { closeWizard(); return; }
+    { const L = E.levelOf(draft); if (L && L.lv <= 3) draft.allowHi = false; }
+    draft.updatedAt = new Date().toISOString();
+    draft.bySport = draft.bySport || {}; draft.bySport[draft.sport] = pickSport(draft);
+    delete draft.holdSync;
+    $("wzNext").disabled = true;
+    try { await saveProfile(draft); } finally { $("wzNext").disabled = false; }
+    setProfile(clone(draft)); closeWizard(); TS.toast("저장했어요");
+  }
   async function finish() {
+    if (only) { await saveOnly(); return; }
     $("wzNext").disabled = true;
     const mk = making();
     draft.races = draft.races.filter((r) => r.name || r.date);
@@ -1569,6 +1588,16 @@
     openWizard(0);
     return true;
   };
+  // ⚙️ 앱 설정 '내 정보': 지금 값(글자)과, 그 질문만 열기
+  const LVQ = ["lv_swim", "lv_bike", "lv_run", "rec"];
+  TS.myInfo = () => {
+    if (!profile) return null;
+    const p = profile, L = E.levelOf(p), d = (p.days || []).slice().sort((a, b) => a - b);
+    return { sex: p.sex === "f" ? "여성" : p.sex === "m" ? "남성" : "", age: p.age ? `${p.age}세` : "", height: p.height ? `${p.height}cm` : "", weight: p.weight ? `${p.weight}kg` : "",
+      level: L ? `레벨 ${L.lv} ${L.name}` : "", days: d.length === 7 ? "매일" : d.map((i) => "월화수목금토일"[i]).join("·"), hr: num(p.maxHr) ? `최대 ${num(p.maxHr)}` : "나이로 어림", phil: (PHIL_SHORT[p.philosophy] || PHIL_SHORT.polarized) };
+  };
+  const PHIL_SHORT = { polarized: "목표 맞춤", norwegian: "노르웨이", maf: "MAF" };
+  TS.editInfo = (k, end) => openWizard(0, null, { level: LVQ, days: ["dayopts", "vol"] }[k] || [k], end);
   TS.refreshPlan = () => { if ($("planOv") && $("planOv").classList.contains("show") && plan) renderPlan(); };
   Object.assign(TS, { getProfile: () => profile, openWizard, openPlan, openGoal, isProfileCloud: () => cloudOk, discsOf, updateProfile, openRaceAdd, removeRace, setBikeEnv, openLevel });
   // 오른쪽 위 종목 버튼: 종목만 바꾸고 바로 스케줄 보기 (문진표는 '설정'에서만)

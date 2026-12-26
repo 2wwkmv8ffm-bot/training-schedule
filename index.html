@@ -1061,7 +1061,7 @@
     .ov-foot button:not(.primary) { min-height: 50px; border-radius: 14px; }
     /* 단계 막대: 버튼 아래 한 줄을 끝에서 끝까지 — 탄력 있게 차올라요 (profile.js fillBar) */
     #wizard .wz-top { flex-wrap: wrap; justify-content: flex-end; min-height: 44px; } #wizard .wz-bk { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0 auto 0 -12px; padding: 0; border: 0; background: none; color: var(--text); box-shadow: none; } .wz-bk svg { width: 26px; height: 26px; } #wizard .wz-top.only > button { visibility: hidden !important; }
-    .wz-prog { order: 9; flex: 1 0 100%; height: 6px; background: var(--line2); border-radius: 99px; overflow: hidden; }
+    #wizard .wz-top.one .wz-prog { display: none; } #wizard .wz-top [hidden] { display: none; } .wz-prog { order: 9; flex: 1 0 100%; height: 6px; background: var(--line2); border-radius: 99px; overflow: hidden; }
     .wz-prog span { min-width: 6px; max-width: 100%; border-radius: 99px; background: var(--accent); transition: width .62s cubic-bezier(.3, 1.7, .5, 1); }
 
     /* 📋 문진표 — ZONE 리디자인 시안(한 화면 = 질문 하나) */
@@ -1708,6 +1708,9 @@
     .me-sh .sw b { position: absolute; top: 0; right: 8px; font-size: 10.5px; font-weight: 700; line-height: 32px; letter-spacing: .01em; color: var(--muted); } .me-sh .sw.on b { right: auto; left: 10px; color: #fff; }
     .sh-sel { position: relative; flex: none; } .me-sh .sh-sel select { width: auto; height: 36px; min-height: 36px; margin: 0; padding: 0 32px 0 14px; border: 0; border-radius: 99px; background: var(--panel2); color: var(--text); font-size: 13.5px; font-weight: 700; letter-spacing: -.03em; appearance: none; -webkit-appearance: none; } .sh-sel .ico { position: absolute; right: 11px; top: 11px; width: 14px; height: 14px; stroke-width: 2.4; color: var(--muted); transform: rotate(90deg); pointer-events: none; }
     .me-sh .mini-seg { background: var(--panel2); border-radius: 99px; padding: 3px; } .me-sh .mini-seg button { height: 30px; min-height: 30px; padding: 0 12px; border-radius: 99px; font-size: 13px; }
+    dialog.sheet-dlg > .toast { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; } #appsetDlg .sh-r { min-height: 54px; }
+    a.sh-r { text-decoration: none; } .sh-l > b { font-weight: 800; } .sh-g > .sh-bd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 0 14px; } .me-sh .sh-bd button { display: grid; gap: 2px; justify-items: center; height: auto; min-height: 56px; margin: 0; padding: 9px 2px; border: 0; border-radius: 14px; background: var(--panel2); color: var(--text); } .sh-bd small { font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: -.02em; } .sh-bd b { font-size: 14.5px; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; }
+    .sh-ask { display: grid; justify-items: center; margin-top: 10px; padding: 20px 16px 16px; text-align: center; } .sh-ask > i { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; border-radius: 50%; background: rgba(59, 130, 246, .16); color: #93c5fd; } .sh-ask > i .ico { width: 23px; height: 23px; } .sh-ask p { font-size: 14.5px; color: var(--text); } .sh-mt { padding: 26px 0; text-align: center; }
     .sh-c { padding: 18px 16px 16px; border-radius: 22px; background: var(--panel); } .sh-c > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.04em; } .sh-c > h4 .ico { width: 20px; height: 20px; color: var(--muted); } .sh-c > h4 span { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: -.03em; }
     .sh-c p { margin: 0 0 6px; font-size: 13.5px; line-height: 1.6; color: var(--muted); letter-spacing: -.02em; word-break: keep-all; } .sh-c p b { color: var(--text); font-weight: 600; } .sh-c .primary:not(.pill) { width: 100%; height: 48px; margin-top: 8px; border-radius: 15px; font-size: 15px; font-weight: 700; }
     .fb-card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } .fb-card .chip { height: 34px; min-height: 34px; margin: 0; padding: 0 13px; border: 0; border-radius: 99px; background: var(--panel2); font-size: 13.5px; } .fb-card .chip.on { background: var(--accent); color: #fff; }
@@ -2083,33 +2086,33 @@
       };
     })();
   </script>
-  <script src="errlog.js?v=202701011800"></script>
+  <script src="errlog.js?v=202701031900"></script>
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202701031700"></script>
-  <script src="app.js?v=202701031700"></script>
+  <script src="app.js?v=202701031900"></script>
   <script src="icons.js?v=202701031500"></script>
   <script src="bikelib.js?v=202701021400"></script>
   <script src="graph.js?v=202701031700"></script>
   <script src="steps.js?v=202701031700"></script>
   <script src="engine.js?v=202701031400"></script>
   <script src="mix.js?v=202701031200"></script>
-  <script src="profile.js?v=202701031700"></script>
+  <script src="profile.js?v=202701031900"></script>
   <script src="garmin.js?v=202612091610"></script>
-  <script src="tracker.js?v=202701031400"></script>
-  <script src="hub.js?v=202701031700"></script>
-  <script src="auth.js?v=202701011800"></script>
+  <script src="tracker.js?v=202701031900"></script>
+  <script src="hub.js?v=202701031900"></script>
+  <script src="auth.js?v=202701031900"></script>
   <script src="push.js?v=202612171200"></script>
   <script src="health.js?v=202612171200"></script>
   <script src="crop.js?v=202612311930"></script>
-  <script src="community.js?v=202701020900"></script>
+  <script src="community.js?v=202701031900"></script>
   <script src="invite.js?v=202701020900"></script>
   <script src="billing.js?v=202701010900"></script>
   <script src="notices.js?v=202612172200"></script>
   <script src="coach.js?v=202701031000"></script>
   <script src="predict.js?v=202701011500"></script>
-  <script src="feedback.js?v=202612281000"></script>
+  <script src="feedback.js?v=202701031900"></script>
   <script src="terms.js?v=202701031700"></script>
   <script src="drills.js?v=202701020900"></script>
   <script src="journal.js?v=202701020900"></script>

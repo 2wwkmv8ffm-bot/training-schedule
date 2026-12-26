@@ -32,7 +32,7 @@
   }
   const TAB = { home: "홈", plan: "계획", community: "커뮤니티", me: "나", activity: "활동" };
   const DLG = { authOv: "로그인", consentOv: "동의", wizard: "문진표", planOv: "훈련 계획", detailOv: "훈련 자세히", trackerOv: "운동 기록", postDlg: "글쓰기", profDlg: "프로필", notifDlg: "알림", coachDlg: "코치", drillDlg: "드릴·보강 가이드",
-    appsetDlg: "앱 설정", meDevDlg: "기기 연결", meInvDlg: "친구 초대", giftDlg: "선물하기", redeemDlg: "선물권 등록", msDlg: "멤버십 혜택", manualDlg: "직접 기록", importDlg: "시계 기록", raceDlg: "대회" };
+    appsetDlg: "앱 설정", meNotiDlg: "알림 설정", meFbDlg: "의견 보내기", meBlkDlg: "차단한 사람", meDevDlg: "기기 연결", meInvDlg: "친구 초대", giftDlg: "선물하기", redeemDlg: "선물권 등록", msDlg: "멤버십 혜택", manualDlg: "직접 기록", importDlg: "시계 기록", raceDlg: "대회" };
   function screen() {
     try {
       const o = [...document.querySelectorAll("dialog[open], .ov.show")].pop(), t = W.TS && W.TS.currentTab && W.TS.currentTab();

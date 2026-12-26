@@ -17,6 +17,7 @@
   const MAX_PHOTOS = 6;
   let scope = "all"; // 커뮤니티에 들어오면 항상 🌏 전체부터
   let feed = [];
+  let goTo = null; // 커뮤니티를 열 때 바로 갈 곳 (앱 설정 → 공지사항)
   let noticeP = null; // 📢 운영자가 '공지'로 올린 글 하나 (피드 맨 위에 고정)
   const fr = { accepted: [], incoming: [], outgoing: [], names: {} };
 
@@ -394,7 +395,7 @@
     d.innerHTML = `<div style="padding:16px;max-height:85vh;overflow:auto;display:grid;gap:10px">
       <div class="spread"><b style="font-size:17px">알림</b><button type="button" class="link" data-nx="x" style="font-size:20px">✕</button></div>
       ${!notif.ok ? '<p class="hint" style="margin:0">알림을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'
-        : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 → 앱 설정에서 다시 켤 수 있어요.</p>' : ""}
+        : off ? '<p class="hint" style="margin:0">🔕 알림을 꺼 두었어요. 나 → 알림 설정에서 다시 켤 수 있어요.</p>' : ""}
       ${notif.rows.length ? notif.rows.map((r) => { const m = fr.names[r.actor_id] || {};
         return `<button type="button" class="pr-row" data-npost="${esc(r.post_id || "")}" style="text-align:left;width:100%;background:${r.read ? "transparent" : "var(--soft, #eff6ff)"};border:0;border-radius:10px;padding:8px">
           <span>${avatar(m, 30)} <b>${nameTag(m.nickname, r.actor_id)}</b>님이 ${r.kind === "like" ? "내 글을 좋아해요 ❤️" : `댓글을 남겼어요 💬 <span class="hint">${spText(r.body || "")}</span>`}</span>
@@ -1427,7 +1428,7 @@
   async function submitPost() {
     const vis = $("pcVis").value, text = $("pcText").value.trim(), actId = null;
     const msg = $("pcMsg"), btn = $("pcGo");
-    if (TS.isBanned && TS.isBanned()) { msg.textContent = "운영자가 이용을 정지해서 글을 올릴 수 없어요. 문의는 나 → 앱 설정 → 건의사항으로 보내 주세요."; return; }
+    if (TS.isBanned && TS.isBanned()) { msg.textContent = "운영자가 이용을 정지해서 글을 올릴 수 없어요. 문의는 나 → 앱 설정 → 의견 보내기로 보내 주세요."; return; }
     const bad = TS.badText && TS.badText(text); if (bad) { msg.textContent = bad; return; }
     if (!text && !picked.length) { msg.textContent = "글이나 사진 중 하나는 있어야 해요."; return; }
     btn.disabled = true; msg.textContent = "";
@@ -1533,7 +1534,7 @@
     } catch (e) { /* 오프라인·스키마 전 */ }
     return out;
   }
-  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toAll: () => { reviewOk = false; if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, _s, _b, sc) => { if (sc) scope = sc; feed = f; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
+  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toNotice: () => { goTo = "notice"; TS.showTab("community"); }, toAll: () => { reviewOk = false; if (goTo) { scope = goTo; goTo = null; tag = null; feed = []; return; } if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, _s, _b, sc) => { if (sc) scope = sc; feed = f; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
   window.addEventListener("ts:auth", () => {
     // (공유 링크로 들어와도 앱은 항상 홈에서 시작해요. 커뮤니티 탭을 열면 그 글로 이동해요)
     if (document.getElementById("tab-community").classList.contains("show")) render();
