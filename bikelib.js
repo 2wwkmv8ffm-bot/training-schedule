@@ -347,7 +347,7 @@
 
   // 운동 → 세그먼트 목록 (정확히 아는 건 그대로, 아니면 초점·시간·이름으로 생성)
   function segsFor(w, M) {
-    if (EXACT[w.n]) return EXACT[w.n].map((s) => (s.w && s.m < 10 ? { ...s, m: 10 } : s)); // 워밍업은 언제나 10분 이상 (부상 예방)
+    if (EXACT[w.n]) { const ex = EXACT[w.n].map((s) => (s.w && s.m < 10 ? { ...s, m: 10 } : s)); if (total(ex) <= M * 1.12 + 2 && total(ex) >= M * 0.8) return ex; } // 워밍업은 언제나 10분 이상 (부상 예방). 그날 시간과 많이 다르면 아래에서 같은 종류를 시간에 맞게 새로 짜요
     const isHard = !(w.f === "recovery" || w.f === "endurance"); // 강도 운동은 쿨다운을 줄여 '목표 존'이 그래프에서 더 크게
     const wu = 10; // 워밍업은 쉬운 날도 10분 (부상 예방)
     const cdBase = M < 25 ? 3 : w.f === "threshold" ? (M >= 70 ? 12 : 8) : isHard ? (M >= 55 ? 8 : 6) : (M >= 70 ? 10 : M >= 40 ? 7 : 5);

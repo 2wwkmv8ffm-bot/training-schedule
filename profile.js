@@ -1222,10 +1222,12 @@
         <button type="button" class="fl-n" data-${nav}="${nav === "mo" ? 4 : 1}" ${nextOff ? "disabled" : ""} aria-label="다음">${svgP('<path d="M9 5l7 7-7 7"/>')}</button></div>
       <div class="fl-sum">${bigTime(total)}</div>${curve}`;
   }
-  // 🏃 철인3종: 하루 시간에 다 안 들어가는 달리기는 억지로 넣지 않고 알려 줘요 (engine.js runCut)
+  // ⏰ 하루 시간에 다 안 들어가는 거리는 억지로 넣지 않고 알려 줘요 (engine.js cuts)
   function cutNote(Ws) {
-    const c = Ws.map((w) => w.runCut).filter((r) => r && r.want - r.got >= 1).sort((a, b) => b.want - a.want)[0];
-    return c ? `<p class="fl-cut">한 주 달리기 ${Math.round(c.want)}km 중 ${Math.round(c.got)}km만 넣었어요. 더 하려면 운동하는 날이나 하루 시간을 늘려 주세요.</p>` : "";
+    const big = (x) => Ws.map((w) => (w.cuts || {})[x]).filter((r) => r && r.want - r.got >= r.want * 0.05).sort((a, b) => b.want - a.want || b.got - a.got)[0]; // 보통 주(테스트·회복 주 말고)로 보여줘요
+    const n = (x, v) => (x === "swim" ? (Math.round(v / 100) * 100).toLocaleString() : Math.round(v));
+    const L = ["swim", "run"].map((x) => [x, big(x)]).filter(([, c]) => c).map(([x, c]) => `<span style="white-space:nowrap">${DISC[x].name} ${n(x, c.want)} → ${n(x, c.got)}${x === "swim" ? "m" : "km"}</span>`);
+    return L.length ? `<p class="fl-cut">고른 시간에 맞춰 한 주 ${L.join(", ")}로 줄였어요. 더 하려면 요일이나 시간을 늘려 주세요.</p>` : "";
   }
   // 훈련량 곡선: pts = [{ v: 분, l: 아래 글자, race }] — 0분부터 실제 비율로 그려요
   function flowCurve(pts) {
