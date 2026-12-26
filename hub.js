@@ -548,6 +548,7 @@
       ${n.steps.length ? TS.stepTable(n.steps, n.z, s.category, n.dist) : ""}
       ${!n.steps.length && !n.point && !n.ride && s.notes && !/^\[자동 계획\]/.test(s.notes) ? `<p class="tl-p memo">${esc(s.notes)}</p>` : ""}
       ${n.point && !s.completed ? `<p class="tl-p">${esc(n.point)}</p>` : ""}
+      ${TS.strCard(n.steps)}
       ${n.steps.length && TS.terms ? TS.terms.guideRow(s.category, ((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1]) : ""}
       ${n.alt ? TS.sessAlt(n.alt.name, n.alt.why, TS.stepTable(n.alt.steps, 0, s.category)) : ""}
     </div>`;
@@ -567,6 +568,8 @@
   let homeSeq = 0, homeLast = ""; // 홈을 여러 번 연달아 그려도 마지막 것만, 내용이 같으면 다시 그리지 않아요 (깜빡임 방지)
   // 숫자 한 줄: [[값, 단위, 이름], …]
   const numRow = (a) => `<div class="hm-n">${a.map(([v, u, k]) => `<div><b>${v === "0.0" ? 0 : v}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`).join("")}</div>`;
+  // 💪 보강을 하면 좋은 날이면 한 줄 (누르면 자세히 화면의 보강 칸으로)
+  const strRow = (list) => { const s = list.find((x) => TS.strOf(parseNotes(x).steps)); if (!s) return ""; const o = TS.strOf(parseNotes(s).steps); return `<button type="button" class="hm-str" data-view="${esc(s.id)}" data-str="1">${ICO.strength}<b>보강 추천</b><span>${esc(o.name)}${o.time ? ` ${esc(o.time)}` : ""}</span>${ICO.chev}</button>`; };
   // 📊 훈련 강도 그래프: 구간마다 한 덩어리 (가로 = 시간, 높이·색 = 강도) + 아래에 몇 분인지. 모양은 app.js blocksOf 하나 (계획 탭의 작은 그래프와 같음)
   function barGraph(s) {
     const b = TS.ui.blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
@@ -616,7 +619,7 @@
       const n = parseNotes(mainS), t = homeDay === todayIso;
       const nums = [mainS.duration_min ? [mainS.duration_min, "분", "시간"] : 0, U.distOf(mainS) ? [...(/^([\d.,~]+)\s*(.*)$/.exec(U.distOf(mainS)) || [0, esc(U.distOf(mainS)), ""]).slice(1), "거리"] : 0, n.z ? [U.FEEL[n.z], "", "강도"] : 0].filter(Boolean);
       hero = `${row(mainS, [lab, U.slotOf(mainS), sport(mainS), mainS.completed ? "완료" : ""].filter(Boolean).join(" · "))}${graph(mainS)}${nums.length ? numRow(nums) : ""}
-        <div class="dc-a">${mainS.completed ? "" : t ? `<button type="button" class="primary" data-start="${esc(mainS.id)}">${mainS.category === "수영" ? "기록하기" : `${ICO.play}시작하기`}</button>` : homeDay < todayIso ? `<button type="button" class="primary" data-hdone="${esc(mainS.id)}">완료로 표시</button>` : ""}<button type="button" data-view="${esc(mainS.id)}">자세히</button>${jBtn}</div>
+        ${strRow(list)}<div class="dc-a">${mainS.completed ? "" : t ? `<button type="button" class="primary" data-start="${esc(mainS.id)}">${mainS.category === "수영" ? "기록하기" : `${ICO.play}시작하기`}</button>` : homeDay < todayIso ? `<button type="button" class="primary" data-hdone="${esc(mainS.id)}">완료로 표시</button>` : ""}<button type="button" data-view="${esc(mainS.id)}">자세히</button>${jBtn}</div>
         ${list.filter((s) => s !== mainS && !isRest(s)).map((s) => `<div class="hm-x">${row(s, [U.slotOf(s), sport(s), s.duration_min ? s.duration_min + "분" : "", s.completed ? "완료" : ""].filter(Boolean).join(" · "))}</div>`).join("")}`;
     } else if (plan.length) { // 쉬는 날: 다음 훈련을 미리 보여줘요
       next = plan.concat((TS.getSessions ? TS.getSessions() : []).filter((s) => !plan.some((q) => q.id === s.id))).filter((s) => s.date > homeDay && !s.completed && !isRest(s)).sort((a, b) => a.date.localeCompare(b.date) || byTime(a, b))[0] || null;
@@ -669,7 +672,7 @@
     on("[data-start]", (b) => startSession(find(b.dataset.start)));
     on("[data-hdone]", (b) => U.done(find(b.dataset.hdone)));
     on("[data-hadd]", (b) => U.add(b.dataset.hadd));
-    on("[data-view]", (b) => { const s = find(b.dataset.view); if (s) U.view(s); });
+    on("[data-view]", (b) => { const s = find(b.dataset.view); if (s) U.view(s, b.dataset.str ? ".tl-str" : ""); });
     box.querySelectorAll('.dc-r[role="button"]').forEach((el) => { el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } }; });
     if (TS.journal) TS.journal.bind(box);
     bindActCards(box);

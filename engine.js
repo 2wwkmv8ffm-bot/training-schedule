@@ -754,7 +754,8 @@
     "실내 8분 — 낮은 자세(드롭바) 유지 2분 × 3 (Z2 · 등은 평평하게), 사이 1분 편한 자세로",
   ];
   const RUN_DRILL_TXT = "드릴: 러닝 드릴 약 8분 — A스킵 → B스킵 → 하이니 → 버트킥 → 카리오카 → 바운딩, 각 20m × 2 · 사이 걸어서 돌아오기 — 📖 드릴 가이드";
-  // 💪 보강 운동(근력·코어): 기초기엔 근력 만들기, 강화기엔 파워 유지, 조정기·회복 주엔 가볍게 — 주 1~2회, 쉬운 날 뒤에
+  // 💪 보강 운동(근력·코어) 추천: 기초기엔 근력 만들기, 강화기엔 파워 유지, 조정기·회복 주엔 가볍게 — 주 1~2회, 쉬운 날 뒤에
+  //    훈련 시간(minutes)·그래프·주간 합계에는 넣지 않아요. 화면은 steps.js strCard가 훈련 순서와 따로 '보강 추천'으로 그려요
   const STR = {
     leg: ["스쿼트 3×12", "런지 3×10(한쪽)", "루마니안 데드리프트 3×10", "카프레이즈 3×15", "스텝업 3×10(한쪽)", "싱글레그 데드리프트 3×8(한쪽)", "불가리안 스플릿 스쿼트 3×8(한쪽)", "월싯 3×40초"],
     core: ["플랭크 3×40초", "사이드 플랭크 3×30초(한쪽)", "글루트 브릿지 3×12", "데드버그 3×10(한쪽)", "버드독 3×10(한쪽)", "클램쉘 3×15(한쪽)", "할로우 홀드 3×20초"],
@@ -766,15 +767,21 @@
   const rot = (arr, k, n) => Array.from({ length: Math.min(n, arr.length) }, (_, i) => arr[(k + i) % arr.length]); // 겹치지 않게 연속으로
   // 보강 표기: "3×12"(세트×개수) → "12개 × 3세트" (개수·시간이 앞, 세트가 뒤 — 보기 편하게)
   const flipSets = (t) => t.replace(/(\d+)×(\d+)(초|m)?(\([^)]*\))?/g, (_, s, r, u, suf) => `${r}${u || "개"} × ${s}세트${suf || ""}`);
+  //    강도 비율(mix.js)이 훈련을 바꾼 뒤에 다시 불러서 날을 새로 골라요 (전에 붙인 줄은 지우고)
   function addStrength(sessions, wk, sk) {
+    sessions.forEach((s) => { if ((s.steps || []).some((t) => /^보강:/.test(t))) s.steps = s.steps.filter((t) => !/^보강:/.test(t)); });
     if (["race"].includes(wk.key)) return null;
-    const light = wk.recovery || ["taper", "trans"].includes(wk.key) || (wk.comeback && wk.comeback.easy);
-    const maxN = light ? 1 : 2;
-    const RD = wk.raceDays || {};
-    const cand = sessions.filter((s) => s.lvl <= 2 && s.minutes && !["Long", "M_long", "Race", "Test"].includes(s.type) && s.disc !== "brick" && !(RD[s.day] && RD[s.day].kind !== "taper"))
-      .sort((a, b) => a.day - b.day);
-    const pick = [];
-    cand.forEach((s) => { if (pick.length < maxN && pick.every((p) => Math.abs(p.day - s.day) >= 2) && !pick.some((p) => p.day === s.day)) pick.push(s); });
+    const RD = wk.raceDays || {}, hardOn = (d) => sessions.some((s) => s.day === d && s.lvl >= 3);
+    const ok = (s) => s.minutes && !["Long", "M_long", "Race", "Test", "Opener"].includes(s.type) && s.disc !== "brick" && !(RD[s.day] && RD[s.day].kind !== "taper");
+    let cand = sessions.filter((s) => s.lvl <= 2 && ok(s) && !hardOn(s.day)).sort((a, b) => a.day - b.day);
+    const none = !cand.length; // 쉬운 날이 하나도 없는 주(주 2일 훈련 등)는 힘든 날 뒤에 가볍게 한 번
+    if (none) cand = sessions.filter(ok).sort((a, b) => a.lvl - b.lvl || a.day - b.day).slice(0, 1);
+    const light = none || wk.recovery || ["taper", "trans"].includes(wk.key) || (wk.comeback && wk.comeback.easy);
+    // 두 번이면 이틀 넘게 띄우고, 다음 날 힘든 훈련이 없는 날부터 골라요
+    const bad = (L) => L.filter((s) => hardOn(s.day + 1)).length;
+    let pick = [];
+    if (!light) cand.forEach((a, i) => cand.slice(i + 1).forEach((b) => { if (b.day - a.day >= 2 && (!pick.length || bad([a, b]) < bad(pick))) pick = [a, b]; }));
+    if (!pick.length) cand.forEach((s) => { if (!pick.length || bad([s]) < bad(pick)) pick = [s]; });
     const k = (wk.aw || wk.i) * 2;
     const base = BASE_LIKE.includes(wk.key);
     pick.forEach((s, j) => {
@@ -786,7 +793,7 @@
       else txt = `보강: 파워 유지 15~20분 — ${rot(STR.pow, k + j, 1).concat(rot(STR.leg, k + j, 2), rot(STR.core, k + j, 2)).map((x) => x.replace(" 3×", " 2×")).join(" · ")} (세트 수는 줄이고 빠르게)`;
       s.steps = [...(s.steps || []), flipSets(txt)];
     });
-    return pick.length ? `💪 보강 운동 주 ${pick.length}회 (${pick.map((s) => "월화수목금토일"[s.day]).join("·")}) — ${light ? "이번 주는 가볍게 코어·가동성만" : base ? "기초기라 근력을 만드는 시기예요. 부상 예방과 달리기·페달링 효율에 도움이 돼요" : `${wk.phase.name} 시기라 무게보다 빠른 동작으로 파워를 유지해요`}. 쉬운 훈련 뒤에 바로 하세요.` : null;
+    return pick.length ? `💪 보강 운동 추천 주 ${pick.length}회 (${pick.map((s) => "월화수목금토일"[s.day]).join("·")}) — ${light ? "이번 주는 가볍게 코어·가동성만" : base ? "기초기라 근력을 만드는 시기예요. 부상 예방과 달리기·페달링 효율에 도움이 돼요" : `${wk.phase.name} 시기라 무게보다 빠른 동작으로 파워를 유지해요`}. 쉬운 훈련 뒤에 바로 하세요.` : null;
   }
   // 🏠 트레드밀: 페이스 옆에 속도(km/h), 언덕은 경사(%)로, 드릴은 트레드밀 옆 바닥에서
   const kmh = (a, b) => (3600 / (+a * 60 + +b)).toFixed(1);
@@ -3101,7 +3108,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "8", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, addStrength, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "9", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };

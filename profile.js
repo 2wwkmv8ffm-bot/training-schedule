@@ -1189,6 +1189,7 @@
       ${TS.sessTop({ small: `${dlabel(addDays(start, s.day))} ${DAY[s.day]}요일`, name: bareT(s), badge: zb(s.lvl, `Z${s.lvl} ${s.tag}`), dist: bike ? "" : s.dist, time: s.minutes ? rangeTxt(s) : "", rpe: s.rpe,
         bar: s.type === "Race" ? "" : window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(s.steps, s.disc, s.lvl, s.zwift, graph) : graph })}
       ${TS.stepTable(s.steps, s.lvl, s.disc, s.dist)}
+      ${TS.strCard(s.steps)}
       ${TS.terms ? TS.terms.guideRow(s.disc, s.drill) : ""}
       ${s.alt ? TS.sessAlt(s.alt.name, s.alt.why, TS.stepTable(s.alt.steps, s.alt.lvl || s.lvl, s.disc) + (s.alt.point ? `<p class="tl-p">${esc(s.alt.point)}</p>` : "")) : ""}
       <details class="why"><summary>설명 보기 — 포인트 · 효과${s.targets.length ? " · 강도 목표" : ""}</summary>
@@ -1264,7 +1265,7 @@
   // 주간 탭의 하루 한 줄
   function flowDay(s, W) {
     const n = W.sessions.filter((x) => x.day === s.day).indexOf(s), o = openAt(W.i), key = `${W.i}:${s.day}:${n}`, open = o.d === s.day && o.n === n, d = addDays(W.start, s.day);
-    return `<button type="button" class="fl-s${open ? " on" : ""}" data-sess="${key}" aria-expanded="${open}"><span class="wr-d">${n ? "" : `<small>${DAY[s.day]}</small><b>${d.getDate()}</b>`}</span>${flIco(s)}<span class="wr-b"><b>${esc(bareT(s))}</b><span>${esc([slotT(s), s.type === "Race" ? "대회" : `${s.disc === "brick" ? "브릭" : DISC[s.disc].name} ${s.minutes ? rangeTxt(s) : ""}`.trim(), ["", "아주 가볍게", "편하게", "조금 숨차게", "힘들게", "아주 힘들게"][s.lvl]].filter(Boolean).join(" · "))}</span></span><i class="fl-ch">${svgP('<path d="M6 9l6 6 6-6"/>')}</i></button>${open ? flOpen(W, o) : ""}`;
+    return `<button type="button" class="fl-s${open ? " on" : ""}" data-sess="${key}" aria-expanded="${open}"><span class="wr-d">${n ? "" : `<small>${DAY[s.day]}</small><b>${d.getDate()}</b>`}</span>${flIco(s)}<span class="wr-b"><b>${esc(bareT(s))}</b>${TS.ui.subLine([slotT(s), s.type === "Race" ? "대회" : `${s.disc === "brick" ? "브릭" : DISC[s.disc].name} ${s.minutes ? rangeTxt(s) : ""}`.trim(), ["", "아주 가볍게", "편하게", "조금 숨차게", "힘들게", "아주 힘들게"][s.lvl]].filter(Boolean).join(" · "), !!TS.strOf(s.steps))}</span><i class="fl-ch">${svgP('<path d="M6 9l6 6 6-6"/>')}</i></button>${open ? flOpen(W, o) : ""}`;
   }
   // ⚖️ 강도 칸: Z1~Z5 막대(보고 있는 기간 · 목표) + '조절'을 누르면 그 자리에서 비율 바꾸기 → '바꾸기'를 누르면 계획·달력이 새 비율로
   let ratioDraft = null, ratioOpen = false;

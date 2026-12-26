@@ -295,11 +295,18 @@
     return K;
   }
 
+  // 💪 보강 추천 날: 위에서 훈련이 바뀌었으니 바뀐 훈련을 보고 다시 골라요
+  function strong(K, p) {
+    const n = E.addStrength(K.sessions, K, E.goalOf(p).sk);
+    K.notes = (K.notes || []).filter((x) => !/^💪 보강/.test(x)).concat(n || []);
+    return K;
+  }
+
   const build0 = E.buildPlan;
   E.buildPlan = (p) => {
     const plan = build0(p); if (!p || p.zoneMix === "off" || !window.GRAPH) return plan;
     const w0 = plan.week, C = {}, carry = {};
-    plan.week = (i) => { for (let j = 0; j <= i; j++) if (!C[j]) C[j] = applyWeek(w0(j), plan, p, carry); return C[i]; };
+    plan.week = (i) => { for (let j = 0; j <= i; j++) if (!C[j]) C[j] = strong(applyWeek(w0(j), plan, p, carry), p); return C[i]; };
     return plan;
   };
   // 종목 레벨 (쉬다 복귀한 사람은 전체 레벨이 내려간 만큼 같이 내려요)

@@ -295,6 +295,7 @@
     const ftp = +(/FTP\s*(\d+)W/.exec(all) || [])[1] || 0;
     let gear = [], foot = []; const L = [];
     steps.forEach((x) => {
+      if (/^보강:/.test(x)) return; // 훈련 순서가 아니에요 → strCard
       let m = /^합계:\s*([^·]+?)(?:\s*·\s*🧰\s*장비:\s*(.+))?$/.exec(x);
       if (m) { if (/\(/.test(m[1]) || String(dist || "").replace(/\D/g, "") !== m[1].replace(/\D/g, "")) foot.push(`합계 ${m[1]}`); if (m[2]) gear = split(m[2], " · "); return; }
       if ((m = /^요약:\s*(.+)$/.exec(x))) { foot.push(m[1].replace(/^\d+분 · /, "").replace(/ — 이 운동 그대로 라이딩$/, "")); return; }
@@ -309,6 +310,17 @@
     if (used.length) foot.push(used.map((k) => `${k} = ${PACE[k]}`).join(" · "));
     return `<div class="tl">${gear.length ? `<div class="tl-q"><em>장비</em>${gear.map((g) => `<b>${esc(g)}</b>`).join("")}</div>` : ""}${html}${foot.length ? `<div class="tl-f">${foot.map((x) => `<div>${esc(x)}</div>`).join("")}</div>` : ""}</div>`;
   }
+  // ---------- 💪 보강 추천: 훈련 순서·시간에 넣지 않고, 하면 좋은 날에만 따로 보여줘요 ----------
+  // strOf(훈련 줄들) → { name: "맨몸 보강", why: "", time: "15~20분", moves, notes } (없으면 null)
+  function strOf(steps) {
+    const x = (steps || []).find((t) => /^보강:/.test(t)); if (!x) return null;
+    const S = read(x, "run", 0), t = S.text[0] || "보강 운동", m = /^(.+?)\s*\(([^)]*)\)$/.exec(t);
+    return { name: m ? m[1] : t, why: m ? m[2] : "", time: S.tot, S };
+  }
+  function strCard(steps) {
+    const o = strOf(steps); if (!o) return "";
+    return `<section class="tl-str"><div class="tl-sh"><span class="cx-ic">${(TS.ICO || {}).strength || ""}</span><div><b>보강 추천</b><span>${esc(o.name)}${o.why ? ` · ${esc(o.why)}` : ""}</span></div>${o.time ? `<em>따로 ${esc(o.time)}</em>` : ""}</div>${listHtml(o.S)}${note(o.S.notes)}</section>`;
+  }
   // ---------- 훈련 맨 위: 이름 · 강도 → 거리 · 시간 · 힘든 정도 → 강도 막대 ----------
   function sessTop(o) {
     const d = String(o.dist || "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "").trim(), m = /^([\d.,]+)\s*(km|m)$/.exec(d);
@@ -322,5 +334,5 @@
   const sessAlt = (name, why, html) => `<details class="tl-v"><summary><span>대신 할 수 있는 훈련<b>${esc(name)}</b>${why ? `<small>${esc(why)}</small>` : ""}</span>${DN}</summary>${html}</details>`;
   // 강도 막대 옆 '그래프' 버튼 (누르면 hub.js가 크게 띄워요)
   const graphOpen = ({ zw, gs }) => `<button type="button" class="tl-go" data-graphview="1" data-${zw ? "zw" : "gs"}="${esc(JSON.stringify(zw || gs))}">그래프<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  Object.assign(TS, { stepTable, sessTop, sessAlt, graphOpen });
+  Object.assign(TS, { stepTable, strOf, strCard, sessTop, sessAlt, graphOpen });
 })();

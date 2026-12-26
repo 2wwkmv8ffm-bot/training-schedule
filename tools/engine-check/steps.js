@@ -15,7 +15,7 @@ for (let q = 0; q < N; q++) {
   let P; try { P = E.buildPlan({ sport, sex: pick(["m", "f"]), age: pick([15, 24, 32, 45, 63]), weight: "68", days, daysPerWeek: nd, sessionMin: pick([30, 45, 60, 90, 120]), tests: { runLevel: lv, swimLevel: lv, bikeLevel: lv }, records: {}, races: [], goal: {}, philosophy: pick(["polarized", "norwegian", "maffetone"]), volume: {}, dayOpts: {} }); } catch (e) { continue; }
   for (const w of [0, 2, 5, 8, 11]) for (const s of P.week(w).sessions) for (const a of [s, s.alt]) {
     if (!a || !a.steps || seen.has(a.steps.join())) continue; seen.add(a.steps.join()); n++;
-    let h; try { h = win.TS.stepTable(a.steps, a.lvl || s.lvl, CAT[s.disc], s.dist); } catch (e) { err++; console.log("오류", e.message, a.steps); continue; }
+    let h; try { h = win.TS.stepTable(a.steps, a.lvl || s.lvl, CAT[s.disc], s.dist) + win.TS.strCard(a.steps); } catch (e) { err++; console.log("오류", e.message, a.steps); continue; }
     const out = h.replace(/<wbr>/g, "").replace(/<svg.*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&"), flat = out.replace(/\s+/g, ""), have = new Set(tok(out));
     if (/undefined|NaN|null|\[object/.test(out)) { err++; console.log("이상한 글자", a.steps); }
     a.steps.forEach((t) => {
