@@ -1224,7 +1224,6 @@
       d.innerHTML = `<div class="cm-grab" aria-hidden="true"></div><div class="cm-head"><b>댓글</b><button type="button" class="cm-x" aria-label="닫기">✕</button></div><div class="cm-list post-cmts"></div>`;
       document.body.appendChild(d);
       d.querySelector(".cm-x").onclick = () => d.close();
-      d.addEventListener("close", () => quickSend()); // 이모티콘을 누르고 바로 닫아도 올라가게
       d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // 바깥(어두운 곳) 누르면 닫기
       let y0 = null; // 손잡이를 아래로 끌면 닫기
       const grab = d.querySelector(".cm-grab"), head = d.querySelector(".cm-head");
@@ -1238,29 +1237,28 @@
   const cmtRow = (c, canDel) => `<div class="cmt${emoOnly(c.body) ? " em" : ""}">${avatar(c.members, 26)}<div><b>${esc((c.members || {}).nickname || "?")}</b> <span class="cmt-b">${spText(c.body)}</span>
         <span class="hint">${ago(c.created_at)}</span>${canDel ? ` <button type="button" class="link" data-delc="${esc(c.id)}">삭제</button>` : ""}</div></div>`;
   const cmtErr = (e) => (/row-level security|policy/i.test(e.message || "") ? "댓글을 너무 빨리 많이 달았어요. 잠시 뒤 다시 달아 주세요." : "댓글을 올리지 못했어요. 인터넷 연결을 확인해 주세요");
-  // 이모티콘은 누르는 즉시 목록에 보이고, 연달아 누르면 댓글 하나에 모아서 올려요 (알림이 줄줄이 가거나 도배 제한에 걸리지 않게)
-  let quick = null; // { id, body, row, timer }
-  function quickAdd(id, box, x) {
-    if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 댓글을 쓸 수 없어요."); return; }
-    if (quick && (quick.id !== id || !quick.row.isConnected || [...quick.body].length > 40)) quickSend();
-    if (!quick) {
-      const none = box.querySelector(".cmt-none"); if (none) none.remove();
-      box.querySelector(".emo-row").insertAdjacentHTML("beforebegin", cmtRow({ body: x, created_at: new Date().toISOString(), members: (TS.auth && TS.auth.member) || {} }));
-      quick = { id, body: x, row: box.querySelector(".emo-row").previousElementSibling };
-    } else { quick.body += x; quick.row.querySelector(".cmt-b").innerHTML = spText(quick.body); }
-    box.scrollTop = box.scrollHeight;
-    clearTimeout(quick.timer); quick.timer = setTimeout(quickSend, 700);
-  }
-  async function quickSend() {
-    const q = quick; quick = null; if (!q) return;
-    clearTimeout(q.timer);
-    const { data, error } = await db.from("post_comments").insert({ post_id: q.id, user_id: me(), body: q.body }).select("id").single();
-    if (error) { q.row.remove(); toast(cmtErr(error)); return; }
-    bumpCount(q.id, 1);
-    q.row.lastElementChild.insertAdjacentHTML("beforeend", ` <button type="button" class="link" data-delc="${esc(data.id)}">삭제</button>`);
+  // ✍️ 댓글 쓰는 칸: 이모티콘을 누르면 글 사이에 그림으로 들어가고, '게시'를 눌러야 올라가요 (사용자 결정)
+  //    그림은 <img data-t="저장할 글자">라서 지우기 버튼으로 글자처럼 지워져요
+  const picSrc = (k) => `data:image/svg+xml,${encodeURIComponent(k.startsWith("z-") ? ZEMO[k.slice(2)][1] : (() => { const s = document.createElement("div"); s.innerHTML = PIC[k][2](); const v = s.querySelector("svg"); v.setAttribute("xmlns", "http://www.w3.org/2000/svg"); v.setAttribute("color", s.firstElementChild.style.color); return v.outerHTML; })())}`;
+  function cmtBox(ed, send) {
+    try { ed.contentEditable = "plaintext-only"; } catch (e) { ed.contentEditable = "true"; } // 예전 브라우저
+    const read = (n) => [...n.childNodes].map((c) => (c.nodeType === 3 ? c.data : c.nodeName === "IMG" ? c.dataset.t || "" : c.nodeName === "BR" ? " " : ` ${read(c)}`)).join("");
+    const text = () => read(ed).replace(/\s+/g, " ").trim();
+    const mark = () => ed.classList.toggle("no", !ed.textContent && !ed.querySelector("img"));
+    ed.addEventListener("input", mark);
+    ed.addEventListener("beforeinput", (e) => { if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") { e.preventDefault(); send(); } }); // 자판의 엔터 = 게시
+    ed.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, ((e.clipboardData && e.clipboardData.getData("text/plain")) || "").replace(/\s+/g, " ")); });
+    ed.addEventListener("drop", (e) => e.preventDefault());
+    mark();
+    return { text, add: (node) => { // 쓰고 있던 자리에, 자판이 닫혀 있으면 맨 뒤에
+      const s = getSelection(), on = document.activeElement === ed && s.rangeCount && ed.contains(s.anchorNode), r = on ? s.getRangeAt(0) : document.createRange();
+      if (on) r.deleteContents(); else { ed.querySelectorAll("br").forEach((x) => x.remove()); r.selectNodeContents(ed); r.collapse(false); }
+      r.insertNode(node); r.setStartAfter(node); r.collapse(true);
+      if (on) { s.removeAllRanges(); s.addRange(r); }
+      mark(); ed.scrollTop = on ? ed.scrollTop : ed.scrollHeight;
+    } };
   }
   async function toggleComments(id, keepOpen) {
-    if (quick) await quickSend();
     const sheet = commentSheet(), box = sheet.querySelector(".cm-list");
     if (!sheet.open) sheet.showModal();
     box.innerHTML = '<p class="hint">불러오는 중…</p>';
@@ -1269,7 +1267,7 @@
     const owner = (findPost(id) || {}).user_id === me() || (TS.isOwner && TS.isOwner(me())); // 글 주인 또는 앱 운영자는 댓글을 지울 수 있어요
     const list = (data || []).filter(notBlocked);
     box.innerHTML = (list.length ? "" : '<p class="hint cmt-none" style="text-align:center;margin:18px 0">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>') + list.map((c) => cmtRow(c, c.user_id === me() || owner)).join("") +
-      `<div class="emo-row">${EMO.map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries(PIC).map(([k, [, n, svg]]) => `<button type="button" data-spe="${k}" aria-label="${n}" aria-pressed="false">${svg()}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><input maxlength="470" placeholder="댓글 달기…" /></div><button type="submit" class="primary pill">게시</button></form>`;
+      `<div class="cm-foot"><div class="emo-row">${EMO.map((x) => `<button type="button" data-emo="${x}">${x}</button>`).join("")}${Object.entries(PIC).map(([k, [, n, svg]]) => `<button type="button" data-spe="${k}" aria-label="${n}">${svg()}</button>`).join("")}</div><form class="cmt-form"><div class="cmt-in"><div class="cmt-ed no" role="textbox" aria-label="댓글" data-ph="댓글 달기…" enterkeyhint="send"></div></div><button type="submit" class="primary pill">게시</button></form></div>`;
     const form = box.querySelector("form");
     // 누르고 있는 동안 파란색 (톡 눌러도 잠깐은 보이게). 자판은 열지도 닫지도 않아요
     box.querySelectorAll(".emo-row button").forEach((b) => {
@@ -1280,30 +1278,23 @@
       b.onmousedown = (e) => e.preventDefault();
       b.oncontextmenu = (e) => e.preventDefault();
     });
-    // 쓰던 글이 있으면 그 글에 붙이고, 없으면 바로 올려요
-    const typed = () => form.querySelector("input").value.trim();
-    box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => { if (typed() || picks.length) form.querySelector("input").value += b.dataset.emo; else quickAdd(id, box, b.dataset.emo); }; });
-    // 그림 이모티콘(직접 그린 것·종목): 쓰던 글이 있으면 글 앞에 붙고, 한 번 더 누르면 빠져요
-    let picks = [];
-    box.querySelectorAll("[data-spe]").forEach((b) => {
-      b.onclick = () => {
-        if (!typed() && !picks.length) { quickAdd(id, box, PIC[b.dataset.spe][0]); return; }
-        const k = b.dataset.spe; picks = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
-        box.querySelectorAll("[data-spe]").forEach((x) => { const on = picks.includes(x.dataset.spe); x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
-        box.querySelectorAll(".cmt-in .sp-em").forEach((x) => x.remove());
-        box.querySelector(".cmt-in").insertAdjacentHTML("afterbegin", picks.map((x) => PIC[x][2]()).join(""));
-      };
-    });
+    const ed = form.querySelector(".cmt-ed"), box2 = cmtBox(ed, () => form.requestSubmit()), MAXC = 470;
+    form.querySelector(".cmt-in").onclick = (e) => { if (e.target !== ed) ed.focus(); };
+    const put = (node, len) => { if (box2.text().length + len > MAXC) { toast("댓글이 너무 길어요"); return; } box2.add(node); };
+    box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => put(document.createTextNode(b.dataset.emo), b.dataset.emo.length); });
+    box.querySelectorAll("[data-spe]").forEach((b) => { b.onclick = () => {
+      const k = b.dataset.spe, im = new Image(); im.src = picSrc(k); im.alt = PIC[k][1]; im.dataset.t = PIC[k][0]; im.draggable = false; if (k.startsWith("z-")) im.className = "z";
+      put(im, PIC[k][0].length); }; });
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const body = `${picks.map((x) => PIC[x][0]).join("")} ${form.querySelector("input").value.trim()}`.trim();
-      if (!body) { form.querySelector("input").focus(); return; }
+      const body = box2.text();
+      if (!body) { ed.focus(); return; }
+      if (body.length > MAXC) { toast("댓글이 너무 길어요"); return; }
       if (TS.isBanned && TS.isBanned()) { toast("운영자가 이용을 정지해서 댓글을 쓸 수 없어요."); return; }
       const bad = TS.badText && TS.badText(body); if (bad) { toast(bad); return; }
       if (form.dataset.busy) return; // 🛡️ '게시'를 여러 번 눌러도 한 번만 올려요
       form.dataset.busy = "1";
       const sendBtn = form.querySelector("button[type=submit]"); if (sendBtn) sendBtn.disabled = true;
-      if (quick) await quickSend(); // 먼저 누른 이모티콘이 먼저 올라가게
       const { error: e2 } = await db.from("post_comments").insert({ post_id: id, user_id: me(), body });
       delete form.dataset.busy; if (sendBtn) sendBtn.disabled = false;
       if (e2) { toast(cmtErr(e2)); return; }
