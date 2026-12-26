@@ -55,7 +55,7 @@
     let d = document.getElementById("healthDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "healthDlg"; document.body.appendChild(d); }
     d.innerHTML = `<div style="padding:20px;display:grid;gap:14px;max-width:420px">
-      <b style="font-size:18px">⚠️ 시작하기 전에 꼭 읽어 주세요</b>
+      <b style="font-size:18px">시작하기 전에 꼭 읽어 주세요</b>
       <div style="font-size:14.5px;line-height:1.65;color:var(--text)">
         <p style="margin:0 0 10px"><b>ZONE의 훈련 안내는 의학적 조언이 아니에요.</b> 일반적인 운동 정보예요.</p>
         <p style="margin:0 0 10px">특히 <b>고강도 운동(Z4·Z5·인터벌·전력 질주)</b>은 몸에 큰 부담을 줘요. 아래에 해당하면 <b>시작 전에 꼭 의사와 상의</b>하세요.</p>
@@ -147,7 +147,7 @@
     const draw = (open) => {
       const M = maxHr();
       d.innerHTML = `<div style="padding:18px;display:grid;gap:12px;max-height:88vh;overflow:auto">
-        <div class="spread"><b style="font-size:17px">❤️ 심박 존 가이드</b><button type="button" class="link" data-zc="x" style="font-size:20px">✕</button></div>
+        <div class="spread"><b style="font-size:17px">심박 존 가이드</b><button type="button" class="link" data-zc="x" style="font-size:20px">✕</button></div>
         <div class="card" style="margin:0">
           <div class="eyebrow" style="margin:0 0 6px">내 최대심박</div>
           <div style="display:flex;gap:8px;align-items:center"><input id="zMax" type="number" inputmode="numeric" placeholder="예: 190" value="${M && M.measured ? M.v : ""}" style="flex:1" />
@@ -175,7 +175,7 @@
             <li>세계보건기구(WHO) — 신체활동 지침: <a href="https://www.who.int/news-room/fact-sheets/detail/physical-activity" target="_blank" rel="noopener">who.int</a></li>
           </ul>
         </div>
-        <details class="note disc-fold" style="margin:0;padding:8px 12px;font-size:12.5px;background:none;border:1px solid var(--line2);color:var(--muted)"><summary>⚠️ 의학적 조언이 아니에요</summary><div style="margin-top:8px;line-height:1.6">고강도 존(Z4·Z5)은 부담이 커요. 건강 문제가 있거나 처음이라면 시작 전 의사와 상의하고, 운동 중 이상이 있으면 바로 멈추세요.</div></details>
+        <details class="note disc-fold" style="margin:0;padding:8px 12px;font-size:12.5px;background:none;border:1px solid var(--line2);color:var(--muted)"><summary>의학적 조언이 아니에요</summary><div style="margin-top:8px;line-height:1.6">고강도 존(Z4·Z5)은 부담이 커요. 건강 문제가 있거나 처음이라면 시작 전 의사와 상의하고, 운동 중 이상이 있으면 바로 멈추세요.</div></details>
       </div>`;
       d.querySelector('[data-zc="x"]').onclick = () => d.close();
       const now = d.querySelector("#zNow");

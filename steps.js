@@ -315,7 +315,7 @@
     const cell = (v, u, k) => `<div><b${v.length > 8 ? ' class="s"' : ""}>${esc(v)}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`;
     const t = String(o.time || ""), r = String(o.rpe || "");
     const N = [m ? cell(m[2] === "m" ? num(m[1]).toLocaleString("en-US") : m[1], m[2], "거리") : d ? cell(d, "", "거리") : "", t ? cell(t.replace(/분$/, ""), "분", "시간") : "", r ? cell(r, "", "힘든 정도 RPE") : o.level ? cell(o.level, "", "강도") : ""].filter(Boolean);
-    return `<div class="tl-h">${o.small ? `<small>${esc(o.small)}${o.done ? '<em>완료</em>' : ""}</small>` : ""}<b class="t">${esc(o.name)}</b>${o.badge || ""}</div>${o.start || ""}${N.length ? `<div class="hm-n tl-x">${N.join("")}</div>` : ""}${o.bar || ""}`;
+    return `<div class="tl-h">${o.small ? `<small>${esc(o.small)}${o.done ? '<em>완료</em>' : ""}</small>` : ""}<b class="t">${o.race ? TS.tic("flag") : ""}${esc(o.name)}</b>${o.badge || ""}</div>${o.start || ""}${N.length ? `<div class="hm-n tl-x">${N.join("")}</div>` : ""}${o.bar || ""}`;
   }
   // 다른 선택(대안 훈련): 한 줄로 접어 두고 누르면 그 자리에서 펼쳐요
   const DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';

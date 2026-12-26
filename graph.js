@@ -215,7 +215,19 @@
     });
     const blocks = groups.reduce((a, g) => a.concat(g.out), []);
     const total = blocks.reduce((a, b) => a + b.m, 0);
-    return blocks.length && total >= 1 && isFinite(total) ? { groups, blocks, total, sport: sk } : null;
+    return blocks.length && total >= 1 && isFinite(total) ? { groups, blocks, view: viewOf(groups), total, sport: sk } : null;
+  }
+  // 그림에 쓰는 덩어리: 훈련 순서(자세히 화면의 번호)와 같게. 쉬운 줄(Z1~2)은 쉬는 시간까지 한 덩어리로 묶고,
+  // 강한 줄(Z3부터)은 반복을 하나하나 보여줘요. 화면 크기와 상관없이 늘 같은 모양 (홈·계획 탭·강도 조절·그래프로 보기가 같이 써요)
+  function viewOf(groups) {
+    const out = [];
+    groups.forEach((g) => {
+      const w = g.out.filter((b) => !b.rest), m = w.reduce((a, b) => a + b.m, 0); if (!m) return;
+      if (w.some((b) => b.lv >= 2.6)) { out.push(...g.out); return; }
+      const mt = w.reduce((a, b) => { const d = /^([\d.]+)(km|m)$/.exec(b.d || ""); return a + (d ? +d[1] * (d[2] === "km" ? 1000 : 1) : 0); }, 0);
+      out.push({ m: g.out.reduce((a, b) => a + b.m, 0), lv: Math.round((w.reduce((a, b) => a + b.lv * b.m, 0) / m) * 100) / 100, d: mt ? distTxt(mt) : "" });
+    });
+    return out;
   }
 
   // ---------- 그리기 ----------
@@ -223,7 +235,7 @@
     const W = 360, L = big ? 26 : 0, R = big ? 6 : 0, T = big ? 12 : 4, H = big ? 150 : 84, B = big ? 30 : 0, pw = W - L - R, C = COL();
     const y = (lv) => T + H - (Math.max(0.12, lv) / 5) * H;
     let x = L, svgB = "", lbl = "";
-    G.blocks.forEach((b) => {
+    G.view.forEach((b) => {
       const w = (b.m / G.total) * pw, h = T + H - y(b.lv);
       svgB += b.rest ? `<rect x="${x.toFixed(1)}" y="${(T + H - 3).toFixed(1)}" width="${w.toFixed(2)}" height="3" fill="var(--faint,#747f90)" opacity=".7"/>`
         : `<rect x="${x.toFixed(1)}" y="${y(b.lv).toFixed(1)}" width="${Math.max(0.8, w - (w > 3 ? 0.8 : 0.2)).toFixed(2)}" height="${h.toFixed(1)}" fill="${C[zOf(b.lv) - 1]}" rx="${Math.min(3, w / 3).toFixed(1)}"/>`;

@@ -37,9 +37,9 @@
   ];
   // 💎 멤버십 3단계 — 정가를 먼저 보여 주고(줄 긋기) 출시 기념가를 나중에 · year = 12개월을 한 번에 낼 때 (20% · 20% · 25% 할인, 메일 coupon-mail 의 PLANS 와 같게)
   const TIERS = {
-    meet: { icon: "🤝", name: "모임 멤버십", was: "119,000원", price: "79,000원", year: 758400, sub: "월 1회 모임만 (피드백 · 통화 없음)", items: [BENEFITS[0]] },
-    coach: { icon: "💎", name: "코칭 멤버십", was: "149,000원", price: "99,000원", year: 950400, sub: "모임 + 카톡 피드백 + 주 1회 통화", items: BENEFITS, badge: "추천" },
-    private: { icon: "👑", name: "프라이빗 코칭", was: "299,000원", price: "199,000원", year: 1791000, sub: "극소수 정예 · 자리가 차면 신청을 받지 않아요", items: PRIV, badge: "정예" },
+    meet: { name: "모임 멤버십", was: "119,000원", price: "79,000원", year: 758400, sub: "월 1회 모임만 (피드백 · 통화 없음)", items: [BENEFITS[0]] },
+    coach: { name: "코칭 멤버십", was: "149,000원", price: "99,000원", year: 950400, sub: "모임 + 카톡 피드백 + 주 1회 통화", items: BENEFITS, badge: "추천" },
+    private: { name: "프라이빗 코칭", was: "299,000원", price: "199,000원", year: 1791000, sub: "극소수 정예 · 자리가 차면 신청을 받지 않아요", items: PRIV, badge: "정예" },
   };
   const TIER_ORDER = ["meet", "coach", "private"];
   const onSale = () => today() <= SALE_END;
@@ -150,10 +150,10 @@
   async function doSignupMeet(b, refresh) {
     const m = (st.meetups || []).find((x) => x.id === +b.dataset.signmeet); if (!m) return;
     const label = m.kind === "private" ? "프라이빗" : "모임";
-    if (!await TS.ask(`이 ${label}에 신청할까요?\n\n📅 ${when(m.starts_at)}\n📍 ${m.place}${m.plan ? `\n🏃 ${m.plan}` : ""}`, "신청하기", "취소")) return;
+    if (!await TS.ask(`이 ${label}에 신청할까요?\n\n${when(m.starts_at)}\n${m.place}${m.plan ? `\n${m.plan}` : ""}`, "신청하기", "취소")) return;
     b.disabled = true;
     const { data, error } = await db.rpc("zone_signup_meetup", { mid: m.id });
-    const MSG = { paid: "🎉 신청했어요! 그날 만나요.", free: "🎟️ 모임 멤버십 체험으로 신청했어요! 그날 만나요.", already: "이미 신청했어요.", full: "정원이 찼어요. 유료 멤버십이면 참여할 수 있어요.", noticket: "쓸 수 있는 모임 멤버십 체험이 없어요.", expired: "모임 멤버십 체험 사용 기한(6개월)이 지났어요.", noprivate: "프라이빗 코칭 멤버만 신청할 수 있어요.", closed: "이미 시작했거나 없는 모임이에요.", login: "로그인이 필요해요." };
+    const MSG = { paid: "신청했어요! 그날 만나요.", free: "모임 멤버십 체험으로 신청했어요! 그날 만나요.", already: "이미 신청했어요.", full: "정원이 찼어요. 유료 멤버십이면 참여할 수 있어요.", noticket: "쓸 수 있는 모임 멤버십 체험이 없어요.", expired: "모임 멤버십 체험 사용 기한(6개월)이 지났어요.", noprivate: "프라이빗 코칭 멤버만 신청할 수 있어요.", closed: "이미 시작했거나 없는 모임이에요.", login: "로그인이 필요해요." };
     if (error) { b.disabled = false; alert("신청하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
     if (data === "paid" || data === "free") {
       toast(MSG[data]);
@@ -178,7 +178,6 @@
   // 📅 모임 신청 패널 — 커뮤니티 📢 공지를 누르면 떠요 (공지 글 + 다음 모임 + 신청 버튼을 한 곳에)
   async function openMeetSignup(noticeText) {
     if (!me()) { toast("로그인이 필요해요."); return; }
-    const d = dlg("meetSignDlg");
     const draw = async () => {
       await load();
       const member = isMember();
@@ -186,26 +185,23 @@
       const hasGift = hasGiftNow();
       const vis = (st.meetups || []).filter((m) => (m.kind === "private" ? privateMember : member || hasGift));
       const status = member
-        ? `<p class="hint" style="margin:0 0 4px">멤버십 이용 중이라 바로 신청할 수 있어요.</p>`
+        ? `<p class="sh-n">멤버십 이용 중이라 바로 신청할 수 있어요.</p>`
         : hasGift
-          ? `<p class="hint" style="margin:0 0 4px">모임 멤버십 체험 1장이 있어요 · 선착순 12명 안에 신청하세요.</p>`
-          : `<p class="hint" style="margin:0 0 4px">모임 멤버십 체험이 있어야 신청할 수 있어요. (가입 선물로 드려요 · 앱 → 나)</p>`;
+          ? `<p class="sh-n">모임 멤버십 체험 1장이 있어요 · 선착순 12명 안에 신청하세요.</p>`
+          : `<p class="sh-n">모임 멤버십 체험이 있어야 신청할 수 있어요. (가입 선물로 드려요 · 앱 → 나)</p>`;
       const body = (noticeText ? `<div class="ms-notice">${esc(noticeText)}</div>` : "")
         + status
         + (vis.length
-          ? `<div class="hint" style="margin:8px 0 2px">다음 모임 — 보고 신청하세요</div>${vis.map(meetRowHtml).join("")}`
-          : `<div class="note">지금 신청할 수 있는 모임이 없어요. 새 공고가 뜨면 여기에 보여요.</div>`);
-      d.innerHTML = `<div class="wide-hd"><b>모임 신청</b><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="rep-body">${body}</div>`;
-      d.querySelector(".wide-x").onclick = () => d.close();
-      bindMeetBtns(d, draw);
+          ? `<div class="tk-box">${vis.map(meetRowHtml).join("")}</div>`
+          : `<section class="gf-no"><i>${I("plan")}</i><p>지금 신청할 수 있는 모임이 없어요</p></section>`);
+      bindMeetBtns(TS.meSheet("meetSignDlg", "모임 신청", body), draw);
     };
     await draw();
-    if (!d.open) d.showModal();
   }
 
   // ---------- "나" 탭 카드 ----------
   const monthKo = (p) => (p ? `${+p.slice(5, 7)}월 ` : "");
-  const cpName0 = (c) => (c.source === "launch" ? "🎟️ 모임 멤버십 체험" : c.source === "referral" ? "🎁 친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "❤️ 주간 좋아요 1등" : `❤️ ${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `💝 ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `👑 ${monthKo(c.period)}팔로워 1등`);
+  const cpName0 = (c) => (c.source === "launch" ? "모임 멤버십 체험" : c.source === "referral" ? "친구 10명 초대" : c.source === "likes" ? (/W/.test(c.period || "") ? "주간 좋아요 1등" : `${monthKo(c.period)}좋아요 1등`) : c.source === "gift" ? `ZONE 선물${c.note && c.note !== "운영자 선물" ? ` · ${c.note}` : ""}` : `${monthKo(c.period)}팔로워 1등`);
   const cpName = (c) => `${cpName0(c)}${c.days >= 365 ? " · 1년권" : ""}${c.plan === "meet" ? ` · ${TIERS.meet.name} (${TIERS.meet.price} 상당)` : ""}`;
   let invTab = "inv"; // 친구 초대 창에서 보고 있는 칸: 초대하기(inv) · 쿠폰함(cp)
   const usableCp = () => st.coupons.filter((c) => c.status === "approved" && c.source !== "launch");
@@ -252,15 +248,14 @@
     const msHero = `<section class="vc mb">${member
       ? `${mbK}<b class="mb-t">${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><div class="mb-d"><b>${daysLeft()}일 <small>남음</small></b><span>${esc(st.endsOn)}까지</span></div>`
       : st.req ? `${mbK}<b class="mb-t">신청 완료</b><p>입금을 확인하면 바로 시작돼요</p>` : `<b class="mb-t lg"><u>앱이 짜 주는 훈련에 </u><em>전 국가대표</em>의 코칭이 더해져요</b>${onSale() ? `<p class="ap-sale">${I("fire")}출시 기념 할인 · ${+SALE_END.slice(0, 4)}년 ${md(SALE_END)}까지</p>` : ""}`}</section>`;
-    const row = TS.shRow, noE = (t) => String(t).replace(/^[^\wㄱ-힣]+/, ""); // 앞 이모지 대신 선 아이콘
-    const cpI = (c) => I({ launch: "ticket", referral: "gift", likes: "like", gift: "gift" }[c.source] || "crown");
+    const row = TS.shRow;
     const go = (attr, t) => `<button type="button" class="primary pill" ${attr}>${t}</button>`;
     const link = (id, ico, t, sub) => `<button type="button" class="sh-r" id="${id}">${I(ico)}<span class="sh-l">${t}${sub ? `<small>${sub}</small>` : ""}</span><i class="sh-go">${I("chev")}</i></button>`;
     const couponCard = (usable.length || ready.length || pend.length || used.length) ? `<h4 class="sh-t">내 쿠폰<span>1장 = 멤버십 30일</span></h4><div class="sh-g">
         ${ready.map((c) => row(I("gift"), "친구 10명 초대 달성!", "[쿠폰 받기]를 누르면 운영자 확인 후 쿠폰함에 들어와요", go(`data-reqcp="${c.id}"`, "쿠폰 받기"))).join("")}
-        ${usable.map((c) => row(cpI(c), esc(noE(cpName(c))), `원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}`, go(`data-usecp="${c.id}"`, "사용하기"))).join("")}
-        ${pend.map((c) => row(cpI(c), esc(noE(cpName(c))), "운영자 확인 중 · 승인되면 메일로 알려 드려요", '<span class="sh-v">승인 대기</span>')).join("")}
-        ${used.map((c) => row(cpI(c), esc(noE(cpName(c))), c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일", `<span class="sh-v">${I("check")}사용함</span>`)).join("")}</div>` : `<section class="gf-no"><i>${I("ticket")}</i><p>아직 받은 쿠폰이 없어요</p></section>`;
+        ${usable.map((c) => row(cpI(c), esc(cpName(c)), `원할 때 사용하세요 · 사용한 날부터 ${c.days >= 365 ? "1년(365일)" : "30일"}${isMember() ? " (지금 멤버 기간 뒤에 이어져요)" : ""}`, go(`data-usecp="${c.id}"`, "사용하기"))).join("")}
+        ${pend.map((c) => row(cpI(c), esc(cpName(c)), "운영자 확인 중 · 승인되면 메일로 알려 드려요", '<span class="sh-v">승인 대기</span>')).join("")}
+        ${used.map((c) => row(cpI(c), esc(cpName(c)), c.source === "followers" ? "자동으로 사용됐어요 · 멤버십 30일" : "사용했어요 · 멤버십 30일", `<span class="sh-v">${I("check")}사용함</span>`)).join("")}</div>` : `<section class="gf-no"><i>${I("ticket")}</i><p>아직 받은 쿠폰이 없어요</p></section>`;
     const pl = (id, t) => `<button type="button" class="pill" id="${id}">${t}</button>`;
     const adminCard = isAdmin() ? `<h4 class="sh-t">확인할 것</h4><div class="sh-g">
         ${row(I("mail"), `새 멤버십 신청 <b class="hot">${st.adminReq}건</b>`, "", pl("admMsReq", "보기"))}
@@ -297,7 +292,7 @@
       const { data, error } = await db.rpc("request_coupon", { cid: +b.dataset.reqcp });
       if (error || !data) { b.disabled = false; alert("지금은 쿠폰을 받지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       await mail(+b.dataset.reqcp, "request");
-      toast("📨 쿠폰을 신청했어요. 운영자가 확인하면 메일로 알려 드려요.");
+      toast("쿠폰을 신청했어요. 운영자가 확인하면 메일로 알려 드려요.");
       await load(); if (rerender) rerender();
     }; });
     document.querySelectorAll("[data-usecp]").forEach((b) => { b.onclick = async () => {
@@ -305,7 +300,7 @@
       if (!await TS.ask(isMember() ? `쿠폰을 사용할까요? 지금 멤버 기간이 끝나는 날에서 ${len}이 더해져요.` : `쿠폰을 사용할까요? 오늘부터 ${len} 동안 멤버예요.`, "사용하기", "나중에")) return;
       const { data, error } = await db.rpc("use_coupon", { cid: +b.dataset.usecp });
       if (error || !data) { alert("쿠폰을 사용하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      toast(`✅ 멤버십 시작 · ${data}까지`);
+      toast(`멤버십 시작 · ${data}까지`);
       if (TS.notifyOwner) TS.notifyOwner("[ZONE] 쿠폰 사용 · 멤버십 시작", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 끝나는날: data, 안내: "모임 · 피드백 일정을 이메일로 안내해 주세요" });
       await load(); if (rerender) rerender();
     }; });
@@ -318,7 +313,7 @@
     let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { /* 아래 방법으로 */ }
     if (!ok) { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e) { /* 무시 */ } ta.remove(); }
-    toast(ok ? done || "📋 초대 문구를 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요." : "복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.");
+    toast(ok ? done || "초대 문구를 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요." : "복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.");
   }
   let kakaoP = null;
   function loadKakao() {
@@ -368,11 +363,6 @@
   }
 
   // ---------- 멤버십 안내 · 신청 ----------
-  function dlg(id) {
-    let d = $(id);
-    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "wide-dlg"; document.body.appendChild(d); }
-    return d;
-  }
   const REFUND_ASK = '<li>환불 신청: <b class="sel">cksdnr990605@naver.com</b> 으로 이름과 결제일을 보내 주세요. 영업일 3일 안에 결제하신 방법으로 환불해 드려요.</li>';
   const refund = (items) => `<div class="ms-ft"><a href="terms.html#biz" target="_blank" rel="noopener">사업자 정보</a><details class="ms-refund"><summary>환불 규정</summary><ol>${items}${REFUND_ASK}</ol></details></div>`;
   const REFUND_GIFT = refund(`<li>선물권은 코드를 받은 날부터 <b>1년</b> 동안 등록할 수 있어요.</li>
@@ -620,25 +610,34 @@
     (data || []).forEach((m) => { nm[m.id] = m.nickname; }); return nm;
   }
   const tag = (u) => (TS.tagNo ? `<span class="ntag">#${TS.tagNo(u)}</span>` : "");
+  // 🧩 운영자 창은 전부 같은 모양: 카드(.gf-c) = 아이콘 · 이름 · 날짜 → 내용(.ad-d) → 버튼(.ad-b), 끝난 것은 접힌 목록(.ad-m)
+  const cpI = (c) => I({ launch: "ticket", referral: "people", likes: "like", gift: "gift" }[c.source] || "crown");
+  const tierI = (k) => `<i class="ad-i${k ? ` t-${k}` : ""}">${I({ meet: "people", coach: "gem", private: "crown" }[k] || "mail")}</i>`;
+  const adH = (ico, name, sub, right) => `<div class="ad-h">${ico}<span><b>${name}</b><small>${sub}</small></span>${right ? `<em>${right}</em>` : ""}</div>`;
+  const adD = (list) => { const L = list.filter((x) => x && x[1]); return L.length ? `<dl class="ad-d">${L.map(([k, v, cp]) => `<div><dt>${k}</dt><dd>${v}</dd>${cp ? `<button type="button" data-cptx="${esc(cp)}" aria-label="${k} 복사">${I("copy")}</button>` : ""}</div>`).join("")}</dl>` : ""; };
+  const adMore = (t, n, rows, open) => (n ? `<details class="ad-m"${open ? " open" : ""}><summary><b>${t}</b><span>${n}</span><i class="sh-go dn">${I("chev")}</i></summary><div class="sh-g">${rows}</div></details>` : "");
+  const adNo = (ico, t) => `<section class="gf-no"><i>${I(ico)}</i><p>${t}</p></section>`;
+  const adSql = (f) => `<p class="sh-n">서버 설정이 아직이에요. 수파베이스 SQL Editor에서 <b>${f}</b>을 한 번 실행해 주세요.</p>`;
+  const adCopy = (d) => d.querySelectorAll("[data-cptx]").forEach((b) => { b.onclick = () => copyText(b.dataset.cptx, "복사했어요"); });
+  const okTx = (t) => `<span class="sh-v ok">${I("check")}${t}</span>`, offTx = (t) => `<span class="sh-v">${t}</span>`;
+
   async function openAdminRequests(rerender) {
     if (!isAdmin()) return;
-    const d = dlg("admMsDlg");
     let data; for (const extra of [",plan,months", ",plan", ""]) { const r = await db.from("membership_requests").select("id,user_id,name,contact,status,created_at" + extra).order("created_at", { ascending: false }).limit(100); data = r.data; if (!r.error) break; } // 서버 설정 전이면 칸을 줄여서 읽어요
     const yr = (r) => (r.months ? r.months === 12 : /^12개월 · /.test(r.name || ""));
-    const rows = data || [];
+    const rows = data || [], wait = rows.filter((r) => r.status === "new"), past = rows.filter((r) => r.status !== "new");
     const nm = await names([...new Set(rows.map((r) => r.user_id))]);
-    d.innerHTML = `<div class="wide-hd"><b>🛡️ 멤버십 신청</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body"><p class="hint" style="margin:0 0 8px">이메일로 결제 안내 → 결제 확인 → <b>멤버 시작</b>. 이미 멤버면 끝나는 날 뒤에 이어져요.</p>
-      ${rows.length ? rows.map((r) => `<div class="card rep-card${r.status === "done" ? " done" : ""}">
-        <div class="spread"><b>${esc(nm[r.user_id] || "알 수 없음")}${tag(r.user_id)}</b><span class="hint">${esc(String(r.created_at).slice(0, 10))}</span></div>
-        ${r.plan && TIERS[r.plan] ? `<div style="margin:6px 0 0"><b>${TIERS[r.plan].icon} ${TIERS[r.plan].name} ${yr(r) ? "12개월" : "1개월"}</b> <span class="hint">${wonT(cost(r.plan, yr(r)))}</span></div>` : ""}
-        <div style="margin:6px 0">이메일 <b class="sel">${esc(r.contact)}</b>${/ · 입금 /.test(r.name || "") ? `<br>입금자 <b class="sel">${esc(r.name.split(" · 입금 ")[1])}</b>` : ""}</div>
-        ${r.status === "new" ? `<div class="spread" style="gap:6px"><button type="button" class="primary pill" data-grant="${esc(r.user_id)}" data-plan="${TIERS[r.plan] ? r.plan : "coach"}" data-m="${yr(r) ? 12 : 1}" data-req="${r.id}">결제 확인 · 멤버 시작</button><button type="button" class="pill" data-done="${r.id}">처리 완료만</button></div>` : '<span class="hint">✔ 처리 완료</span>'}
-      </div>`).join("") : '<div class="note">아직 신청이 없어요.</div>'}</div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
+    const who = (r) => `${esc(nm[r.user_id] || "탈퇴한 회원")}${tag(r.user_id)}`, day = (r) => md(kstDay(r.created_at));
+    const what = (r) => (TIERS[r.plan] ? `${TIERS[r.plan].name} · ${yr(r) ? "12개월" : "1개월"}` : "멤버십 문의"), payer = (r) => (/ · 입금 /.test(r.name || "") ? r.name.split(" · 입금 ")[1] : "");
+    const card = (r) => `<section class="gf-c">${adH(tierI(TIERS[r.plan] ? r.plan : ""), who(r), what(r), day(r))}
+        ${adD([["금액", TIERS[r.plan] ? `<b>${wonT(cost(r.plan, yr(r)))}</b>` : ""], ["입금자", payer(r) ? `<b class="sel">${esc(payer(r))}</b>` : ""], ["이메일", `<span class="sel">${esc(r.contact)}</span>`, r.contact]])}
+        <div class="ad-b"><button type="button" class="primary" data-grant="${esc(r.user_id)}" data-plan="${TIERS[r.plan] ? r.plan : "coach"}" data-m="${yr(r) ? 12 : 1}" data-req="${r.id}">${TIERS[r.plan] ? "입금 확인 · 멤버 시작" : "코칭 1개월 시작"}</button><button type="button" data-done="${r.id}">시작 없이 닫기</button></div></section>`;
+    const d = TS.meSheet("admMsDlg", "멤버십 신청", (wait.length ? wait.map(card).join("") : adNo("check", "확인할 신청이 없어요"))
+      + adMore("처리한 신청", past.length, past.map((r) => TS.shRow(tierI(TIERS[r.plan] ? r.plan : ""), who(r), `${what(r)} · ${day(r)}<br><span class="sel">${esc(r.contact)}</span>`, okTx("완료"))).join(""), !wait.length));
+    adCopy(d);
     d.querySelectorAll("[data-grant]").forEach((b) => { b.onclick = async () => {
-      const pl = b.dataset.plan, y = b.dataset.m === "12"; // 회원이 고른 멤버십 · 기간 그대로 시작해요
-      if (!await TS.ask(`결제를 확인했나요? 이 회원에게 ${TIERS[pl].name} ${y ? "12개월(365일)" : "30일"}을 줄게요.`, "멤버 시작", "취소")) return;
+      const pl = b.dataset.plan, y = b.dataset.m === "12", r = rows.find((x) => String(x.id) === b.dataset.req) || {}, pn = payer(r); // 회원이 고른 멤버십 · 기간 그대로 시작해요
+      if (!await TS.ask(`${pn ? `통장에 ${pn} 이름으로 ${wonT(cost(pl, y))}이 들어왔나요?` : "결제를 확인했나요?"} ${nm[r.user_id] || "이 회원"} 님에게 ${TIERS[pl].name} ${y ? "12개월(365일)" : "30일"}을 줄게요. 이미 멤버면 끝나는 날 뒤에 이어져요.`, "멤버 시작", "취소")) return;
       let { data: ends, error } = await db.rpc("admin_grant_plan", { target: b.dataset.grant, p: pl, ...(y ? { m: 12 } : {}) });
       if (error && y) { alert("12개월로 시작하지 못했어요. 수파베이스에서 schema_gift_code.sql을 실행한 뒤 다시 눌러 주세요."); return; }
       if (error && /function|schema cache/i.test(error.message || "")) { // 서버 설정(schema_grant_plan.sql) 전에는 코칭으로만 시작돼요
@@ -647,170 +646,168 @@
       }
       if (error) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
       await db.from("membership_requests").update({ status: "done" }).eq("id", +b.dataset.req);
-      toast(`✅ 멤버 시작 · ${ends}까지`);
+      toast(`멤버 시작 · ${ends}까지`);
       await load(); openAdminRequests(rerender); if (rerender) rerender();
     }; });
     d.querySelectorAll("[data-done]").forEach((b) => { b.onclick = async () => {
+      if (!await TS.ask("멤버십은 시작하지 않고 '처리한 신청'으로만 옮길까요?", "옮기기", "취소")) return;
       await db.from("membership_requests").update({ status: "done" }).eq("id", +b.dataset.done);
       await load(); openAdminRequests(rerender); if (rerender) rerender();
     }; });
-    if (!d.open) d.showModal();
   }
-  // 🎟️ 운영자: 가입 선물(모임 멤버십 체험) 기간 — 예: 출시일부터 20일
+  // 운영자: 가입 선물(모임 멤버십 체험) 기간 — 예: 출시일부터 20일
   function openAdminTicket(rerender) {
     if (!isAdmin()) return;
-    const d = dlg("admTkDlg"), t = st.tk || {};
-    d.innerHTML = `<div class="wide-hd"><b>🎟️ 가입 선물 기간</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body">${st.tk === null ? '<div class="note">서버 설정이 아직이에요. 수파베이스 SQL Editor에서 <b>schema_meetups.sql</b>을 한 번 실행해 주세요.</div>' : `
-        <form id="tkForm" class="ms-form">
-          <p class="hint" style="margin:0">이 기간 안에 <b>가입한 사람</b>에게 모임 멤버십 체험을 한 장씩 줘요. (예: 출시일부터 20일) 이미 받은 사람은 그대로예요.</p>
-          <label>시작일<input id="tkFrom" type="date" required value="${esc(t.ticket_from || today())}" /></label>
-          <label>며칠 동안<input id="tkDays" type="number" min="1" max="365" required inputmode="numeric" value="${esc(t.ticket_days || 20)}" /></label>
-          <p class="hint" id="tkPrev" style="margin:0"></p>
-          <div class="actions"><div class="right"><button type="button" id="tkOff">기간 끄기</button><button type="submit" class="primary">저장</button></div></div></form>`}</div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
-    const f = d.querySelector("#tkForm");
-    if (f) {
-      const prev = () => { const a = $("tkFrom").value, n = +$("tkDays").value; $("tkPrev").innerHTML = a && n >= 1 ? `👉 <b>${md(a)} ~ ${md(addDay(a, n - 1))}</b>에 가입한 사람이 받아요.` : ""; };
-      $("tkFrom").oninput = prev; $("tkDays").oninput = prev; prev();
-      const save = async (v) => {
-        const { error } = await db.from("zone_settings").update({ ...v, updated_at: new Date().toISOString() }).eq("id", 1);
-        if (error) { alert("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-        toast(v.ticket_from ? "🎟️ 가입 선물 기간을 저장했어요" : "가입 선물 기간을 껐어요");
-        d.close(); await load(); if (rerender) rerender();
-      };
-      f.onsubmit = (e) => { e.preventDefault(); const n = Math.round(+$("tkDays").value); if (!$("tkFrom").value || !(n >= 1 && n <= 365)) { alert("시작일과 며칠 동안(1~365)을 확인해 주세요."); return; } save({ ticket_from: $("tkFrom").value, ticket_days: n }); };
-      $("tkOff").onclick = async () => { if (await TS.ask("가입 선물 기간을 끌까요? 이제부터 가입하는 사람은 체험을 받지 않아요.", "끄기", "취소")) save({ ticket_from: null, ticket_days: null }); };
-    }
-    if (!d.open) d.showModal();
+    const t = st.tk || {}, last = tkLast();
+    const state = !last ? "꺼져 있어요" : tkOpen() ? "진행 중" : today() > last ? "끝났어요" : "시작 전";
+    const d = TS.meSheet("admTkDlg", "가입 선물 기간", st.tk === null ? adSql("schema_meetups.sql") : `<form id="tkForm" class="ap">
+        <section class="gf-c">${adH(`<i class="ad-i">${I("ticket")}</i>`, last ? `${md(t.ticket_from)} ~ ${md(last)}` : "기간을 정해 주세요", "이 기간에 가입하면 모임 멤버십 체험 1장", state)}</section>
+        <div class="fm-2"><label class="ap-in">시작일<input id="tkFrom" type="date" required value="${esc(t.ticket_from || today())}" /></label>
+          <label class="ap-in">며칠 동안<span class="fm-u"><input id="tkDays" type="number" min="1" max="365" required inputmode="numeric" value="${esc(t.ticket_days || 20)}" /><em>일</em></span></label></div></form>`,
+      st.tk === null ? "" : `<div class="ap"><p class="ap-n" id="tkPrev"></p><button type="submit" form="tkForm" class="primary ap-go">저장</button>${last ? '<div class="ap-re"><button type="button" class="link" id="tkOff">기간 끄기</button></div>' : ""}</div>`);
+    const f = d.querySelector("#tkForm"); if (!f) return;
+    const prev = () => { const a = $("tkFrom").value, n = +$("tkDays").value; $("tkPrev").textContent = a && n >= 1 ? `${md(a)} ~ ${md(addDay(a, n - 1))}에 가입한 사람이 받아요` : ""; };
+    $("tkFrom").oninput = prev; $("tkDays").oninput = prev; prev();
+    const save = async (v) => {
+      const { error } = await db.from("zone_settings").update({ ...v, updated_at: new Date().toISOString() }).eq("id", 1);
+      if (error) { alert("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
+      toast(v.ticket_from ? "가입 선물 기간을 저장했어요" : "가입 선물 기간을 껐어요");
+      d.close(); await load(); if (rerender) rerender();
+    };
+    f.onsubmit = (e) => { e.preventDefault(); const n = Math.round(+$("tkDays").value); if (!$("tkFrom").value || !(n >= 1 && n <= 365)) { alert("시작일과 며칠 동안(1~365)을 확인해 주세요."); return; } save({ ticket_from: $("tkFrom").value, ticket_days: n }); };
+    if ($("tkOff")) $("tkOff").onclick = async () => { if (await TS.ask("가입 선물 기간을 끌까요? 이제부터 가입하는 사람은 체험을 받지 않아요.", "끄기", "취소")) save({ ticket_from: null, ticket_days: null }); };
   }
-  // 📅 운영자: 다음 모임 일정 적기 (날짜 · 장소 · 할 운동) + 누가 체험을 썼는지
-  async function openAdminMeetups(rerender) {
+  // 운영자: 다음 모임 일정 (올린 모임 / 새로 올리기) + 누가 신청했는지
+  async function openAdminMeetups(rerender, tab) {
     if (!isAdmin()) return;
-    const d = dlg("admMeetDlg");
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
     const { data, error } = await db.from("meetups").select("*").gt("starts_at", since).order("starts_at", { ascending: false }).limit(30);
-    const rows = data || [];
+    const rows = data || [], past = (r) => new Date(r.starts_at) < new Date(), next = rows.filter((r) => !past(r)).reverse(), old = rows.filter(past);
     const { data: cps } = rows.length ? await db.from("meetup_signups").select("user_id,meetup_id,paid").in("meetup_id", rows.map((r) => r.id)) : { data: [] };
     const nm = await names([...new Set((cps || []).map((c) => c.user_id))]);
-    const past = (r) => new Date(r.starts_at) < new Date();
-    d.innerHTML = `<div class="wide-hd"><b>📅 다음 모임 일정</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body">${error ? '<div class="note">서버 설정이 아직이에요. 수파베이스 SQL Editor에서 <b>schema_meetups.sql</b>을 한 번 실행해 주세요.</div>' : `
-        <div class="hint" style="margin:0 0 6px">👀 회원에게는 이렇게 보여요 (신청 자리 수와 함께)</div>
-        <div class="tk-box" style="margin:0 0 14px">${(st.meetups || []).length ? st.meetups.map((m) => `<div class="tk-next"><div class="spread"><b>${m.kind === "private" ? "👑 프라이빗 코칭" : "🤝 모임"}</b><span class="hint">신청 ${m.kind === "private" ? `${(m.free_cnt || 0) + (m.paid_cnt || 0)}/${m.cap}명` : `${m.free_cnt || 0}/${m.cap}명${m.paid_cnt ? ` · 유료 ${m.paid_cnt}명` : ""}`}</span></div><div>📅 ${esc(when(m.starts_at))}</div><div>📍 ${esc(m.place)}</div>${m.plan ? `<div>🏃 ${esc(m.plan)}</div>` : ""}</div>`).join("") : '<p class="hint" style="margin:8px 0 0">아직 올린 공고가 없어요. 아래에서 올려 보세요.</p>'}</div>
-        <form id="meetForm" class="ms-form card" style="margin:0 0 12px">
-          <p class="hint" style="margin:0">여기 올린 공고가 회원에게 보여요. 종류에 따라 신청 대상과 정원이 달라요.</p>
-          <label>종류<select id="mtKind"><option value="meet">🤝 모임 (모임 멤버십 체험 · 유료 멤버 · 정원 12)</option><option value="private">👑 프라이빗 코칭 (프라이빗 멤버만 · 정원 4)</option></select></label>
-          <label>날짜 · 시간<input id="mtWhen" type="datetime-local" required /></label>
-          <label>장소<input id="mtPlace" maxlength="60" required placeholder="예: 수원 탄천종합운동장" /></label>
-          <label>할 운동 <span class="hint">(선택)</span><input id="mtPlan" maxlength="120" placeholder="예: 달리기 자세 교정 + 인터벌" /></label>
-          <label>정원 <span class="hint">(선착순 · 종류를 고르면 자동으로 채워져요)</span><input id="mtCap" type="number" min="1" max="100" required inputmode="numeric" value="12" /></label>
-          <button type="submit" class="primary" style="width:100%">공고 올리기</button></form>
-        ${rows.length ? rows.map((r) => { const who = (cps || []).filter((c) => c.meetup_id === r.id); const fr = who.filter((c) => !c.paid).length, pd = who.filter((c) => c.paid).length; const kn = r.kind === "private" ? "👑 프라이빗" : "🤝 모임"; const cap = r.cap != null ? r.cap : (r.kind === "private" ? 4 : 12); return `<div class="card rep-card${past(r) ? " done" : ""}">
-          <div class="spread"><b>${kn} · ${esc(when(r.starts_at))}</b><span class="hint">${past(r) ? "지난 모임" : `신청 ${r.kind === "private" ? who.length : fr}/${cap}명${pd && r.kind !== "private" ? ` · 유료 ${pd}명` : ""}`}</span></div>
-          <div style="margin:4px 0">📍 ${esc(r.place)}${r.plan ? `<br>🏃 ${esc(r.plan)}` : ""}</div>
-          ${who.length ? `<details style="margin:6px 0"><summary class="hint">신청한 ${who.length}명 보기</summary><div class="hint" style="line-height:1.8">${who.map((c) => `${esc(nm[c.user_id] || "?")}${tag(c.user_id)}${c.paid ? " · 유료" : " · 선물"}`).join("<br>")}</div></details>` : ""}
-          ${past(r) ? "" : `<button type="button" class="pill" data-delmeet="${r.id}">공고 지우기</button>`}</div>`; }).join("") : '<div class="note">아직 올린 공고가 없어요.</div>'}`}</div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
-    if ($("mtKind")) $("mtKind").onchange = () => { if ($("mtCap")) $("mtCap").value = $("mtKind").value === "private" ? 4 : 12; };
+    if (!tab) tab = next.length ? "list" : "new";
+    const kind = (r) => (r.kind === "private" ? "private" : "meet"), kn = (r) => (r.kind === "private" ? "프라이빗 코칭" : "모임");
+    const list = (r) => { const w = (cps || []).filter((c) => c.meetup_id === r.id); return w.length ? `<details class="ad-w"><summary>신청한 ${w.length}명<i class="sh-go dn">${I("chev")}</i></summary><ul>${w.map((c) => `<li>${esc(nm[c.user_id] || "탈퇴한 회원")}${tag(c.user_id)}<span>${c.paid ? "유료" : "체험"}</span></li>`).join("")}</ul></details>` : ""; };
+    const count = (r) => { const w = (cps || []).filter((c) => c.meetup_id === r.id), pd = w.filter((c) => c.paid).length, cap = r.cap != null ? r.cap : (r.kind === "private" ? 4 : 12); return `${r.kind === "private" ? w.length : w.length - pd}/${cap}명${pd && r.kind !== "private" ? ` · 유료 ${pd}명` : ""}`; };
+    const card = (r) => `<section class="gf-c">${adH(tierI(kind(r)), esc(when(r.starts_at)), kn(r), count(r))}
+        ${adD([["장소", esc(r.place)], ["운동", esc(r.plan || "")]])}${list(r)}
+        <div class="ad-b"><button type="button" data-delmeet="${r.id}">일정 지우기</button></div></section>`;
+    const form = `<form id="meetForm" class="ap">
+        <div class="ap-m" role="radiogroup" aria-label="종류">${[["meet", "모임", "체험 · 유료 멤버"], ["private", "프라이빗", "프라이빗 멤버만"]].map(([k, t, s], i) => `<button type="button" role="radio" aria-checked="${!i}" class="ad-k${i ? "" : " on"}" data-mk="${k}">${t}<small>${s}</small></button>`).join("")}</div>
+        <label class="ap-in">날짜 · 시간<input id="mtWhen" type="datetime-local" required /></label>
+        <label class="ap-in">장소<input id="mtPlace" maxlength="60" required placeholder="예: 수원 탄천종합운동장" /></label>
+        <label class="ap-in">할 운동 (선택)<input id="mtPlan" maxlength="120" placeholder="예: 달리기 자세 교정" /></label>
+        <label class="ap-in">정원 (선착순)<span class="fm-u"><input id="mtCap" type="number" min="1" max="100" required inputmode="numeric" value="12" /><em>명</em></span></label></form>`;
+    const d = TS.meSheet("admMeetDlg", "다음 모임 일정", error ? adSql("schema_meetups.sql") : tabs("data-mtab", [["list", "올린 모임", next.length], ["new", "새로 올리기"]], tab)
+      + (tab === "new" ? form : (next.length ? next.map(card).join("") : adNo("plan", "올린 모임이 없어요")) + adMore("지난 모임", old.length, old.map((r) => `<div class="ad-o">${TS.shRow(tierI(kind(r)), esc(when(r.starts_at)), esc(r.place), offTx(count(r)))}${list(r)}</div>`).join(""))),
+      !error && tab === "new" ? `<div class="ap"><button type="submit" form="meetForm" class="primary ap-go">모임 올리기</button></div>` : "");
+    d.querySelectorAll("[data-mtab]").forEach((b) => { b.onclick = () => openAdminMeetups(rerender, b.dataset.mtab); });
+    let mk = "meet";
+    d.querySelectorAll("[data-mk]").forEach((b) => { b.onclick = () => { mk = b.dataset.mk; d.querySelectorAll("[data-mk]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); }); $("mtCap").value = mk === "private" ? 4 : 12; }; });
     const f = d.querySelector("#meetForm");
     if (f) f.onsubmit = async (e) => {
       e.preventDefault();
       const v = $("mtWhen").value, at = new Date(v);
       if (!v || isNaN(at) || at < new Date()) { alert("앞으로 있을 날짜 · 시간을 골라 주세요."); return; }
-      const kind = ($("mtKind") && $("mtKind").value) === "private" ? "private" : "meet";
-      const cap = Math.min(100, Math.max(1, Math.round(+(($("mtCap") && $("mtCap").value)) || (kind === "private" ? 4 : 12))));
-      const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
+      const cap = Math.min(100, Math.max(1, Math.round(+$("mtCap").value || (mk === "private" ? 4 : 12))));
+      const btn = d.querySelector(".ap-go"); btn.disabled = true;
       const base = { starts_at: at.toISOString(), place: $("mtPlace").value.trim(), plan: $("mtPlan").value.trim() };
-      let { data: mt, error: e2 } = await db.from("meetups").insert({ ...base, kind, cap }).select("id").single();
+      let { data: mt, error: e2 } = await db.from("meetups").insert({ ...base, kind: mk, cap }).select("id").single();
       if (e2 && /kind|cap|column/.test(e2.message || "")) ({ data: mt, error: e2 } = await db.from("meetups").insert(base).select("id").single()); // 서버 설정(SQL) 전
       if (e2 || !mt) { btn.disabled = false; alert("올리지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      toast("📅 공고를 올렸어요");
-      // 📣 공고는 메일로 돌리지 않아요 — 앱(커뮤니티)에 공지하고, 정원이 차면 그때 신청자에게만 '자리 확정' 메일이 가요
-      await load(); openAdminMeetups(rerender); if (rerender) rerender();
+      toast("모임을 올렸어요");
+      // 공고는 메일로 돌리지 않아요 — 앱(커뮤니티)에 공지하고, 정원이 차면 그때 신청자에게만 '자리 확정' 메일이 가요
+      await load(); openAdminMeetups(rerender, "list"); if (rerender) rerender();
     };
     d.querySelectorAll("[data-delmeet]").forEach((b) => { b.onclick = async () => {
       if (!await TS.ask("이 모임 일정을 지울까요? 이미 체험을 쓴 회원이 있으면 따로 연락해 주세요.", "지우기", "취소")) return;
       await db.from("meetups").delete().eq("id", +b.dataset.delmeet);
       await load(); openAdminMeetups(rerender); if (rerender) rerender();
     }; });
-    if (!d.open) d.showModal();
   }
   async function openAdminCoupons(rerender) {
     if (!isAdmin()) return;
-    const d = dlg("admCpDlg");
     // 지난달 1등 쿠폰을 (없으면) 만들어 둬요 — 여러 번 열어도 한 번만 생겨요
     { const { data: made } = await db.rpc("zone_monthly_tick"); if (Array.isArray(made)) for (const x of made) await mail(x.id, x.action); }
     const { data } = await db.from("coupons").select("*").order("created_at", { ascending: false }).limit(150);
-    const rows = data || [];
+    const rows = data || [], wait = rows.filter((r) => r.status === "pending"), past = rows.filter((r) => r.status !== "pending");
     const refIds = rows.filter((r) => r.source === "referral").map((r) => r.id);
     const { data: refs } = refIds.length ? await db.from("referrals").select("referee,coupon_id,created_at").in("coupon_id", refIds) : { data: [] };
     const nm = await names([...new Set(rows.map((r) => r.user_id).concat((refs || []).map((x) => x.referee)))]);
-    const ST = { pending: "승인 대기", approved: "✔ 승인 · 아직 안 씀", used: "✔ 사용함", rejected: "거절" };
-    const stOf = (r) => (r.status === "pending" && r.source === "referral" && !r.requested_at ? "회원이 아직 [쿠폰 받기] 안 누름" : r.source === "followers" && r.status === "used" ? "✔ 자동 사용" : ST[r.status] || "");
-    d.innerHTML = `<div class="wide-hd"><b>🛡️ 멤버십 쿠폰</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body"><p class="hint" style="margin:0 0 8px"><b>승인</b>하면 회원에게 메일이 가고(운영자에게 사본), 회원 쿠폰함에 [사용하기]가 생겨요. 회원이 원할 때 누르면 30일이 시작돼요. 팔로워 1등은 승인 없이 자동으로 사용돼요. 추천 쿠폰은 10명이 진짜 사람인지 확인해 주세요.</p>
-      ${rows.length ? rows.map((r) => { const list = (refs || []).filter((x) => x.coupon_id === r.id); return `<div class="card rep-card${r.status !== "pending" ? " done" : ""}">
-        <div class="spread"><b>${esc(nm[r.user_id] || "알 수 없음")}${tag(r.user_id)}</b><span class="hint">${stOf(r)}</span></div>
-        <div style="margin:4px 0">${esc(cpName(r))}${r.note && r.source !== "referral" ? ` <span class="hint">· ${esc(r.note)}</span>` : ""}</div>
-        ${r.source === "referral" ? `<details style="margin:6px 0"><summary class="hint">초대한 ${list.length}명 보기</summary><div class="hint" style="line-height:1.8">${list.map((x) => `${esc(nm[x.referee] || "?")}${tag(x.referee)} · ${esc(String(x.created_at).slice(0, 10))}`).join("<br>")}</div></details>` : ""}
-        ${r.status === "pending" ? `<div class="spread" style="gap:6px"><button type="button" class="primary pill" data-ok="${r.id}">승인</button><button type="button" class="pill" data-no="${r.id}">거절</button></div>` : ""}
-      </div>`; }).join("") : '<div class="note">아직 쿠폰이 없어요.</div>'}</div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
+    const who = (r) => `${esc(nm[r.user_id] || "탈퇴한 회원")}${tag(r.user_id)}`, day = (r) => md(kstDay(r.created_at));
+    const why = (r) => `${esc(cpName(r))}${r.note && r.source !== "referral" && !cpName(r).includes(r.note) ? ` · ${esc(r.note)}` : ""}`;
+    const list = (r) => { const L = (refs || []).filter((x) => x.coupon_id === r.id); return r.source === "referral" ? `<details class="ad-w"><summary>초대한 ${L.length}명<i class="sh-go dn">${I("chev")}</i></summary><ul>${L.map((x) => `<li>${esc(nm[x.referee] || "탈퇴한 회원")}${tag(x.referee)}<span>${md(kstDay(x.created_at))}</span></li>`).join("")}</ul></details>` : ""; };
+    const stOf = (r) => (r.status === "used" ? okTx("사용함") : offTx(r.status === "approved" ? "아직 안 씀" : r.status === "rejected" ? "거절" : ""));
+    const card = (r) => { const early = r.source === "referral" && !r.requested_at; // 회원이 아직 [쿠폰 받기]를 안 누른 추천 쿠폰
+      return `<section class="gf-c">${adH(`<i class="ad-i">${cpI(r)}</i>`, who(r), why(r), day(r))}${r.source === "referral" ? `<p class="ad-p">${early ? "회원이 아직 '쿠폰 받기'를 누르지 않았어요" : "초대한 사람이 진짜 회원인지 봐 주세요"}</p>` : ""}${list(r)}
+        <div class="ad-b"><button type="button" class="primary" data-ok="${r.id}">승인</button><button type="button" data-no="${r.id}">거절</button></div></section>`; };
+    const d = TS.meSheet("admCpDlg", "멤버십 쿠폰", (wait.length ? `<p class="sh-n">승인하면 쿠폰함에 들어가고 메일이 가요</p>${wait.map(card).join("")}` : adNo("ticket", "승인할 쿠폰이 없어요"))
+      + adMore("지난 쿠폰", past.length, past.map((r) => `<div class="ad-o">${TS.shRow(`<i class="ad-i">${cpI(r)}</i>`, who(r), `${why(r)} · ${day(r)}`, stOf(r))}${list(r)}</div>`).join(""), !wait.length));
     d.querySelectorAll("[data-ok],[data-no]").forEach((b) => { b.onclick = async () => {
       const ok = !!b.dataset.ok;
       if (!await TS.ask(ok ? "이 쿠폰을 승인할까요? 회원 쿠폰함에 들어가요." : "이 쿠폰을 거절할까요?", ok ? "승인" : "거절", "취소")) return;
       const cid = +(b.dataset.ok || b.dataset.no);
       const { error } = await db.rpc("admin_decide_coupon", { cid, ok });
       if (error) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
-      if (ok) { await mail(cid, "approved"); toast("✅ 승인했어요. 회원에게 메일을 보냈어요."); }
+      if (ok) { await mail(cid, "approved"); toast("승인했어요. 회원에게 메일을 보냈어요."); }
       await load(); openAdminCoupons(rerender); if (rerender) rerender();
     }; });
-    if (!d.open) d.showModal();
   }
 
-  // ---------- 운영자: 고른 회원에게 쿠폰 직접 보내기 ----------
+  // ---------- 운영자: 고른 회원에게 쿠폰 직접 보내기 (누구에게 → 무엇을 → 이유 → 아래 버튼) ----------
   function openGift(rerender) {
     if (!isAdmin()) return;
-    const d = dlg("admGiftDlg");
-    d.innerHTML = `<div class="wide-hd"><b>💝 쿠폰 직접 보내기</b><span class="hint">운영자만 보여요</span><button type="button" class="wide-x" aria-label="닫기">✕</button></div>
-      <div class="rep-body"><p class="hint" style="margin:0 0 8px">받는 사람 쿠폰함에 <b>바로 쓸 수 있는 쿠폰</b>이 들어가요. 종류는 <b>1개월권 · 1년권 · 🎉 모임 멤버십 체험 (1회)</b> 중에서 골라요. (멤버십 쿠폰은 메일도 같이 가요.)</p>
-        <form id="gfFind" class="ref-row"><input id="gfQ" maxlength="30" placeholder="닉네임 (예: 러너지민 또는 러너지민#1234)" /><button type="submit" class="pill">찾기</button></form>
-        <div style="margin-top:10px"><span class="hint">보낼 쿠폰 종류</span><div class="seg" id="gfLen" style="margin-top:4px"><button type="button" class="on" data-kind="month">🎫 1개월권</button><button type="button" data-kind="year">🏆 1년권</button><button type="button" data-kind="launch">🎉 모임 체험</button></div>
-          <p class="hint" id="gfKindDesc" style="margin:4px 2px 0">멤버십 30일 — 모임 + 통화 + 피드백</p></div>
-        <label style="display:block;margin-top:10px">보내는 이유 <span class="hint">(메일과 쿠폰에 보여요 · 선택)</span><input id="gfWhy" maxlength="40" placeholder="예: 첫 모임 참석 감사" /></label>
-        <div id="gfList" style="margin-top:10px"><button type="button" class="pill" id="gfMe" style="width:100%">🙋 나(운영자)에게 시험으로 보내기</button></div></div>`;
-    d.querySelector(".wide-x").onclick = () => d.close();
     const KIND = {
-      month: { days: 30, label: "1개월권(30일)", desc: "멤버십 30일 — 모임 + 통화 + 피드백" },
-      year: { days: 365, label: "1년권(365일)", desc: "멤버십 1년(365일) — 모임 + 통화 + 피드백" },
-      launch: { days: 1, label: "🎉 모임 멤버십 체험 (1회)", desc: "월 1회 2시간 모임 한 번만 (통화 · 피드백은 ✕)" },
+      month: { ico: "ticket", days: 30, name: "1개월권", sub: "코칭 30일", label: "1개월권(30일)" },
+      year: { ico: "medal", days: 365, name: "1년권", sub: "코칭 365일", label: "1년권(365일)" },
+      launch: { ico: "people", days: 1, name: "모임 체험", sub: "모임 1번", label: "모임 멤버십 체험(1회)" },
     };
-    let gfKind = "month";
-    d.querySelectorAll("#gfLen [data-kind]").forEach((x) => { x.onclick = () => { gfKind = x.dataset.kind; d.querySelectorAll("#gfLen [data-kind]").forEach((y) => y.classList.toggle("on", y === x)); const dd = $("gfKindDesc"); if (dd) dd.textContent = KIND[gfKind].desc; }; });
-    const give = async (uid, name) => {
-      const k = KIND[gfKind];
-      if (!await TS.ask(`${name} 님에게 ${k.label} 쿠폰 1장을 보낼까요?${gfKind === "launch" ? " (받는 사람 쿠폰함에 들어가요)" : " 메일도 같이 가요."}`, "보내기", "취소")) return;
-      const res = gfKind === "launch"
-        ? await db.rpc("admin_give_launch_coupon", { target: uid, why: $("gfWhy").value.trim() })
-        : await db.rpc("admin_give_coupon", { target: uid, why: $("gfWhy").value.trim(), n: k.days });
-      if (res.error || !res.data) { alert("보내지 못했어요. 서버 설정(SQL)을 확인하거나 잠시 뒤 다시 시도해 주세요."); return; }
-      if (gfKind === "launch") { toast(`✅ ${name} 님 쿠폰함에 ${k.label}을 보냈어요`); }
-      else { const r = await db.functions.invoke(MAIL_FN, { body: { id: res.data, action: "approved" } }).catch((e) => ({ error: e })); toast(r && !r.error ? `✅ ${name} 님에게 ${k.label} 쿠폰과 메일을 보냈어요` : `✅ 쿠폰은 보냈어요 (메일은 보내지 못했어요)`); }
+    let kind = "month", who = null; // who = 받는 사람 { id, name }
+    const mine = { id: me(), name: (TS.auth.member && TS.auth.member.nickname) || "나" };
+    const d = TS.meSheet("admGiftDlg", "쿠폰 직접 보내기", `<div class="ap">
+        <h4 class="sh-t">누구에게</h4><div id="gfWho"></div>
+        <h4 class="sh-t">무엇을</h4><div class="gv-k" role="radiogroup" aria-label="쿠폰 종류">${Object.entries(KIND).map(([k, v]) => `<button type="button" role="radio" data-kind="${k}">${I(v.ico)}<b>${v.name}</b><small>${v.sub}</small></button>`).join("")}</div>
+        <h4 class="sh-t">보내는 이유<span>안 적어도 돼요</span></h4><label class="ap-in"><input id="gfWhy" maxlength="40" aria-label="보내는 이유" placeholder="예: 첫 모임 참석 감사" /></label></div>`,
+      `<div class="ap"><p class="ap-n" id="gfNote"></p>${goBtn('id="gfGo"', "")}</div>`);
+    const box = $("gfWho"), go = $("gfGo");
+    const paint = () => {
+      d.querySelectorAll("[data-kind]").forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); });
+      go.disabled = !who; go.textContent = who ? `${who.name.length > 8 ? who.name.slice(0, 8) + "…" : who.name} 님에게 ${KIND[kind].name} 보내기` : "받는 사람을 골라 주세요";
+      $("gfNote").textContent = kind === "launch" ? "쿠폰함에 바로 들어가요" : "쿠폰함에 들어가고 메일도 가요";
+    };
+    const pick = (m) => { who = m; box.innerHTML = `<div class="sh-g">${TS.shRow(`<i class="ad-i">${I("user")}</i>`, `${esc(m.name)}${tag(m.id)}`, m.id === me() ? "시험으로 나에게 보내요" : "", `<button type="button" class="pill" id="gfRe">바꾸기</button>`)}</div>`; $("gfRe").onclick = () => { who = null; find(); paint(); }; paint(); };
+    let seq = 0, tm = null;
+    const find = () => {
+      box.innerHTML = `<form class="gv-q">${I("search")}<input id="gfQ" type="search" maxlength="30" autocomplete="off" enterkeyhint="search" aria-label="닉네임 찾기" placeholder="닉네임으로 찾기" /></form><div class="sh-g" id="gfList"></div>`;
+      const list = $("gfList"), q = $("gfQ"), row = (m, sub) => `<button type="button" class="sh-r" data-gf="${esc(m.id)}"><i class="ad-i">${I("user")}</i><span class="sh-l">${esc(m.name)}${tag(m.id)}${sub ? `<small>${sub}</small>` : ""}</span><i class="sh-go">${I("chev")}</i></button>`;
+      const show = (ms, sub) => { list.innerHTML = ms.length ? ms.map((m) => row(m, sub)).join("") : `<p class="ad-p">그 닉네임의 회원이 없어요</p>`; list.querySelectorAll("[data-gf]").forEach((b) => { b.onclick = () => { q.blur(); pick(ms.find((m) => m.id === b.dataset.gf)); }; }); };
+      show([mine], "시험으로 나에게 보내기");
+      const run = async () => {
+        const [nick, no] = q.value.trim().split("#").map((x) => (x || "").trim()), key = nick.replace(/[%_,()]/g, ""), my = ++seq;
+        if (!key) { show([mine], "시험으로 나에게 보내기"); return; }
+        const { data } = await db.from("members").select("id,nickname").ilike("nickname", `%${key}%`).limit(no ? 200 : 20);
+        if (my !== seq || !$("gfList")) return; // 그새 다른 글자를 적었으면 옛 결과는 버려요
+        show((data || []).filter((m) => !no || (TS.tagNo && TS.tagNo(m.id).startsWith(no.replace(/\D/g, "")))).slice(0, 20).map((m) => ({ id: m.id, name: m.nickname })));
+      };
+      q.oninput = () => { clearTimeout(tm); tm = setTimeout(run, 250); };
+      box.querySelector("form").onsubmit = (e) => { e.preventDefault(); clearTimeout(tm); run(); q.blur(); };
+    };
+    d.querySelectorAll("[data-kind]").forEach((b) => { b.onclick = () => { kind = b.dataset.kind; paint(); }; });
+    go.onclick = async () => {
+      if (!who) return;
+      const k = KIND[kind], { id: uid, name } = who, why = $("gfWhy").value.trim();
+      if (!await TS.ask(`${name} 님에게 ${k.label} 쿠폰 1장을 보낼까요?${kind === "launch" ? " 받는 사람 쿠폰함에 들어가요." : " 메일도 같이 가요."}`, "보내기", "취소")) return;
+      go.disabled = true;
+      const res = kind === "launch"
+        ? await db.rpc("admin_give_launch_coupon", { target: uid, why })
+        : await db.rpc("admin_give_coupon", { target: uid, why, n: k.days });
+      if (res.error || !res.data) { go.disabled = false; alert("보내지 못했어요. 서버 설정(SQL)을 확인하거나 잠시 뒤 다시 시도해 주세요."); return; }
+      if (kind === "launch") toast(`${name} 님 쿠폰함에 ${k.label}을 보냈어요`);
+      else { const r = await db.functions.invoke(MAIL_FN, { body: { id: res.data, action: "approved" } }).catch((e) => ({ error: e })); toast(r && !r.error ? `${name} 님에게 ${k.label} 쿠폰과 메일을 보냈어요` : `쿠폰은 보냈어요 (메일은 보내지 못했어요)`); }
+      who = null; $("gfWhy").value = ""; find(); paint();
       await load(); if (rerender) rerender();
     };
-    $("gfMe").onclick = () => give(me(), (TS.auth.member && TS.auth.member.nickname) || "나");
-    $("gfFind").onsubmit = async (e) => {
-      e.preventDefault();
-      const raw = $("gfQ").value.trim(); const [nick, no] = raw.split("#").map((x) => (x || "").trim());
-      const term = nick.replace(/[%_,()]/g, ""); if (!term) return;
-      let { data } = await db.from("members").select("id,nickname").ilike("nickname", `%${term}%`).limit(no ? 200 : 20);
-      data = (data || []).filter((m) => !no || (TS.tagNo && TS.tagNo(m.id) === no.replace(/\D/g, ""))).slice(0, 20);
-      $("gfList").innerHTML = data.length ? data.map((m) => `<div class="set-row"><span><b>${esc(m.nickname)}</b>${tag(m.id)}</span><button type="button" class="primary pill" data-gf="${esc(m.id)}" data-nm="${esc(m.nickname)}">쿠폰 보내기</button></div>`).join("")
-        : '<div class="note">그 닉네임의 회원을 찾지 못했어요.</div>';
-      $("gfList").querySelectorAll("[data-gf]").forEach((b) => { b.onclick = () => give(b.dataset.gf, b.dataset.nm); });
-    };
-    if (!d.open) d.showModal();
+    find(); paint();
   }
 
   // ---------- 가입할 때 적은 추천인 코드 → 서버에 기록 (처음 로그인할 때 한 번) ----------
@@ -826,8 +823,8 @@
     try { ({ data, error } = await db.rpc("set_referrer", { code })); } catch (e) { error = e; } finally { refBusy = false; }
     if (error) return; // 서버 설정 전이면 다음에 다시
     try { localStorage.setItem(k, "1"); } catch (e) { /* 무시 */ }
-    if (data === "ok") toast("🎁 추천인 코드가 등록됐어요. 함께 시작해요!");
-    else if (MSG[data]) toast(`🎁 ${MSG[data]}`);
+    if (data === "ok") toast("추천인 코드가 등록됐어요. 함께 시작해요!");
+    else if (MSG[data]) toast(MSG[data]);
   }
   window.addEventListener("ts:auth", () => { applyPendingRef(); });
 

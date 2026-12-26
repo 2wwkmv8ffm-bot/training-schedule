@@ -25,7 +25,7 @@
     netBar = document.createElement("div");
     netBar.setAttribute("role", "alert");
     netBar.style.cssText = "position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#1e293b;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)";
-    netBar.innerHTML = '<span style="flex:1">📡 ' + NET_MSG + '</span><button type="button" style="flex:none;background:#fff;color:#1e293b;border:0;border-radius:999px;padding:8px 12px;font-weight:700">다시 접속</button>';
+    netBar.innerHTML = '<span style="flex:1">' + NET_MSG + '</span><button type="button" style="flex:none;background:#fff;color:#1e293b;border:0;border-radius:999px;padding:8px 12px;font-weight:700">다시 접속</button>';
     netBar.querySelector("button").onclick = () => location.reload();
     document.body.appendChild(netBar);
   }
@@ -226,15 +226,16 @@
     return { races, raceOn, taperOn, next, dd: next ? Math.round((new Date(next.date + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5) : null };
   }
   // 달력 위 대회 카운트다운 (D-14부터는 조정기 안내를 크게)
+  const tic = (k) => (TS.tic ? TS.tic(k) : ""); // 글자 옆 선 아이콘 (hub.js가 나중에 불려요)
   function raceBannerHtml(max) {
     const { next, dd } = raceCtx();
     if (!next || dd > max) return "";
     const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
-    if (dd === 0) return `<div class="race-banner today"><div class="rb-big">🏁 오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅! 💪</div></div>`;
-    if (dd > 14) return `<div class="race-banner line"><b>🏁 ${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`;
+    if (dd === 0) return `<div class="race-banner today"><div class="rb-big">${tic("flag")}오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅!</div></div>`;
+    if (dd > 14) return `<div class="race-banner line"><b>${tic("flag")}${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`;
     const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
     const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
-    return `<details class="race-banner hot"><summary><b>🏁 ${nm}</b><span>조정기 ${15 - dd}/14일</span><em>D-${dd}</em></summary>
+    return `<details class="race-banner hot"><summary><b>${tic("flag")}${nm}</b><span>조정기 ${15 - dd}/14일</span><em>D-${dd}</em></summary>
       <div class="rb-sub">${dt} 대회에 맞춰 훈련량을 줄이고 컨디션을 끌어올리는 <b>조정기</b>예요.</div>
       ${a ? `<ul>${a.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>` : ""}</details>`;
   }
@@ -306,24 +307,24 @@
     return { ring: `<svg class="wk-r" viewBox="0 0 88 88" fill="none" stroke-width="${w}" aria-hidden="true">${arcs}${pct}</svg>`,
       lg: `<div class="wr-lg">${cats.map((x) => `<div><span style="color:${SPCOL[x.c]}">${spIco(x.c)}</span><b>${SPNAME[x.c]}</b><em><b>${x.done}</b> / ${x.tot}분</em></div>`).join("")}</div>` };
   }
-  // 훈련을 구간으로: [{ m: 분, lv: 강도 1~5, rest }] — 계획 탭의 작은 막대와 홈의 큰 그래프가 같이 써요
+  // 훈련을 그래프 덩어리로: [{ m: 분, lv: 강도 1~5, rest, h: 높이 0~1, c: 색 }] — 홈의 큰 그래프, 계획 탭의 작은 그래프, 강도 조절 창이 모두 이걸 써서 늘 같은 모양이에요
   function blocksOf(s) {
     const n = TS.parseNotes && TS.parseNotes(s); if (!n) return [];
     let b = [];
-    if (n.ride && n.ride.segs && window.BIKELIB) b = window.BIKELIB.blocksOf(n.ride.segs).map((x) => ({ m: x.m, lv: x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5 }));
-    else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.blocks; }
+    if (n.ride && n.ride.segs && window.BIKELIB) window.BIKELIB.blocksOf(n.ride.segs).forEach((x) => { // 자전거는 와트 구간 그대로 (같은 강도가 이어지면 한 덩어리)
+      const lv = x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5, p = b[b.length - 1];
+      if (p && p.lv === lv) p.m += x.m; else b.push({ m: x.m, lv });
+    });
+    else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.view; }
     b = b.filter((x) => x.m > 0);
-    const top = Math.max(3, ...b.map((x) => (x.rest ? 0 : x.lv)));
-    return b.map((x) => ({ m: x.m, lv: x.lv, rest: !!x.rest, h: x.rest ? 0.08 : Math.max(0.14, x.lv / top), c: x.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(x.lv - 0.5))) - 1] }));
+    const top = Math.max(3, Math.ceil(Math.max(0, ...b.map((x) => (x.rest ? 0 : x.lv)))));
+    return b.map((x) => ({ m: x.m, lv: x.lv, rest: !!x.rest, top, h: x.rest ? 0 : Math.max(0.4, x.lv) / top, c: x.rest ? "var(--faint)" : ZCOL[Math.max(1, Math.min(5, Math.ceil(x.lv - 0.5))) - 1] }));
   }
-  // 고른 날 카드 오른쪽의 작은 강도 막대 (가로 = 시간, 높이·색 = 강도)
-  function miniBars(s) {
-    const b = blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
-    const W = 84, H = 36; let x = 0;
-    return `<svg class="dc-g" viewBox="0 0 ${W} ${H}" aria-hidden="true">${b.map((q) => {
-      const w = (q.m / T) * W, hh = q.h * H, g = w > 3 ? 1 : w > 1.6 ? 0.5 : 0;
-      const r = `<rect x="${(x + g / 2).toFixed(2)}" y="${(H - hh).toFixed(1)}" width="${Math.max(0.6, w - g).toFixed(2)}" height="${hh.toFixed(1)}" rx="${Math.min(3, w / 3).toFixed(1)}" fill="${q.c}"/>`;
-      x += w; return r; }).join("")}</svg>`;
+  // 그래프 막대 (가로 = 시간, 높이·색 = 강도): 크기만 다르고 모양은 하나. 자리(<i>)는 시간대로만 나누고 색 막대(<s>)가 그 안에서 틈을 둬서, 작게 그려도 비율이 같아요
+  const barsHtml = (b, lab) => b.map((x, k) => `<i style="flex-grow:${x.m.toFixed(2)}"><s class="${x.rest ? "r" : k && !b[k - 1].rest ? "g" : ""}" style="${x.rest ? "" : `height:${(x.h * 100).toFixed(1)}%;`}background:${x.c}"></s>${lab ? lab(x) : ""}</i>`).join("");
+  function miniBars(s) { // 계획 탭 고른 날 카드 오른쪽
+    const b = blocksOf(s);
+    return b.length ? `<span class="dc-g" aria-hidden="true">${barsHtml(b)}</span>` : "";
   }
   // 📅 계획 탭은 한 화면에 딱 맞게: 남는 높이를 재서 달력 칸 높이와 아래 카드 크기를 정해요 (탭바 뒤로 잘려 보이는 부분이 없게)
   function fitPlan() {
@@ -376,7 +377,7 @@
         const say = [`${d.getMonth() + 1}월 ${d.getDate()}일`, rc ? `대회 ${rc.name || ""}` : tp ? `대회 ${tp.k}일 전` : "", ...items.map((s) => `${SPNAME[s.category] || s.category} ${bare(s)} ${s.duration_min || ""}분${s.completed ? " 완료" : ""}`)].filter(Boolean).join(", ");
         cells += `<button type="button" class="cx${d.getMonth() !== m ? " out" : ""}${dIso === todayIso ? " today" : ""}${dIso === selDay ? " sel" : ""}${tp ? " tp" : ""}" data-day="${dIso}" aria-label="${escapeHtml(say)}">
           <span class="cx-n">${d.getDate()}</span>${jm ? `<span class="cx-j">${jm}</span>` : ""}
-          ${rc ? '<span class="cx-ic race">🏁</span><span class="cx-t">대회</span>'
+          ${rc ? `<span class="cx-ic race">${(TS.ICO || {}).flag || ""}</span><span class="cx-t">대회</span>`
             : items.length ? `<span class="cx-g${items.length > 1 ? " two" : ""}">${items.slice(0, 2).map((s) => chip(s)).join("")}</span><span class="cx-t">${items.length > 2 ? `+${items.length - 2}` : escapeHtml(wordOf(hardest))}</span>` : ""}</button>`;
       }
       rows += `<div class="cw${iso(mon) === selMon ? " cur" : ""}${/cx-t/.test(cells) ? "" : " no"}"><div>${cells}</div></div>`;
@@ -395,7 +396,7 @@
         return `<div class="${cls}${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}${chip(s)}
           <div class="wr-b"><b>${escapeHtml(bare(s))}</b><span>${escapeHtml([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "))}</span></div>
           <button type="button" class="wr-c" data-done="${s.id}" aria-label="${s.completed ? "완료 취소" : "완료로 표시"}" aria-pressed="${!!s.completed}">${svgI('<path d="M5 12.500l4.5 4.500L19 7.5"/>', 2.8)}</button></div>`; }).join("")
-        : `<div class="${cls} rest" data-add="${dIso}" role="button" tabindex="0" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일에 훈련 추가">${day}<span class="wr-b">${raceOn[dIso] ? `🏁 ${escapeHtml(raceOn[dIso].name || "대회")}` : "휴식"}</span><span class="wr-p">${svgI('<path d="M12 5v14M5 12h14"/>', 2)}</span></div>`;
+        : `<div class="${cls} rest" data-add="${dIso}" role="button" tabindex="0" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일에 훈련 추가">${day}<span class="wr-b">${raceOn[dIso] ? `${tic("flag")}${escapeHtml(raceOn[dIso].name || "대회")}` : "휴식"}</span><span class="wr-p">${svgI('<path d="M12 5v14M5 12h14"/>', 2)}</span></div>`;
     }
     // 고른 날 카드
     const wLab = isNow ? "이번 주" : `${label(wMon)}–${label(addDays(wMon, 6))}`;
@@ -404,7 +405,7 @@
     const race = raceOn[selDay], tpr = !race && taperOn[selDay], one = dItems.length === 1 && !race, todo = dItems.find((s) => !s.completed && !isRest(s));
     const dLine = (s) => isRest(s) ? "쉬는 날" : [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
     const chev = svgI('<path d="M9 6l6 6-6 6"/>', 2.2);
-    let dc = race ? `<div class="dc-r"><span class="cx-ic race">🏁</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
+    let dc = race ? `<div class="dc-r"><span class="cx-ic race">${(TS.ICO || {}).flag || ""}</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
     dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b"><span>${k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `}${escapeHtml(dLine(s))}</span><b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
     if (!dc) dc = `<div class="dc-r rest"><span class="cx-ic">${svgI('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', 1.9)}</span><div class="dc-b"><span>${dLab}${tpr ? ` D-${tpr.k}` : ""}</span><b>${wkList.length ? "휴식" : "훈련이 없어요"}</b></div></div>`;
     const more = dItems.length - (race ? 1 : 2), jm = TS.journal && gap <= 0 ? (TS.journal.mark(selDay) || svgI('<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>', 1.9)) : "";
@@ -536,13 +537,14 @@
   }
 
   // ---------- 입력 폼 ----------
+  const noEmo = (t) => String(t || "").replace(/\p{Extended_Pictographic}[\uFE0F\u200D]*\s*/gu, "").trim(); // 이름 칸에는 그림 글자를 빼고 보여줘요 (저장할 땐 앞머리 그대로)
   function openForm(s, dateIso) {
     const f = $("form");
     f.reset();
     editingId = s ? s.id : null;
     $("formTitle").textContent = s ? "훈련 수정" : "훈련 추가";
     $("del").style.visibility = s ? "visible" : "hidden";
-    f.title.value = s ? s.title : "";
+    f.title.value = s ? noEmo(s.title) : "";
     f.date.value = s ? s.date : dateIso || iso(new Date());
     f.start_time.value = s && s.start_time ? s.start_time.slice(0, 5) : "";
     const cats = sportCats().slice();
@@ -554,7 +556,7 @@
     f.notes.value = s && s.notes ? s.notes : "";
     f.completed.checked = !!(s && s.completed);
     $("dlg").showModal();
-    f.title.focus();
+    f.querySelector(".sh-b").scrollTop = 0;
   }
 
   $("form").addEventListener("submit", async (e) => {
@@ -571,6 +573,8 @@
       completed: f.completed.checked,
     };
     if (!row.title || !row.date) return;
+    const old = editingId && sessions.find((x) => x.id === editingId);
+    if (old && noEmo(old.title) !== old.title) row.title = noEmo(old.title) === row.title ? old.title : (/^[^\wㄱ-힣]+/.exec(old.title) || [""])[0] + row.title;
     $("save").disabled = true;
     const ok = await save(row);
     $("save").disabled = false;
@@ -673,7 +677,7 @@
         cloud = data.map((a) => { const full = fullRoute(a); const { activity_routes, ...rest } = a; void activity_routes; return full ? { ...rest, route: full } : rest; });
       }
     }
-    const all = [...cloud, ...local];
+    const all = [...cloud, ...local].map((a) => (/^[🍎⌚🚴]/u.test(a.title || "") ? { ...a, title: a.title.replace(/^[^\wㄱ-힣]+/, "") } : a)); // 예전 기록 제목 앞의 그림 글자는 빼고 보여줘요
     all.sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)));
     return all;
   }
@@ -711,7 +715,7 @@
     const s = (sessions || []).find((x) => x.date === day && !x.completed && (x.category === sp.cat || x.category === "브릭"));
     if (!s) return;
     const { error } = await db.from(TABLE).update({ completed: true }).eq("id", s.id);
-    if (!error) { load(); const el = document.createElement("div"); el.className = "toast"; el.textContent = `✅ 오늘 계획 '${s.title}' 완료로 표시했어요`; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
+    if (!error) { load(); const el = document.createElement("div"); el.className = "toast"; el.textContent = `오늘 계획 '${bare(s)}' 완료로 표시했어요`; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); }
   }
   async function addActivity(a) {
     if (session.user) {
@@ -826,7 +830,7 @@
   window.TS = {
     spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
     // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
-    ui: { svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s) => openView(s), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
+    ui: { svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, barsHtml, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s) => openView(s), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
       act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; }, // 기록(활동)의 종목 아이콘·색
       em: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return `<span class="sp-em" style="color:${SPCOL[c]}">${spIco(c)}</span>`; } }, // 글자 옆에 붙이는 종목 아이콘 (달력과 같은 그림)
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,

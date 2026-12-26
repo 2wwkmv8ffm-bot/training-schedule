@@ -19,8 +19,8 @@
       [/Password should|password.*(at least|characters)/i, "비밀번호는 6자 이상이어야 해요."],
       [/weak password|pwned|leaked/i, "너무 쉬운 비밀번호예요. 다른 비밀번호를 써 주세요."],
       // 📧 인증 메일 한도: 수파베이스 시간당 한도 / 지메일 하루 약 500통
-      [/email rate limit|over_email_send_rate/i, "😥 지금 가입하려는 분이 많아서 인증 메일을 잠시 보낼 수 없어요. 약 1시간 뒤에 다시 가입해 주세요. 기다려 주셔서 고마워요!"],
-      [/error sending|sending (confirmation|recovery|magic)|smtp|mail.*(quota|limit)/i, "😥 오늘은 ZONE에 가입하려는 분이 너무 많아서 인증 메일을 더 보낼 수 없어요. (하루 최대 500명)\n내일 다시 가입해 주세요. 기다려 주셔서 고마워요!"],
+      [/email rate limit|over_email_send_rate/i, "지금 가입하려는 분이 많아서 인증 메일을 잠시 보낼 수 없어요. 약 1시간 뒤에 다시 가입해 주세요. 기다려 주셔서 고마워요!"],
+      [/error sending|sending (confirmation|recovery|magic)|smtp|mail.*(quota|limit)/i, "오늘은 ZONE에 가입하려는 분이 너무 많아서 인증 메일을 더 보낼 수 없어요. (하루 최대 500명)\n내일 다시 가입해 주세요. 기다려 주셔서 고마워요!"],
       [/rate limit|too many/i, "요청이 너무 많아요. 잠시(1분~1시간) 뒤에 다시 시도해 주세요."],
       [/invalid.*email|email.*invalid|Unable to validate email/i, "이메일 주소를 다시 확인해 주세요."],
       [/Signups not allowed|signup.*disabled/i, "지금은 회원가입을 받을 수 없어요."],
@@ -75,7 +75,7 @@
     // 프로 기능을 쓰기 전에 부르면 돼요: 쓸 수 있으면 true, 아니면 안내창을 띄우고 false
     can(feature) {
       if (!PAID_ON || !PRO_FEATURES[feature] || this.isPro()) return true;
-      TS.ask(`💎 '${PRO_FEATURES[feature]}'는 ZONE 프로 기능이에요.\n\n프로 요금제는 곧 열릴 예정이에요.`, "확인", "닫기");
+      TS.ask(`'${PRO_FEATURES[feature]}'는 ZONE 프로 기능이에요.\n\n프로 요금제는 곧 열릴 예정이에요.`, "확인", "닫기");
       return false;
     },
     reload: loadPlan,
@@ -179,8 +179,8 @@
       inp.dataset.eye = "1";
       const wrap = document.createElement("span"); wrap.className = "pw-wrap";
       inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
-      const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.setAttribute("aria-label", "비밀번호 보기"); b.textContent = "👁";
-      b.onclick = () => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; b.textContent = show ? "🙈" : "👁"; b.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기"); inp.focus(); };
+      const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye"; b.setAttribute("aria-label", "비밀번호 보기"); b.innerHTML = TS.ICO.eye;
+      b.onclick = () => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; b.innerHTML = show ? TS.ICO.eyeoff : TS.ICO.eye; b.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기"); inp.focus(); };
       wrap.appendChild(b);
     });
   }
@@ -429,7 +429,7 @@
         </div>
         <button type="button" class="primary" id="cOk" disabled>선택한 대로 동의하고 시작</button>
       </details>
-      <div class="c-med">⚕️ <b>의학적 안내</b> — ZONE의 계획·조언은 참고용이며 의학적 진단·치료를 대신하지 않아요. 운동 중 통증·어지럼증 등 이상이 있으면 즉시 멈추고 전문가와 상의하세요. 지병이 있거나 오랜만에 운동을 시작한다면 시작 전 의사와 상담하세요.</div>
+      <div class="c-med"><b>의학적 안내</b> — ZONE의 계획·조언은 참고용이며 의학적 진단·치료를 대신하지 않아요. 운동 중 통증·어지럼증 등 이상이 있으면 즉시 멈추고 전문가와 상의하세요. 지병이 있거나 오랜만에 운동을 시작한다면 시작 전 의사와 상담하세요.</div>
       <div style="text-align:center"><button type="button" class="link" id="cOut">동의하지 않고 로그아웃</button></div>
       <p class="warn" id="cMsg"></p></div>`;
     consentEl.classList.add("show");
@@ -550,7 +550,7 @@
     $("authBody").innerHTML = `
       <div class="wz-top"><h2 style="margin:0;flex:1">${title}</h2>${A.user ? '<button type="button" id="auClose" class="wide-x" aria-label="닫기">✕</button>' : ""}</div>
       ${why ? `<div class="note" style="margin:0 0 12px">${esc(why)}</div>` : ""}
-      ${mode === "signup" ? `<div class="card" style="margin:0 0 12px;padding:12px 14px"><b>🏊🚴🏃 수영·자전거·달리기를 계획 하나로</b>
+      ${mode === "signup" ? `<div class="card" style="margin:0 0 12px;padding:12px 14px"><b>수영·자전거·달리기를 계획 하나로</b>
         <p class="hint" style="margin:6px 0 0">요일·시간만 알려 주면 이번 주 할 운동을 거리·속도까지 짜 드려요. 철인3종도 한 번에. 무료예요.</p></div>` : ""}
       <form id="auForm" class="card" style="display:grid;gap:12px">${body}<p class="warn" id="auMsg" style="margin:0"></p>
         ${mode !== "newpw" ? `<div style="text-align:center;font-size:13px"><button type="button" class="link" data-mode="login">‹ 로그인으로</button></div>` : ""}</form>`;
@@ -633,7 +633,7 @@
         if (!data.session) {
           msg.style.color = "var(--text)";
           msg.innerHTML = `<b>${TS.escapeHtml ? TS.escapeHtml(email) : email}</b>로 가입 확인 메일을 보냈어요.<br>메일의 링크를 누른 뒤 <b>이 앱으로 돌아오면 자동으로 로그인</b>돼요.<br><span class='hint'>메일이 안 보이면 스팸함(네이버는 '스팸메일함')도 확인해 주세요.</span>${/@(naver|hanmail|daum)\./i.test(email) ? "<br><span class='hint'>네이버·다음 메일은 늦게 오거나 안 올 때가 있어요. 5분이 지나도 없으면 <b>지메일</b>로 가입하면 더 빨라요.</span>" : ""}
-            <br><button type="button" class="link" id="auResend">📧 확인 메일 다시 보내기</button>`;
+            <br><button type="button" class="link" id="auResend">확인 메일 다시 보내기</button>`;
           $("auResend").onclick = async () => {
             const { error: e2 } = await db.auth.resend({ type: "signup", email, options: { emailRedirectTo: backUrl() } });
             toastMsg(e2 ? korAuthErr(e2.message) : "확인 메일을 다시 보냈어요.");

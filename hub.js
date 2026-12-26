@@ -69,8 +69,36 @@
     gem: _s('<path d="M7 4.500h10l4 5L12 20 3 9.500ZM3 9.500h18M9.200 9.500 12 20l2.800-10.500M9.200 9.500 10 4.500M14.800 9.500 14 4.500"/>'),
     copy: _s('<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.600"/><path d="M15.500 8.500V6.600A2.600 2.600 0 0 0 12.900 4H6.600A2.600 2.600 0 0 0 4 6.600v6.300a2.600 2.600 0 0 0 2.600 2.600h1.900"/>'),
     check: _s('<path d="M5.500 12.500 10 17l8.500-10"/>'),
+    // 컨디션 얼굴 5개 (일지): 아주 나쁨 → 최고
+    f1: _s('<circle cx="12" cy="12" r="8.700"/><path d="m7.700 8.700 2.300 1.300-2.300 1.300M16.300 8.700 14 10l2.300 1.300M8.300 16.300c1-1.500 2.300-2.200 3.700-2.200s2.700.700 3.700 2.200"/>'),
+    f2: _s('<circle cx="12" cy="12" r="8.700"/><path d="M9 9.800v.700M15 9.800v.700M8.700 15.900c.900-.9 2-1.400 3.300-1.400s2.400.500 3.300 1.400"/>'),
+    f3: _s('<circle cx="12" cy="12" r="8.700"/><path d="M9 9.500v.700M15 9.500v.700M8.800 15h6.400"/>'),
+    f4: _s('<circle cx="12" cy="12" r="8.700"/><path d="M9 9.300v.700M15 9.300v.700M8.300 14c1 1.300 2.300 1.900 3.700 1.900s2.700-.600 3.700-1.900"/>'),
+    f5: _s('<circle cx="12" cy="12" r="8.700"/><path d="M7.700 10.300c.300-.9.800-1.300 1.500-1.300s1.200.400 1.500 1.300M13.300 10.300c.300-.9.800-1.300 1.500-1.300s1.200.400 1.500 1.300M7.800 13.300h8.400c-.3 2.500-2 4-4.200 4s-3.900-1.500-4.200-4Z"/>'),
+    battery: _s('<rect x="3.500" y="8" width="15" height="8.500" rx="2.500"/><path d="M21 11v2.500M7 11v2.500M10.300 11v2.500"/>'),
+    bandage: _s('<rect x="2.900" y="8" width="18.200" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M12 10.400v.010M12 13.600v.010M10.400 12v.010M13.600 12v.010"/>'),
+    like2: _s('<path d="M7.500 20H5a1.500 1.500 0 0 1-1.500-1.500v-6.500A1.500 1.500 0 0 1 5 10.500h2.500zM7.500 10.500l3.700-6.600c1.500 0 2.500 1.200 2.200 2.700l-.6 2.900h4.900a2 2 0 0 1 2 2.400l-1.300 6.500a2 2 0 0 1-2 1.600H7.500"/>'),
+    book: _s('<path d="M12 6.500C10.300 5 7.800 4.500 4 4.500v13.500c3.800 0 6.300.500 8 2 1.700-1.500 4.200-2 8-2V4.500c-3.800 0-6.300.500-8 2ZM12 6.500V20"/>'),
+    link: _s('<path d="M10 13.500a4 4 0 0 0 5.700.3l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10.500a4 4 0 0 0-5.700-.3l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"/>'),
+    down: _s('<path d="M12 4v11M8 11.300l4 3.900 4-3.900M4.500 17.500v1A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500v-1"/>'),
+    lock: _s('<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8.300 10.500V8a3.700 3.700 0 0 1 7.400 0v2.500"/>'),
+    globe: _s('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.300 2.400 3.500 5.300 3.500 8.500s-1.200 6.100-3.500 8.500c-2.300-2.400-3.500-5.300-3.500-8.500s1.200-6.100 3.500-8.500Z"/>'),
+    folder: _s('<path d="M3.500 7.500A2 2 0 0 1 5.500 5.500h4l2 2.300h7a2 2 0 0 1 2 2v7.700a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/>'),
+    image: _s('<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="8.700" cy="9.800" r="1.500"/><path d="m4 17 4.700-4.300 3.300 3 3.200-3.700 5.300 5"/>'),
+    save: _s('<path d="M7 4.500h10A1.500 1.500 0 0 1 18.500 6v14L12 15.800 5.500 20V6A1.500 1.500 0 0 1 7 4.500Z"/>'),
+    eyeoff: _s('<path d="M9.700 6.100c.7-.2 1.500-.3 2.300-.3 5.700 0 9.200 6.200 9.200 6.200a16 16 0 0 1-2.500 3.200M6.200 7.700A15.600 15.600 0 0 0 2.800 12s3.500 6.200 9.200 6.200a9 9 0 0 0 4-.9M10 10a2.800 2.800 0 0 0 4 4M4 4l16 16"/>'),
+    search: _s('<circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.500 15.500 20 20"/>'),
+    cup: _s('<path d="M7.500 4.500h9V11a4.500 4.500 0 0 1-9 0zM7.500 6.500H4.500V8a3 3 0 0 0 3 3M16.500 6.500h3V8a3 3 0 0 1-3 3M12 15.500V20M8.500 20h7"/>'),
+    bolt: _s('<path d="M13 3.500 5.500 13.500H11l-1 7 7.500-10H12z"/>'),
+    tip: _s('<path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.700 10.700c.7.600 1 1.300 1 2.100v1.200h5.400v-1.200c0-.8.300-1.500 1-2.100A6 6 0 0 0 12 3.500Z"/>'),
+    pause: _s('<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="2.600"/>'),
+    route: _s('<circle cx="6" cy="18" r="2.300"/><circle cx="18" cy="6" r="2.300"/><path d="M8.300 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.700"/>'),
+    bug: _s('<path d="M8 10a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0zM9.500 6.800 8 4.500M14.500 6.800 16 4.500M8 12H4M20 12h-4M8.300 15.500 5 18M15.700 15.500 19 18M8.300 8.800 5.500 7M15.700 8.800 18.500 7"/>'),
+    tool: _s('<path d="M14.300 6.300a4.200 4.200 0 0 1 5-1.300l-2.600 2.600.300 2.100 2.100.300L21 8.700a4.200 4.200 0 0 1-5.800 4.600l-6.500 6.500a2.100 2.100 0 0 1-3-3l6.500-6.500a4.200 4.200 0 0 1 2.100-4Z"/>'),
   };
   TS.ICO = ICO;
+  // 글자 옆에 붙는 선 아이콘: 크기와 색이 글자를 따라가요 (예: `${TS.tic("flag")}대회 추가`)
+  TS.tic = (k) => (ICO[k] ? `<span class="tic">${ICO[k]}</span>` : "");
 
   let acts = [];
   let period = "week";
@@ -211,10 +239,10 @@
   function bleHtml() {
     const H = TS.HR;
     if (!H || !H.supported) return `<div class="note" style="margin:0">이 브라우저는 블루투스 연결을 지원하지 않아요. <b>안드로이드 크롬</b> 또는 <b>PC 크롬·엣지</b>에서 열어 주세요 (아이폰은 애플 정책으로 불가).</div>`;
-    if (H.status === "on") return `<div class="note" style="margin:0">❤️ <b>${esc(H.name)}</b> 연결됨 · ${H.bpm ? `<b>${H.bpm}bpm</b>` : "심박 기다리는 중…"}<br>
-      <button type="button" class="primary pill" id="bleGo" style="margin-top:8px">▶ 이 심박으로 기록 시작</button> <button type="button" class="link" id="bleOff">연결 끊기</button></div>`;
-    return `<button type="button" class="primary" id="bleOn" style="padding:13px">❤️ 블루투스로 가민 시계 연결</button>
-      <p class="hint" style="margin:0">시계: <b>설정 → 센서 및 액세서리(또는 심박) → 심박 전송</b> 켜기 → 위 버튼 → 목록에서 시계 선택${H.error ? `<br>⚠️ ${esc(H.error)}` : ""}</p>`;
+    if (H.status === "on") return `<div class="note" style="margin:0">${TS.tic("heart")}<b>${esc(H.name)}</b> 연결됨 · ${H.bpm ? `<b>${H.bpm}bpm</b>` : "심박 기다리는 중…"}<br>
+      <button type="button" class="primary pill" id="bleGo" style="margin-top:8px">이 심박으로 기록 시작</button> <button type="button" class="link" id="bleOff">연결 끊기</button></div>`;
+    return `<button type="button" class="primary" id="bleOn" style="padding:13px">블루투스로 가민 시계 연결</button>
+      <p class="hint" style="margin:0">시계: <b>설정 → 센서 및 액세서리(또는 심박) → 심박 전송</b> 켜기 → 위 버튼 → 목록에서 시계 선택${H.error ? `<br>${TS.tic("warn")}${esc(H.error)}` : ""}</p>`;
   }
   function bindBle() {
     if ($("bleOn")) $("bleOn").onclick = () => TS.HR.connect().catch(() => {});
@@ -223,15 +251,15 @@
   }
   if (TS.HR) TS.HR.on(() => { if ($("bleBox")) { $("bleBox").innerHTML = bleHtml(); bindBle(); } });
   if ($("importBtn")) $("importBtn").onclick = () => {
-    const healthCta = (TS.health && TS.health.available()) ? `<button type="button" class="primary" id="impHealth" style="padding:13px">🍎 애플 건강에서 가져오기</button>
+    const healthCta = (TS.health && TS.health.available()) ? `<button type="button" class="primary" id="impHealth" style="padding:13px">애플 건강에서 가져오기</button>
       <p class="hint" style="margin:0">건강앱의 달리기·자전거·수영 기록을 바로 가져와요 (아이폰 전용).</p>
       <div class="note" style="margin:0;text-align:center">— 또는 파일로 가져오기 —</div>` : "";
-    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 시계 기록 가져오기</h2>
+    $("importBody").innerHTML = `<h2 style="margin:0">시계 기록 가져오기</h2>
       ${healthCta}
       <p class="hint" style="margin:0">가민·코로스·순토 등 시계 기록을 파일(FIT · GPX · TCX · ZIP)로 내보내서 가져와요.</p>
       <div class="note" style="margin:0">
         <b>1.</b> PC나 휴대폰 브라우저에서 <b>connect.garmin.com</b> 로그인<br>
-        <b>2.</b> 활동 → 가져올 운동 선택 → 오른쪽 위 <b>⚙️</b><br>
+        <b>2.</b> 활동 → 가져올 운동 선택 → 오른쪽 위 <b>톱니바퀴</b><br>
         <b>3.</b> <b>원본 내보내기</b>(.zip, FIT) 또는 <b>GPX·TCX로 내보내기</b><br>
         <b>4.</b> 아래 버튼으로 받은 파일 선택 (여러 개 한 번에 가능)</div>
       <p class="hint" style="margin:0">거리·시간·경로·심박·구간 기록이 그대로 들어와요. 파일은 이 기기에서만 읽고, 기록만 저장해요.</p>
@@ -241,7 +269,7 @@
     $("impCancel").onclick = () => $("importDlg").close();
     $("impPick").onclick = () => $("importFile").click();
     if ($("impHealth")) $("impHealth").onclick = async () => {
-      const btn = $("impHealth"); btn.disabled = true; btn.textContent = "🍎 건강 기록 읽는 중…";
+      const btn = $("impHealth"); btn.disabled = true; btn.textContent = "건강 기록 읽는 중…";
       const r = await TS.health.importRecent(90);
       if (r && r.error) { btn.disabled = false; btn.textContent = "애플 건강에서 가져오기"; alert(r.error); return; }
       $("importDlg").close();
@@ -252,7 +280,7 @@
   async function processImportFiles(files) {
     if (!files || !files.length) return;
     if (!$("importDlg").open) $("importDlg").showModal();
-    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 읽는 중…</h2><p class="hint">${files.length}개 파일</p>`;
+    $("importBody").innerHTML = `<h2 style="margin:0">읽는 중…</h2><p class="hint">${files.length}개 파일</p>`;
     const res = await TS.garmin.readFiles(files);
     const dup = (a) => acts.some((x) => x.sport === a.sport && Math.abs(new Date(x.started_at) - new Date(a.started_at)) < 120000);
     pending = res.map((r) => ({ ...r, dup: r.act ? dup(r.act) : false }));
@@ -282,7 +310,7 @@
         await processImportFiles([new File([bytes], name)]);
       } catch (e) {
         if (!$("importDlg").open) $("importDlg").showModal();
-        $("importBody").innerHTML = `<h2 style="margin:0">⌚ 가져오기</h2>
+        $("importBody").innerHTML = `<h2 style="margin:0">가져오기</h2>
           <p class="hint" style="margin:0">이 파일은 바로 열지 못했어요: <b>${esc(name)}</b><br>받은 파일을 '파일' 앱에 저장한 뒤 아래 <b>파일 선택</b>으로 가져와 주세요.</p>
           <div class="actions"><div class="right"><button type="button" id="impCancel">닫기</button><button type="button" class="primary" id="impPick">파일 선택</button></div></div>`;
         if ($("impCancel")) $("impCancel").onclick = () => $("importDlg").close();
@@ -294,13 +322,13 @@
   })();
   function renderImport() {
     const ok = pending.filter((r) => r.act);
-    $("importBody").innerHTML = `<h2 style="margin:0">⌚ 가져올 기록 ${ok.length}개</h2>
+    $("importBody").innerHTML = `<h2 style="margin:0">가져올 기록 ${ok.length}개</h2>
       ${pending.map((r, i) => r.act ? `<label class="check" style="align-items:flex-start;border-top:1px solid var(--line);padding-top:10px">
           <input type="checkbox" data-imp="${i}" ${r.dup ? "" : "checked"} />
-          <span><b>${SP[r.act.sport].icon} ${new Date(r.act.started_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" })}</b><br>
-          <span class="hint">${distText(r.act)} · ${fmtDur(r.act.duration_s)} · ${speedText(r.act)}${r.act.avg_hr ? ` · ❤️ 평균 ${r.act.avg_hr}` : ""}${r.act.route ? " · 🗺 경로" : ""}${r.dup ? " · ⚠️ 이미 있는 기록 같아요" : ""}</span><br>
+          <span><b>${TS.ui.em(r.act.sport)} ${new Date(r.act.started_at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" })}</b><br>
+          <span class="hint">${distText(r.act)} · ${fmtDur(r.act.duration_s)} · ${speedText(r.act)}${r.act.avg_hr ? ` · 심박 ${r.act.avg_hr}` : ""}${r.act.route ? " · 경로 있음" : ""}${r.dup ? " · 이미 있는 기록 같아요" : ""}</span><br>
           <span class="hint">${esc(r.name)}</span></span></label>`
-        : `<p class="hint" style="margin:0">⚠️ ${esc(r.name)}: ${esc(r.error)}</p>`).join("")}
+        : `<p class="hint" style="margin:0">${TS.tic("warn")}${esc(r.name)}: ${esc(r.error)}</p>`).join("")}
       <div class="actions"><div class="right"><button type="button" id="impCancel">취소</button>
         <button type="button" class="primary" id="impSave" ${ok.length ? "" : "disabled"}>선택한 기록 저장</button></div></div>`;
     $("impCancel").onclick = () => $("importDlg").close();
@@ -513,7 +541,7 @@
     if (s.category === "휴식") return `<div class="hsess"><b class="t">휴식</b><p class="hs-rest">${esc(n.point || "푹 쉬고 다음 훈련을 준비해요.")}</p></div>`;
     const start = canStart && !s.completed ? `<button type="button" class="primary tl-st" data-start="${esc(s.id)}">${s.category === "수영" ? "기록하기" : "이 훈련 시작"}</button>` : "";
     return `<div class="hsess${s.completed ? " done" : ""}">
-      ${TS.sessTop({ small: [U.slotOf(s), U.SPNAME[s.category] || s.category].filter(Boolean).join(" · "), name: (/🏁/.test(s.title) ? "🏁 " : "") + (U.bare(s) || s.title), done: s.completed, start,
+      ${TS.sessTop({ small: [U.slotOf(s), U.SPNAME[s.category] || s.category].filter(Boolean).join(" · "), race: /🏁/.test(s.title), name: U.bare(s) || s.title, done: s.completed, start,
         badge: n.z ? `<span class="zb" style="background:${ZC[n.z - 1]};color:${ZFG(n.z)}">Z${n.z}${n.tag ? " " + esc(n.tag) : ""}</span>` : "",
         dist: s.category === "사이클" ? "" : n.dist, time: s.duration_min ? s.duration_min + "분" : "", rpe: n.rpe, level: n.z ? "" : s.intensity,
         bar: n.steps.length && !/🏁/.test(s.title) ? (window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride, graphBtn(s, n)) : graphBtn(s, n)) : "" })}
@@ -539,23 +567,15 @@
   let homeSeq = 0, homeLast = ""; // 홈을 여러 번 연달아 그려도 마지막 것만, 내용이 같으면 다시 그리지 않아요 (깜빡임 방지)
   // 숫자 한 줄: [[값, 단위, 이름], …]
   const numRow = (a) => `<div class="hm-n">${a.map(([v, u, k]) => `<div><b>${v === "0.0" ? 0 : v}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`).join("")}</div>`;
-  // 📊 훈련 강도 그래프: 구간마다 한 덩어리 (가로 = 시간, 높이·색 = 강도) + 아래에 몇 분인지. '그래프로 보기' 창과 같은 모양
+  // 📊 훈련 강도 그래프: 구간마다 한 덩어리 (가로 = 시간, 높이·색 = 강도) + 아래에 몇 분인지. 모양은 app.js blocksOf 하나 (계획 탭의 작은 그래프와 같음)
   function barGraph(s) {
-    const raw = TS.ui.blocksOf(s), T = raw.reduce((q, x) => q + x.m, 0); if (!T) return "";
-    const W = Math.min(560, ($("homeBody").clientWidth || 350) - 32) - 24, px = (m) => (m / T) * W, b = [];
-    // 쉬운 구간(Z1~2) 사이의 아주 짧은 휴식은 앞 구간에 붙이고, 같은 강도가 이어지면 한 덩어리로 뭉쳐요
-    raw.forEach((x, i) => {
-      const p = b[b.length - 1], nx = raw[i + 1];
-      if (p && x.rest && px(x.m) < 5 && (!nx || nx.rest || nx.c !== p.c || p.lv < 2.6)) { p.m += x.m; return; }
-      if (p && !x.rest && !p.rest && p.c === x.c && Math.abs(p.lv - x.lv) < 0.26 && (x.lv < 2.6 || !raw[i - 1].rest)) { p.lv = (p.lv * p.m + x.lv * x.m) / (p.m + x.m); p.m += x.m; return; }
-      b.push({ ...x });
-    });
-    const top = Math.max(3, Math.ceil(Math.max(...b.map((x) => (x.rest ? 0 : x.lv))))), dur = s.duration_min || 0;
+    const b = TS.ui.blocksOf(s), T = b.reduce((q, x) => q + x.m, 0); if (!T) return "";
+    const W = Math.min(560, ($("homeBody").clientWidth || 350) - 32) - 24, px = (m) => (m / T) * W;
+    const top = b[0].top, dur = s.duration_min || 0;
     // 드릴은 적힌 훈련 시간에 안 들어 있어요 → 그럴 땐 '드릴 포함'이라고 알려줘요
     const over = !dur || T > Math.max(dur + 3, dur * 1.1), drill = over && dur && (parseNotes(s).steps || []).some((x) => /^드릴/.test(x));
     const lab = (x) => { const t = String(Math.round(x.m)); return b.length > 1 && !x.rest && x.m >= 0.75 && px(x.m) >= t.length * 7 + 1 ? `<b>${t}</b>` : ""; };
-    return `<div class="hm-gw" data-view="${esc(s.id)}" aria-hidden="true"><div class="hm-g">${Array.from({ length: top }, (_, k) => `<u data-z="Z${k + 1}" style="bottom:${(((k + 1) / top) * 100).toFixed(1)}%;--c:${ZC[k]}"></u>`).join("")}${b.map((x) =>
-      `<i${x.rest ? ' class="r"' : ""} style="flex-grow:${x.m.toFixed(2)};${x.rest ? "" : `height:${((Math.max(0.4, x.lv) / top) * 100).toFixed(1)}%;`}background:${x.c}">${lab(x)}</i>`).join("")}</div><p${b.length > 1 ? "" : ' class="one"'}>${drill ? "드릴 포함 " : ""}총 ${over ? `약 ${Math.round(T)}` : dur}분</p></div>`;
+    return `<div class="hm-gw" data-view="${esc(s.id)}" aria-hidden="true"><div class="hm-g">${Array.from({ length: top }, (_, k) => `<u data-z="Z${k + 1}" style="bottom:${(((k + 1) / top) * 100).toFixed(1)}%;--c:${ZC[k]}"></u>`).join("")}${TS.ui.barsHtml(b, lab)}</div><p${b.length > 1 ? "" : ' class="one"'}>${drill ? "드릴 포함 " : ""}총 ${over ? `약 ${Math.round(T)}` : dur}분</p></div>`;
   }
   async function renderHome() {
     const seq = ++homeSeq, U = TS.ui;
@@ -741,7 +761,7 @@
         ${list.length ? `${numRow([[totKm.toFixed(1), "km", "거리"], [fmtDur(totT), "", "시간"], [list.length, "회", "활동"], ...(runs.length ? [[fmtPace(runPace), "", "평균 페이스"]] : [])])}
         ${vals.length ? bars(vals, labels) : ""}` : `<p class="act-no">이 기간에는 기록이 없어요</p>`}
       </section>
-      ${TS.store.cloud ? "" : `<div class="note" style="margin-bottom:12px">⚠️ 활동 기록이 이 기기에만 저장되고 있어요. ${TS.auth && TS.auth.user ? "서버 저장이 잠시 안 되고 있어요 — 연결되면 계정에 저장돼요." : "로그인하면 계정에 저장돼요 (나 → 로그인)."}</div>`}
+      ${TS.store.cloud ? "" : `<div class="note" style="margin-bottom:12px">${TS.tic("warn")}활동 기록이 이 기기에만 저장되고 있어요. ${TS.auth && TS.auth.user ? "서버 저장이 잠시 안 되고 있어요 — 연결되면 계정에 저장돼요." : "로그인하면 계정에 저장돼요 (나 → 로그인)."}</div>`}
       ${list.length ? `<section class="hm-c">${list.map(actCard).join("")}</section>` : '<button type="button" class="primary act-first" id="aGo">운동 시작하기</button>'}
     `;
     $("actBody").querySelectorAll("[data-period]").forEach((b) => { b.onclick = () => { period = b.dataset.period; offset = 0; renderActivity(); }; });
@@ -767,7 +787,7 @@
         <div class="hint">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} ${DAY[(d.getDay() + 6) % 7]}요일 ${TS.pad(d.getHours())}:${TS.pad(d.getMinutes())}</div></div>
         <button type="button" class="pill" data-home="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>홈</button>
         <button type="button" class="danger pill" id="dDel">삭제</button></div>
-      ${fresh ? `<div class="note" style="margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">저장했어요! 💪 ${newBadgeText()}</span><button type="button" class="primary" id="dAgain" style="margin:0;padding:8px 14px;border-radius:999px">▶ 다시 시작</button></div>` : ""}
+      ${fresh ? `<div class="note" style="margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">저장했어요! ${newBadgeText()}</span><button type="button" class="primary" id="dAgain" style="margin:0;padding:8px 14px;border-radius:999px">다시 시작</button></div>` : ""}
       ${a.route && a.route.length > 1 ? `<div class="map" id="dMap"></div>` : ""}
       <div class="card"><div class="stats4">
         <div><b class="num">${distText(a)}</b><span>거리</span></div>
@@ -775,14 +795,14 @@
         <div><b class="num">${speedText(a)}</b><span>${bike ? "평균 속도" : a.sport === "swim" ? "100m 평균" : "평균 페이스"}</span></div>
         <div><b class="num">${a.rpe || "-"}</b><span>운동 자각도${a.rpe && TS.RPE_TXT ? ` · ${TS.RPE_TXT[a.rpe]}` : ""}</span></div>
       </div></div>
-      ${laps.length && TS.lapsHtml ? `<div class="card lap-list"><h3>🏁 랩 기록 (${laps.length})</h3>${TS.lapsHtml(laps, bike)}</div>` : ""}
+      ${laps.length && TS.lapsHtml ? `<div class="card lap-list"><h3>랩 기록 (${laps.length})</h3>${TS.lapsHtml(laps, bike)}</div>` : ""}
       ${sp.length ? `<div class="card"><h3>구간 기록 (${unit}km)</h3>${sp.map((x) => `<div class="split"><span>${x.km}</span>
         <b>${bike ? ((unit * 3600) / x.sec).toFixed(1) : fmtPace(x.sec / unit)}</b>
         <i style="width:${Math.max(8, 100 - ((x.sec - minSec) / Math.max(maxSec - minSec, 1)) * 60)}%;${x.sec === minSec ? "" : "opacity:.6"}"></i></div>`).join("")}
         <p class="hint">가장 긴 막대가 가장 빠른 구간이에요.</p></div>` : ""}
       ${efforts.length ? `<div class="card"><h3>이 활동의 최고 구간</h3>${efforts.map(([l, t]) => `<div class="pr-row"><span>${l}</span><b>${fmtDur(t)}</b></div>`).join("")}</div>` : ""}
       ${hrCard(a)}
-      <div class="card"><div class="spread"><h3 style="margin:0">📷 사진·동영상</h3>
+      <div class="card"><div class="spread"><h3 style="margin:0">사진·동영상</h3>
           <button type="button" class="pill primary" id="dAddMedia">+ 올리기</button></div>
         <input type="file" id="dFile" accept="image/*,video/*" multiple hidden />
         <p class="hint" id="dMediaMsg" style="margin:8px 0">불러오는 중…</p>
@@ -842,7 +862,7 @@
       const pts = s.map(([t, v]) => `${((t / t1) * W).toFixed(1)},${(Hh - ((v - lo) / (hi - lo)) * Hh).toFixed(1)}`).join(" ");
       chart = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" style="max-height:110px;margin-top:8px"><polyline points="${pts}" fill="none" stroke="#e11d48" stroke-width="2" stroke-linejoin="round"/></svg>`;
     }
-    return `<div class="card"><h3>❤️ 심박${a.device ? ` <span class="hint">${esc(a.device)}</span>` : ""}</h3>
+    return `<div class="card"><h3>심박${a.device ? ` <span class="hint">${esc(a.device)}</span>` : ""}</h3>
       <div class="stats4"><div><b class="num">${avg}</b><span>평균 bpm</span></div><div><b class="num">${max}</b><span>최고 bpm</span></div></div>
       ${chart}${zoneHtml}</div>`;
   }
@@ -953,7 +973,7 @@
     if (s.done) return; // 이미 평가함 → 다시 안 물어요
     if (s.last && Date.now() - new Date(s.last).getTime() < 180 * 864e5) return; // 반년 안에 이미 물어봄
     try { localStorage.setItem("zone.rate", JSON.stringify({ last: new Date().toISOString(), done: false })); } catch (e) { /* 무시 */ }
-    if (TS.ask && await TS.ask("ZONE이 훈련에 도움이 됐다면, 별점 한 번 남겨 주실래요? 큰 힘이 돼요 🙏", "⭐ 평가하기", "다음에")) openStoreReview();
+    if (TS.ask && await TS.ask("ZONE이 훈련에 도움이 됐다면, 별점 한 번 남겨 주실래요? 큰 힘이 돼요.", "평가하기", "다음에")) openStoreReview();
   };
 
   async function renderMe() {

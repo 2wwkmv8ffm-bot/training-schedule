@@ -3,9 +3,9 @@
 (function () {
   const TS = window.TS;
   const esc = (s) => TS.escapeHtml(s == null ? "" : s);
-  const CATS = [["불편해요", "😣"], ["고쳐주세요", "🛠"], ["이런 기능 있으면", "💡"], ["오류·버그", "🐞"], ["칭찬해요", "👏"]];
+  const CATS = ["불편해요", "고쳐주세요", "이런 기능 있으면", "오류·버그", "칭찬해요"];
   const QKEY = "zone.feedbackQueue";
-  let cat = CATS[0][0];
+  let cat = CATS[0];
   const queue = () => { try { return JSON.parse(localStorage.getItem(QKEY) || "[]"); } catch (e) { return []; } };
   const setQueue = (q) => { try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) { /* 무시 */ } };
   const device = () => {
@@ -72,7 +72,7 @@
     const A = TS.auth || {};
     const me = A.user ? A.user.id : null;
     box.innerHTML = `<section class="sh-c fb-card"><p>앱 만든 사람에게 바로 전달돼요.</p>
-      <div class="chips">${CATS.map(([c]) => `<button type="button" class="chip${cat === c ? " on" : ""}" data-fbcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div class="chips">${CATS.map((c) => `<button type="button" class="chip${cat === c ? " on" : ""}" data-fbcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <textarea id="fbText" rows="4" maxlength="2000" placeholder="예: 계획 화면에서 달력 찾기가 어려워요 / 수영 기록도 지도로 보고 싶어요"></textarea>
       <div class="fb-go"><span id="fbMsg">${A.user ? "하루 5개까지 보낼 수 있어요" : "로그인하면 보낼 수 있어요"}</span>
         <button type="button" class="primary pill" id="fbSend"${A.user ? "" : " disabled"}>보내기</button></div>
