@@ -123,25 +123,8 @@
   }
   TS.goHome = goHome;
   document.addEventListener("click", (e) => { if (e.target.closest("[data-home]")) goHome(); });
-  // ⛶ '구성 · 강도 · 대안' 내용을 화면 가득 크게 보기 (홈·계획 어디서든)
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-bigview]");
-    if (!b) return;
-    e.preventDefault();
-    const det = b.closest(".sess-more");
-    if (!det) return;
-    let d = document.getElementById("bigDlg2");
-    if (!d) { d = document.createElement("dialog"); d.id = "bigDlg2"; d.className = "wide-dlg"; document.body.appendChild(d); }
-    const box = det.cloneNode(true); box.open = true; box.querySelectorAll("[data-bigview]").forEach((x) => x.remove()); const sm = box.querySelector("summary"); if (sm) sm.remove();
-    d.innerHTML = `<div class="wide-hd"><b>🔍 구성 · 강도 · 대안</b><span class="hint"></span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="wide-body big-body"></div>`;
-    d.querySelector(".wide-body").appendChild(box);
-    d.querySelector(".wide-x").onclick = () => d.close();
-    if (!d.open) d.showModal();
-  });
-  // 📈 '그래프로 보기' 버튼 — 자전거는 와트 그래프, 수영·달리기는 강도 그래프(graph.js)
-  const graphBtn = (s, n) => (n.ride && n.ride.segs && n.ride.segs.length
-    ? `<button type="button" class="pill graph-open" data-graphview="1" data-zw="${esc(JSON.stringify({ segs: n.ride.segs, ftp: n.ride.ftp }))}">📈 그래프로 보기</button>`
-    : window.GRAPH ? window.GRAPH.btn(n.steps, s.category, n.z, s.duration_min) : "");
+  // 강도 막대 옆 '그래프' 버튼 — 자전거는 와트 그래프, 수영·달리기는 강도 그래프(graph.js)
+  const graphBtn = (s, n) => (n.ride && n.ride.segs && n.ride.segs.length ? TS.graphOpen({ zw: { segs: n.ride.segs, ftp: n.ride.ftp } }) : window.GRAPH ? window.GRAPH.btn(n.steps, s.category, n.z, s.duration_min) : "");
   // 누르면 그래프를 크게 띄워요
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-graphview]");
@@ -153,7 +136,7 @@
     if (!chart) return;
     let d = document.getElementById("graphDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "graphDlg"; d.className = "wide-dlg"; document.body.appendChild(d); }
-    d.innerHTML = `<div class="wide-hd"><b>📈 ${zw ? "파워" : "강도"} · 시간 그래프</b><span class="hint"></span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="wide-body" style="padding:14px 16px 18px">${chart}</div>`;
+    d.innerHTML = `<div class="wide-hd"><b>${zw ? "파워" : "강도"} · 시간 그래프</b><span class="hint"></span><button type="button" class="wide-x" aria-label="닫기">✕</button></div><div class="wide-body" style="padding:14px 16px 18px">${chart}</div>`;
     d.querySelector(".wide-x").onclick = () => d.close();
     if (!d.open) d.showModal();
   });
@@ -522,34 +505,21 @@
     };
   }
 
-  // 🔽 훈련 제목(예: 수영 · 역치 바로 아래 세트)을 눌러도 '구성 · 강도 · 대안 자세히 보기'가 열리고 닫혀요
-  document.addEventListener("click", (e) => {
-    const t = e.target.closest(".hsess > .spread:first-child");
-    if (!t) return;
-    const d = t.parentElement.querySelector(":scope > .sess-more");
-    if (d) d.open = !d.open;
-  });
-  // 훈련 한 개를 깔끔한 카드로 (홈·계획 탭에서 같이 씀)
-  function sessHtml(s, canStart, expanded) { // expanded: 팝업에서는 자세히까지 펼쳐서
-    const n = parseNotes(s);
+  // 훈련 한 개 자세히: 이름 → 숫자 한 줄 → 강도 막대 → 순서(steps.js) → 가이드. 훈련 계획 화면(profile.js sessionCard)도 같은 모양
+  function sessHtml(s, canStart) {
+    const n = parseNotes(s), U = TS.ui;
     if (s.category === "휴식") return `<div class="hsess"><b class="t">휴식</b><p class="hs-rest">${esc(n.point || "푹 쉬고 다음 훈련을 준비해요.")}</p></div>`;
+    const start = canStart && !s.completed ? `<button type="button" class="primary tl-st" data-start="${esc(s.id)}">${s.category === "수영" ? "기록하기" : "이 훈련 시작"}</button>` : "";
     return `<div class="hsess${s.completed ? " done" : ""}">
-      <div class="spread"><b class="t">${esc(s.title)}</b>${n.z ? `<span class="zb" style="background:${ZC[n.z - 1]};color:${ZFG(n.z)}">Z${n.z}${n.tag ? " " + esc(n.tag) : ""}</span>` : ""}</div>
-      <div class="tiles mt" style="margin-top:8px">
-        ${s.category === "사이클" ? "" : `<div><span>거리</span><b>${n.dist ? esc(n.dist) : "-"}</b></div>`}
-        <div><span>시간</span><b>${s.duration_min ? s.duration_min + "분" : "-"}</b></div>
-        <div><span>강도</span><b style="color:${n.z ? ZC[n.z - 1] : "inherit"}">${n.z ? `Z${n.z}` : esc(s.intensity || "-")}</b></div>
-        <div><span>힘든 정도</span><b>${n.rpe ? "RPE " + esc(n.rpe) : "-"}</b></div></div>
-      <div class="spread" style="margin-top:10px">${s.completed ? '<span class="hint">완료 ✓</span>' : `<span class="hint">${canStart ? "준비되면 시작하세요" : ""}</span>`}
-        ${s.completed || !canStart ? "" : `<button type="button" class="primary pill" data-start="${esc(s.id)}">${s.category === "수영" ? "📝 기록하기" : "▶ 이 훈련 시작"}</button>`}</div>
-      ${(n.steps.length || n.alt || n.point) ? `<div class="sess-more sess-open"><div class="sess-btns"><button type="button" class="pill big-open" data-bigview="1">⛶ 한눈에 크게 보기</button>${graphBtn(s, n)}</div>
-      ${window.ZONE && window.ZONE.sessBar && n.steps.length ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride) : ""}
-      ${n.zwift && window.BIKELIB ? window.BIKELIB.chart(n.zwift) : ""}
-      ${n.steps.length && TS.stepTable ? `<div style="margin-top:8px">${TS.stepTable(n.steps, n.z, s.category)}</div>` : ""}
+      ${TS.sessTop({ small: [U.slotOf(s), U.SPNAME[s.category] || s.category].filter(Boolean).join(" · "), name: (/🏁/.test(s.title) ? "🏁 " : "") + (U.bare(s) || s.title), done: s.completed, start,
+        badge: n.z ? `<span class="zb" style="background:${ZC[n.z - 1]};color:${ZFG(n.z)}">Z${n.z}${n.tag ? " " + esc(n.tag) : ""}</span>` : "",
+        dist: s.category === "사이클" ? "" : n.dist, time: s.duration_min ? s.duration_min + "분" : "", rpe: n.rpe, level: n.z ? "" : s.intensity,
+        bar: n.steps.length && !/🏁/.test(s.title) ? (window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride, graphBtn(s, n)) : graphBtn(s, n)) : "" })}
+      ${n.steps.length ? TS.stepTable(n.steps, n.z, s.category, n.dist) : ""}
+      ${!n.steps.length && !n.point && !n.ride && s.notes && !/^\[자동 계획\]/.test(s.notes) ? `<p class="tl-p memo">${esc(s.notes)}</p>` : ""}
+      ${n.point && !s.completed ? `<p class="tl-p">${esc(n.point)}</p>` : ""}
       ${n.steps.length && TS.terms ? TS.terms.guideRow(s.category, ((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1]) : ""}
-      ${n.alt && TS.stepTable ? `<div class="alt-box"><div class="alt-h">✅ 추천: <b>${esc(s.title.replace(/^.*?· /, ""))}</b> <span class="hint">— 이번 시기 목적에 가장 잘 맞아요</span></div><details><summary>🔁 대안: <b>${esc(n.alt.name)}</b> <span class="hint">— ${esc(n.alt.why)}</span></summary>${TS.stepTable(n.alt.steps, 0, s.category)}</details></div>` : ""}
-      ${n.point && !s.completed ? `<p class="hint" style="margin:8px 0 0">💡 ${esc(n.point)}</p>` : ""}
-      </div>` : ""}
+      ${n.alt ? TS.sessAlt(n.alt.name, n.alt.why, TS.stepTable(n.alt.steps, 0, s.category)) : ""}
     </div>`;
   }
   function startSession(s) {

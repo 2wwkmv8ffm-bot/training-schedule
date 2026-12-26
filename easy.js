@@ -53,10 +53,10 @@
     폴라리제드: ["폴라리제드 (양극화 훈련)", "훈련의 약 80%를 저강도(Z1~Z2), 20%를 고강도(Z4~Z5)로 나누고 중간 강도를 줄이는 방식이에요."],
     스윗스팟: ["스윗스팟", "FTP의 88~94%. 피로 대비 역치 향상 효과가 커서 시간이 적은 사람에게 좋아요."],
     VO2max: ["VO2max (최대 산소 섭취량)", "1분에 몸이 쓸 수 있는 최대 산소량. 3~8분 고강도 반복으로 키워요."],
-    "@": ["출발 간격 (@)", "이 시간마다 다음 반복을 출발해요. 빨리 들어오면 남은 시간이 휴식이에요."],
+    "@": ["출발 간격", "이 시간마다 다음 반복을 출발해요. 빨리 들어오면 남은 시간이 휴식이에요."],
   };
-  const TERM_RE = /\bZ[1-5]\b|\b[EMTIR] 페이스|\bFTP\b|\bCSS\b|\bLTHR\b|\bVDOT\b|\bTSS\b|\bRPE\b|\bMAF\b|\bDPS\b|\bW\/kg\b|케이던스|폴라리제드|스윗스팟|VO2max|@\d+'\d{2}"/g;
-  const defOf = (w) => DEF[/^@/.test(w) ? "@" : /^z[1-5]$/i.test(w) ? w.toUpperCase() : w];
+  const TERM_RE = /\bZ[1-5]\b|\b[EMTIR] 페이스|\bFTP\b|\bCSS\b|\bLTHR\b|\bVDOT\b|\bTSS\b|\bRPE\b|\bMAF\b|\bDPS\b|\bW\/kg\b|케이던스|폴라리제드|스윗스팟|VO2max|출발 \d+'\d{2}"|@\d+'\d{2}"/g;
+  const defOf = (w) => DEF[/^(@|출발)/.test(w) ? "@" : /^z[1-5]$/i.test(w) ? w.toUpperCase() : w];
 
   const SKIP = /^(INPUT|TEXTAREA|SCRIPT|STYLE|SELECT|OPTION|BUTTON)$/;
   function walk(root) {

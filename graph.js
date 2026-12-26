@@ -252,9 +252,8 @@
     return `<div class="gr"><div class="gr-cap">세로 = 강도 · 막대 밑 숫자 = ${G.sport === "swim" ? "거리(m)" : "분"}</div>${svg(G, true)}
       <div class="gr-leg">${leg}</div><div class="gr-h">구간별 계획 <span>· 총 약 ${Math.round(G.total)}분${more}</span></div>${rows}</div>`;
   }
-  const mini = (steps, sport, lvl) => { const G = build(steps, sport, lvl); return G ? `<div class="gr-mini">${svg(G, false)}</div>` : ""; };
   // '그래프로 보기' 버튼 (그릴 수 있는 훈련에만)
-  const btn = (steps, sport, lvl, min) => (build(steps, sport, lvl) ? `<button type="button" class="pill graph-open" data-graphview="1" data-gs="${esc(JSON.stringify({ s: steps, c: SPORT[sport], z: lvl || 0, m: min || 0 }))}">📈 그래프로 보기</button>` : "");
+  const btn = (steps, sport, lvl, min) => (window.TS && TS.graphOpen && build(steps, sport, lvl) ? TS.graphOpen({ gs: { s: steps, c: SPORT[sport], z: lvl || 0, m: min || 0 } }) : "");
 
-  window.GRAPH = { build, big, mini, btn };
+  window.GRAPH = { build, big, btn };
 })();
