@@ -1062,7 +1062,7 @@
     dialog form h2 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
     /* 아래에서 올라오는 시트: 손잡이 + 스프링 */
     dialog.act-sheet, dialog.cm-sheet { animation: zSheet .45s var(--ease-spring); }
-    dialog.act-sheet:has(.cm-grab)::before { display: none !important; } dialog.act-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 6px; border-radius: 99px; background: #d3deee; }
+    dialog.act-sheet:has(.cm-grab, .more-grab)::before { display: none !important; } dialog.act-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 6px; border-radius: 99px; background: #d3deee; }
     @keyframes zSheet { from { transform: translateY(60%); opacity: .3; } to { transform: none; opacity: 1; } }
 
     /* 전체 화면(문진표·계획) 아래 버튼: '다음'이 남은 폭을 다 차지 */
@@ -2061,6 +2061,7 @@
   <dialog id="moreDlg" class="act-sheet"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
     <div class="more-grab"></div>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openWizard && TS.openWizard(0)"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/></svg></span>문진표 다시 작성하기<span class="mi-chev">›</span></button>
+    <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openQuick && TS.openQuick()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 3 5.5 13.5h5.700L10.800 21l7.700-10.5h-5.700z"/></svg></span>문진표 간단하게 작성하기<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" data-zguide="0" onclick="this.closest('dialog').close()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10Z"/><path d="M3.5 12.5h4l1.5-3 2.5 6 2-4 1.2 2h5.3"/></svg></span>심박 존 가이드<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openLevel && TS.openLevel()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14.5" r="5"/><path d="M12 12.5v4M10.2 14h3.6M8.5 3h7l-2.3 6M8.8 9 6.5 3"/></svg></span>레벨 기준표<span class="mi-chev">›</span></button>
   </div></dialog>
@@ -2118,7 +2119,7 @@
   <script src="engine.js?v=202701071200"></script>
   <script src="kinds.js?v=202701071200"></script>
   <script src="mix.js?v=202701071200"></script>
-  <script src="profile.js?v=202701061100"></script>
+  <script src="profile.js?v=202701081000"></script>
   <script src="garmin.js?v=202701051000"></script>
   <script src="tracker.js?v=202701071000"></script>
   <script src="hub.js?v=202701071000"></script>
