@@ -1393,16 +1393,16 @@
   };
   const LEVEL_CUT = { run: LV_VOL.run, bike: LV_VOL.bike, swim: LV_VOL.swim };
   const LEVELS = [null,
-    { lv: 1, name: "🌱 출발", band: 0, q: "주 0~1회", ratio: 95, desc: "운동 습관 만들기. 쉬운 강도(Z1~Z2)로 시간을 늘려요. 질 훈련은 Z3 지속주만 — Z4·Z5는 넣지 않아요." },
-    { lv: 2, name: "🚶 리듬 찾기", band: 0, q: "주 1회", ratio: 92, desc: "주 1회 가벼운 질 훈련(Z3 지속주·템포). 역치(Z4)·인터벌(Z5)은 아직 넣지 않아요." },
-    { lv: 3, name: "🏃 꾸준함", band: 1, q: "주 1~2회", ratio: 90, desc: "질 훈련 주 1~2회, Z3(템포·지속주)로 길이를 늘려요. 역치(Z4)·인터벌(Z5)은 레벨 4부터." },
-    { lv: 4, name: "🔥 탄력", band: 1, q: "주 1~2회", ratio: 88, desc: "역치와 짧은 인터벌을 번갈아. 한 번의 고강도 양은 아직 적게." },
-    { lv: 5, name: "💪 파워업", band: 2, q: "주 2회", ratio: 85, desc: "질 훈련 주 2회(역치 + 인터벌). 롱 세션으로 지구력을 키워요." },
-    { lv: 6, name: "⚡ 스피드", band: 2, q: "주 2회", ratio: 82, desc: "질 훈련 주 2회, 세트 길이를 늘려요. 레이스 페이스 연습 시작." },
-    { lv: 7, name: "🚀 레이서", band: 3, q: "주 1~3회", ratio: 80, desc: "강한 날에 두 가지를 이어서 해요(예: 역치 + 인터벌). 한 번에 달리기 10km · 자전거 35분까지." },
-    { lv: 8, name: "🦅 마스터", band: 4, q: "주 1~3회", ratio: 80, desc: "강한 날 두 가지를 이어서, 한 번에 달리기 12km · 자전거 40분까지. 회복(잠·영양)이 성적을 좌우해요." },
-    { lv: 9, name: "🏅 챌린저", band: 5, q: "주 1~3회", ratio: 80, desc: "많은 양 + 강한 날 두 가지를 이어서, 한 번에 달리기 14km · 자전거 45분까지. 쉬운 날은 정말 쉽게." },
-    { lv: 10, name: "👑 엘리트", band: 5, q: "주 1~3회", ratio: 80, desc: "엘리트 상위 그룹. 한 번에 달리기 15km · 자전거 50분까지. 쉬운 날·힘든 날 구분이 가장 중요해요." },
+    { lv: 1, name: "출발", ic: "plant", band: 0, q: "주 0~1회", ratio: 95, desc: "운동 습관 만들기. 쉬운 강도(Z1~Z2)로 시간을 늘려요. 질 훈련은 Z3 지속주만 — Z4·Z5는 넣지 않아요." },
+    { lv: 2, name: "리듬 찾기", ic: "walk", band: 0, q: "주 1회", ratio: 92, desc: "주 1회 가벼운 질 훈련(Z3 지속주·템포). 역치(Z4)·인터벌(Z5)은 아직 넣지 않아요." },
+    { lv: 3, name: "꾸준함", ic: "run", band: 1, q: "주 1~2회", ratio: 90, desc: "질 훈련 주 1~2회, Z3(템포·지속주)로 길이를 늘려요. 역치(Z4)·인터벌(Z5)은 레벨 4부터." },
+    { lv: 4, name: "탄력", ic: "shoe", band: 1, q: "주 1~2회", ratio: 88, desc: "역치와 짧은 인터벌을 번갈아. 한 번의 고강도 양은 아직 적게." },
+    { lv: 5, name: "파워업", ic: "gym", band: 2, q: "주 2회", ratio: 85, desc: "질 훈련 주 2회(역치 + 인터벌). 롱 세션으로 지구력을 키워요." },
+    { lv: 6, name: "스피드", ic: "bolt", band: 2, q: "주 2회", ratio: 82, desc: "질 훈련 주 2회, 세트 길이를 늘려요. 레이스 페이스 연습 시작." },
+    { lv: 7, name: "레이서", ic: "rocket", band: 3, q: "주 1~3회", ratio: 80, desc: "강한 날에 두 가지를 이어서 해요(예: 역치 + 인터벌). 한 번에 달리기 10km · 자전거 35분까지." },
+    { lv: 8, name: "마스터", ic: "star", band: 4, q: "주 1~3회", ratio: 80, desc: "강한 날 두 가지를 이어서, 한 번에 달리기 12km · 자전거 40분까지. 회복(잠·영양)이 성적을 좌우해요." },
+    { lv: 9, name: "챌린저", ic: "cup", band: 5, q: "주 1~3회", ratio: 80, desc: "많은 양 + 강한 날 두 가지를 이어서, 한 번에 달리기 14km · 자전거 45분까지. 쉬운 날은 정말 쉽게." },
+    { lv: 10, name: "엘리트", ic: "crown", band: 5, q: "주 1~3회", ratio: 80, desc: "엘리트 상위 그룹. 한 번에 달리기 15km · 자전거 50분까지. 쉬운 날·힘든 날 구분이 가장 중요해요." },
   ];
   // 레벨별: 주당 질 훈련 횟수 [최소, 최대], 질 훈련 1회의 알맞은 고강도 양, 고강도 비중 상한(%)
   const LEVEL_Q = [null, [0, 1], [1, 1], [1, 2], [1, 2], [2, 2], [2, 2], [2, 3], [3, 3], [3, 4], [3, 4]];
@@ -1460,7 +1460,7 @@
       if (x === "bike") { const v = lv === 1 ? null : LV_BIKE[lv - 2] * (female ? 0.85 : 1); rec = v ? `FTP ${v.toFixed(1)}W/kg 이상` : "FTP 1.8W/kg 미만 · 처음 시작"; }
       if (x === "swim") { const v = lv === 1 ? null : LV_SWIM[lv - 2] * (female ? 1.08 : 1); rec = v ? `CSS ${fmt(Math.round(v))}/100m 이내 (1500m 약 ${fmt(Math.round(v * 15))})` : "100m 쉬지 않고 가기 어려움"; }
       const vc = lv === 1 ? 0 : LV_VOL[x][lv - 2];
-      rows.push({ lv, name: LEVELS[lv].name, rec, vol: lv === 1 ? "주간 거리 적음" : `주 ${x === "swim" ? vc.toLocaleString() + "m" : vc + "km"} 이상`, q: LEVELS[lv].q, hiMax: LEVEL_HI_MAX[lv] });
+      rows.push({ lv, name: LEVELS[lv].name, ic: LEVELS[lv].ic, rec, vol: lv === 1 ? "주간 거리 적음" : `주 ${x === "swim" ? vc.toLocaleString() + "m" : vc + "km"} 이상`, q: LEVELS[lv].q, hiMax: LEVEL_HI_MAX[lv] });
     }
     return rows;
   }
@@ -1607,6 +1607,8 @@
     const dO = p.dayOpts || {};
     const avail = (d) => num((dO[d] || {}).min) || sMin;          // 그날 가능한 시간
     const pref = (d) => (dO[d] || {}).pref || "auto";               // hard / easy / auto
+    // 🏃 철인3종 달리기 하루 한도(km): 그날 고른 시간만큼, 길어도 2시간 30분 — 요일이 적은데 주간 거리를 많이 적어도 하루에 몰지 않아요 (사용자 결정)
+    const triRunKm = (min) => Math.min(35, (Math.min(150, min) * 60) / (ctx.run ? (ctx.run.E[0] + ctx.run.E[1]) / 2 : 360));
     const fixedDisc = (d) => { const x = (dO[d] || {}).disc; return tri && x && x !== "auto" ? x : null; };
     // 🚴🏃 브릭 종목 분배: 직접 입력(분)이 있으면 그 비율, 없으면 각 자리의 기본값(보통 자전거 0.7 : 달리기 0.3)
     const brickFrac = (d, defB, defR) => { const o = dO[d] || {}; if (o.disc === "brick" && o.brickSplit === "manual") { const b = num(o.brickBike), r = num(o.brickRun); if (b > 0 && r > 0) return { bike: b / (b + r), run: r / (b + r) }; } return { bike: defB, run: defR }; };
@@ -1784,7 +1786,7 @@
       // 설정한 주간 거리를 하루에 몰지 않게: 하루 거리가 너무 많은 종목에 요일을 더 줘요
       const VV = p.volume || {};
       const df = phase === "taper" ? 0.6 : phase === "race" ? 0.4 : phase === "trans" ? 0.5 : wk.recovery ? 0.7 : 1;
-      const capD = { swim: 4000, bike: 100, run: 21 };
+      const capD = { swim: 4000, bike: 100, run: Math.min(21, triRunKm(days.reduce((a, d) => a + avail(d), 0) / n)) };
       const cntOf = (x) => days.filter((d) => plan[d][0] === x || (plan[d][0] === "brick" && x !== "swim")).length;
       const perOf = (x, c = cntOf(x)) => (num(VV[x]) ? (num(VV[x]) * df) / Math.max(1, c) : 0);
       for (let it = 0; it < 6; it++) {
@@ -1998,7 +2000,7 @@
       const estMin = (o) => (o.swim ? ((o.swim / 100) * (css + 15)) / 60 + 4 : 0) + (o.bike ? (o.bike / 26) * 60 : 0) + (o.run ? (o.run * ePace) / 60 + 8 : 0); // 달리기는 드릴·천천히 하는 워밍업 몫 8분을 더해요
       const need = units.reduce((a, u) => a + (sessDist[u.k] ? estMin(sessDist[u.k]) : 0), 0);
       const cap = budget * 1.1;
-      // ✅ 문진표에 직접 적은 주간 거리는 시간 때문에 줄이지 않아요 (계획의 기준은 내가 적은 거리) — 시간이 모자라면 알려만 줘요
+      // ✅ 문진표에 직접 적은 주간 거리는 시간 때문에 줄이지 않아요 (계획의 기준은 내가 적은 거리) — 시간이 모자라면 알려만 줘요 (철인3종 달리기만 아래 하루 한도에서 줄여요)
       //    직접 적지 않아 앱이 추정한 종목만 시간에 맞춰 줄여요
       if (need > cap && need > 0) {
         const est = estV.filter((x) => targets[x]);
@@ -2148,10 +2150,21 @@
     }
 
     // 🛡️ 하루 안전 한도: 적은 거리가 많고 그 종목 날이 적어도 한 번에 이 거리를 넘기지 않아요 (넘치는 만큼은 빼고 알려 줘요)
-    [["run", 35], ["bike", 180], ["swim", 6000]].forEach(([x, MX]) => {
-      let cutX = 0;
-      units.forEach((u) => { const o = sessDist[u.k]; if (o && o[x] > MX) { cutX += o[x] - MX; if (hiPlan[u.k] && hiPlan[u.k][x] != null) hiPlan[u.k][x] = Math.min(hiPlan[u.k][x], x === "run" && oneRun ? RUN_ONE : MX * (x === "swim" && bigOK && lvOf(x) >= 9 ? 0.7 : 0.3)); o[x] = MX; } });
-      if (cutX > 0) { targets[x] = Math.max(0, (targets[x] || 0) - cutX); if (x === "run" && oneRun) units.forEach((u) => { if (hiPlan[u.k] && hiPlan[u.k].run != null) hiPlan[u.k].run = Math.min(hiPlan[u.k].run, targets.run * oneRun); }); if (x !== "bike") notes.push(`🛡️ ${x === "run" ? "달리기는" : "수영은"} 하루 ${fmtVol(x, MX)}까지만 넣었어요. 적은 거리를 다 채우려면 ${DISC[x].name} 요일을 늘려 주세요.`); }
+    let runCut = null; // 철인3종: 하루 한도 때문에 못 넣은 달리기가 있으면 { want: 이번 주 목표, got: 넣은 거리 }
+    [["run", 35], ["bike", 180], ["swim", 6000]].forEach(([x, MX0]) => {
+      const byTime = x === "run" && tri, was = targets[x] || 0; let cutX = 0;
+      const maxOf = (u) => (byTime && u.p[0] === "run" ? triRunKm(u.s ? num((dO[u.d] || {}).min2) || 45 : avail(u.d)) : MX0);
+      units.forEach((u) => { const o = sessDist[u.k], MX = maxOf(u); if (o && o[x] > MX) { cutX += o[x] - MX; if (hiPlan[u.k] && hiPlan[u.k][x] != null) hiPlan[u.k][x] = Math.min(hiPlan[u.k][x], x === "run" && oneRun ? RUN_ONE : MX * (x === "swim" && bigOK && lvOf(x) >= 9 ? 0.7 : 0.3)); o[x] = MX; } });
+      if (byTime && cutX > 0) units.forEach((u) => { // 자리가 남은 다른 달리기 날로 먼저 옮겨요 (대회 앞뒤·테스트 날은 빼고)
+        const o = sessDist[u.k];
+        if (cutX <= 0 || !o || !o.run || u.p[0] !== "run" || RD[u.d] || ["Opener", "Test", "Rec"].includes(u.p[1])) return;
+        const add = Math.max(0, Math.min(cutX, maxOf(u) - o.run)); o.run += add; cutX -= add;
+      });
+      if (cutX < 0.05) return;
+      targets[x] = Math.max(0, was - cutX);
+      if (x === "run" && oneRun) units.forEach((u) => { if (hiPlan[u.k] && hiPlan[u.k].run != null) hiPlan[u.k].run = Math.min(hiPlan[u.k].run, targets.run * oneRun); });
+      if (byTime) { ratioScore += (4 * cutX) / was; if (estV.includes(x)) return; runCut = { want: was, got: targets.run }; notes.push(`🛡️ 하루 달리기는 고른 훈련 시간에 맞춰서 이번 주 ${fmtVol("run", was)} 중 ${fmtVol("run", targets.run)}만 넣었어요. 더 하려면 운동하는 날이나 하루 시간을 늘려 주세요.`); return; }
+      if (x !== "bike") notes.push(`🛡️ ${x === "run" ? "달리기는" : "수영은"} 하루 ${fmtVol(x, MX0)}까지만 넣었어요. 적은 거리를 다 채우려면 ${DISC[x].name} 요일을 늘려 주세요.`);
     });
     // 📏 너무 짧은 훈련이 나오지 않게: 달리기 2km · 수영 400~800m보다 짧은 날은 긴 날에서 조금씩 가져와요 (주간 합계는 그대로)
     //    앱이 추정한 거리인데 나눌 거리 자체가 모자라면 그만큼만 더해요 (직접 적은 거리는 그 거리 안에서만)
@@ -2871,7 +2884,7 @@
       const wkm = round1(weekKm);
       notes.push(`이번 주 달리기 약 ${wkm}km 기준: T 최대 ${round1(Math.max(2, wkm * 0.1))}km · I 최대 ${round1(Math.max(2, Math.min(wkm * 0.08, 10)))}km · R 최대 ${round1(Math.max(1.2, Math.min(wkm * 0.05, 8)))}km · 롱런 ${wkm < 64 ? 30 : 25}% 이하`);
     }
-    return { sessions, notes, weekKm, targets, ratio: ratioWeek ? ratio : null, ratioScore, prep };
+    return { sessions, notes, weekKm, runCut, targets, ratio: ratioWeek ? ratio : null, ratioScore, prep };
   }
 
   const ENV_NOTE = {
@@ -3088,7 +3101,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "7", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "8", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };

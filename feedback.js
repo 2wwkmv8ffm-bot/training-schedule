@@ -71,8 +71,7 @@
     if (!box) return;
     const A = TS.auth || {};
     const me = A.user ? A.user.id : null;
-    box.innerHTML = `<section class="sh-c fb-card"><h4>${(TS.ICO && TS.ICO.mail) || ""}건의사항<span>앱 만든 사람에게 바로 전달돼요</span></h4>
-      <p>쓰다가 불편한 점, 고쳐 줬으면 하는 것, 있었으면 하는 기능을 편하게 적어 주세요. 하나하나 읽고 반영할게요.</p>
+    box.innerHTML = `<section class="sh-c fb-card"><p>앱 만든 사람에게 바로 전달돼요.</p>
       <div class="chips">${CATS.map(([c]) => `<button type="button" class="chip${cat === c ? " on" : ""}" data-fbcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <textarea id="fbText" rows="4" maxlength="2000" placeholder="예: 계획 화면에서 달력 찾기가 어려워요 / 수영 기록도 지도로 보고 싶어요"></textarea>
       <div class="fb-go"><span id="fbMsg">${A.user ? "하루 5개까지 보낼 수 있어요" : "로그인하면 보낼 수 있어요"}</span>
@@ -81,22 +80,22 @@
     box.querySelectorAll("[data-fbcat]").forEach((b) => { b.onclick = () => { cat = b.dataset.fbcat; box.querySelectorAll("[data-fbcat]").forEach((x) => x.classList.toggle("on", x === b)); }; });
     box.querySelector("#fbSend").onclick = async (e) => {
       const body = box.querySelector("#fbText").value.trim(), msg = box.querySelector("#fbMsg");
-      if (!me) { msg.textContent = "🔒 로그인하면 보낼 수 있어요."; return; }
+      if (!me) { msg.textContent = "로그인하면 보낼 수 있어요."; return; }
       if (body.length < 2) { msg.textContent = "내용을 조금만 더 적어 주세요."; return; }
       e.target.disabled = true;
       const nick = (A.member && A.member.nickname) || ((TS.getProfile && TS.getProfile()) || {}).nickname || null;
       const row = { user_id: me, nickname: nick, category: cat, body, device: device(), app_version: appVersion() };
       if (await send(row)) {
         box.querySelector("#fbText").value = "";
-        msg.innerHTML = "✅ 보냈어요! 소중한 의견 고마워요.";
+        msg.innerHTML = "보냈어요. 소중한 의견 고마워요.";
         loadLists(box, me);
       } else if (LIMITED(lastErr) && (await overLimit())) {
-        msg.textContent = "🚫 건의는 하루 5개까지 보낼 수 있어요. 내일 다시 보내 주세요.";
+        msg.textContent = "의견은 하루 5개까지 보낼 수 있어요. 내일 다시 보내 주세요.";
       } else if (LIMITED(lastErr)) {
-        msg.textContent = "🔒 지금은 보낼 수 없어요. 로그아웃했다가 다시 로그인한 뒤 보내 주세요.";
+        msg.textContent = "지금은 보낼 수 없어요. 로그아웃했다가 다시 로그인한 뒤 보내 주세요.";
       } else {
         setQueue(queue().concat([row]));
-        msg.innerHTML = "📮 지금은 보낼 수 없어서 이 기기에 보관했어요. 다음에 '나' 탭을 열면 자동으로 보낼게요.";
+        msg.innerHTML = "지금은 보낼 수 없어서 이 기기에 보관했어요. 다음에 이 창을 열면 자동으로 보낼게요.";
         box.querySelector("#fbText").value = "";
       }
       e.target.disabled = false;
@@ -122,14 +121,14 @@
       ${admin ? `<div class="hint" style="margin-top:4px">${esc(r.nickname || "익명")} · ${esc(r.device || "")} · v${esc(r.app_version || "-")}</div>
         <div style="display:flex;gap:6px;margin-top:6px">${["read", "done"].map((s) => `<button type="button" class="pill" data-fbst="${r.id}:${s}">${ST[s][0]}</button>`).join("")}</div>` : ""}</div>`;
     const mineBox = box.querySelector("#fbMine"), adminBox = box.querySelector("#fbAdmin");
-    if (mineBox) mineBox.innerHTML = mine.length ? `<details class="mt" data-fbsec="mine"><summary>내가 보낸 건의 ${mine.length}개</summary>${mine.map((r) => item(r, false)).join("")}</details>` : "";
+    if (mineBox) mineBox.innerHTML = mine.length ? `<details class="mt" data-fbsec="mine"><summary>내가 보낸 의견 ${mine.length}개</summary>${mine.map((r) => item(r, false)).join("")}</details>` : "";
     // 다른 사람 글이 보이면 = 이 계정이 앱 주인(관리자)
-    if (adminBox) adminBox.innerHTML = others.length ? `<details class="mt" data-fbsec="recv"><summary>📬 받은 건의 ${others.length}개 <span class="zb" style="background:#ef4444">${others.filter((r) => r.status === "new").length} 새 글</span></summary>${others.map((r) => item(r, true)).join("")}</details>` : "";
+    if (adminBox) adminBox.innerHTML = others.length ? `<details class="mt" data-fbsec="recv"><summary>받은 의견 ${others.length}개 <span class="zb" style="background:#ef4444">${others.filter((r) => r.status === "new").length} 새 글</span></summary>${others.map((r) => item(r, true)).join("")}</details>` : "";
     box.querySelectorAll("[data-fbst]").forEach((b) => { b.onclick = async () => { const [id, s] = b.dataset.fbst.split(":"); await TS.db.from("feedback").update({ status: s }).eq("id", id); loadLists(box, me); }; });
     // 🚩 받은 신고 (운영자만 보여요)
     const { data: reps } = owner ? await TS.db.from("post_reports").select("id,created_at,post_id,reason,status").order("created_at", { ascending: false }).limit(100) : { data: null };
     if (adminBox && reps && reps.length) {
-      adminBox.insertAdjacentHTML("beforeend", `<details class="mt" data-fbsec="reports"><summary>🚩 받은 신고 ${reps.length}개 <span class="zb" style="background:#ef4444">${reps.filter((r) => r.status === "new").length} 새 신고</span></summary>${reps.map((r) => `<div class="fb-item"><div class="spread"><b>${esc(r.reason)}</b><span class="hint">${new Date(r.created_at).toLocaleDateString("ko-KR")}</span></div>
+      adminBox.insertAdjacentHTML("beforeend", `<details class="mt" data-fbsec="reports"><summary>받은 신고 ${reps.length}개 <span class="zb" style="background:#ef4444">${reps.filter((r) => r.status === "new").length} 새 신고</span></summary>${reps.map((r) => `<div class="fb-item"><div class="spread"><b>${esc(r.reason)}</b><span class="hint">${new Date(r.created_at).toLocaleDateString("ko-KR")}</span></div>
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${r.post_id ? `<button type="button" class="pill" data-rpdel="${r.id}:${r.post_id}" style="color:#dc2626">글 지우기</button>` : ""}<button type="button" class="pill" data-rpok="${r.id}">${r.status === "done" ? "✓ 처리됨" : "문제없음 · 처리"}</button></div></div>`).join("")}</details>`);
       box.querySelectorAll("[data-rpok]").forEach((b) => { b.onclick = async () => { await TS.db.from("post_reports").update({ status: "done" }).eq("id", b.dataset.rpok); loadLists(box, me); }; });
       box.querySelectorAll("[data-rpdel]").forEach((b) => { b.onclick = async () => { const [rid, pid] = b.dataset.rpdel.split(":"); if (!await TS.ask("신고된 글을 지울까요?", "삭제")) return; await TS.db.from("posts").delete().eq("id", pid); await TS.db.from("post_reports").update({ status: "done" }).eq("id", rid); loadLists(box, me); }; });

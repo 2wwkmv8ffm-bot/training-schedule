@@ -215,13 +215,13 @@
   const zSeg = (q) => `<div class="zr-b">${q.map((v, i) => (v ? `<i style="flex:${v} 1 0;background:${colors[i]}"></i>` : "")).join("")}</div>`;
   const zRows = (rows) => rows.map((r) => { const q = pct5(r.z); return `<div class="zr${r.on ? " on" : ""}${r.n ? "" : " nn"}" role="img" aria-label="${r.n ? r.n + " " : ""}${q.map((v, i) => `Z${i + 1} ${v}%`).join(", ")}">${r.n ? `<em>${r.n}</em>` : ""}${zSeg(q)}<span>${q.join(" / ")}</span></div>`; }).join("");
   const zKey = () => `<div class="zr-k no-easy">${colors.map((c, i) => `<span><i style="background:${c}"></i>Z${i + 1}</span>`).join("")}</div>`;
-  // 훈련 하나: 막대 + 존마다 몇 분 (쉬는 구간은 가장 쉬운 Z1에)
-  function sessBar(steps, sport, lvl, ride) {
+  // 훈련 하나: 막대 + 존마다 몇 분 (쉬는 구간은 가장 쉬운 Z1에) · btn = 오른쪽 끝에 붙일 버튼
+  function sessBar(steps, sport, lvl, ride, btn) {
     const z = [0, 0, 0, 0, 0];
     if (ride && ride.segs && window.BIKELIB) { const T = window.BIKELIB.total(ride.segs); window.BIKELIB.zones(ride.segs).forEach((p, i) => { z[Math.min(4, i)] += (p * T) / 100; }); }
-    else { const G = window.GRAPH && window.GRAPH.build(steps, sport, lvl); if (!G) return ""; G.blocks.forEach((b) => { z[b.rest ? 0 : Math.max(1, Math.min(5, Math.ceil(b.lv - 0.5))) - 1] += b.m; }); }
-    if (z.reduce((a, b) => a + b, 0) < 1) return "";
-    return `<div class="zr-s no-easy"><b>오늘 강도</b>${zSeg(pct5(z))}<div class="zr-m">${z.map((v, i) => (v >= 0.5 ? `<span><i style="background:${colors[i]}"></i>Z${i + 1} <b>${Math.round(v)}분</b></span>` : "")).join("")}</div></div>`;
+    else { const G = window.GRAPH && window.GRAPH.build(steps, sport, lvl); if (!G) return btn || ""; G.blocks.forEach((b) => { z[b.rest ? 0 : Math.max(1, Math.min(5, Math.ceil(b.lv - 0.5))) - 1] += b.m; }); }
+    if (z.reduce((a, b) => a + b, 0) < 1) return btn || "";
+    return `<div class="zr-s no-easy">${zSeg(pct5(z))}<div class="zr-m">${z.map((v, i) => (v >= 0.5 ? `<span><i style="background:${colors[i]}"></i>Z${i + 1} <b>${Math.round(v)}분</b></span>` : "")).join("")}${btn || ""}</div></div>`;
   }
 
   window.ZONE = { zRows, zKey, sessBar, list: Z, colors, maxHr, bpm, bpmOf, pctOf, runHr, target, hrOf, zoneOfSession, guideLine, legend, openGuide };

@@ -74,6 +74,12 @@ if (fs.existsSync(strings)) {
   }
 }
 
+// 🔔 '오늘 훈련 알림'이 위쪽 상태 줄에 보일 때 쓰는 흰색 Z 그림 (없으면 안드로이드 기본 느낌표가 나와요) — capacitor.config.json 의 smallIcon 이름과 같아야 해요
+const icDir = path.join(__dirname, "android", "app", "src", "main", "res", "drawable");
+fs.mkdirSync(icDir, { recursive: true });
+fs.writeFileSync(path.join(icDir, "ic_stat_zone.xml"), '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n    <path android:fillColor="#FFFFFFFF" android:pathData="M5,4h14v3.4L9.9,16.6H19V20H5v-3.4L14.1,7.4H5z" />\n</vector>\n');
+console.log("알림 그림(ic_stat_zone)을 넣었어요.");
+
 // 🖼️ '앨범'을 누르면 '내 파일' 대신 사진 앨범이 바로 열리게 (native/MainActivity.java 를 android 폴더로 복사)
 const mainSrc = path.join(__dirname, "MainActivity.java");
 const mainDst = path.join(__dirname, "android", "app", "src", "main", "java", "com", "zonetraining", "app", "MainActivity.java");

@@ -58,7 +58,7 @@
     return { m: ((mt / unit) * sp[zOf(lv)]) / 60, d: mt };
   }
   function runStep(t, base, sp, kind) {
-    const out = [], add = (m, lv, d) => { if (m > 0) out.push({ m, lv, d: d ? distTxt(d) : "" }); };
+    const out = [], add = (m, lv, d) => { if (m > 0) out.push({ m, lv, d: d ? distTxt(d) : "", mt: d || 0 }); }; // mt = 거리로 정해진 구간의 미터 (달릴 때 스케줄 화면이 써요)
     const label = (/^([^:：]{1,12})[:：]\s*/.exec(t) || [])[1] || "";
     const body = label ? t.replace(/^[^:：]{1,12}[:：]\s*/, "") : t;
     if (/^(보강|합계|요약|팁|참고|같이 측정)/.test(label) || /^(B\)|끝까지|오르내림|야외라면|언덕은|중간에|보급|끝나고)/.test(t)) return null;
@@ -128,7 +128,7 @@
       return { name: label || "메인", out };
     }
     // 강하게 → 편하게 (자전거 테스트)
-    if (/→/.test(head) && !/페이스로/.test(head)) {
+    if (/→/.test(head) && !/페이스로|에 입력/.test(head)) { // "5km 최대 노력 → '최고 기록'에 입력"은 한 덩어리
       head.split("→").forEach((q) => { const z = /강하게/.test(q) ? 4 : /편하게/.test(q) ? 1.5 : runLevel(q, base), s = spanMin(q, z, sp, 1000); if (s) add(s.m, z, s.d); });
       if (out.length) return { name: label || "메인", out };
     }
@@ -252,9 +252,8 @@
     return `<div class="gr"><div class="gr-cap">세로 = 강도 · 막대 밑 숫자 = ${G.sport === "swim" ? "거리(m)" : "분"}</div>${svg(G, true)}
       <div class="gr-leg">${leg}</div><div class="gr-h">구간별 계획 <span>· 총 약 ${Math.round(G.total)}분${more}</span></div>${rows}</div>`;
   }
-  const mini = (steps, sport, lvl) => { const G = build(steps, sport, lvl); return G ? `<div class="gr-mini">${svg(G, false)}</div>` : ""; };
   // '그래프로 보기' 버튼 (그릴 수 있는 훈련에만)
-  const btn = (steps, sport, lvl, min) => (build(steps, sport, lvl) ? `<button type="button" class="pill graph-open" data-graphview="1" data-gs="${esc(JSON.stringify({ s: steps, c: SPORT[sport], z: lvl || 0, m: min || 0 }))}">📈 그래프로 보기</button>` : "");
+  const btn = (steps, sport, lvl, min) => (window.TS && TS.graphOpen && build(steps, sport, lvl) ? TS.graphOpen({ gs: { s: steps, c: SPORT[sport], z: lvl || 0, m: min || 0 } }) : "");
 
-  window.GRAPH = { build, big, mini, btn };
+  window.GRAPH = { build, big, btn };
 })();
