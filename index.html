@@ -1709,6 +1709,7 @@
     .sh-sel { position: relative; flex: none; } .me-sh .sh-sel select { width: auto; height: 36px; min-height: 36px; margin: 0; padding: 0 32px 0 14px; border: 0; border-radius: 99px; background: var(--panel2); color: var(--text); font-size: 13.5px; font-weight: 700; letter-spacing: -.03em; appearance: none; -webkit-appearance: none; } .sh-sel .ico { position: absolute; right: 11px; top: 11px; width: 14px; height: 14px; stroke-width: 2.4; color: var(--muted); transform: rotate(90deg); pointer-events: none; }
     .me-sh .mini-seg { background: var(--panel2); border-radius: 99px; padding: 3px; } .me-sh .mini-seg button { height: 30px; min-height: 30px; padding: 0 12px; border-radius: 99px; font-size: 13px; }
     dialog.sheet-dlg > .toast { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; } #appsetDlg .sh-r { min-height: 54px; }
+    .sh-tm { position: relative; } .sh-tm[hidden] { display: none; } .me-sh .sh-tm input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; } #meNotiDlg .sh-g + .sh-g { margin-top: 10px; } /* ⏰ 알림 시간: 줄 전체가 시간 고르기 */
     a.sh-r { text-decoration: none; } .sh-l > b { font-weight: 800; } .sh-g > .sh-bd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 0 14px; } .me-sh .sh-bd button { display: grid; gap: 2px; justify-items: center; height: auto; min-height: 56px; margin: 0; padding: 9px 2px; border: 0; border-radius: 14px; background: var(--panel2); color: var(--text); } .sh-bd small { font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: -.02em; } .sh-bd b { font-size: 14.5px; font-weight: 700; letter-spacing: -.04em; white-space: nowrap; }
     .sh-ask { display: grid; justify-items: center; margin-top: 10px; padding: 20px 16px 16px; text-align: center; } .sh-ask > i { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; border-radius: 50%; background: rgba(59, 130, 246, .16); color: #93c5fd; } .sh-ask > i .ico { width: 23px; height: 23px; } .sh-ask p { font-size: 14.5px; color: var(--text); } .sh-mt { padding: 26px 0; text-align: center; }
     .sh-c { padding: 18px 16px 16px; border-radius: 22px; background: var(--panel); } .sh-c > h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; font-weight: 700; letter-spacing: -.04em; } .sh-c > h4 .ico { width: 20px; height: 20px; color: var(--muted); } .sh-c > h4 span { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: -.03em; }
@@ -2098,12 +2099,12 @@
   <script src="steps.js?v=202701031700"></script>
   <script src="engine.js?v=202701031400"></script>
   <script src="mix.js?v=202701031200"></script>
-  <script src="profile.js?v=202701031900"></script>
+  <script src="profile.js?v=202701040900"></script>
   <script src="garmin.js?v=202612091610"></script>
   <script src="tracker.js?v=202701031900"></script>
-  <script src="hub.js?v=202701031900"></script>
+  <script src="hub.js?v=202701040900"></script>
   <script src="auth.js?v=202701031900"></script>
-  <script src="push.js?v=202612171200"></script>
+  <script src="remind.js?v=202701040900"></script>
   <script src="health.js?v=202612171200"></script>
   <script src="crop.js?v=202612311930"></script>
   <script src="community.js?v=202701031900"></script>

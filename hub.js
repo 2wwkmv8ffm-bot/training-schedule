@@ -22,6 +22,7 @@
     strength: _s('<path d="M6.5 9v6M4 10v4M17.5 9v6M20 10v4M8 12h8"/>'),
     journal: _s('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H17l3 3v12.5A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5Z"/><path d="M8 9h6M8 13h8M8 17h5"/>'),
     abc: _s('<path d="M3 17 6 7l3 10M3.8 14h4.4M14 9.5a2 2 0 0 1 4 0c0 2-4 2.5-4 5h4M20.5 7v10"/>'),
+    clock: _s('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3 1.9"/>'),
     watch: _s('<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7 8.5 3.5h7L15 7M9 17l-.5 3.5h7L15 17M12 10.5v2l1.3.8"/>'),
     bell: _s('<path d="M18 8.5a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5Z"/><path d="M13.5 19a2 2 0 0 1-3 0"/>'),
     crown: _s('<path d="M4 17h16M4 17 3 7l5 4 4-6 4 6 5-4-1 10"/>'),
@@ -1114,7 +1115,7 @@
         ${shGo("setPhil", ICO.target, "훈련 방식", my.phil)}
         ${envRow("bike", "자전거", [["indoor", "실내"], ["outdoor", "야외"]])}${envRow("run", "달리기", [["indoor", "트레드밀"], ["outdoor", "야외"]])}
         ${shGo("resetQ", ICO.again, "문진표 처음부터 다시 쓰기")}` : "";
-    const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get(), hOn = TS.hapticsOn ? TS.hapticsOn() : true, noti = !(A.member && A.member.notify_on === false);
+    const z0 = window.ZONE_ZOOM && window.ZONE_ZOOM.get(), hOn = TS.hapticsOn ? TS.hapticsOn() : true, R = TS.remind, noti = !(A.member && A.member.notify_on === false) || !!(R && R.can() && R.get().on);
     const d = meSheet("appsetDlg", "앱 설정", `
       <div class="sh-g">${acct}${body}</div>
       <h4 class="sh-t">앱</h4>
@@ -1252,11 +1253,29 @@
     const A = TS.auth || {}, on = !(A.member && A.member.notify_on === false), con = (A.consent && A.consent()) || {};
     // 이벤트 소식 = 동의 화면의 '마케팅·이벤트 정보 수신'. 언제든 끌 수 있어야 하고(정보통신망법), 바꾼 날짜를 보여 줘요
     const mk = (c) => { const at = ymd(c.marketingAt || c.at); return `메일로 보내 드려요${at ? `<br>${at}에 ${c.marketing ? "동의했어요" : c.marketingAt ? "껐어요" : "동의하지 않았어요"}` : ""}`; };
+    // ⏰ 오늘 훈련 알림(remind.js): 알림 부품이 든 앱에서만 보여요
+    const R = TS.remind && TS.remind.can() ? TS.remind : null, rm = R && R.get();
     meSheet("meNotiDlg", "알림 설정", `
+      ${R ? `<div class="sh-g">
+        ${shRow(ICO.plan, "오늘 훈련 알림", '<span id="ntRmS">훈련이 있는 날에만 울려요</span>', shSw("ntRm", rm.on, "오늘 훈련 알림"))}
+        <label class="sh-r sh-tm" id="ntRmT"${rm.on ? "" : " hidden"}>${ICO.clock}<span class="sh-l">알림 시간</span><span class="sh-v" id="ntRmV">${R.label()}</span><span class="sh-go">${ICO.chev}</span><input type="time" id="ntRmI" value="${rm.t}" aria-label="알림 시간"></label>
+      </div>` : ""}
       <div class="sh-g">
         ${shRow(ICO.like, "좋아요 · 댓글", "커뮤니티 종 모양에 모여요", shSw("ntToggle", on, "좋아요 · 댓글 알림"))}
         ${shRow(ICO.gift, "이벤트 · 혜택 소식", `<span id="ntMkS">${mk(con)}</span>`, shSw("ntMk", !!con.marketing, "이벤트 · 혜택 소식 받기"))}
       </div>`);
+    if (R) {
+      const off = "휴대폰 설정 → 알림 → ZONE에서 허용하면 켤 수 있어요";
+      if (rm.on) R.allowed().then((a) => { if (a !== "granted" && $("ntRmS")) $("ntRmS").textContent = off; }); // 휴대폰에서 꺼 버린 경우
+      $("ntRm").onclick = async () => {
+        const next = !R.get().on, on = await R.turn(next);
+        setSw($("ntRm"), on); $("ntRmT").hidden = !on;
+        $("ntRmS").textContent = next && !on ? off : "훈련이 있는 날에만 울려요";
+      };
+      const inp = $("ntRmI");
+      inp.onclick = () => { try { inp.showPicker(); } catch (e) { /* 휴대폰은 저절로 열려요 */ } };
+      inp.onchange = () => { if (!inp.value) inp.value = R.get().t; R.setTime(inp.value); $("ntRmV").textContent = R.label(inp.value); };
+    }
     if ($("ntToggle")) $("ntToggle").onclick = async () => {
       if (!A.user) { alert("로그인하면 알림을 설정할 수 있어요."); return; }
       const next = !(A.member && A.member.notify_on !== false); // 꺼 두면 서버에서 알림을 아예 만들지 않아요

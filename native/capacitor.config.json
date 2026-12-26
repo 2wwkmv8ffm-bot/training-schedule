@@ -17,6 +17,10 @@
     "backgroundColor": "#2a2f3a"
   },
   "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_zone",
+      "iconColor": "#3b82f6"
+    },
     "SplashScreen": {
       "launchShowDuration": 5000,
       "launchAutoHide": true,

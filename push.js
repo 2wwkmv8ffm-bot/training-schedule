@@ -1,9 +1,12 @@
 // 📣 푸시 알림 (FCM/APNs) — 앱(아이폰·안드로이드)에서만 동작해요.
+// ⛔ 지금은 index.html에서 부르지 않아요 (좋아요·댓글 푸시를 만들 때 다시 씀).
+//    안드로이드 앱에 google-services.json(Firebase)이 없는 채로 register()를 부르면 앱이 꺼져요 → 아래 설정을 다 마친 뒤에만 다시 부를 것.
+//    '오늘 훈련 알림'은 서버가 필요 없는 remind.js가 해요.
 // 로그인하면 기기의 푸시 토큰을 받아 계정에 저장(push_tokens)하고, 알림을 탭하면 앱을 열어요.
 // 웹·권한 거부·플러그인 없음일 때는 아무것도 하지 않아요 (기존 앱 동작에 지장 없음).
 //
 // ⚠️ 실제로 켜려면 (이 파일 코드 외에 필요한 설정):
-//   1) @capacitor/push-notifications 설치 — native/package.json 에 이미 추가됨, 맥에서 `npm i` 후 `npx cap sync`
+//   1) @capacitor/push-notifications 를 native/package.json 에 다시 넣고 `npm i` → `npx cap sync` (아이폰은 patch-ios.js 의 백그라운드 모드에 remote-notification 도)
 //   2) Firebase 프로젝트 만들고: 안드로이드 android/app/google-services.json,
 //      아이폰 GoogleService-Info.plist + APNs 인증 키(.p8) 업로드, Xcode에서 'Push Notifications' capability 켜기
 //   3) Supabase 에서 schema_push.sql 실행 (토큰 저장 표)

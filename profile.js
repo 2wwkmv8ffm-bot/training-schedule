@@ -1563,6 +1563,7 @@
     closePlan();
     TS.setWeek(plan.week(first).start);
     if (TS.showTab) TS.showTab("plan");
+    if (TS.remind) setTimeout(() => TS.remind.offer(), 700); // ⏰ 처음 넣었을 때 한 번만: 훈련 있는 날 알려 드릴까요?
   }
 
   // 다른 화면(심박 존 계산기 등)에서 프로필 일부만 바꿔 저장
