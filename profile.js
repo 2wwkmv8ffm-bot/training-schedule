@@ -595,9 +595,10 @@
   const bikeRows = () => [["bike.ftp", "FTP (W)", "250"], ["bike.wkg", "FTP (W/kg)", "5.0"], ["bike.tt40", "40km 기록", "1:00:00"]];
   function qPhil() {
     const IC = { polarized: "target", norwegian: "gauge", maf: "health" }, SHORT = { polarized: "레벨과 목표 거리에 맞춰 비율을 정해요", norwegian: "적당히 힘든 훈련을 자주 해요", maf: "심박 상한을 지키며 천천히 해요" };
+    const NM = { polarized: ["목표 맞춤", "폴라라이즈드 훈련"], norwegian: ["조금 더 힘줘서 자주", "노르웨이식 훈련"], maf: ["저심박", "MAF 훈련"] }; // 쉬운 이름 + 괄호 안에 원래 이름 (쉬운 말로 안 바뀌게 no-easy)
     const bar = (k) => { try { const z = TS.mix && window.ZONE && draft.sport && draft.zoneMix !== "off" && TS.mix.recOf(Object.assign({}, draft, { philosophy: k }), 0); return z ? window.ZONE.zRows([{ z, on: 1 }]) : ""; } catch (e) { return ""; } }; // 고르면 내 강도 비율이 어떻게 되는지
     return qHead("훈련 방식을 골라 주세요", "누르면 설명이 펼쳐져요. 나중에 바꿀 수 있어요.") +
-      `<div class="qopts cards">${Object.entries(E.PHIL).map(([k, v]) => qcard(`data-phil="${k}"`, IC[k], `${v.name}${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, `${SHORT[k] || ""}${draft.philosophy === k ? `<span class="qc-full">${E.philDesc(k)}</span>` : ""}${bar(k)}`, draft.philosophy === k)).join("")}</div>${bar("polarized") ? window.ZONE.zKey() : ""}`;
+      `<div class="qopts cards">${Object.keys(E.PHIL).map((k) => qcard(`data-phil="${k}"`, IC[k], `${NM[k][0]} <span class="qc-p no-easy">(${NM[k][1]})</span>${k === "polarized" ? ' <span class="qc-badge">추천</span>' : ""}`, `${SHORT[k] || ""}${draft.philosophy === k ? `<span class="qc-full">${E.philDesc(k)}</span>` : ""}${bar(k)}`, draft.philosophy === k)).join("")}</div>${bar("polarized") ? window.ZONE.zKey() : ""}`;
   }
   function eventSuggestions() {
     const sk = sportKey(draft.sport);
