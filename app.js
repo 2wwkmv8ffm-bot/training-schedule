@@ -396,7 +396,7 @@
       list += items.length ? items.map((s, k) => { const z = zoneOf(s);
         if (isRest(s)) return `<div class="${cls} rest" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}<span class="wr-b">휴식</span><span class="wr-p">${svgI('<path d="M9 6l6 6-6 6"/>', 2)}</span></div>`;
         return `<div class="${cls}${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}${chip(s)}
-          <div class="wr-b"><b>${escapeHtml(bare(s))}</b>${subLine([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "), hasStr(s))}</div>
+          <div class="wr-b"><b>${escapeHtml(bare(s))}</b>${subLine([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z && !hasStr(s) ? FEEL[z] : ""].filter(Boolean).join(" · "), hasStr(s))}</div>
           <button type="button" class="wr-c" data-done="${s.id}" aria-label="${s.completed ? "완료 취소" : "완료로 표시"}" aria-pressed="${!!s.completed}">${svgI('<path d="M5 12.500l4.5 4.500L19 7.5"/>', 2.8)}</button></div>`; }).join("")
         : `<div class="${cls} rest" data-add="${dIso}" role="button" tabindex="0" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일에 훈련 추가">${day}<span class="wr-b">${raceOn[dIso] ? `${tic("flag")}${escapeHtml(raceOn[dIso].name || "대회")}` : "휴식"}</span><span class="wr-p">${svgI('<path d="M12 5v14M5 12h14"/>', 2)}</span></div>`;
     }
