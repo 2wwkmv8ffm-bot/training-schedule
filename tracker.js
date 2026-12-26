@@ -752,7 +752,9 @@
   const wattOf = (pct, ftp) => (ftp ? Math.max(5, Math.round((pct / 100 * ftp) / 5) * 5) : null);
   const zoneOf = (pct) => (B() ? B().zoneOf(pct) : 1);
   const PZ = () => (B() ? B().PZ : []);
-  function powerTxt(pct, ftp) { const w = wattOf(pct, ftp); return w ? w + "W" : pct + "%"; }
+  function powerTxt(pct, ftp) { const w = wattOf(pct, ftp); return w ? w + "W" : Math.round(pct) + "%"; }
+  const rowTxt = (b, ftp) => (b.to ? `${powerTxt(b.pct, ftp).replace("W", "")}→${powerTxt(b.to, ftp)}` : powerTxt(b.pct, ftp)); // 서서히 오르내리는 구간은 처음→끝
+  const nowPct = (b, left) => (b.to ? b.pct + (b.to - b.pct) * (1 - left / b.sec) : b.pct); // 지금 이 순간의 목표
   // 강도 구간에 유지할 심박 (워밍업·Z1 회복은 생략 — 사용자 요청)
   function hrGuide(pct, kind) {
     if (kind === "wu") return "";
@@ -763,17 +765,17 @@
   }
   // 세그먼트를 1개씩(반복·시퀀스 펼침)으로 — 각 블록 {sec, pct, kind, label}
   function expand(segs) {
-    const out = []; const add = (sec, pct, kind) => { sec = Math.round(sec * 60); if (sec > 0) out.push({ sec, pct, kind }); };
+    const out = []; const add = (sec, pct, kind, to, rpm) => { sec = Math.round(sec * 60); if (sec > 0) out.push({ sec, pct, kind, to: to || 0, rpm: rpm || 0 }); };
     (segs || []).forEach((s) => {
-      if (s.w) add(s.m, 60, "wu");
-      else if (s.cd) add(s.m, s.p || 50, "cd");
-      else if (s.r) { for (let i = 0; i < s.r; i++) { if (s.seq) s.seq.forEach(([m, p]) => add(m, p, "work")); else { add(s.on[0], s.on[1], "on"); add(s.off[0], s.off[1], "off"); } } }
-      else add(s.m, s.p, "steady");
+      if (s.w) add(s.m, s.to ? s.p : 50, "wu", s.to || 70);
+      else if (s.cd) add(s.m, s.p || 50, "cd", s.to);
+      else if (s.r) { for (let i = 0; i < s.r; i++) (s.seq || [s.on, s.off]).forEach(([m, p, to, c]) => add(m, p, "work", to, c)); }
+      else add(s.m, s.p, "steady", s.to, s.c);
     });
     return out;
   }
   function kindLabel(b) {
-    const pz = zoneOf(b.pct);
+    const pz = zoneOf(b.to ? (b.pct + b.to) / 2 : b.pct);
     if (b.kind === "wu") return "워밍업";
     if (b.kind === "cd") return "쿨다운";
     if (pz >= 4) return "강하게";
@@ -850,9 +852,9 @@
     const p = state.plan, ftp = p.ftp;
     const chart = B().chart ? B().chart({ segs: p.segs, ftp: ftp, zones: B().zones(p.segs) }) : "";
     const rows = state.blocks.map((b, i) => {
-      const z = zoneOf(b.pct), col = (PZ()[z - 1] || {}).c || "#888", hr = hrGuide(b.pct, b.kind);
+      const p0 = b.to ? (b.pct + b.to) / 2 : b.pct, z = zoneOf(p0), col = (PZ()[z - 1] || {}).c || "#888", hr = hrGuide(p0, b.kind);
       return `<div class="bg-row" data-i="${i}"><span class="bg-dot" style="background:${col}"></span>
-        <span class="bg-rl"><b>${esc(powerTxt(b.pct, ftp))}</b> · ${esc(kindLabel(b))}</span>
+        <span class="bg-rl"><b>${esc(rowTxt(b, ftp))}</b> · ${esc(kindLabel(b))}${b.rpm ? ` · ${b.rpm}rpm` : ""}</span>
         ${hr ? `<span class="bg-rh">${esc(hr)}</span>` : ""}<span class="bg-rt">${esc(fmtDur(b.sec))}</span></div>`;
     }).join("");
     ov.innerHTML = `
@@ -877,19 +879,18 @@
   function paint() {
     if (!state) return;
     const ftp = state.plan.ftp, i = curIndex(), b = state.blocks[i];
-    const z = zoneOf(b.pct), pz = PZ()[z - 1] || { c: "#888", name: "" };
-    const segStart = i === 0 ? 0 : state.cum[i - 1];
-    const left = Math.max(0, state.cum[i] - state.elapsed);
-    const hr = hrGuide(b.pct, b.kind);
+    const left = Math.max(0, state.cum[i] - state.elapsed), pct = nowPct(b, left);
+    const z = zoneOf(pct), pz = PZ()[z - 1] || { c: "#888", name: "" };
+    const hr = hrGuide(pct, b.kind);
     const liveBpm = (TS.HR && TS.HR.status === "on" && TS.HR.current()) ? TS.HR.current() : null;
     const now = $("bgNow");
     now.style.borderColor = pz.c;
     now.innerHTML = `<div class="bg-zline" style="color:${pz.c}">Z${z} ${esc(pz.name)}${b.kind === "wu" ? " · 워밍업" : b.kind === "cd" ? " · 쿨다운" : ""}</div>
-      <div class="bg-watt">${esc(powerTxt(b.pct, ftp))}</div>
-      <div class="bg-left">${fmtClock(left)} 남음</div>
+      <div class="bg-watt">${esc(powerTxt(pct, ftp))}</div>
+      <div class="bg-left">${fmtClock(left)} 남음${b.rpm ? ` · ${b.rpm}rpm` : b.to && b.kind !== "wu" && b.kind !== "cd" ? ` · ${b.to > b.pct ? "서서히 올리기" : "서서히 내리기"}` : ""}</div>
       ${hr ? `<div class="bg-hr">${esc(hr)} 유지${liveBpm ? `<span class="live">지금 ${liveBpm}</span>` : ""}</div>` : (liveBpm ? `<div class="bg-hr"><span class="live">심박 ${liveBpm}</span></div>` : "")}`;
     const nb = state.blocks[i + 1];
-    $("bgNext").innerHTML = nb ? `다음 ▸ <b>${esc(powerTxt(nb.pct, ftp))}</b> · ${esc(fmtDur(nb.sec))} (${esc(kindLabel(nb))})` : "마지막 구간이에요 — 끝까지!";
+    $("bgNext").innerHTML = nb ? `다음 ▸ <b>${esc(rowTxt(nb, ftp))}</b> · ${esc(fmtDur(nb.sec))} (${esc(kindLabel(nb))})` : "마지막 구간이에요 — 끝까지!";
     $("bgTotal").textContent = fmtClock(state.total - state.elapsed);
     if (state.rows) state.rows.forEach((r, k) => { r.classList.toggle("cur", k === i); r.classList.toggle("done", k < i); });
     if (state.rows && state.rows[i] && state.lastCur !== i) { try { state.rows[i].scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { /* 무시 */ } }

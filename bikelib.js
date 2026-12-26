@@ -99,7 +99,7 @@
     { n: "SST (Short)", m: 50, i: 3.5, c: "H", f: "ss" },
     { n: "Sweet Spot Anchor", m: 70, i: 3.5, c: "H", f: "ss" },
     { n: "Double Sweet Anchor", m: 70, i: 3.5, c: "H", f: "ss" },
-    { n: "Lumpy Ramps", m: 66, i: 3.5, c: "H", f: "ss" },
+    { n: "Lumpy Ramps", m: 66, i: 3.5, c: "H", f: "threshold" },
     { n: "Uphill Battle", m: 60, i: 3.5, c: "H", f: "ss" },
     { n: "Spaded Sweetie", m: 60, i: 3.5, c: "H", f: "ss" },
     { n: "Over, Under and Beyond", m: 46, i: 3, c: "H", f: "ss" },
@@ -143,7 +143,7 @@
     { n: "VO2 Peak Pursuit", m: 53, i: 4, c: "H", f: "vo2" },
     { n: "Anaerobic Capacity Into VO2", m: 52, i: 4.5, c: "H", f: "vo2" },
     { n: "Macro to Micro", m: 58, i: 4.5, c: "H", f: "vo2" },
-    { n: "Lactate Shuttle #1", m: 61, i: 3.5, c: "H", f: "vo2" },
+    { n: "Lactate Shuttle #1", m: 67, i: 3.5, c: "H", f: "vo2" },
     { n: "High Intensity Recovery", m: 81, i: 4.5, c: "H", f: "vo2" },
     { n: "Surge Aerobics", m: 92, i: 4, c: "H", f: "vo2" },
     { n: "20-40's", m: 41, i: 3.5, c: "H", f: "vo2" },
@@ -236,6 +236,7 @@
     { z: 5, name: "VO2max", c: "#f97316", hi: 120 },
     { z: 6, name: "무산소", c: "#ef4444", hi: 9999 },
   ];
+  const mid = (p, to) => (to ? (p + to) / 2 : p); // 오르내리는 구간의 가운데 값
   const zoneOf = (pct) => { for (let i = 0; i < PZ.length; i++) if (pct <= PZ[i].hi) return i + 1; return 6; };
   const watt = (pct, ftp) => Math.max(5, Math.round((pct / 100 * ftp) / 5) * 5);
   const R = (v) => Math.max(0.5, Math.round(v * 2) / 2); // 0.5분 단위
@@ -257,6 +258,22 @@
     // 2015 (사진): 워밍업8 · 2@125 · 30분 자유라이딩 · 5×(3@280 / 3@210) · 4@110 · 6분 강도상향 · 1@70 · 쿨5
     "2015": [{ w: 1, m: 8 }, { m: 2, p: 45 }, { m: 30, p: 60 }, { r: 5, on: [3, 100], off: [3, 75] }, { m: 4, p: 39 }, { r: 1, seq: [[1.5, 90], [1.5, 105], [1.5, 120], [1.5, 133]] }, { m: 1, p: 25 }, { cd: 1, m: 5 }],
   };
+  // 사용자가 보내준 Zwift 화면 6개 (FTP 280 기준 와트 → %). [분, %, 끝 %] = 서서히 오르내리는 구간
+  const LUMP = [[2, 65, 75], [2, 75, 85], [2, 85, 75], [2, 75, 85], [2, 85, 95], [2, 95, 85], [2, 85, 95], [2, 95, 105], [2, 105, 95], [2, 95, 105], [1, 105, 115]];
+  Object.assign(EXACT, {
+    // 워밍업10 · 5@140 · 6×(1@195 / 4@140) · 쿨5
+    "Recovery Ride With Activations": [{ w: 1, m: 10, p: 39, to: 60 }, { m: 5, p: 50 }, { r: 6, on: [1, 70], off: [4, 50] }, { cd: 1, m: 5, p: 50, to: 39 }],
+    // 워밍업10 · 3분씩 125·140·155·165·180 · 4@125 · 4×(40초@155 / 1분20초@125) · 4@125 · 3분씩 140·155·165·180 · 4@125 · 쿨3
+    "Rejuvenation": [{ w: 1, m: 10, p: 30, to: 58 }, { r: 1, seq: [[3, 45], [3, 50], [3, 55], [3, 59], [3, 64], [4, 45]] }, { r: 4, on: [40 / 60, 55], off: [80 / 60, 45] }, { r: 1, seq: [[4, 45], [3, 50], [3, 55], [3, 59], [3, 64], [4, 45]] }, { cd: 1, m: 3, p: 45, to: 30 }],
+    // 워밍업10 · 20@140 · 쿨10
+    "Smooth as Silk Active Recovery": [{ w: 1, m: 10, p: 35, to: 50 }, { m: 20, p: 50 }, { cd: 1, m: 10, p: 50, to: 35 }],
+    // 워밍업10 · 3분씩 280·310·350 · 9@165 (×3, 마지막 뒤는 바로 쿨다운) · 쿨5
+    "The McCarthy Special": [{ w: 1, m: 10, p: 29, to: 68 }, { r: 2, seq: [[3, 100], [3, 111], [3, 125], [9, 59]] }, { r: 1, seq: [[3, 100], [3, 111], [3, 125]] }, { cd: 1, m: 5, p: 68, to: 29 }],
+    // 3@140 · 1분씩 165·180·225·295 · 2@140 · 4@235 · 3@140 · [3@305 · 1@140 · 6×(1분30초@285 / 45초@180)] ×2 (사이 5@140) · 5@140 (워밍업은 10분으로)
+    "Lactate Shuttle #1": [{ w: 1, m: 10, p: 40, to: 60 }, { r: 1, seq: [[1, 64], [1, 80], [1, 106], [2, 50], [4, 84], [3, 50], [3, 109], [1, 50]] }, { r: 6, on: [1.5, 102], off: [0.75, 64] }, { r: 1, seq: [[5, 50], [3, 109], [1, 50]] }, { r: 6, on: [1.5, 102], off: [0.75, 64] }, { cd: 1, m: 5, p: 50 }],
+    // 워밍업10 · 1@140 · 10초@305 · 2@140 · 2분씩 오르내리며 180→295 · 마지막 1분 322까지 · 5@115 (한 번 더) · 쿨6
+    "Lumpy Ramps": [{ w: 1, m: 10, p: 25, to: 75 }, { r: 1, seq: [[1, 50], [10 / 60, 109], [2, 50]] }, { r: 1, seq: LUMP.concat([[5, 41]]) }, { r: 1, seq: LUMP }, { cd: 1, m: 6, p: 55, to: 25 }],
+  });
   // 세그먼트 총 시간(분) — seq/2단 인터벌 포함
   const total = (segs) => segs.reduce((a, s) => a + (s.r ? s.r * (s.seq ? s.seq.reduce((x, y) => x + y[0], 0) : s.on[0] + s.off[0]) : s.m), 0);
 
@@ -373,20 +390,23 @@
   // 세그먼트 → 스텝 문구(와트) · stepTable이 '라벨: 본문'으로 예쁘게 그려줌
   function stepsText(segs, ftp) {
     const W = (p) => (ftp ? watt(p, ftp) + "W" : p + "% FTP");
+    const one = ([m, p, to, c]) => `${durTxt(m)} @ ${W(p)}${to ? `→${W(to)}` : ""}${c ? ` · ${c}rpm` : ""}`; // 한 구간: "2분 @ 150W→170W · 90rpm"
     return segs.map((s) => {
-      if (s.w) return `워밍업: ${durTxt(s.m)} — 천천히 올리기 (${W(50)}→${W(70)})`;
-      if (s.cd) return `쿨다운: ${durTxt(s.m)} @ ${W(s.p || 50)}`;
+      if (s.w) return `워밍업: ${durTxt(s.m)} — 천천히 올리기 (${W(s.p || 50)}→${W(s.to || 70)})`;
+      if (s.cd) return `쿨다운: ${durTxt(s.m)} @ ${W(s.p || 50)}${s.to ? " — 천천히 내리기" : ""}`;
       if (s.r) {
-        const body = s.seq ? s.seq.map(([m, p]) => `${durTxt(m)} @ ${W(p)}`).join(" / ") : `${durTxt(s.on[0])} @ ${W(s.on[1])} / ${durTxt(s.off[0])} @ ${W(s.off[1])}`;
-        const wz = s.seq ? Math.max.apply(null, s.seq.map(([, p]) => zoneOf(p))) : Math.max(zoneOf(s.on[1]), zoneOf(s.off[1])); // 가장 힘든(목표) 존
-        const hh = hrHint(wz <= 1 ? 0 : wz === 2 ? 76 : wz === 3 ? 85 : wz === 4 ? 100 : wz === 5 ? 115 : 130); // 존 대표값으로 심박 산출
+        const Q = s.seq || [s.on, s.off], body = Q.map(one).join(" / ");
+        // 유지할 심박: 힘든 쪽 구간들의 평균 강도로. 여러 강도를 오가거나(세 가지 넘게) 한 번만 하는 묶음, 쉬운 날의 짧은 자극은 심박이 못 따라와서 생략
+        const P = Q.map(([m, p, to]) => [m, mid(p, to)]), top = Math.max(...P.map((x) => x[1])), hot = P.filter((x) => x[1] >= top * 0.86), hm = hot.reduce((a, x) => a + x[0], 0), hp = hot.reduce((a, x) => a + x[0] * x[1], 0) / hm, wz = zoneOf(hp);
+        const mixd = new Set(P.map((x) => zoneOf(x[1]))).size > 3 || (s.r === 1 && Q.length > 1);
+        const hh = hrHint(wz <= 1 || mixd || (wz <= 3 && hm < 2) ? 0 : wz === 2 ? 70 : wz === 3 ? 85 : wz === 4 ? 100 : wz === 5 ? 115 : 130); // 존 대표값으로 심박 산출
         const tot = s.r > 1 ? ` · 총 ${durTxt(blockMin(s))}` : ""; // 총시간(반복 포함)
         const tail = hh ? ` · ${hh}` : "";
         return s.r > 1 ? `인터벌: ${s.r}회 × (${body})${tot}${tail}` : `구간: ${body}${tail}`;
       }
       const z = zoneOf(s.p), lab = z <= 1 ? "회복" : z === 2 ? "지구력" : "본 구간";
       const hh = hrHint(s.p), tail = hh ? ` · ${hh}` : "";
-      return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})${tail}`;
+      return `${lab}: ${durTxt(s.m)} @ ${W(s.p)} (Z${z} ${PZ[z - 1].name})${s.c ? ` · ${s.c}rpm` : ""}${tail}`;
     });
   }
   // 영어 운동 이름을 한국어로 풀어 보여주기 (내부 로직은 원래 이름 w.n 그대로 씀)
@@ -395,7 +415,7 @@
     const iv = (segs || []).find((s) => s.r);
     if (!iv) return base.replace(" 인터벌", " 라이딩").replace(" 훈련", " 라이딩"); // 인터벌 없는 지속 라이딩
     const on = iv.seq ? iv.seq.reduce((a, b) => a + b[0], 0) : iv.on[0];
-    const dur = on >= 1 ? Math.round(on) + "분" : Math.round(on * 60) + "초";
+    const dur = durTxt(on);
     return iv.r > 1 ? `${base} ${dur}×${iv.r}` : base;
   }
 
@@ -403,10 +423,11 @@
   function zones(segs) {
     const t = [0, 0, 0, 0, 0, 0]; let tot = 0;
     const add = (zi, m) => { t[zi - 1] += m; tot += m; };
+    const put = (m, p, to) => { if (!to) { add(zoneOf(p), m); return; } for (let k = 0; k < 10; k++) add(zoneOf(p + ((to - p) * (k + 0.5)) / 10), m / 10); };
     segs.forEach((s) => {
       if (s.w || s.cd) add(1, s.m);
-      else if (s.r) { if (s.seq) s.seq.forEach(([m, p]) => add(zoneOf(p), s.r * m)); else { add(zoneOf(s.on[1]), s.r * s.on[0]); add(zoneOf(s.off[1]), s.r * s.off[0]); } }
-      else add(zoneOf(s.p), s.m);
+      else if (s.r) (s.seq || [s.on, s.off]).forEach(([m, p, to]) => put(s.r * m, p, to));
+      else put(s.m, s.p, s.to);
     });
     const pc = t.map((x) => (tot ? Math.round((x / tot) * 100) : 0));
     const d = 100 - pc.reduce((a, b) => a + b, 0); // 반올림 오차를 가장 큰 존에 보정
@@ -418,7 +439,7 @@
   function sp(segs) {
     let xp = 0;
     const f = (p, m) => { xp += m * Math.pow(p / 100, 2); };
-    segs.forEach((s) => { if (s.w) f(55, s.m); else if (s.cd) f(s.p || 50, s.m); else if (s.r) { if (s.seq) s.seq.forEach(([m, p]) => f(p, s.r * m)); else { f(s.on[1], s.r * s.on[0]); f(s.off[1], s.r * s.off[0]); } } else f(s.p, s.m); });
+    segs.forEach((s) => { if (s.w) f(55, s.m); else if (s.cd) f(s.p || 50, s.m); else if (s.r) (s.seq || [s.on, s.off]).forEach(([m, p, to]) => f(mid(p, to), s.r * m)); else f(mid(s.p, s.to), s.m); });
     return Math.round(xp * 1.7);
   }
 
@@ -426,12 +447,21 @@
   function blocksOf(segs) {
     const b = [];
     segs.forEach((s) => {
-      if (s.w) b.push({ m: s.m, p: 60, wu: 1 });
-      else if (s.cd) b.push({ m: s.m, p: s.p || 50 });
-      else if (s.r) { for (let i = 0; i < s.r; i++) { if (s.seq) s.seq.forEach(([m, p]) => b.push({ m, p })); else { b.push({ m: s.on[0], p: s.on[1] }); b.push({ m: s.off[0], p: s.off[1] }); } } }
-      else b.push({ m: s.m, p: s.p });
+      const add = ([m, p, to, c]) => b.push(Object.assign({ m, p: mid(p, to) }, to ? { a: p, b: to } : {}, c ? { c } : {}));
+      if (s.w) b.push(Object.assign({ m: s.m, p: s.to ? mid(s.p, s.to) : 60, wu: 1 }, s.to ? { a: s.p, b: s.to } : { a: 50, b: 70 }));
+      else if (s.cd) b.push(Object.assign({ m: s.m, p: mid(s.p || 50, s.to), cd: 1 }, s.to ? { a: s.p, b: s.to } : {}));
+      else if (s.r) { for (let i = 0; i < s.r; i++) (s.seq || [s.on, s.off]).forEach(add); }
+      else add([s.m, s.p, s.to, s.c]);
     });
     return b;
+  }
+  // 막대 하나를 그림 조각으로: 평평하면 네모, 오르내리면 비스듬하게 (존이 바뀌는 곳에서 색도 바뀜)
+  function shape(b, x0, x1, fy, base) {
+    const R1 = (v) => v.toFixed(1); if (!b.a || b.wu || b.cd) { // 워밍업·쿨다운은 한 가지 색
+      const z = zoneOf(b.wu || b.cd ? Math.min(b.p, 55) : b.p), A = b.a || b.p, B = b.b || b.p;
+      return `<path d="M${R1(x0)} ${R1(base)}V${R1(fy(A))}L${R1(Math.max(x0 + 0.8, x1 - 0.4))} ${R1(fy(B))}V${R1(base)}z" fill="${PZ[z - 1].c}"/>`; }
+    const cut = [b.a, ...PZ.map((q) => q.hi).filter((h) => h > Math.min(b.a, b.b) && h < Math.max(b.a, b.b)).sort((p, q) => (b.b > b.a ? p - q : q - p)), b.b], X = (p) => x0 + ((p - b.a) / (b.b - b.a)) * (x1 - 0.4 - x0);
+    return cut.slice(1).map((p, i) => `<path d="M${R1(X(cut[i]))} ${R1(base)}V${R1(fy(cut[i]))}L${R1(X(p))} ${R1(fy(p))}V${R1(base)}z" fill="${PZ[zoneOf((cut[i] + p) / 2) - 1].c}"/>`).join("");
   }
 
   // 파워 프로필 그래프 (Zwift 상세화면식): 가로=시간, 세로=파워, 색=존, FTP 점선
@@ -441,8 +471,7 @@
     const W = 320, H = 88, MAXP = 150, fy = (p) => H - (Math.min(p, MAXP) / MAXP) * H;
     let x = 0;
     const rects = blocks.map((b) => {
-      const w = (b.m / T) * W, y = fy(b.p), z = zoneOf(b.p);
-      const r = `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0.8, w - 0.4).toFixed(1)}" height="${(H - y).toFixed(1)}" fill="${PZ[z - 1].c}" rx="1"/>`;
+      const w = (b.m / T) * W, r = shape(b, x, x + w, fy, H);
       x += w; return r;
     }).join("");
     const fYy = fy(100).toFixed(1);
@@ -480,29 +509,29 @@
     // 막대(구간)별 사각형 + 그 막대 밑에 '몇 분'인지 라벨 (너무 좁은 막대는 겹침 방지로 생략)
     let cum = 0; const rects = [], barLbls = [];
     blocks.forEach((b) => {
-      const x0 = fx(cum), x1 = fx(cum + b.m), y = fy(b.p), z = zoneOf(b.p), bw = x1 - x0;
-      rects.push(`<rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0.8, bw - 0.4).toFixed(1)}" height="${(MT + plotH - y).toFixed(1)}" fill="${PZ[z - 1].c}" rx="1"/>`);
-      if (bw >= 9) barLbls.push(`<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(MT + plotH + 12).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="var(--muted,#a4aec0)">${b.m}</text>`);
+      const x0 = fx(cum), x1 = fx(cum + b.m), bw = x1 - x0;
+      rects.push(shape(b, x0, x1, fy, MT + plotH));
+      if (bw >= (b.m % 1 ? 15 : 9)) barLbls.push(`<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(MT + plotH + 12).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="var(--muted,#a4aec0)">${Math.round(b.m * 10) / 10}</text>`);
       cum += b.m;
     });
     const yvals = [50, 100, 150].filter((v) => v <= MAXP); if (MAXP > 150) yvals.push(MAXP);
     const ygrid = yvals.map((v) => { const y = fy(v), lbl = ftp ? Math.round(ftp * v / 100) + "W" : v + "%", em = v === 100; return `<line x1="${ML}" y1="${y.toFixed(1)}" x2="${ML + plotW}" y2="${y.toFixed(1)}" stroke="${em ? "var(--text,#f2f5fa)" : "var(--line2,#4b5465)"}" stroke-width="${em ? 1.2 : 0.7}" stroke-dasharray="${em ? "5 3" : "2 3"}" opacity="${em ? 0.7 : 1}"/><text x="${ML - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted,#a4aec0)">${lbl}</text>`; }).join("");
-    const totTxt = `<text x="${(ML + plotW).toFixed(1)}" y="${(MT + plotH + 25).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--faint,#747f90)">총 ${T}분</text>`;
+    const totTxt = `<text x="${(ML + plotW).toFixed(1)}" y="${(MT + plotH + 25).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--faint,#747f90)">총 ${Math.round(T)}분</text>`;
     const svg = `<svg viewBox="0 0 ${PW} ${PH}" width="100%" style="display:block;background:var(--panel2,#434b5b);border-radius:8px">${ygrid}${rects.join("")}${barLbls.join("")}${totTxt}</svg>`;
     const names = ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6"], z = zw.zones || zones(segs) || [];
     const leg = z.map((p, i) => (p > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;margin:0 9px 4px 0;font-size:12px"><i style="width:10px;height:10px;border-radius:2px;background:${PZ[i].c};display:inline-block"></i>${names[i]} <b>${p}%</b></span>` : "")).join("");
     // 구간별 상세 목록 (라이딩 화면처럼 와트 · 단계 · 심박 · 시간을 줄줄이)
-    const lblOf = (b, zn) => b.wu ? "워밍업" : zn <= 1 ? "회복" : zn === 2 ? "지구력" : zn === 3 ? "템포" : zn === 4 ? "역치" : zn === 5 ? "VO2max" : "전력";
+    const lblOf = (b, zn) => b.wu ? "워밍업" : b.cd ? "쿨다운" : zn <= 1 ? "회복" : zn === 2 ? "지구력" : zn === 3 ? "템포" : zn === 4 ? "역치" : zn === 5 ? "VO2max" : "전력";
     const steps = blocks.map((b) => {
-      const zn = zoneOf(b.p), w = ftp ? watt(b.p, ftp) + "W" : b.p + "% FTP", hh = hrHint(b.p);
+      const zn = b.wu || b.cd ? Math.min(2, zoneOf(b.p)) : zoneOf(b.p), wt = (p) => (ftp ? watt(p, ftp) + "W" : p + "%"), w = b.a ? `${wt(b.a)}→${wt(b.b)}` : ftp ? watt(b.p, ftp) + "W" : b.p + "% FTP", hh = b.wu || b.cd ? "" : hrHint(b.p);
       return `<div style="display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line,#3b4250)">`
         + `<i style="width:9px;height:9px;border-radius:50%;background:${PZ[zn - 1].c};display:inline-block;flex:none"></i>`
         + `<b style="color:var(--text,#f2f5fa);white-space:nowrap">${w}</b>`
-        + `<span style="color:var(--muted,#a4aec0);white-space:nowrap">· ${lblOf(b, zn)}</span>`
+        + `<span style="color:var(--muted,#a4aec0);white-space:nowrap">· ${lblOf(b, zn)}${b.c ? ` · ${b.c}rpm` : ""}</span>`
         + `<span style="flex:1;min-width:0;color:var(--accent2,#38bdf8);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hh ? hh.replace(" 유지", "") : ""}</span>`
         + `<span style="color:var(--muted,#a4aec0);white-space:nowrap;font-weight:700">${durTxt(b.m)}</span></div>`;
     }).join("");
-    const stepList = `<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:700;color:var(--muted,#a4aec0);margin-bottom:2px">구간별 계획 <span style="font-weight:400">· 총 ${T}분</span></div>${steps}</div>`;
+    const stepList = `<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:700;color:var(--muted,#a4aec0);margin-bottom:2px">구간별 계획 <span style="font-weight:400">· 총 ${Math.round(T)}분</span></div>${steps}</div>`;
     return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted,#a4aec0);margin-bottom:6px"><span>세로 = 파워 · 막대 밑 숫자 = 분</span>${ftp ? `<span>나의 FTP <b style="color:var(--text,#f2f5fa)">${ftp}W</b></span>` : ""}</div>${svg}<div style="margin-top:10px;display:flex;flex-wrap:wrap;color:var(--text,#f2f5fa)">${leg}</div>${stepList}<p style="margin:12px 0 0;font-size:12px;color:var(--muted,#a4aec0);line-height:1.5">운동을 시작하면 이 그래프 위에 <b style="color:var(--text,#f2f5fa)">지금 내 파워</b>가 실시간으로 그려져요.</p></div>`;
   }
 

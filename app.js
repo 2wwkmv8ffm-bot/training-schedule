@@ -271,6 +271,8 @@
     휴식: '<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>',
   };
   const isRest = (s) => s.category === "휴식"; // 강도 조절에서 쉬는 날로 바꾼 날
+  // 작은 설명 한 줄. 보강을 추천하는 날이면 오른쪽에 '보강' 표시가 잘리지 않고 붙어요
+  const subLine = (txt, str) => (str ? `<span class="str-l"><i>${escapeHtml(txt)}</i><em>${tic("strength")}<u>보강</u></em></span>` : `<span>${escapeHtml(txt)}</span>`), hasStr = (s) => /^- 보강:/m.test(s.notes || "");
   const spIco = (cat) => svgI(SP_ICO[cat === "브릭" ? "사이클" : cat] || SP_ICO.기타);
   // 제목에서 이모지·종목 이름을 뺀 훈련 이름 ("오전 · 🏊 수영 · 지구력 수영" → "지구력 수영"), 시간대는 따로
   const slotOf = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title || "") || [])[1] || "";
@@ -312,7 +314,7 @@
     const n = TS.parseNotes && TS.parseNotes(s); if (!n) return [];
     let b = [];
     if (n.ride && n.ride.segs && window.BIKELIB) window.BIKELIB.blocksOf(n.ride.segs).forEach((x) => { // 자전거는 와트 구간 그대로 (같은 강도가 이어지면 한 덩어리)
-      const lv = x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5, p = b[b.length - 1];
+      const lv = x.wu || x.cd || x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5, p = b[b.length - 1];
       if (p && p.lv === lv) p.m += x.m; else b.push({ m: x.m, lv });
     });
     else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.view; }
@@ -327,7 +329,17 @@
     return b.length ? `<span class="dc-g" aria-hidden="true">${barsHtml(b)}</span>` : "";
   }
   // 📅 계획 탭은 한 화면에 딱 맞게: 남는 높이를 재서 달력 칸 높이와 아래 카드 크기를 정해요 (탭바 뒤로 잘려 보이는 부분이 없게)
-  function fitPlan() {
+  // 긴 훈련 이름은 잘리지 않게 글자를 조금 줄여요 (줄 높이는 그대로라 카드 크기는 안 변해요)
+  function fitNames(root) {
+    root.querySelectorAll(".dc-b > b, .wr-b > b, .wr-b > span").forEach((el) => {
+      el.style.fontSize = el.style.lineHeight = ""; const w = el.clientWidth, over = el.scrollWidth;
+      if (!w || over <= w) return;
+      const c = getComputedStyle(el), fs = parseFloat(c.fontSize);
+      el.style.lineHeight = c.lineHeight; el.style.fontSize = `${Math.max(fs * 0.62, Math.min(12.5, fs * 0.9), Math.floor((fs * w / over) * 4) / 4 - 0.25)}px`;
+    });
+  }
+  function fitPlan() { fitPlanSize(); const w = $("week"); if (w && w.offsetWidth) fitNames(w); }
+  function fitPlanSize() {
     const week = $("week"), wk = week && week.querySelector(".wk"), bar = document.querySelector(".tabbar");
     if (!wk || !week.offsetWidth) return;
     const barTop = (bar && parseFloat(getComputedStyle(bar).bottom) || 14) + (bar ? (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) : 0);
@@ -394,7 +406,7 @@
       list += items.length ? items.map((s, k) => { const z = zoneOf(s);
         if (isRest(s)) return `<div class="${cls} rest" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}<span class="wr-b">휴식</span><span class="wr-p">${svgI('<path d="M9 6l6 6-6 6"/>', 2)}</span></div>`;
         return `<div class="${cls}${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${k ? '<div class="wr-d"></div>' : day}${chip(s)}
-          <div class="wr-b"><b>${escapeHtml(bare(s))}</b><span>${escapeHtml([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z ? FEEL[z] : ""].filter(Boolean).join(" · "))}</span></div>
+          <div class="wr-b"><b>${escapeHtml(bare(s))}</b>${subLine([slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s), z && !hasStr(s) ? FEEL[z] : ""].filter(Boolean).join(" · "), hasStr(s))}</div>
           <button type="button" class="wr-c" data-done="${s.id}" aria-label="${s.completed ? "완료 취소" : "완료로 표시"}" aria-pressed="${!!s.completed}">${svgI('<path d="M5 12.500l4.5 4.500L19 7.5"/>', 2.8)}</button></div>`; }).join("")
         : `<div class="${cls} rest" data-add="${dIso}" role="button" tabindex="0" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일에 훈련 추가">${day}<span class="wr-b">${raceOn[dIso] ? `${tic("flag")}${escapeHtml(raceOn[dIso].name || "대회")}` : "휴식"}</span><span class="wr-p">${svgI('<path d="M12 5v14M5 12h14"/>', 2)}</span></div>`;
     }
@@ -406,7 +418,7 @@
     const dLine = (s) => isRest(s) ? "쉬는 날" : [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
     const chev = svgI('<path d="M9 6l6 6-6 6"/>', 2.2);
     let dc = race ? `<div class="dc-r"><span class="cx-ic race">${(TS.ICO || {}).flag || ""}</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
-    dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b"><span>${k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `}${escapeHtml(dLine(s))}</span><b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
+    dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b">${subLine((k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `) + dLine(s), hasStr(s))}<b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
     if (!dc) dc = `<div class="dc-r rest"><span class="cx-ic">${svgI('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', 1.9)}</span><div class="dc-b"><span>${dLab}${tpr ? ` D-${tpr.k}` : ""}</span><b>${wkList.length ? "휴식" : "훈련이 없어요"}</b></div></div>`;
     const more = dItems.length - (race ? 1 : 2), jm = TS.journal && gap <= 0 ? (TS.journal.mark(selDay) || svgI('<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>', 1.9)) : "";
     const acts = [
@@ -507,7 +519,7 @@
   setTimeout(() => { window.TS.shareSchedule = shareSchedule; window.TS.openWide = openWide; }, 0); // 앱 준비(window.TS)가 끝난 뒤에 연결
 
   // ---------- 훈련 보기 (홈처럼 깔끔하게: 거리·시간·강도·RPE → 구성 → 포인트) ----------
-  function openView(s) {
+  function openView(s, at) { // at = 열자마자 보여줄 칸 (보강 추천)
     let d = document.getElementById("viewDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "viewDlg"; document.body.appendChild(d); }
     const y = d.open && d.dataset.id === String(s.id) ? d.querySelector(".vw-b").scrollTop : 0; d.dataset.id = s.id; // 고치고 다시 그려도 보던 자리 그대로
@@ -533,7 +545,7 @@
     const st = d.querySelector("[data-start]");
     if (st) st.onclick = () => { d.close(); TS.startSession(s); };
     d.onclick = (e) => { if (e.target === d) d.close(); };
-    d.tabIndex = -1; d.showModal(); d.focus({ preventScroll: true }); d.querySelector(".vw-b").scrollTop = y; // 첫 버튼(공유)에 파란 테두리가 켜진 채 열리지 않게
+    d.tabIndex = -1; d.showModal(); d.focus({ preventScroll: true }); const vb = d.querySelector(".vw-b"), to = at && vb.querySelector(at); vb.scrollTop = to ? to.getBoundingClientRect().top - vb.getBoundingClientRect().top - 12 : y; // 첫 버튼(공유)에 파란 테두리가 켜진 채 열리지 않게
   }
 
   // ---------- 입력 폼 ----------
@@ -830,7 +842,7 @@
   window.TS = {
     spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
     // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
-    ui: { svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, barsHtml, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s) => openView(s), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
+    ui: { fitNames, subLine, svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, barsHtml, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s, at) => openView(s, at), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
       act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; }, // 기록(활동)의 종목 아이콘·색
       em: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return `<span class="sp-em" style="color:${SPCOL[c]}">${spIco(c)}</span>`; } }, // 글자 옆에 붙이는 종목 아이콘 (달력과 같은 그림)
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,
