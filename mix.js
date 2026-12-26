@@ -99,8 +99,8 @@
   // 존 z로 약 m분 → {글, 실제 분, 거리, 쉬는 분, 이름, 하는 법, 좋은 점} (종류는 kinds.js에서 차례로)
   const runBlock = (z, m, R, v, ev, ph, nor, o) => KD.runHard(z, m, Object.assign({ R, v, ev, ph, nor }, o));
   const WU = "워밍업: 10분";
-  function runBase(s, R) { // 그날 거리는 그대로 (주간 거리도 그대로)
-    const e = (R.E[0] + R.E[1]) / 2, D = +((/([\d.]+)km/.exec(s.dist || "") || [0, 0])[1]) || r1((s.minutes * 60) / e), w0 = r1(600 / (e * 1.25)), walk = D < w0 + 0.7, wkm = walk ? 0 : w0;
+  function runBase(s, R, ez) { // 그날 거리는 그대로 (주간 거리도 그대로). ez = 편한 날: 메인이 8분도 안 되면 걷기로 몸을 풀고 달리는 거리는 그대로 (engine.js와 같은 규칙)
+    const e = (R.E[0] + R.E[1]) / 2, D = +((/([\d.]+)km/.exec(s.dist || "") || [0, 0])[1]) || r1((s.minutes * 60) / e), w0 = r1(600 / (e * 1.25)), walk = ez ? ((D - w0) * e * (s.lvl === 1 ? 1.12 : 1)) / 60 < 8 : D < w0 + 0.7, wkm = walk ? 0 : w0;
     return { e, D, wkm, wu: walk ? "워밍업: 걷기 10분 — 천천히 시작해 점점 빠르게" : `${WU} (약 ${wkm}km) — 걷기로 시작해 아주 천천히 조깅`, str: keep(s, /^보강:/) }; // 아주 짧은 날은 걷기로 몸을 풀어요
   }
   const drMin = (dr) => dr.reduce((a, t) => a + +((/(\d+)분/.exec(t) || [0, 0])[1]), 0);
@@ -131,7 +131,7 @@
 
   // 편한 날의 내용만 바꿔요 (거리·강도 표시·이름표는 그대로): k = kinds.js의 종류 하나
   function easyRun(s, k, R, long) {
-    const { e, D, wkm, wu, str } = runBase(s, R), rec = s.lvl === 1, pc = rec ? e * 1.12 : e, km = Math.max(0.5, r1(D - wkm)), ms = Math.max(5, Math.round((km * pc) / 60));
+    const { e, D, wkm, wu, str } = runBase(s, R, 1), rec = s.lvl === 1, pc = rec ? e * 1.12 : e, km = Math.max(0.5, r1(D - wkm)), ms = Math.max(5, Math.round((km * pc) / 60));
     let dr = rec || long ? [] : keep(s, /^드릴:/), r; if (k.drill && dr.length) dr = ["드릴: 러닝 드릴 10분 — A스킵 · B스킵 · 하이니 · 버트킥 각 30m × 2"];
     if (!long) r = k.go(ms, km, { e, pc, txt: rec ? "# 아주 천천히" : "E 페이스 #" });
     else {
@@ -258,7 +258,7 @@
       const g = grp(s), j = seq[g] || 0; seq[g] = j + 1;
       if ((s.steps || []).some((t) => /리듬/.test(t)) && !swim) return; // 대회 리듬이 들어간 날은 그대로
       if (run && sum(zonesOf(s).slice(2)) > 1 && !/스트라이드|스프린트/.test(s.steps.join())) return; // 롱런 끝의 M 페이스처럼 일부러 넣은 강한 구간은 그대로
-      let min; if (run) { const b = runBase(s, o.R), pc = s.lvl === 1 ? b.e * 1.12 : b.e; min = Math.round((Math.max(0.5, b.D - b.wkm) * pc) / 60); } else if (swim) min = swMain(s.steps.find((t) => MAIN1.test(t)) || ""); else { if (!s.zwift) return; const M = Math.max(30, s.minutes); min = M - 10 - cdOf(M); }
+      let min; if (run) { const b = runBase(s, o.R, 1), pc = s.lvl === 1 ? b.e * 1.12 : b.e; min = Math.round((Math.max(0.5, b.D - b.wkm) * pc) / 60); } else if (swim) min = swMain(s.steps.find((t) => MAIN1.test(t)) || ""); else { if (!s.zwift) return; const M = Math.max(30, s.minutes); min = M - 10 - cdOf(M); }
       const L = LIST[g] || KD.SWIM_E, q = { a: o.a, n: cnt[g], j, min, lv: o.lv, hot: o.hot, calm: o.calm, after: hard(s.day - 1) || (s.day === first && days.length > 2), before: hard(s.day + 1), indoor: o.indoor, open: o.open, used: (used[g] = used[g] || new Set()) };
       const k = KD.pick(L, q), t0 = s.steps.slice();
       if (run) { easyRun(s, k, o.R, g === "long"); finish(s, o.cx); if (o.maf) s.targets = (s.targets || []).filter((t) => !/페이스/.test(t)); }
