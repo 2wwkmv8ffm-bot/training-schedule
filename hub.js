@@ -683,7 +683,8 @@
   function fitHome() {
     const box = $("homeBody"), bar = document.querySelector(".tabbar");
     if (!box.offsetWidth || !bar) return;
-    for (const lv of ["", "hm-s1", "hm-s1 hm-s2", ""]) { box.className = lv; if (fitHomeAt(box, bar)) return; }
+    for (const lv of ["", "hm-s1", "hm-s1 hm-s2", ""]) { box.className = lv; if (fitHomeAt(box, bar)) break; }
+    TS.ui.fitNames(box);
   }
   function fitHomeAt(box, bar) { // 딱 맞으면 true
     const g = box.querySelector(".hm-g");

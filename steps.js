@@ -140,6 +140,10 @@
       .replace(/\s*[,(]\s*세트 사이\s*([^,()]+)\)?/, (q, v) => { S.notes.push(`세트 사이 ${v.trim()}`); return ""; })
       .replace(/[,\s]*\(?휴식\s*([\d~]+초)\)?/, (q, v) => { S.go.push(`휴식 ${v}`); return ""; })
       .replace(/(,\s*|\(\s*)사이\s+(?!회복 합계)([^,()—]+?)\s*(?=[),]|$)/, (q, a, v) => { S.go.push(`사이 ${v}`); return a[0] === "(" ? "(" : ""; });
+    { // 자전거에서 이어서 하는 구간들: "2분 @ 120W / 2분 @ 85W · 90rpm / …"
+      const a = sp === "bike" && / \/ /.test(w) && !/회\s*×/.test(w) ? split(w, " / ") : [];
+      if (a.length > 1 && a.every(wattOf)) { S.loop = a; const n = a.reduce((q, x) => q + secOf(wattOf(x).t), 0); S.tot = `${Math.floor(n / 60)}분${n % 60 ? ` ${n % 60}초` : ""}`; return S; }
+    }
     const tails = split(w, " — "); w = tails.shift() || "";
     const more = split(w, " · "); w = pull(more.shift() || "").replace(/^○/, "");
 
@@ -155,6 +159,10 @@
     else if ((m = /^(\d+)회\s*×\s*\((.+)\)$/.exec(w))) { S.set = `${m[1]}회 반복`; S.loop = split(m[2], " / "); w = ""; } // 자전거 인터벌
     else if ((m = /^(.+?)\s*\/\s*(.+?)\s*×\s*(\d+)회$/.exec(w))) { S.set = `${m[3]}회 반복`; S.loop = [m[1], m[2]]; const q = /([\d.]+)\s?(km|m)/.exec(m[1]); if (q) S.tot = dist(num(q[1]) * (q[2] === "km" ? 1000 : 1) * +m[3], sp); w = ""; } // 파틀렉
     else if ((m = /(사다리|피라미드)\s+([\d-]+m)(?:\s*×\s*(\d+)세트)?/.exec(w))) { S.set = m[2]; if (m[3]) S.notes.unshift(`${m[3]}세트`); S.kind = m[1]; w = w.replace(m[0], ""); }
+    else if (sp === "run" && (m = /\(((?:[\d.]+(?:km|m))(?: \+ [\d.]+(?:km|m))+)\)\s*×\s*(\d+)세트/.exec(w))) { // 달리기 사다리: "(1km + 800m + 600m) × 2세트"
+      const a = m[1].split(" + "); S.set = a.join(" → "); if (+m[2] > 1) S.notes.unshift(`${m[2]}세트`);
+      S.tot = dist(a.reduce((q, x) => q + parseFloat(x) * (/km$/.test(x) ? 1000 : 1), 0) * +m[2], sp); w = w.replace(m[0], "");
+    }
     else if (/^(워밍업|쿨다운)/.test(label) && split(w, "+").length > 1) { const q = /([\d.,]+)\s?(km|m)\b/.exec(w) || /(\d+)(분)/.exec(w); if (q) { const all = sp === "swim" ? [...w.matchAll(/(\d+)m(?:\s*×\s*(\d+))?/g)].reduce((a, x) => a + +x[1] * +(x[2] || 1), 0) : 0; S.tot = all ? big(all) : q[1] + q[2]; } } // 여러 가지를 이어서 할 땐 글 그대로
     else if ((m = /((?:\d+~)?\d[\d,]*(?:\.\d+)?)\s?(km|m|분|초)\s*×\s*(\d+)(?:회)?((?:\s*\+\s*\d+\s?(?:km|m))?)/.exec(w))) {
       const n = num(m[1].replace(/^\d+~/, "")), u = m[2], r = +m[3], add = /(\d+)\s?(km|m)/.exec(m[4]);
@@ -236,7 +244,7 @@
     if (LAZY.test(S.body)) return 1;
     if (S.label === "대회") return lvl || 5;
     if (S.pw) return Math.min(5, S.pw.z || (ftp && window.BIKELIB ? BIKELIB.zoneOf((parseInt(S.pw.w, 10) / ftp) * 100) : 1));
-    if (S.loop && ftp && window.BIKELIB && /@/.test(S.raw)) return Math.min(5, Math.max(...S.loop.map((x) => BIKELIB.zoneOf(((/@\s*(\d+)W/.exec(x) || [0, 0])[1] / ftp) * 100))));
+    if (S.loop && ftp && window.BIKELIB && /@/.test(S.raw)) return Math.min(5, Math.max(...S.loop.map((x) => BIKELIB.zoneOf(((wattOf(x) || { v: 0 }).v / ftp) * 100))));
     let G = null; try { G = window.GRAPH && GRAPH.build([S.raw], sp, lvl); } catch (e) { /* 그래프로 못 그리는 줄 */ }
     if (G) { const q = {}; G.blocks.forEach((b) => { if (b.rest) return; const z = Math.max(1, Math.min(5, Math.ceil(b.lv - 0.5))); q[z] = (q[z] || 0) + b.m; }); const k = Object.keys(q).sort((a, b) => q[b] - q[a])[0]; if (k) return +k; }
     if (/^(워밍업|쿨다운|스컬링|드릴|회복|휴식)/.test(S.label)) return 1;
@@ -256,9 +264,20 @@
     const aim = R.map((r, i) => (F[i].aim ? `<span>${esc(r.k)} <b>${esc(F[i].aim.replace("/100m", ""))}</b></span>` : "")).join("");
     return `<table class="tl-t"><tr><th></th><th>강도</th><th>심박</th><th>힘든 정도</th></tr>${R.map((r, i) => `<tr><td>${esc(r.k)}</td><td>${chip(r.z[0], r.z[1])}</td><td>${F[i].hr}</td><td>${F[i].rpe}</td></tr>`).join("")}</table>${aim ? `<div class="tl-a"><em>${/\/100m$/.test(F[0].aim) ? "100m당" : "속도"}</em>${aim}</div>` : ""}`;
   }
+  // "2분 @ 180W→210W · 90rpm" → 시간·와트(시작·끝·가운데)·회전수
+  function wattOf(x) { const m = /^([\d분초\s]+)@\s*(\d+)W(?:→(\d+)W)?(?:\s*·\s*(\d+)rpm)?$/.exec(x); return m ? { t: m[1].trim(), a: +m[2], b: +m[3] || 0, v: m[3] ? (+m[2] + +m[3]) / 2 : +m[2], r: +m[4] || 0 } : null; }
+  const secOf = (t) => (+(/(\d+)분/.exec(t) || [0, 0])[1]) * 60 + +(/(\d+)초/.exec(t) || [0, 0])[1];
   function loopHtml(S, ftp) {
     if (!S.loop) return "";
-    if (S.loop.every((x) => /^[\d분초\s]+@\s*\d+W$/.test(x))) return `<table class="tl-t"><tr><th>시간</th><th>강도</th><th>파워</th></tr>${S.loop.map((x) => { const [a, b] = x.split("@"), v = parseInt(b, 10), z = ftp && window.BIKELIB ? BIKELIB.zoneOf((v / ftp) * 100) : 0; return `<tr><td>${esc(a.trim())}</td><td>${z ? chip(Math.min(5, z)) : ""}</td><td>${v}W</td></tr>`; }).join("")}</table>`;
+    const W = S.loop.map(wattOf);
+    if (W.every(Boolean)) {
+      const t = W[0].t, L = W[W.length - 1], same = W.length > 5 && W.slice(0, -1).every((x) => x.t === t), ar = (a, u) => `${a.slice(0, -1).map((x) => `<b>${x}</b> → `).join("")}<span class="nw"><b>${a[a.length - 1]}</b>${u}</span>`;
+      const two = (k, v) => `<i>${k}</i><span>${v}</span>`; // 같은 시간씩 이어지는 긴 줄은 한 줄로 (표로 그리면 너무 길어요)
+      if (same && W.every((x, i) => x.b && (!i || x.a === W[i - 1].b))) { const e = L.t !== t; return `<div class="tl-oe w">${two(`${esc(t)}씩`, ar([W[0].a, ...(e ? W.slice(0, -1) : W).map((x) => x.b)], "W"))}${e ? two(`끝 ${esc(L.t)}`, ar([L.a, L.b], "W")) : ""}</div>`; }
+      if (same && L.t === t && W.every((x) => x.r && !x.b && x.a === W[0].a)) return `<div class="tl-oe w">${two("파워", ar([W[0].a], "W"))}${two(`${esc(t)}씩`, ar(W.map((x) => x.r), "rpm"))}</div>`;
+      const rpm = W.some((x) => x.r);
+      return `<table class="tl-t"><tr><th>시간</th><th>강도</th>${rpm ? "<th>회전수</th>" : ""}<th>파워</th></tr>${W.map((x) => { const z = ftp && window.BIKELIB ? BIKELIB.zoneOf((x.v / ftp) * 100) : 0; return `<tr><td>${esc(x.t)}</td><td>${z ? chip(Math.min(5, z)) : ""}</td>${rpm ? `<td>${x.r ? `${x.r}rpm` : ""}</td>` : ""}<td>${x.a}${x.b ? `→${x.b}` : ""}W</td></tr>`; }).join("")}</table>`;
+    }
     return `<div class="tl-oe">${S.loop.map((x) => { const m = /^([\d.]+\s?(?:km|m|분|초))\s*(.+)$/.exec(x); return m ? `<i>${esc(m[1])}</i><span>${rich(m[2])}</span>` : `<i>·</i><span>${rich(x)}</span>`; }).join("")}</div>`;
   }
   const listHtml = (S) => (S.drills ? `<div class="tl-d${S.drills.some((x) => x.g) ? " g" : ""}">${S.drills.map((x, i) => `<span${x.on ? ' class="on"' : ""}><i>${i + 1}</i><b>${esc(x.n)}${x.tag ? ` <em>${x.tag}</em>` : ""}</b>${x.g ? `<small>${esc(x.g)}</small>` : ""}</span>`).join("")}</div>` : "")

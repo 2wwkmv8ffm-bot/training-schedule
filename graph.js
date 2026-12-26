@@ -167,7 +167,8 @@
       for (let i = 0, c = Math.round(tot / one); i < c; i++) rep(one, 2, i === c - 1, 1.2);
       return { name: "드릴", out };
     }
-    const top = /최대 노력|스프린트|빠르게/.test(label + body) && !zoneIn(body) ? 5 : /레이스 페이스/.test(body) ? Math.max(4, base || 4) : /CSS/.test(body) ? 3 : /개인혼영/.test(label) ? 3 : /^(기술|킥|풀)/.test(label) ? 2 : base || 2;
+    const soft = (label + body).replace(/(?:조금|점점) 빠르게/g, ""); // '조금 빠르게'·'점점 빠르게'는 전력이 아니에요
+    const top = /최대 노력|스프린트|빠르게/.test(soft) && !zoneIn(body) ? 5 : /점점 빠르게/.test(body) && !zoneIn(body) ? Math.max(3, base || 0) : /레이스 페이스/.test(body) ? Math.max(4, base || 4) : /CSS/.test(body) ? 3 : /개인혼영/.test(label) ? 3 : /^(기술|킥|풀)/.test(label) ? 2 : base || 2;
     const setRest = clock((/세트 사이\s*([^)\],]*)/.exec(body) || [])[1] || "") || 1;
     // 피라미드·사다리: 50-50-100-…m (× 2세트)
     let m = /(\d+(?:-\d+){2,})m(?:\s*×\s*(\d+)세트)?/.exec(body);

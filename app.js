@@ -314,7 +314,7 @@
     const n = TS.parseNotes && TS.parseNotes(s); if (!n) return [];
     let b = [];
     if (n.ride && n.ride.segs && window.BIKELIB) window.BIKELIB.blocksOf(n.ride.segs).forEach((x) => { // 자전거는 와트 구간 그대로 (같은 강도가 이어지면 한 덩어리)
-      const lv = x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5, p = b[b.length - 1];
+      const lv = x.wu || x.cd || x.p < 56 ? 1 : x.p < 76 ? 2 : x.p < 91 ? 3 : x.p < 106 ? 4 : 5, p = b[b.length - 1];
       if (p && p.lv === lv) p.m += x.m; else b.push({ m: x.m, lv });
     });
     else if (s.category !== "사이클") { const G = window.GRAPH && window.GRAPH.build(n.steps, s.category, n.z); if (G) b = G.view; }
@@ -329,7 +329,17 @@
     return b.length ? `<span class="dc-g" aria-hidden="true">${barsHtml(b)}</span>` : "";
   }
   // 📅 계획 탭은 한 화면에 딱 맞게: 남는 높이를 재서 달력 칸 높이와 아래 카드 크기를 정해요 (탭바 뒤로 잘려 보이는 부분이 없게)
-  function fitPlan() {
+  // 긴 훈련 이름은 잘리지 않게 글자를 조금 줄여요 (줄 높이는 그대로라 카드 크기는 안 변해요)
+  function fitNames(root) {
+    root.querySelectorAll(".dc-b > b, .wr-b > b, .wr-b > span").forEach((el) => {
+      el.style.fontSize = el.style.lineHeight = ""; const w = el.clientWidth, over = el.scrollWidth;
+      if (!w || over <= w) return;
+      const c = getComputedStyle(el), fs = parseFloat(c.fontSize);
+      el.style.lineHeight = c.lineHeight; el.style.fontSize = `${Math.max(fs * 0.62, Math.min(12.5, fs * 0.9), Math.floor((fs * w / over) * 4) / 4 - 0.25)}px`;
+    });
+  }
+  function fitPlan() { fitPlanSize(); const w = $("week"); if (w && w.offsetWidth) fitNames(w); }
+  function fitPlanSize() {
     const week = $("week"), wk = week && week.querySelector(".wk"), bar = document.querySelector(".tabbar");
     if (!wk || !week.offsetWidth) return;
     const barTop = (bar && parseFloat(getComputedStyle(bar).bottom) || 14) + (bar ? (bar.classList.contains("tb-mini") ? 64 : bar.offsetHeight) : 0);
@@ -832,7 +842,7 @@
   window.TS = {
     spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
     // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
-    ui: { subLine, svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, barsHtml, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s, at) => openView(s, at), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
+    ui: { fitNames, subLine, svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, barsHtml, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s, at) => openView(s, at), done: (s) => toggleDone(s), add: (d) => openForm(null, d),
       act: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return { ico: spIco(c || "기타"), col: SPCOL[c] || "#a5b4fc" }; }, // 기록(활동)의 종목 아이콘·색
       em: (k) => { const c = { run: "러닝", bike: "사이클", swim: "수영" }[k]; return `<span class="sp-em" style="color:${SPCOL[c]}">${spIco(c)}</span>`; } }, // 글자 옆에 붙이는 종목 아이콘 (달력과 같은 그림)
     db, SPORTS, COLORS, DAYS, TABLE, ACT_SPORTS, store,

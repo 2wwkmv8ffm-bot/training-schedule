@@ -20,7 +20,7 @@ for (let q = 0; q < N; q++) {
     if (/undefined|NaN|null|\[object/.test(out)) { err++; console.log("이상한 글자", a.steps); }
     a.steps.forEach((t) => {
       if (/^합계|^요약/.test(t)) return;
-      const miss = tok(t.replace(/홀=/g, "홀수 ").replace(/짝=/g, "짝수 ").replace(/\bz(?=\d)/g, "Z")).filter((x) => !SKIP.test(x) && !have.has(x) && !flat.includes(x));
+      const miss = tok(t.replace(/ × 1세트/, "").replace(/홀=/g, "홀수 ").replace(/짝=/g, "짝수 ").replace(/\bz(?=\d)/g, "Z")).filter((x) => !SKIP.test(x) && !have.has(x) && !flat.includes(x));
       if (miss.length) (bad[miss.join(" ")] = bad[miss.join(" ")] || [0, t])[0]++;
     });
   }
