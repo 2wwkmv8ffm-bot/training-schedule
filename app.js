@@ -347,8 +347,9 @@
     else {
       h = H("big"); if (h + nE * 38 + nF * 70 > room) h = H(""); if (h + nE * 34 + nF * 55 > room) h = H("xs");
       const left = room - h;
-      ch = nF ? Math.max(54, Math.min(86, Math.floor((left - nE * 38) / nF))) : 75;
-      eh = nE ? Math.max(34, Math.min(nF ? 58 : 75, Math.floor((left - nF * ch) / nE))) : 40;
+      // 자리가 남으면 달력을 더 키워서 아래 카드까지 채워요 (훈련 있는 주 먼저, 없는 주도 54까지는 같이)
+      ch = nF ? Math.max(54, Math.min(86, Math.floor((left - nE * 38) / nF)), Math.min(110, Math.floor((left - nE * 54) / nF))) : 96;
+      eh = nE ? Math.max(34, Math.min(nF ? 88 : 96, Math.floor((left - nF * ch) / nE))) : 40;
     }
     week.style.setProperty("--ch", Math.max(ch, 54) + "px"); week.style.setProperty("--eh", eh + "px");
     const used = h + nF * ch + nE * eh;

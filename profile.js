@@ -827,7 +827,7 @@
     const wk = race ? Math.max(1, Math.round((new Date(race.date + "T00:00:00") - new Date()) / (7 * 864e5))) : 0;
     let bar = ""; try { const z = TS.mix && window.ZONE && profile.zoneMix !== "off" && TS.mix.recOf(profile, 0); if (z) bar = window.ZONE.zRows([{ z, on: 1 }]); } catch (e) { /* 막대 없이 */ }
     const cell = (a, b) => `<p><span>${a}</span><b>${b}</b></p>`;
-    $("wzBody").innerHTML = `<div class="dn"><h2>딱 맞는 훈련 계획이<br>준비됐어요!</h2><div class="dn-c"><div class="dn-t">${TS.ic(L ? L.ic : "race")}<small>${L ? `내 레벨 ${L.lv}` : "내 종목"}</small><b>${esc(L ? L.name : profile.sport)}</b>${TS.coachArt("full")}</div>
+    $("wzBody").innerHTML = `<div class="wz-dn"><h2>딱 맞는 훈련 계획이<br>준비됐어요!</h2><div class="dn-c"><div class="dn-t">${TS.ic(L ? L.ic : "race")}<small>${L ? `내 레벨 ${L.lv}` : "내 종목"}</small><b>${esc(L ? L.name : profile.sport)}</b>${TS.coachArt("full")}</div>
       <div class="dn-g">${cell("종목", esc(profile.sport))}${cell("목표", esc(g.name))}${cell("대회", wk ? `${wk}주 뒤` : "없음")}${cell("횟수", `주 ${profile.days.length}회`)}${cell("한 주 시간", minLabel(tot))}${cell("쉬운 훈련", `${lo}%`)}</div>${bar}</div></div>`;
     $("wizard").querySelector(".ov-foot").style.display = ""; $("wzSkip").hidden = true; $("wzNext").textContent = "내 계획 보기"; wzDone = true; wzBox().scrollTop = 0;
     fitStep(); requestAnimationFrame(fitStep);
