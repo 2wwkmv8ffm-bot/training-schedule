@@ -213,12 +213,14 @@
     if (fresh || !profile || syncBusy || profile.holdSync || !(TS.auth && TS.auth.user)) return;
     const k = "zone.planV." + TS.auth.user.id;
     // ⚖️ 강도 비율 표로 바뀐 버전(7): 훈련 종류까지 달라져서, 달력에 넣은 기간만큼 한 번 새로 짜요 (계정에 표시를 남겨 다시 하지 않음 · 완료한 날과 코치로 바꾼 날은 그대로)
-    if (+(profile.planV || 0) < 7) {
+    //    철인3종은 버전 8도: 달리기가 하루에 몰리지 않게 요일이 달라져요
+    const tri8 = +(profile.planV || 0) === 7 && sportKey(profile.sport) === "tri";
+    if (+(profile.planV || 0) < 7 || tri8) {
       fresh = true;
       {
         const { data: a, error: e0 } = await TS.mine(db.from(TS.TABLE).select("id").eq("completed", false)).gte("date", iso(new Date())).like("notes", "[자동 계획]%");
         if (e0) { fresh = false; return; }
-        if ((a || []).length) { await applyPlanToCalendar(); toastP("강도 비율이 훈련 방식에 맞게 바뀌어 달력을 새로 짰어요"); TS.reload(); }
+        if ((a || []).length) { await applyPlanToCalendar(); toastP(tri8 ? "달리기가 하루에 몰리지 않게 달력을 새로 짰어요" : "강도 비율이 훈련 방식에 맞게 바뀌어 달력을 새로 짰어요"); TS.reload(); }
       }
       const p = clone(profile); p.planV = E.PLAN_V; await saveProfile(p); profile = p; try { localStorage.setItem(k, E.PLAN_V); } catch (e) { /* 무시 */ }
       return;
@@ -1214,6 +1216,11 @@
         <button type="button" class="fl-n" data-${nav}="${nav === "mo" ? 4 : 1}" ${nextOff ? "disabled" : ""} aria-label="다음">${svgP('<path d="M9 5l7 7-7 7"/>')}</button></div>
       <div class="fl-sum">${bigTime(total)}</div>${curve}`;
   }
+  // 🏃 철인3종: 하루 시간에 다 안 들어가는 달리기는 억지로 넣지 않고 알려 줘요 (engine.js runCut)
+  function cutNote(Ws) {
+    const c = Ws.map((w) => w.runCut).filter((r) => r && r.want - r.got >= 1).sort((a, b) => b.want - a.want)[0];
+    return c ? `<p class="fl-cut">한 주 달리기 ${Math.round(c.want)}km 중 ${Math.round(c.got)}km만 넣었어요. 더 하려면 운동하는 날이나 하루 시간을 늘려 주세요.</p>` : "";
+  }
   // 훈련량 곡선: pts = [{ v: 분, l: 아래 글자, race }] — 0분부터 실제 비율로 그려요
   function flowCurve(pts) {
     const W = 350, H = innerHeight < 720 ? 40 : 112, n = pts.length, mx = Math.max(...pts.map((q) => q.v), 1), pad = 9;
@@ -1372,7 +1379,7 @@
   function renderWeekTab() {
     const W = plan.week(weekIdx), byDay = DAY.map((l, k) => ({ l, v: W.sessions.filter((s) => s.day === k).reduce((a, s) => a + (s.minutes || 0), 0), race: W.sessions.some((s) => s.day === k && s.type === "Race") }));
     const rows = W.sessions.map((s) => flowDay(s, W)).join("") || '<p class="hint">훈련 요일이 없어요.</p>';
-    return { top: flowTop(W.start, addDays(W.start, 6), "wk", weekIdx === 0, weekIdx >= 51, W.total, flowCurve(byDay)), Ws: [W], add: `${weekIdx}:1`, cta: weekIdx === 0 ? "달력에 이번 주 넣기" : "달력에 이 주 넣기",
+    return { top: flowTop(W.start, addDays(W.start, 6), "wk", weekIdx === 0, weekIdx >= 51, W.total, flowCurve(byDay)) + cutNote([W]), Ws: [W], add: `${weekIdx}:1`, cta: weekIdx === 0 ? "달력에 이번 주 넣기" : "달력에 이 주 넣기",
       list: `${W.prep && W.prep.advice ? W.prep.advice.map((a) => `<details class="prep-box"><summary><b>🏁 ${esc(a.stage)}</b> <span class="hint">코치 안내 보기</span></summary><p style="margin:8px 0 0;font-weight:700">${esc(a.title.replace(/^🏁\s*/, ""))}</p><ul>${a.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`).join("") : ""}
       <div class="fl-list">${rows}</div>
       <details class="card plan-more">
@@ -1392,7 +1399,7 @@
   const wkPts = (list) => list.map((w) => ({ v: w.total, l: `${w.i + 1}주`, race: !!w.races.length }));
   function renderMonthTab() {
     const weeks = [0, 1, 2, 3].map((k) => monthIdx + k).filter((i) => i < 52).map((i) => plan.week(i));
-    return { top: flowTop(weeks[0].start, addDays(weeks[weeks.length - 1].start, 6), "mo", monthIdx === 0, monthIdx + 4 >= 52, weeks.reduce((a, w) => a + w.total, 0), flowCurve(wkPts(weeks))),
+    return { top: flowTop(weeks[0].start, addDays(weeks[weeks.length - 1].start, 6), "mo", monthIdx === 0, monthIdx + 4 >= 52, weeks.reduce((a, w) => a + w.total, 0), flowCurve(wkPts(weeks))) + cutNote(weeks),
       Ws: weeks, add: `${monthIdx}:4`, cta: "달력에 4주 넣기", list: `<div class="fl-list">${flDow}${weeks.map((w) => flowWeek(w, weeks)).join("")}</div>` };
   }
 

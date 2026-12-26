@@ -1607,6 +1607,8 @@
     const dO = p.dayOpts || {};
     const avail = (d) => num((dO[d] || {}).min) || sMin;          // 그날 가능한 시간
     const pref = (d) => (dO[d] || {}).pref || "auto";               // hard / easy / auto
+    // 🏃 철인3종 달리기 하루 한도(km): 그날 고른 시간만큼, 길어도 2시간 30분 — 요일이 적은데 주간 거리를 많이 적어도 하루에 몰지 않아요 (사용자 결정)
+    const triRunKm = (min) => Math.min(35, (Math.min(150, min) * 60) / (ctx.run ? (ctx.run.E[0] + ctx.run.E[1]) / 2 : 360));
     const fixedDisc = (d) => { const x = (dO[d] || {}).disc; return tri && x && x !== "auto" ? x : null; };
     // 🚴🏃 브릭 종목 분배: 직접 입력(분)이 있으면 그 비율, 없으면 각 자리의 기본값(보통 자전거 0.7 : 달리기 0.3)
     const brickFrac = (d, defB, defR) => { const o = dO[d] || {}; if (o.disc === "brick" && o.brickSplit === "manual") { const b = num(o.brickBike), r = num(o.brickRun); if (b > 0 && r > 0) return { bike: b / (b + r), run: r / (b + r) }; } return { bike: defB, run: defR }; };
@@ -1784,7 +1786,7 @@
       // 설정한 주간 거리를 하루에 몰지 않게: 하루 거리가 너무 많은 종목에 요일을 더 줘요
       const VV = p.volume || {};
       const df = phase === "taper" ? 0.6 : phase === "race" ? 0.4 : phase === "trans" ? 0.5 : wk.recovery ? 0.7 : 1;
-      const capD = { swim: 4000, bike: 100, run: 21 };
+      const capD = { swim: 4000, bike: 100, run: Math.min(21, triRunKm(days.reduce((a, d) => a + avail(d), 0) / n)) };
       const cntOf = (x) => days.filter((d) => plan[d][0] === x || (plan[d][0] === "brick" && x !== "swim")).length;
       const perOf = (x, c = cntOf(x)) => (num(VV[x]) ? (num(VV[x]) * df) / Math.max(1, c) : 0);
       for (let it = 0; it < 6; it++) {
@@ -1998,7 +2000,7 @@
       const estMin = (o) => (o.swim ? ((o.swim / 100) * (css + 15)) / 60 + 4 : 0) + (o.bike ? (o.bike / 26) * 60 : 0) + (o.run ? (o.run * ePace) / 60 + 8 : 0); // 달리기는 드릴·천천히 하는 워밍업 몫 8분을 더해요
       const need = units.reduce((a, u) => a + (sessDist[u.k] ? estMin(sessDist[u.k]) : 0), 0);
       const cap = budget * 1.1;
-      // ✅ 문진표에 직접 적은 주간 거리는 시간 때문에 줄이지 않아요 (계획의 기준은 내가 적은 거리) — 시간이 모자라면 알려만 줘요
+      // ✅ 문진표에 직접 적은 주간 거리는 시간 때문에 줄이지 않아요 (계획의 기준은 내가 적은 거리) — 시간이 모자라면 알려만 줘요 (철인3종 달리기만 아래 하루 한도에서 줄여요)
       //    직접 적지 않아 앱이 추정한 종목만 시간에 맞춰 줄여요
       if (need > cap && need > 0) {
         const est = estV.filter((x) => targets[x]);
@@ -2148,10 +2150,21 @@
     }
 
     // 🛡️ 하루 안전 한도: 적은 거리가 많고 그 종목 날이 적어도 한 번에 이 거리를 넘기지 않아요 (넘치는 만큼은 빼고 알려 줘요)
-    [["run", 35], ["bike", 180], ["swim", 6000]].forEach(([x, MX]) => {
-      let cutX = 0;
-      units.forEach((u) => { const o = sessDist[u.k]; if (o && o[x] > MX) { cutX += o[x] - MX; if (hiPlan[u.k] && hiPlan[u.k][x] != null) hiPlan[u.k][x] = Math.min(hiPlan[u.k][x], x === "run" && oneRun ? RUN_ONE : MX * (x === "swim" && bigOK && lvOf(x) >= 9 ? 0.7 : 0.3)); o[x] = MX; } });
-      if (cutX > 0) { targets[x] = Math.max(0, (targets[x] || 0) - cutX); if (x === "run" && oneRun) units.forEach((u) => { if (hiPlan[u.k] && hiPlan[u.k].run != null) hiPlan[u.k].run = Math.min(hiPlan[u.k].run, targets.run * oneRun); }); if (x !== "bike") notes.push(`🛡️ ${x === "run" ? "달리기는" : "수영은"} 하루 ${fmtVol(x, MX)}까지만 넣었어요. 적은 거리를 다 채우려면 ${DISC[x].name} 요일을 늘려 주세요.`); }
+    let runCut = null; // 철인3종: 하루 한도 때문에 못 넣은 달리기가 있으면 { want: 이번 주 목표, got: 넣은 거리 }
+    [["run", 35], ["bike", 180], ["swim", 6000]].forEach(([x, MX0]) => {
+      const byTime = x === "run" && tri, was = targets[x] || 0; let cutX = 0;
+      const maxOf = (u) => (byTime && u.p[0] === "run" ? triRunKm(u.s ? num((dO[u.d] || {}).min2) || 45 : avail(u.d)) : MX0);
+      units.forEach((u) => { const o = sessDist[u.k], MX = maxOf(u); if (o && o[x] > MX) { cutX += o[x] - MX; if (hiPlan[u.k] && hiPlan[u.k][x] != null) hiPlan[u.k][x] = Math.min(hiPlan[u.k][x], x === "run" && oneRun ? RUN_ONE : MX * (x === "swim" && bigOK && lvOf(x) >= 9 ? 0.7 : 0.3)); o[x] = MX; } });
+      if (byTime && cutX > 0) units.forEach((u) => { // 자리가 남은 다른 달리기 날로 먼저 옮겨요 (대회 앞뒤·테스트 날은 빼고)
+        const o = sessDist[u.k];
+        if (cutX <= 0 || !o || !o.run || u.p[0] !== "run" || RD[u.d] || ["Opener", "Test", "Rec"].includes(u.p[1])) return;
+        const add = Math.max(0, Math.min(cutX, maxOf(u) - o.run)); o.run += add; cutX -= add;
+      });
+      if (cutX < 0.05) return;
+      targets[x] = Math.max(0, was - cutX);
+      if (x === "run" && oneRun) units.forEach((u) => { if (hiPlan[u.k] && hiPlan[u.k].run != null) hiPlan[u.k].run = Math.min(hiPlan[u.k].run, targets.run * oneRun); });
+      if (byTime) { ratioScore += (4 * cutX) / was; if (estV.includes(x)) return; runCut = { want: was, got: targets.run }; notes.push(`🛡️ 하루 달리기는 고른 훈련 시간에 맞춰서 이번 주 ${fmtVol("run", was)} 중 ${fmtVol("run", targets.run)}만 넣었어요. 더 하려면 운동하는 날이나 하루 시간을 늘려 주세요.`); return; }
+      if (x !== "bike") notes.push(`🛡️ ${x === "run" ? "달리기는" : "수영은"} 하루 ${fmtVol(x, MX0)}까지만 넣었어요. 적은 거리를 다 채우려면 ${DISC[x].name} 요일을 늘려 주세요.`);
     });
     // 📏 너무 짧은 훈련이 나오지 않게: 달리기 2km · 수영 400~800m보다 짧은 날은 긴 날에서 조금씩 가져와요 (주간 합계는 그대로)
     //    앱이 추정한 거리인데 나눌 거리 자체가 모자라면 그만큼만 더해요 (직접 적은 거리는 그 거리 안에서만)
@@ -2871,7 +2884,7 @@
       const wkm = round1(weekKm);
       notes.push(`이번 주 달리기 약 ${wkm}km 기준: T 최대 ${round1(Math.max(2, wkm * 0.1))}km · I 최대 ${round1(Math.max(2, Math.min(wkm * 0.08, 10)))}km · R 최대 ${round1(Math.max(1.2, Math.min(wkm * 0.05, 8)))}km · 롱런 ${wkm < 64 ? 30 : 25}% 이하`);
     }
-    return { sessions, notes, weekKm, targets, ratio: ratioWeek ? ratio : null, ratioScore, prep };
+    return { sessions, notes, weekKm, runCut, targets, ratio: ratioWeek ? ratio : null, ratioScore, prep };
   }
 
   const ENV_NOTE = {
@@ -3088,7 +3101,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "7", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "8", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };
