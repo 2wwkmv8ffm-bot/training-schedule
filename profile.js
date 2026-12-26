@@ -416,6 +416,33 @@
   const dayMin = (d) => num(((draft.dayOpts || {})[d] || {}).min) || num(draft.sessionMin) || 60;
   const isTwice = (o) => !!(o.twice || o.slot === "both"); // 하루 2번 (옛 'both' 호환)
   const dayTotal = (d) => { const o = (draft.dayOpts || {})[d] || {}; return dayMin(d) + (isTwice(o) ? num(o.min2) || 45 : 0); };
+  // 🏅 철인3종: 그날 하는 방식 — 한 종목(one) · 두 종목 이어서(link) · 두 번 나눠서(two)
+  //  이어서: 자전거·달리기끼리는 disc="brick"(훈련 하나), 수영으로 시작하면 twice + link(훈련 둘, 같은 시간대). 시간은 따로 안 바꾸면 5:5(사용자 결정)
+  const howOf = (o) => (isTwice(o) ? (o.link ? "link" : "two") : o.disc === "brick" ? "link" : "one");
+  const half = (T) => { const b = Math.floor(T / 10) * 5; return [T - b, b]; };
+  function legsOf(d) { // 이어서 하는 날: 순서 · 종목마다 몇 분 · 합계
+    const o = (draft.dayOpts || {})[d] || {}, brick = !isTwice(o);
+    const order = brick ? (o.brickOrder === "run_bike" ? "run_bike" : "bike_run") : `${o.disc}_${o.disc2}`, xs = order.split("_");
+    const man = brick && o.brickSplit === "manual" && num(o.brickBike) && num(o.brickRun), m = brick ? (man ? { bike: num(o.brickBike), run: num(o.brickRun) } : null) : null;
+    const mins = brick ? (m ? xs.map((x) => m[x]) : (xs[0] === "bike" ? half(dayMin(d)) : half(dayMin(d)).reverse())) : [dayMin(d), num(o.min2) || 45], T = mins[0] + mins[1];
+    return { order, xs, mins, T, even: Math.abs(mins[0] - mins[1]) <= 5 };
+  }
+  function setLegs(d, order, mins, own) { // 순서·분을 한 번에 저장
+    const o = Object.assign({}, draft.dayOpts[d]), xs = order.split("_"), swim = xs[0] === "swim";
+    ["brickBike", "brickRun"].forEach((k) => delete o[k]);
+    if (swim) Object.assign(o, { twice: true, link: 1, disc: "swim", disc2: xs[1], min: String(mins[0]), min2: String(mins[1]), slot2: o.slot || "" });
+    else Object.assign(o, { twice: false, link: 0, disc: "brick", disc2: "auto", brickOrder: order, brickSplit: own ? "manual" : "auto", min: String(mins[0] + mins[1]) }, own ? { ["brick" + (xs[0] === "bike" ? "Bike" : "Run")]: String(mins[0]), ["brick" + (xs[1] === "bike" ? "Bike" : "Run")]: String(mins[1]) } : {});
+    draft.dayOpts[d] = o;
+  }
+  function setHow(d, how) {
+    draft.dayOpts = draft.dayOpts || {};
+    const o = Object.assign({}, draft.dayOpts[d]), was = howOf(o), T = was === "link" ? legsOf(d).T : dayMin(d); if (was === how) return;
+    if (was !== "one") { o.twice = false; o.link = 0; if (was === "two") o.slot = ""; o.disc = o.disc2 = "auto"; }
+    o.min = String(T); draft.dayOpts[d] = o; doPart = 1;
+    if (how === "link") return setLegs(d, "bike_run", half(T));
+    if (how === "two") Object.assign(o, { twice: true, link: 0, min2: "45", slot: "am", slot2: "pm", disc2: "auto" });
+    if (T === (num(draft.sessionMin) || 60)) delete o.min;
+  }
   function timeHint() {
     const n = draft.days.length, wh = num(draft.weeklyHours);
     if (!n) return "요일을 고르면 주간 훈련 시간을 계산해 드려요.";
@@ -431,15 +458,16 @@
     (draft.days || []).forEach((d) => { const oo = draft.dayOpts[d]; if (oo && oo.slot === "both") { oo.twice = true; oo.slot = "am"; oo.slot2 = oo.slot2 || "pm"; } }); // 옛 'both' → 하루 2번(오전+오후)로 이전
     const o = (d) => draft.dayOpts[d] || {};
     const sel = (d, key, opts, cur) => `<select data-dopt="${d}:${key}">${opts.map(([v, l]) => `<option value="${v}"${String(cur) === String(v) ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    const mOpt = (L, v) => [...new Set([...L, v])].sort((a, b) => a - b); // 목록에 없는 시간도 보이게
     const TIMES = [["", "상관없음"], ["dawn", "새벽"], ["am", "오전"], ["pm", "오후"], ["night", "야간"]];
-    const BRICK_MIN = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60].map((m) => [m, m + "분"]);
+    const LEG_MIN = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90];
     const PREF_ICON = { hard: TS.ic("fire", 1), easy: TS.ic("plant", 1) };
     // 📅 주간 캘린더: 쉬는 날을 누르면 운동일로 추가, 운동일을 누르면 그 날 설정으로 전환.
     if (doActiveDay == null || !draft.days.includes(doActiveDay)) doActiveDay = draft.days[0];
     const act = doActiveDay;
     const strip = `<div class="do-cal">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
-      const on = draft.days.includes(i), active = i === act, oo = o(i), twice = isTwice(oo);
-      const badge = on ? (twice ? "2회" : (PREF_ICON[oo.pref] || "") + Math.round(dayMin(i)) + "분") : "＋";
+      const on = draft.days.includes(i), active = i === act, oo = o(i), twice = isTwice(oo), lk = on && tri && howOf(oo) === "link";
+      const badge = lk ? `<span class="do-cal-l">${legsOf(i).xs.map((x) => TS.ui.em(x)).join("")}</span>` : on ? (twice ? "2회" : (PREF_ICON[oo.pref] || "") + Math.round(dayMin(i)) + "분") : "＋";
       return `<button type="button" class="do-cal-c${on ? " tr" : " rest"}${active ? " on" : ""}" data-doday="${i}" aria-pressed="${on}"><span class="do-cal-dow">${DAY[i]}</span><span class="do-cal-b">${badge}</span></button>`;
     }).join("")}</div>`;
     // 활성 요일 상세 (전환 때만 살짝 슬라이드-인) — 고른 날이 없으면 숨겨요
@@ -452,24 +480,30 @@
       const first = f("시간대", sel(d, "slot", TIMES, o(d).slot || "")) +
         f("운동 시간", sel(d, "min", SESSION_MIN.map((m) => [m, minLabel(m)]), dayMin(d))) +
         f("강도", sel(d, "pref", [["auto", "자동"], ["hard", "강하게"], ["easy", "가볍게"]], o(d).pref || "auto")) +
-        (tri ? f("종목", sel(d, "disc", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"], ["brick", "브릭"]], o(d).disc || "auto")) : "") +
-        (o(d).disc === "brick" ? f("브릭 순서", sel(d, "brickOrder", [["bike_run", "자전거→달리기"], ["run_bike", "달리기→자전거"]], o(d).brickOrder || "bike_run")) +
-          f("시간 나누기", sel(d, "brickSplit", [["auto", "자동 (7:3)"], ["manual", "직접 정하기"]], o(d).brickSplit || "auto")) +
-          (o(d).brickSplit === "manual" ? f("자전거", sel(d, "brickBike", BRICK_MIN, num(o(d).brickBike) || 40)) + f("달리기", sel(d, "brickRun", BRICK_MIN, num(o(d).brickRun) || 20)) : "") : "");
+        (tri ? f("종목", sel(d, "disc", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc || "auto")) : "");
+      const how = tri ? howOf(o(d)) : "";
+      const hb = (k, ic, l) => `<button type="button" class="${how === k ? "on" : ""}" data-dohow="${d}:${k}" aria-pressed="${how === k}"><span>${ic}</span>${l}</button>`;
+      const howRow = tri ? `<div class="do-how">${hb("one", TS.ui.em("run"), "한 종목")}${hb("link", `${TS.ui.em("bike")}${TS.ICO.chev}${TS.ui.em("run")}`, "두 종목 이어서")}${hb("two", TS.ICO.sun + TS.ICO.moon, "두 번 나눠서")}</div>` : "";
+      const linkF = how !== "link" ? "" : (() => {
+        const g = legsOf(d), leg = (i) => f(`${DISC[g.xs[i]].name}${g.even ? " (5:5)" : ""}`, sel(d, "leg" + i, mOpt(LEG_MIN, g.mins[i]).map((m) => [m, m + "분"]), g.mins[i]));
+        return f("시간대", sel(d, "slot", TIMES, o(d).slot || "")) + f("운동 시간 (합계)", sel(d, "legT", mOpt(SESSION_MIN, g.T).map((m) => [m, minLabel(m)]), g.T)) +
+          f("순서", sel(d, "legO", [["bike_run", "자전거→달리기"], ["run_bike", "달리기→자전거"], ["swim_bike", "수영→자전거"], ["swim_run", "수영→달리기"]], g.order)) +
+          f("강도", sel(d, "pref", [["auto", "자동"], ["hard", "강하게"], ["easy", "가볍게"]], o(d).pref || "auto")) + leg(0) + leg(1);
+      })();
       const second = f("시간대", sel(d, "slot2", TIMES, o(d).slot2 || "")) +
         f("운동 시간", sel(d, "min2", SESSION_MIN.map((m) => [m, minLabel(m)]), num(o(d).min2) || 45)) +
         (tri ? f("종목", sel(d, "disc2", [["auto", "자동"], ["swim", "수영"], ["bike", "자전거"], ["run", "달리기"]], o(d).disc2 || "auto")) : "");
       return `<div class="do-card${rev}"><div class="do-head"><b class="do-day">${DAY[d]}요일</b>${canRemove ? `<button type="button" class="do-rest-b" data-dorest="${d}">쉬는 날로</button>` : ""}</div>
-        ${twice ? `<div class="do-parts">${part(1, "첫 번째 운동")}${part(2, "두 번째 운동")}</div>` : ""}
-        <div class="do-grid">${doPart === 2 ? second : first}</div>
-        <button type="button" class="do-twice-b${twice ? " on" : ""}" data-dotwice="${d}">${twice ? "✓ 하루 2번 운동해요 (누르면 꺼져요)" : "＋ 이 날 하루 2번 운동"}</button></div>`;
+        ${howRow}${twice && how !== "link" ? `<div class="do-parts">${part(1, "첫 번째 운동")}${part(2, "두 번째 운동")}</div>` : ""}
+        <div class="do-grid">${linkF || (doPart === 2 ? second : first)}</div>${tri ? "" : `
+        <button type="button" class="do-twice-b${twice ? " on" : ""}" data-dotwice="${d}">${twice ? "✓ 하루 2번 운동해요 (누르면 꺼져요)" : "＋ 이 날 하루 2번 운동"}</button>`}</div>`;
     })();
     return `${strip}${detail}${say(draft.days.length
-      ? `주 <b>${draft.days.length}회</b> · 합계 <b>${minLabel(draft.days.reduce((a, d) => a + dayTotal(d), 0))}</b>. 힘든 날과 쉬운 날은 제가 섞어 드릴게요.`
+      ? `주 <b>${draft.days.length}회</b> · 합계 <b>${minLabel(draft.days.reduce((a, d) => a + dayTotal(d), 0))}</b>. ${tri && draft.days.every((d) => howOf(o(d)) === "one") ? "하루에 두 종목 하는 날도 골라 주세요." : "힘든 날과 쉬운 날은 제가 섞어 드릴게요."}`
       : "아직 고른 날이 없어요. 위에서 운동할 날을 눌러 주세요.", "do-sum")}`;
   }
   function qDayOpts() {
-    return qHead("언제 · 얼마나 운동하세요?", "운동할 요일을 누르세요. 한 번 더 누르면 꺼져요.") + dayOptsCard();
+    return qHead("언제 · 얼마나 운동하세요?", discsOf(draft.sport).length > 1 ? "요일을 누르고, 그날 어떻게 하는지 골라 주세요." : "운동할 요일을 누르세요. 한 번 더 누르면 꺼져요.") + dayOptsCard();
   }
   function qStroke() {
     const opts = [["free", "자유형"], ["back", "배영"], ["breast", "평영"], ["fly", "접영"], ["im", "개인혼영(IM)"]];
@@ -881,9 +915,15 @@
     if (t.dataset.dopt) { // 요일별 시간·강도·종목
       const [d, key] = t.dataset.dopt.split(":");
       draft.dayOpts = draft.dayOpts || {};
-      draft.dayOpts[d] = Object.assign({}, draft.dayOpts[d], { [key]: t.value });
+      if (/^leg/.test(key)) { // 두 종목 이어서: 합계·순서를 바꾸면 5:5, 종목별 시간을 바꾸면 그대로
+        if (e.type !== "change") return;
+        const g = legsOf(d), od = key === "legO" ? t.value : g.order, H = (T) => (od[0] === "r" ? half(T).reverse() : half(T));
+        if (key === "legT" || key === "legO") setLegs(d, od, H(key === "legT" ? +t.value : g.T)); else { const m = g.mins.slice(); m[+key[3]] = +t.value; setLegs(d, od, m, true); }
+        renderStep(); return;
+      }
+      draft.dayOpts[d] = Object.assign({}, draft.dayOpts[d], { [key]: t.value }, key === "slot" && (draft.dayOpts[d] || {}).link ? { slot2: t.value } : {});
       if ($("timeHint")) $("timeHint").textContent = timeHint();
-      if (["slot", "slot2", "disc", "brickSplit"].includes(key) && e.type === "change") { const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; } // 시간대 요약·브릭 설정 칸 보이기
+      if (["slot", "slot2", "min", "min2"].includes(key) && e.type === "change") { const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; } // 요일 칸·합계도 같이
       return;
     }
     if (t.dataset.f) {
@@ -960,6 +1000,7 @@
       if (draft.days.length > 1) { draft.days = draft.days.filter((x) => x !== i); draft.daysPerWeek = draft.days.length; if (doActiveDay === i) doActiveDay = draft.days[0]; doReveal = true; }
       const y = wzBox().scrollTop; renderStep(); wzBox().scrollTop = y; return;
     }
+    if (d.dohow) { const [i, k] = d.dohow.split(":"); setHow(+i, k); renderStep(); return; } // 🏅 한 종목 · 두 종목 이어서 · 두 번 나눠서
     if (d.dotwice !== undefined && d.dotwice !== "") { // 📅 이 날 하루 2번 운동 켜고/끄기
       const i = +d.dotwice; draft.dayOpts = draft.dayOpts || {};
       const o = Object.assign({}, draft.dayOpts[i]);
@@ -1210,7 +1251,7 @@
   // ═══ 훈련 계획 화면 '흐름': 큰 숫자 → 훈련량 곡선 → 강도 막대 → 주(또는 날) 목록 ═══
   const dCat = (s) => (s.disc === "brick" ? "브릭" : DISC[s.disc].cat);
   const flIco = (s) => (s.type === "Race" ? `<i class="fl-i race">${TS.ICO.flag}</i>` : `<i class="fl-i" style="--z:${LV_COLOR[s.lvl - 1]}">${TS.spIco(dCat(s))}</i>`);
-  const bareT = (s) => s.title.replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^.*?· /, ""), slotT = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title) || [])[1] || "";
+  const bareT = (s) => s.title.replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^.*?· /, "").replace(/^[^\wㄱ-힣]+/, ""), slotT = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title) || [])[1] || "";
   const mdKo = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
   const svgP = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   // 분 → "20시간 10분"을 숫자는 크게, 단위는 작게
@@ -1257,7 +1298,7 @@
   const openAt = (wi) => { const [w, d, n] = String(openSess || "").split(":"); return openSess && +w === wi ? { d: +d, n: +(n || 0) } : { d: -1, n: 0 }; };
   const flOpen = (W, o, tabs) => {
     const ss = W.sessions.filter((s) => s.day === o.d), s = ss[o.n] || ss[0]; if (!s) return "";
-    return `<div class="sess-inline">${tabs && ss.length > 1 ? `<div class="fl-two">${ss.map((x, k) => `<button type="button" class="${x === s ? "on" : ""}" data-sess="${W.i}:${o.d}:${k}">${flIco(x)}${esc([slotT(x), x.disc === "brick" ? "브릭" : DISC[x.disc].name].filter(Boolean).join(" "))}</button>`).join("")}</div>` : ""}${sessionCard(s, W.start)}</div>`;
+    return `<div class="sess-inline">${tabs && ss.length > 1 ? `<div class="fl-two">${ss.map((x, k) => `<button type="button" class="${x === s ? "on" : ""}" data-sess="${W.i}:${o.d}:${k}">${flIco(x)}${esc([slotT(x), x.disc === "brick" ? "이어하기" : DISC[x.disc].name].filter(Boolean).join(" "))}</button>`).join("")}</div>` : ""}${sessionCard(s, W.start)}</div>`;
   };
   // 한 주 = 한 줄 (요일마다 종목 아이콘 · 강도 색). 요일을 누르면 바로 아래에 그날 훈련 하나만 펼쳐요
   function flowWeek(W, list) {
@@ -1272,7 +1313,7 @@
   // 주간 탭의 하루 한 줄
   function flowDay(s, W) {
     const n = W.sessions.filter((x) => x.day === s.day).indexOf(s), o = openAt(W.i), key = `${W.i}:${s.day}:${n}`, open = o.d === s.day && o.n === n, d = addDays(W.start, s.day);
-    return `<button type="button" class="fl-s${open ? " on" : ""}" data-sess="${key}" aria-expanded="${open}"><span class="wr-d">${n ? "" : `<small>${DAY[s.day]}</small><b>${d.getDate()}</b>`}</span>${flIco(s)}<span class="wr-b"><b>${esc(bareT(s))}</b>${TS.ui.subLine([slotT(s), s.type === "Race" ? "대회" : `${s.disc === "brick" ? "브릭" : DISC[s.disc].name} ${s.minutes ? rangeTxt(s) : ""}`.trim(), ["", "아주 가볍게", "편하게", "조금 숨차게", "힘들게", "아주 힘들게"][TS.strOf(s.steps) ? 0 : s.lvl]].filter(Boolean).join(" · "), !!TS.strOf(s.steps))}</span><i class="fl-ch">${svgP('<path d="M6 9l6 6 6-6"/>')}</i></button>${open ? flOpen(W, o) : ""}`;
+    return `<button type="button" class="fl-s${open ? " on" : ""}" data-sess="${key}" aria-expanded="${open}"><span class="wr-d">${n ? "" : `<small>${DAY[s.day]}</small><b>${d.getDate()}</b>`}</span>${flIco(s)}<span class="wr-b"><b>${esc(bareT(s))}</b>${TS.ui.subLine([slotT(s), s.type === "Race" ? "대회" : `${s.disc === "brick" ? "이어하기" : DISC[s.disc].name} ${s.minutes ? rangeTxt(s) : ""}`.trim(), ["", "아주 가볍게", "편하게", "조금 숨차게", "힘들게", "아주 힘들게"][TS.strOf(s.steps) ? 0 : s.lvl]].filter(Boolean).join(" · "), !!TS.strOf(s.steps))}</span><i class="fl-ch">${svgP('<path d="M6 9l6 6 6-6"/>')}</i></button>${open ? flOpen(W, o) : ""}`;
   }
   // ⚖️ 강도 칸: Z1~Z5 막대(보고 있는 기간 · 목표) + '조절'을 누르면 그 자리에서 비율 바꾸기 → '바꾸기'를 누르면 계획·달력이 새 비율로
   let ratioDraft = null, ratioOpen = false;
@@ -1299,7 +1340,7 @@
       ${Math.abs(v - cur) < 1 ? "" : `<button type="button" class="primary" data-ratioapply="1">${v}:${100 - v}${[0, 3, 6].includes((100 - v) % 10) ? "으로" : "로"} 바꾸기</button>`}</div>` : ""}</div>`;
   }
   // 종목이 여럿이면 종목마다 막대
-  const discBars = (Ws) => { const by = {}; Ws.forEach((W) => Object.entries(W.zonesBy || {}).forEach(([d, z]) => { by[d] = by[d] ? addZ([by[d], z]) : z; })); const k = ["swim", "bike", "run", "brick"].filter((d) => by[d] && zMin(by[d]) > 0); return k.length > 1 ? `<div class="zr-d">${window.ZONE.zRows(k.map((d) => ({ n: d === "brick" ? "브릭" : DISC[d].name, z: by[d], on: 1 })))}</div>` : ""; };
+  const discBars = (Ws) => { const by = {}; Ws.forEach((W) => Object.entries(W.zonesBy || {}).forEach(([d, z]) => { by[d] = by[d] ? addZ([by[d], z]) : z; })); const k = ["swim", "bike", "run", "brick"].filter((d) => by[d] && zMin(by[d]) > 0); return k.length > 1 ? `<div class="zr-d">${window.ZONE.zRows(k.map((d) => ({ n: d === "brick" ? "이어하기" : DISC[d].name, z: by[d], on: 1 })))}</div>` : ""; };
   async function applyRatio(btn) {
     const v = ratioDraft;
     if (!v || !profile) return;

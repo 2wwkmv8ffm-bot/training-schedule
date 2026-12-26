@@ -397,6 +397,8 @@
   function strong(K, p) {
     const n = E.addStrength(K.sessions, K, E.goalOf(p).sk);
     K.notes = (K.notes || []).filter((x) => !/^💪 보강/.test(x)).concat(n || []);
+    K.sessions.forEach((s) => { const o = (p.dayOpts || {})[s.day] || {}; // 🔗 두 종목 이어서(수영 → 자전거·달리기): 두 번째 훈련에 한 줄 안내
+      if (s.s && o.twice && o.link && Array.isArray(s.steps) && !s.steps.some((x) => /^팁: 수영이/.test(x)) && K.sessions.some((x) => x.day === s.day && !x.s && x.disc === "swim")) s.steps = s.steps.concat("팁: 수영이 끝나면 바로 이어서 시작해요"); });
     return K;
   }
 
