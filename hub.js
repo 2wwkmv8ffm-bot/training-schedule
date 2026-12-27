@@ -1295,17 +1295,17 @@
     if (TS.feedback) TS.feedback.mount($("fbBox"));
   }
   function openDevices() {
-    const H = TS.HR, hasHealth = TS.health && TS.health.available(), and = !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === "android"); // 애플 건강은 아이폰에만 있어서 안드로이드에는 그 칸을 안 보여요
+    const H = TS.HR, hasHealth = TS.health && TS.health.available(); // 애플 건강 부품이 들어 있는 앱에서만 그 칸과 말을 보여요 (지금 아이폰 앱에는 아직 없음 → 안 되는 걸 된다고 적지 않기)
     meSheet("meDevDlg", "기기 · 센서 연결", `
       <section class="sh-c"><h4>${ICO.like}심박 데이터</h4>
-        <p>심박은 ${and ? "" : "애플 건강 또는 "}시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
+        <p>심박은 ${hasHealth ? "애플 건강 또는 " : ""}시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
         <div id="devBle"></div>
       </section>
-      ${and ? "" : `<section class="sh-c"><h4>${ICO.heart}애플 건강</h4>${hasHealth ? `<p>아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth">애플 건강에서 가져오기</button>` : `<p>아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p>`}</section>`}`);
+      ${hasHealth ? `<section class="sh-c"><h4>${ICO.heart}애플 건강</h4><p>아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth">애플 건강에서 가져오기</button></section>` : ""}`);
     const paintBle = () => {
       const box = $("devBle"); if (!box) return;
       if (!H || !H.supported) { // 블루투스 직접 연결은 지원 안 함 — 죽은 버튼 대신 안내 (아이폰은 Web Bluetooth 불가)
-        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p>${and ? "" : "<p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p>"}<p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
+        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p>${hasHealth ? "<p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p>" : ""}<p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
         return;
       }
       const on = H.status === "on", cur = H.current && H.current();
