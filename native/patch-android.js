@@ -126,3 +126,40 @@ try {
     console.log("앱 시작 화면을 어둡게 바꿨어요.");
   } else console.log("styles.xml이나 splash-android.png를 못 찾아 시작 화면은 건너뛰었어요.");
 } catch (e) { console.warn("시작 화면 설정은 건너뛰었어요:", e.message); }
+
+// 🏷️ 플레이스토어 기준(타겟 SDK 36)과 버전 번호 · 서명 (Codemagic에서 만들 때 쓰는 값은 codemagic.yaml 참고)
+//   버전 번호는 2026년 1월 1일부터 지난 '분'이라 만들 때마다 저절로 커져요. 서명 열쇠와 비밀번호는 Codemagic에만 있고 여기에는 적지 않아요
+{
+  const and = path.join(__dirname, "android");
+  const edit = (file, list) => {
+    const f = path.join(and, file); let s = fs.readFileSync(f, "utf8");
+    for (const [re, to] of list) { if (!re.test(s)) console.warn(`⚠️ ${file}에서 ${re}를 못 찾았어요.`); s = s.replace(re, to); }
+    fs.writeFileSync(f, s);
+  };
+  edit("variables.gradle", [[/compileSdkVersion = \d+/, "compileSdkVersion = 36"], [/targetSdkVersion = \d+/, "targetSdkVersion = 36"]]);
+  edit("build.gradle", [[/com\.android\.tools\.build:gradle:[\d.]+/, "com.android.tools.build:gradle:8.9.1"]]); // SDK 36은 이 버전부터 돼요
+  edit("gradle/wrapper/gradle-wrapper.properties", [[/gradle-[\d.]+-(all|bin)\.zip/, "gradle-8.11.1-bin.zip"]]);
+  const code = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000);
+  edit("app/build.gradle", [[/versionCode \d+/, `versionCode ${code}`], [/versionName "[^"]*"/, 'versionName "1.0.1"']]);
+  const f = path.join(and, "app", "build.gradle"); let g = fs.readFileSync(f, "utf8");
+  if (!g.includes("CM_KEYSTORE_PATH")) {
+    g = g.replace(/\n    buildTypes \{\n        release \{\n/, `
+    signingConfigs {
+        release {
+            if (System.getenv("CM_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CM_KEY_ALIAS")
+                keyPassword System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv("CM_KEYSTORE_PATH")) signingConfig signingConfigs.release
+`);
+    if (!g.includes("CM_KEYSTORE_PATH")) console.warn("⚠️ 서명 설정을 넣지 못했어요 (app/build.gradle 모양이 달라요).");
+    fs.writeFileSync(f, g);
+  }
+  console.log(`버전 번호를 ${code}(으)로, 타겟 SDK를 36으로 맞췄어요.`);
+}

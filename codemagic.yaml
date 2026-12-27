@@ -93,3 +93,42 @@ workflows:
         #  → 외부 테스트 자동 제출(submit_to_testflight)은 '베타 심사 연락처'가 있어야 해서 꺼뒀어요.
         #    (사장님이 본인 아이폰으로 테스트하는 데는 필요 없어요. 나중에 외부 공개 베타를 원하면 그때 켜요.)
         submit_to_testflight: false
+
+  # 🤖 안드로이드: 플레이스토어에 올릴 파일(.aab)을 만들어요. 안드로이드 프로젝트는 빌드할 때 새로 생성돼요.
+  # 쓰기 전에 한 번만: Codemagic → Teams → Code signing identities → Android keystores 에
+  #   서명 열쇠(signing.keystore)와 비밀번호 · 별칭을 넣고 Reference name 을 "zone_upload_key" 로 저장
+  # 다 되면 Artifacts 의 ZONE.aab 를 내려받아 Play Console 에 올려요.
+  android-play:
+    name: ZONE Android → 플레이스토어 파일
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      android_signing:
+        - zone_upload_key
+      node: 20
+      java: 17
+    scripts:
+      - name: 네이티브 의존성 설치
+        script: |
+          cd native
+          npm install
+      - name: 웹 복사 + 안드로이드 생성 + 권한·아이콘·버전·서명 설정 + 동기화
+        script: |
+          set -e
+          cd native
+          node copy-web.js
+          npx cap add android
+          node patch-android.js
+          npx cap sync android
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+      - name: 플레이스토어 파일(AAB) 만들기
+        script: |
+          set -e
+          test -n "$CM_KEYSTORE_PATH" || { echo "서명 열쇠가 없어요: Code signing identities 에 zone_upload_key 이름으로 넣어 주세요"; exit 1; }
+          cd native/android
+          ./gradlew --no-daemon bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab ../ZONE.aab
+          cd .. && jarsigner -verify ZONE.aab | head -3
+          grep -E "versionCode|versionName" android/app/build.gradle
+    artifacts:
+      - native/ZONE.aab
