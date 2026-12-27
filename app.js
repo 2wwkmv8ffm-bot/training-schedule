@@ -259,7 +259,7 @@
   const ZCOL = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"];
   const zoneOf = (s) => (window.ZONE ? window.ZONE.zoneOfSession(s) : null);
   const SICON = { 수영: "🏊", 사이클: "🚴", 러닝: "🏃", 브릭: "🚴🏃" }; // 공유 글·한눈에 보기용
-  const SPNAME = { 수영: "수영", 사이클: "자전거", 러닝: "달리기", 브릭: "브릭" };
+  const SPNAME = { 수영: "수영", 사이클: "자전거", 러닝: "달리기", 브릭: "이어하기" };
   const SPCOL = { 수영: "#22d3ee", 사이클: "#3b82f6", 러닝: "#c7d7fe" }; // 이번 주 링 색
   const FEEL = { 1: "아주 가볍게", 2: "편하게", 3: "조금 숨차게", 4: "힘들게", 5: "아주 힘들게" };
   const svgI = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -276,9 +276,9 @@
   const spIco = (cat) => svgI(SP_ICO[cat === "브릭" ? "사이클" : cat] || SP_ICO.기타);
   // 제목에서 이모지·종목 이름을 뺀 훈련 이름 ("오전 · 🏊 수영 · 지구력 수영" → "지구력 수영"), 시간대는 따로
   const slotOf = (s) => (/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /.exec(s.title || "") || [])[1] || "";
-  const bare = (s) => String(s.title || "").replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^[^\wㄱ-힣]+/, "").replace(/^(달리기|자전거|수영|브릭)\s*·\s*/, "");
+  const bare = (s) => String(s.title || "").replace(/^[^\wㄱ-힣]*(새벽|오전|오후|야간) · /, "").replace(/^[^\wㄱ-힣]+/, "").replace(/^(달리기|자전거|수영|브릭)\s*·\s*/, "").replace(/^브릭/, "이어하기"); // 예전에 넣은 훈련 이름도 쉬운 말로
   // 달력 칸에 넣는 2~3글자 이름 — 무슨 훈련인지 한눈에
-  const WORDS = [[/테스트|타임트라이얼/, "테스트"], [/(대회|레이스) (후|뒤)/, "회복"], [/브릭/, "브릭"], [/회복/, "회복"], [/컨디션/, "가볍게"], [/롱런/, "롱런"], [/장거리/, "장거리"], [/빌드업/, "빌드업"], [/^이지/, "이지"], [/기술/, "기술"],
+  const WORDS = [[/테스트|타임트라이얼/, "테스트"], [/(대회|레이스) (후|뒤)/, "회복"], [/브릭|이어하기/, "이어서"], [/회복/, "회복"], [/컨디션/, "가볍게"], [/롱런/, "롱런"], [/장거리/, "장거리"], [/빌드업/, "빌드업"], [/^이지/, "이지"], [/기술/, "기술"],
     [/언덕/, "언덕"], [/파틀렉/, "파틀렉"], [/역치|크루즈|CSS|FTP/, "역치"], [/VO2|인터벌/, "인터벌"], [/스프린트|스피드|반복/, "스피드"], [/템포|지속주|스윗스팟/, "템포"], [/레이스|대회/, "레이스"], [/지구력|Z2/, "지구력"]];
   const ZWORD = { 1: "회복", 2: "이지", 3: "템포", 4: "역치", 5: "인터벌" };
   function wordOf(s) {
@@ -295,8 +295,9 @@
   // 이번 주 요약: 링 + 종목별 분 → { ring, lg }
   function weekRings(list) {
     const cats = ["수영", "사이클", "러닝"].map((c) => {
-      const L = list.filter((s) => s.category === c || (s.category === "브릭" && c === "사이클"));
-      const min = (a) => a.reduce((q, s) => q + (s.duration_min || 0), 0);
+      const L = list.filter((s) => s.category === c || (s.category === "브릭" && c !== "수영"));
+      const part = (s) => { const m = s.duration_min || 0, b = +((/자전거 (\d+)분 \+ 달리기/.exec(s.notes || "") || [0, Math.round(m / 2)])[1]); return s.category !== "브릭" ? m : c === "사이클" ? Math.min(m, b) : Math.max(0, m - b); }; // 이어하기는 자전거·달리기에 나눠 세요
+      const min = (a) => a.reduce((q, s) => q + part(s), 0);
       return { c, tot: min(L), done: min(L.filter((s) => s.completed)) };
     }).filter((x) => x.tot);
     if (!cats.length) return { ring: "", lg: "" };
@@ -561,7 +562,7 @@
     f.start_time.value = s && s.start_time ? s.start_time.slice(0, 5) : "";
     const cats = sportCats().slice();
     if (s && !cats.includes(s.category)) cats.push(s.category);
-    f.category.innerHTML = cats.map((c) => `<option>${escapeHtml(c)}</option>`).join("");
+    f.category.innerHTML = cats.map((c) => `<option value="${escapeHtml(c)}">${c === "브릭" ? "이어하기 (자전거→달리기)" : escapeHtml(c)}</option>`).join("");
     f.category.value = s ? s.category : cats[0];
     f.duration_min.value = s && s.duration_min != null ? s.duration_min : "";
     f.intensity.value = s && s.intensity ? s.intensity : "";

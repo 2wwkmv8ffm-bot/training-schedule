@@ -345,7 +345,7 @@
     const d = String(o.dist || "").replace(/(수영|자전거|달리기)\s*/g, "").replace(/\s*\(.*?\)/g, "").trim(), m = /^([\d.,]+)\s*(km|m)$/.exec(d);
     const cell = (v, u, k) => `<div><b${v.length > 8 ? ' class="s"' : ""}>${esc(v)}${u ? `<i>${u}</i>` : ""}</b><span>${k}</span></div>`;
     const t = String(o.time || ""), r = String(o.rpe || "");
-    const N = [m ? cell(m[2] === "m" ? num(m[1]).toLocaleString("en-US") : m[1], m[2], "거리") : d ? cell(d, "", "거리") : "", t ? cell(t.replace(/분$/, ""), "분", "시간") : "", r ? cell(r, "", "힘든 정도 RPE") : o.level ? cell(o.level, "", "강도") : ""].filter(Boolean);
+    const N = [m ? cell(m[2] === "m" ? num(m[1]).toLocaleString("en-US") : m[1], m[2], "거리") : d ? cell(d, "", "거리") : "", t ? cell(t.replace(/분$/, ""), "분", "시간") : "", r ? cell(r, "", "힘든 정도") : o.level ? cell(o.level, "", "강도") : ""].filter(Boolean);
     return `<div class="tl-h">${o.small ? `<small>${esc(o.small)}${o.done ? '<em>완료</em>' : ""}</small>` : ""}<b class="t">${o.race ? TS.tic("flag") : ""}${esc(o.name)}</b>${o.badge || ""}</div>${o.start || ""}${N.length ? `<div class="hm-n tl-x">${N.join("")}</div>` : ""}${o.bar || ""}`;
   }
   // 다른 선택(대안 훈련): 한 줄로 접어 두고 누르면 그 자리에서 펼쳐요

@@ -339,7 +339,7 @@
           description: tkOpen()
             ? `지금 들어오면 ${TIERS.meet.price}짜리 멤버십 체험권을 0원에! 훈련 스케줄도 자동으로 짜 줘요. 추천인 코드 ${code} 적어 주세요.`
             : `수영·자전거·러닝 훈련을 내 기록에 맞춰 자동으로 짜 주는 앱. 가입하고 친구 초대하면 ${TIERS.meet.price} 혜택까지. 추천인 코드 ${code} 적어 주세요.`,
-          imageUrl: new URL("app-icon-1024.png", location.href).href,
+          imageUrl: new URL("app-icon-1024.png?v=2", location.href).href,
           link: { mobileWebUrl: url, webUrl: url },
         },
         buttons: [{ title: "초대 받기", link: { mobileWebUrl: url, webUrl: url } }],
@@ -356,7 +356,7 @@
     try {
       const K = window.Kakao || await loadKakao();
       if (!K.isInitialized()) K.init(KAKAO_KEY);
-      K.Share.sendDefault({ objectType: "feed", content: { title: `ZONE ${name} ${term(g.days)} 선물이 도착했어요`, description: `선물권 코드 ${code}\n${dot(g.expires_on)}까지 등록해 주세요`, imageUrl: new URL("app-icon-1024.png", location.href).href, link: { mobileWebUrl: url, webUrl: url } }, buttons: [{ title: "선물 받기", link: { mobileWebUrl: url, webUrl: url } }] });
+      K.Share.sendDefault({ objectType: "feed", content: { title: `ZONE ${name} ${term(g.days)} 선물이 도착했어요`, description: `선물권 코드 ${code}\n${dot(g.expires_on)}까지 등록해 주세요`, imageUrl: new URL("app-icon-1024.png?v=2", location.href).href, link: { mobileWebUrl: url, webUrl: url } }, buttons: [{ title: "선물 받기", link: { mobileWebUrl: url, webUrl: url } }] });
     } catch (e) {
       if (await TS.ask("카카오톡을 열지 못했어요. 대신 선물 문구를 복사할까요? 카톡 대화창에 붙여 넣으면 돼요.", "문구 복사", "닫기")) copyText(text, "선물 문구를 복사했어요");
     }

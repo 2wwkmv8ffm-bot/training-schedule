@@ -1,4 +1,4 @@
-// 훈련 엔진 전수 점검: node tools/engine-check/audit.js 씨앗 사람수 [examples] — 무작위 사람마다 13주 계획을 만들어 거리·시간·강도·첫날·초보 Z4 등을 검사해요. "주간 거리 목표와 다름"은 하루 한도·요일 부족 때문에 몇 건은 정상
+// 훈련 엔진 전수 점검: node tools/engine-check/audit.js 씨앗 사람수 [examples] — 무작위 사람마다 13주 계획을 만들어 거리·시간·강도·첫날·초보 Z4 등을 검사해요. 하루 시간(고른 시간)을 넘는 날·롱런보다 긴 날도 봐요. "주간 거리 목표와 다름"은 요일 부족 때문에 몇 건은 정상
 // 엔진 전수 점검: 무작위(씨앗 고정) 사람 설정 × 여러 주. 인자: 씨앗 개수
 const {load}=require('./load.js');const E=load(__dirname+'/../../engine.js');
 let sd=+process.argv[2];const rnd=()=>(sd=(sd*1103515245+12345)%2147483648)/2147483648;const pick=a=>a[Math.floor(rnd()*a.length)];const N=+process.argv[3];
@@ -30,8 +30,9 @@ for(let q=0;q<N;q++){
       if(!days.includes(s.day)&&s.type!=='Race')flag('안 고른 요일',st);
       if(s.type!=='Race'&&(!(s.minutes>=10)||s.minutes>420))flag('시간 이상',st);
       if(!s.title||(!(s.steps||[]).length&&s.type!=='Race'))flag('내용 없음',st);
-      // 🏃 철인3종: 하루 달리기는 그날 고른 시간만큼(길어도 2시간 30분) + 워밍업·드릴 30분까지
-      if(sk==='tri'&&s.disc==='run'&&s.type!=='Race'){const o=p.dayOpts[s.day]||{},hi=Math.min(150,Math.max(+(o.min||0)||p.sessionMin,o.twice?+(o.min2||45):0));if(s.minutes>hi+30)flag('철인 하루 달리기 넘침',st)}
+      // ⏰ 하루 한도: 고른 시간만큼(가장 긴 날만 1.5배, engine.js dayCap → s.cap). 거리를 많이 적어도, 어느 종목이든 넘지 않아야 해요
+      if(!['Race','Test','Opener'].includes(s.type)&&s.tag!=='휴식'){if(!s.cap)flag('하루 한도 표시 없음',st);else if(s.minutes>Math.max(30,s.cap)*1.2+6)flag('하루 시간 넘침',st+` 한도 ${s.cap}`)}
+      if(s.disc==='bike'&&s.type!=='Race'&&s.minutes>92)flag('자전거 90분 넘음',st);
       if(s.hiMin>s.minutes+1)flag('고강도가 전체보다 김',st+' hi'+s.hiMin);
       if(L&&!p.allowHi&&sk!=='tri'&&L<=3&&s.lvl>=4&&!['Race','Test','Opener'].includes(s.type))flag('레벨3이하 Z4↑',st+' L'+L);
       if(L&&!p.allowHi&&sk!=='tri'&&L<=3&&s.type!=='Race'&&s.type!=='Test'&&s.type!=='Opener'){const z=(s.steps||[]).filter(x=>/z4|z5|Z4|Z5/.test(x)&&!/까지만/.test(x));if(z.length)flag('레벨3이하 문구에 Z4·Z5',st+' ▶ '+z[0].slice(0,160));}
@@ -54,7 +55,9 @@ for(let q=0;q<N;q++){
     if(sk!=='tri'&&p.philosophy!=='norwegian')hd.forEach((d,j)=>{if(j&&d-hd[j-1]===1&&!Object.values(p.dayOpts).some(o=>o.pref==='hard'))flag('강한 날 연속',tg+' '+hd.map(x=>DN[x]))});
     if(hd.length&&nd>=3&&hd[0]===days[0]&&(p.dayOpts[days[0]]||{}).pref!=='hard')flag('첫날 강함',tg+' '+S.filter(s=>s.day===hd[0]).map(s=>s.title));
     // 주간 거리 목표
-    for(const x of ['run','swim'])if(+p.volume[x]&&!W.recovery&&/build|base/.test(W.key)&&!W.comeback&&!W.races.length){let a=0;S.forEach(s=>{const m={run:/달리기 ([\d.]+)km/,bike:/자전거 ([\d.]+)km/,swim:/수영 ([\d,]+)m/}[x].exec(s.dist||'');if(m)a+=+m[1].replace(',','')});const g=x==='run'&&W.runCut?W.runCut.got:+p.volume[x];if(a<g*.8||a>g*1.2)flag('주간 거리 목표와 다름 '+x,tg+` 목표 ${g} 실제 ${Math.round(a*10)/10}`);}
+    for(const x of ['run','swim'])if(+p.volume[x]&&!W.recovery&&/build|base/.test(W.key)&&!W.comeback&&!W.races.length){let a=0;S.forEach(s=>{const m={run:/달리기 ([\d.]+)km/,bike:/자전거 ([\d.]+)km/,swim:/수영 ([\d,]+)m/}[x].exec(s.dist||'');if(m)a+=+m[1].replace(',','')});const g=(W.cuts||{})[x]?W.cuts[x].got:+p.volume[x];if(a<g*.8||a>g*1.2)flag('주간 거리 목표와 다름 '+x,tg+` 목표 ${g} 실제 ${Math.round(a*10)/10}`);}
+    // 롱런은 그 주에 가장 멀리 가는 달리기 (강한 날은 빼고)
+    if(!W.races.length&&!Object.keys(W.raceDays||{}).length){const R=S.filter(s=>s.disc==='run'&&s.type!=='Race').map(s=>[s,+(/달리기 (?:약 )?([\d.]+)km/.exec(s.dist||'')||[0,0])[1]]),lg=R.find(([s])=>s.type==='Long');if(lg)R.forEach(([s,k])=>{if(s.lvl<=2&&s!==lg[0]&&k>lg[1]*1.08+.3)flag('롱런보다 긴 쉬운 날',tg+` 롱런 ${lg[1]}km < ${s.name} ${k}km`)})}
     const rc=W.races.filter(r=>r.date);if(rc.length&&!S.some(s=>s.type==='Race'))flag('대회가 계획에 없음',tg);
     rc.forEach(r=>{const rd=(new Date(r.date+'T00:00:00').getDay()+6)%7;S.filter(s=>s.day===rd-1&&s.lvl>=4&&s.type!=='Opener').forEach(s=>flag('대회 전날 강함',tg+' '+s.title));S.filter(s=>s.day>rd&&s.lvl>=3&&s.type!=='Race').forEach(s=>flag('대회 뒤 강함',tg+' '+s.title))});
     // 급증
