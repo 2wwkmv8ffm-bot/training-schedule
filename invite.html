@@ -27,6 +27,7 @@
     .copy { background: #fee500; color: #191600; }
     .btn { background: var(--accent); color: #fff; margin-top: 10px; }
     .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+    [hidden] { display: none !important; }
     ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
     .muted { color: var(--muted); font-size: 14px; }
     .ok { color: #15803d; font-weight: 700; min-height: 1.6em; margin: 8px 0 0; text-align: center; }
@@ -60,7 +61,7 @@
   </main>
   <script>
     (function () {
-      var APP_STORE = ""; // 아이폰 앱 주소 (출시 후 넣어요)
+      var APP_STORE = "https://apps.apple.com/app/id6835430527"; // 아이폰 앱 주소
       var raw = new URLSearchParams(location.search).get("c") || "";
       var code = raw.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
       if (code && code[0] !== "Z") code = "Z" + code;
@@ -83,6 +84,10 @@
         try { localStorage.setItem("zone.refCode", code); } catch (e) {}
       }
       if (APP_STORE) { var a = document.getElementById("ios"); a.href = APP_STORE; a.hidden = false; document.getElementById("iosNote").hidden = true; }
+      // 📱 휴대폰에 맞는 버튼만 보여 줘요 (아이폰에서 Google Play로 가던 것). 컴퓨터에서는 둘 다
+      var ua = navigator.userAgent, isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      if (isIos && APP_STORE) document.getElementById("play").hidden = true;
+      if (/Android/i.test(ua)) document.getElementById("ios").hidden = true;
       // 앱 받기 버튼을 누르면 코드를 먼저 복사해 둬요 → 앱 가입 화면의 추천인 칸을 누르면 바로 들어가요
       // 갤럭시는 Play 스토어 주소에도 코드를 실어 보내요 (v1.1부터 앱이 설치될 때 자동으로 읽어요)
       if (ok && !isGift) document.getElementById("play").href += "&referrer=" + encodeURIComponent("zone_ref=" + code);
