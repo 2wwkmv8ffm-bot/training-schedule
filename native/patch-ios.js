@@ -334,6 +334,23 @@ try {
   }
 } catch (e) { console.warn("SceneDelegate 추가는 건너뛰었어요:", e.message); }
 
+// 🪟 카카오·구글 로그인 창이 안 보이던 것 고치기 (@capacitor/browser 6)
+// 부품이 창을 띄울 때 어느 화면에도 붙지 않은 임시 창(presentVC)을 써서, 위의 UIScene 방식 앱에서는 떠도 보이지 않아요.
+// 만든 곳도 다음 판에서 똑같이 고쳤어요(capacitor-plugins #2477 "stop using deprecated dismissVC/presentVC") → 6판에는 안 들어와서 여기서 같은 내용으로 바꿔요.
+// 화면(auth.js winOk)은 이름표 ZoneShell/2(capacitor.config.json의 ios.appendUserAgent)를 보고 이 창을 써요. 둘은 항상 같이 있어야 해요.
+{
+  const f = path.join(__dirname, "node_modules", "@capacitor", "browser", "ios", "Sources", "BrowserPlugin", "BrowserPlugin.swift");
+  let sw = fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+  sw = sw.replace(/bridge\?\.presentVC\(/g, "bridge?.viewController?.present(").replace(/bridge\?\.dismissVC\(/g, "bridge?.viewController?.dismiss(");
+  if ((sw.match(/bridge\?\.viewController\?\.present\(/g) || []).length !== 1 || (sw.match(/bridge\?\.viewController\?\.dismiss\(/g) || []).length !== 2 || /presentVC|dismissVC/.test(sw)) {
+    console.error("로그인 창 부품을 고치지 못했어요 (@capacitor/browser 모양이 달라졌어요):", f);
+    process.exit(1); // 조용히 넘어가면 카카오·구글 로그인이 안 되는 앱이 만들어져요
+  }
+  fs.writeFileSync(f, sw);
+  if (!/ZoneShell\/2/.test(fs.readFileSync(path.join(__dirname, "capacitor.config.json"), "utf8"))) { console.error("capacitor.config.json에 이름표 ZoneShell/2가 없어요"); process.exit(1); }
+  console.log("카카오·구글 로그인 창이 앱 화면 위에 보이게 고쳤어요.");
+}
+
 // 🎨 진짜 ZONE 앱 아이콘 넣기 (매 빌드마다 새로 생성되는 iOS 프로젝트는 기본 placeholder라서)
 // 저장소 루트의 app-icon-1024.png(1024x1024, 투명 없음)를 단일 아이콘으로 넣어요 (Xcode가 각 크기 자동 생성).
 try {

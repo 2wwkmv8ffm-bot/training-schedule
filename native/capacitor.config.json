@@ -14,6 +14,7 @@
   },
   "ios": {
     "contentInset": "never",
+    "appendUserAgent": "ZoneShell/2",
     "limitsNavigationsToAppBoundDomains": false,
     "zoomEnabled": true,
     "backgroundColor": "#2a2f3a"
