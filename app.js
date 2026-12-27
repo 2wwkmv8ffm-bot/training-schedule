@@ -15,6 +15,23 @@
   };
   const $ = (id) => document.getElementById(id);
   const cfg = window.SUPABASE_CONFIG;
+  // 📤 안드로이드 앱에는 휴대폰 공유창(navigator.share)이 없어요 → 앱 부품(@capacitor/share)으로 아이폰과 똑같이 공유창이 뜨게
+  (function () {
+    const C = window.Capacitor, P = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins, S = P && P.Share, F = P && P.Filesystem;
+    if (!S || navigator.share) return;
+    const b64 = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(f); });
+    const set = (k, v) => { try { Object.defineProperty(navigator, k, { configurable: true, value: v }); } catch (e) { /* 무시 */ } };
+    set("canShare", (d) => !(d && d.files && d.files.length) || !!F);
+    set("share", async (d) => {
+      const o = { title: d.title, text: d.text, url: d.url, dialogTitle: "공유하기" };
+      if (d.files && d.files.length) {
+        o.files = [];
+        for (const f of d.files) { const w = await F.writeFile({ path: f.name, data: await b64(f), directory: "CACHE" }); o.files.push(w.uri); }
+      }
+      Object.keys(o).forEach((k) => { if (o[k] == null) delete o[k]; });
+      try { await S.share(o); } catch (e) { if (/cancel/i.test((e && e.message) || "")) throw new DOMException("닫음", "AbortError"); throw e; }
+    });
+  })();
   // 🌐 인터넷이 끊기면 화면 위에 안내를 띄우고, 서버가 너무 오래 답하지 않으면(20초) 기다리지 않고 멈춰요
   //    (사진·영상 올리기는 오래 걸릴 수 있어서 시간 제한 없이, 메일 같은 서버 함수는 60초)
   const NET_MSG = "인터넷 연결이 끊어졌어요. 연결을 확인하고 다시 접속해 주세요.";
@@ -174,8 +191,7 @@
       .order("start_time", { nullsFirst: true });
     if (error) {
       setStatus(false, "연결 오류");
-      showBanner(explainError(error));
-      sessions = [];
+      showBanner(explainError(error)); // 이미 보고 있던 일정은 그대로 둬요 (인터넷이 잠깐 끊겨도 달력이 비지 않게)
     } else {
       setStatus(true, "저장됨");
       showBanner("");
@@ -637,11 +653,11 @@
   function lsSaveActs(a) { try { localStorage.setItem(LS_ACT, JSON.stringify(a)); return true; } catch (e) { return false; } } // false = 휴대폰 저장 공간 없음
   function notifyActs() { actsCache = null; window.dispatchEvent(new Event("ts:activities")); }
   // 💾 내 활동 목록(GPS 경로 포함)은 한 번 받으면 기억해 둬요 — 추가·삭제·공개 범위를 바꾸면(notifyActs) 다시 받아요
-  //    다른 기기에서 올린 기록도 보이게, 앱을 10분 넘게 안 보다가 다시 열면 새로 받아요
+  //    다른 기기에서 올린 기록도 보이게, 앱을 2분 넘게 안 보다가 다시 열면 새로 받아요
   let actsCache = null, actsUser = null, hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 10 * 60e3 && session.user) notifyActs();
+    if (hiddenAt && Date.now() - hiddenAt > 2 * 60e3 && session.user) notifyActs();
     hiddenAt = 0;
   });
 
@@ -655,7 +671,7 @@
     }
     catch (e) { return { visibility: "private", hideEnds: true }; }
   }
-  function setPrivacy(p) { try { localStorage.setItem(PRIV_KEY, JSON.stringify(Object.assign(privacy(), p))); } catch (e) { /* 무시 */ } }
+  function setPrivacy(p, pulled) { try { localStorage.setItem(PRIV_KEY, JSON.stringify(Object.assign(privacy(), p))); } catch (e) { /* 무시 */ } if (!pulled && window.TS && TS.auth && TS.auth.setPref) TS.auth.setPref({ vis: privacy().visibility }); }
   // 출발·도착 근처 m미터를 잘라 집 위치가 드러나지 않게
   function trimRoute(route, m = 200) {
     if (!route || route.length < 3) return route;
@@ -857,6 +873,7 @@
       ((window.ZONE_TOP && window.ZONE_TOP()) || document.body).appendChild(el); setTimeout(() => el.remove(), ms || 2600);
     },
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
+      if ((session.user && session.user.id) !== (u && u.id)) sessions = [];
       session.user = u || null;
       actsCache = null;
       await load();

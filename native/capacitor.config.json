@@ -3,11 +3,13 @@
   "appName": "ZONE",
   "webDir": "www",
   "server": {
-    "url": "https://2wwkmv8ffm-bot.github.io/training-schedule/?b=20261215b",
+    "url": "https://2wwkmv8ffm-bot.github.io/training-schedule/",
+    "errorPath": "offline.html",
     "cleartext": false
   },
   "android": {
     "allowMixedContent": false,
+    "zoomEnabled": true,
     "backgroundColor": "#2a2f3a"
   },
   "ios": {

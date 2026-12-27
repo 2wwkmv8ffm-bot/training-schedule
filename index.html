@@ -24,6 +24,8 @@
         else if (sessionStorage.getItem("zone.inApp") === "1") app = true;
       } catch (e) {}
       window.ZONE_IN_APP = app;
+      // 앱의 첫 주소 (?b=…까지). 아이폰 앱은 이 주소로 시작하지 않으면 사파리로 내보내서, 새로 열 때 꼭 이 주소를 써요
+      window.ZONE_HOME = location.pathname + (app && (/^\?b=\w+/.exec(location.search) || [""])[0]);
       if (app) document.documentElement.classList.add("in-app");
     })();
     (function () {
@@ -2114,7 +2116,7 @@
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612211000"></script>
   <script src="zones.js?v=202701051000"></script>
-  <script src="app.js?v=202701101000"></script>
+  <script src="app.js?v=202701121000"></script>
   <script src="icons.js?v=202701031500"></script>
   <script src="bikelib.js?v=202701101000"></script>
   <script src="graph.js?v=202701071000"></script>
@@ -2122,11 +2124,11 @@
   <script src="engine.js?v=202701101000"></script>
   <script src="kinds.js?v=202701071200"></script>
   <script src="mix.js?v=202701101000"></script>
-  <script src="profile.js?v=202701101000"></script>
+  <script src="profile.js?v=202701121000"></script>
   <script src="garmin.js?v=202701051000"></script>
   <script src="tracker.js?v=202701071000"></script>
-  <script src="hub.js?v=202701071000"></script>
-  <script src="auth.js?v=202701051000"></script>
+  <script src="hub.js?v=202701121000"></script>
+  <script src="auth.js?v=202701121000"></script>
   <script src="remind.js?v=202701040900"></script>
   <script src="health.js?v=202701051000"></script>
   <script src="crop.js?v=202612311930"></script>
@@ -2139,8 +2141,8 @@
   <script src="feedback.js?v=202701051000"></script>
   <script src="terms.js?v=202701101000"></script>
   <script src="drills.js?v=202701051000"></script>
-  <script src="journal.js?v=202701051000"></script>
-  <script src="easy.js?v=202701031700"></script>
+  <script src="journal.js?v=202701121000"></script>
+  <script src="easy.js?v=202701121000"></script>
   <script>
     // 📶 인터넷이 끊기면 위에 알려 줘요 (마지막으로 본 화면은 그대로 볼 수 있어요)
     (function () {
@@ -2242,7 +2244,7 @@
       }, true);
     })();
   </script>
-  <script src="nav.js?v=202701020900"></script>
+  <script src="nav.js?v=202701121000"></script>
   <script src="motion.js?v=202701051000"></script>
 </body>
 </html>

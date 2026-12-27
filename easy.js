@@ -122,8 +122,9 @@
 
   TS.explain = {
     mode,
-    set(m) {
+    set(m, pulled) {
       const was = mode();
+      if (!pulled && TS.auth && TS.auth.setPref) TS.auth.setPref({ exp: m === "pro" ? "pro" : "easy" }); // 다른 휴대폰에서도 같은 설명으로
       try { localStorage.setItem(KEY, m === "pro" ? "pro" : "easy"); } catch (e) { /* 무시 */ }
       document.querySelectorAll("[data-explain]").forEach((x) => { const on = x.dataset.explain === mode(); x.classList.toggle("on", on); if (x.hasAttribute("aria-checked")) x.setAttribute("aria-checked", on ? "true" : "false"); });
       if (was === mode()) return;

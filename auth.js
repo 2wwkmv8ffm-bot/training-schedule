@@ -111,9 +111,10 @@
     } catch (e) { /* 무시 */ }
   }
   // 🛟 가입·로그인 직후 화면이 텅 비거나 까맣게 남으면: 홈으로 되돌리고, 원인을 찾을 수 있게 운영자에게 상황만 알려요 (개인정보 없이)
-  function blankGuard() {
+  function blankGuard(n) {
     setTimeout(() => {
       try {
+        const bt = $("boot"); if (bt && !bt.classList.contains("off") && (n || 0) < 6) { blankGuard((n || 0) + 1); return; } // 켜는 화면이 아직 덮고 있으면 기다려요 (뒤에 있는 창은 가려져 있어서 빈 창처럼 보여요)
         const ov = [...document.querySelectorAll("dialog[open], #wizard.show, #planOv.show, #detailOv.show, #authOv.show, #trackerOv.show")];
         const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
         const emptyOv = ov.find((x) => !(x.innerText || "").trim());
@@ -138,7 +139,7 @@
         PERSONAL.concat(["zone.coachChat", "zone.maxHr", "training.feedScope", "training.planView", "training.privacy"]).forEach((k) => localStorage.removeItem(k));
         Object.keys(localStorage).filter((k) => /^zone\.(planSig\.|likeWins\.|pay\.wait)/.test(k)).forEach((k) => localStorage.removeItem(k));
         if (sessionStorage.getItem("zone.deleted") !== "1" && localStorage.getItem("zone.deleted") !== "1") sessionStorage.setItem("zone.afterLogout", "1"); // 탈퇴했으면 빈 홈 대신 회원가입 화면으로
-        history.replaceState(null, "", location.pathname);
+        history.replaceState(null, "", window.ZONE_HOME || location.pathname);
       } catch (e) { /* 무시 */ }
       location.reload();
       return;
@@ -155,6 +156,7 @@
     if (A.user && $("authOv").classList.contains("show") && !/newpw/.test(mode)) close(); // 로그인되면 로그인 화면 닫기
     if (changed && A.user) blankGuard();
     if (changed && A.user) signupNotice();
+    if (changed && A.user) applyPrefs();
     if (A.user && needsConsent()) showConsent(); // 로그인했는데 아직 동의 안 했으면 동의 화면
   }
 
@@ -472,6 +474,27 @@
     return true;
   }
   TS.auth.consent = consentData; TS.auth.setConsent = setConsent;
+  // ⚙️ 설명 수준 · 새 기록 공개 범위는 계정에 저장해서, 휴대폰을 바꾸거나 두 대를 써도 같아요 (진동 · 확대 · 알림은 휴대폰마다 따로)
+  let prefQ = Promise.resolve(), prefNow = null; // 연달아 바꿔도 차례대로 저장해요 (먼저 보낸 게 나중 것을 덮지 않게)
+  function setPref(v) {
+    if (!A.user) return prefQ;
+    const cur = Object.assign({}, (A.user.user_metadata || {}).prefs, prefNow);
+    if (Object.keys(v).every((k) => cur[k] === v[k])) return prefQ;
+    const next = prefNow = Object.assign(cur, v);
+    A.user.user_metadata = Object.assign({}, A.user.user_metadata, { prefs: next });
+    prefQ = prefQ.then(() => db.auth.updateUser({ data: { prefs: next } })).catch(() => { /* 다음에 바꿀 때 다시 */ }).then(() => { if (prefNow === next) prefNow = null; });
+    return prefQ;
+  }
+  function applyPrefs() {
+    if (prefNow) return; // 지금 저장하는 중이면 내가 고른 게 먼저
+    const p = (A.user && A.user.user_metadata && A.user.user_metadata.prefs) || {};
+    try {
+      if (p.exp && TS.explain && TS.explain.mode() !== p.exp) TS.explain.set(p.exp, true);
+      if (p.vis && TS.privacy && TS.privacy().visibility !== p.vis) TS.setPrivacy({ visibility: p.vis }, true);
+    } catch (e) { /* 무시 */ }
+  }
+  async function pullPrefs() { try { const { data } = await db.auth.getUser(); if (data && data.user && A.user && data.user.id === A.user.id) { A.user = data.user; applyPrefs(); } } catch (e) { /* 무시 */ } }
+  TS.auth.setPref = setPref; TS.auth.pullPrefs = pullPrefs;
   TS.auth.needsConsent = needsConsent; TS.auth.showConsent = showConsent;
 
   function render(why = "") {
@@ -689,6 +712,7 @@
     if (s) { // 탈퇴했거나 지워진 계정이면 남아 있는 로그인 정보를 지우고 로그인 화면으로
       const { data: gu, error: ge } = await db.auth.getUser();
       if ((ge && /not.*found|does not exist|invalid|jwt|403|401/i.test((ge.message || "") + (ge.status || ""))) || (!ge && !(gu && gu.user))) { await db.auth.signOut({ scope: "local" }); s = null; }
+      else if (gu && gu.user) s = Object.assign({}, s, { user: gu.user }); // 다른 휴대폰에서 바꾼 계정 정보(동의 · 설명 수준)도 바로
     }
     await setUser(s ? s.user : null);
     // 로그인 안 했으면 앱을 열자마자 로그인 · 회원가입 화면
@@ -701,7 +725,7 @@
   const linkErr = /error_description=([^&]+)/.exec(location.hash + "&" + location.search);
   if (linkErr) {
     const recovery = /type=recovery|otp_expired/i.test(location.hash + location.search);
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", window.ZONE_HOME || location.pathname);
     setTimeout(() => { mode = recovery ? "reset" : "login"; open(mode, "메일 링크가 만료됐거나 이미 사용됐어요. " + (recovery ? "아래에서 링크를 다시 받아 주세요." : "다시 로그인해 주세요.")); }, 500);
   }
 })();

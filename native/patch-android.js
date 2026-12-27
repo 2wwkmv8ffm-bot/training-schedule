@@ -128,7 +128,7 @@ try {
 } catch (e) { console.warn("시작 화면 설정은 건너뛰었어요:", e.message); }
 
 // 🏷️ 플레이스토어 기준(타겟 SDK 36)과 버전 번호 · 서명 (Codemagic에서 만들 때 쓰는 값은 codemagic.yaml 참고)
-//   버전 번호는 2026년 1월 1일부터 지난 '분'이라 만들 때마다 저절로 커져요. 서명 열쇠와 비밀번호는 Codemagic에만 있고 여기에는 적지 않아요
+//   보이는 버전(1.0)은 아이폰과 똑같이 맞춰요. 버전 번호는 2026년 1월 1일부터 지난 '분'이라 만들 때마다 저절로 커져요. 서명 열쇠와 비밀번호는 Codemagic에만 있고 여기에는 적지 않아요
 {
   const and = path.join(__dirname, "android");
   const edit = (file, list) => {
@@ -140,7 +140,10 @@ try {
   edit("build.gradle", [[/com\.android\.tools\.build:gradle:[\d.]+/, "com.android.tools.build:gradle:8.9.1"]]); // SDK 36은 이 버전부터 돼요
   edit("gradle/wrapper/gradle-wrapper.properties", [[/gradle-[\d.]+-(all|bin)\.zip/, "gradle-8.11.1-bin.zip"]]);
   const code = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000);
-  edit("app/build.gradle", [[/versionCode \d+/, `versionCode ${code}`], [/versionName "[^"]*"/, 'versionName "1.0.1"']]);
+  edit("app/build.gradle", [[/versionCode \d+/, `versionCode ${code}`], [/versionName "[^"]*"/, 'versionName "1.0"']]);
+  // 📱 휴대폰에서는 세로로만 (아이폰도 patch-ios.js 에서 똑같이)
+  const m = fs.readFileSync(manifest, "utf8");
+  if (!m.includes("android:screenOrientation")) fs.writeFileSync(manifest, m.replace(/(<activity\s)/, '$1android:screenOrientation="portrait" '));
   const f = path.join(and, "app", "build.gradle"); let g = fs.readFileSync(f, "utf8");
   if (!g.includes("CM_KEYSTORE_PATH")) {
     g = g.replace(/\n    buildTypes \{\n        release \{\n/, `

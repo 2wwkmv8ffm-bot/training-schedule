@@ -208,7 +208,7 @@
     if (!d.open) d.showModal();
   }
 
-  TS.journal = { get, save, remove, open, openList, dayCard, bind, mark, readiness, summary, all: () => map };
+  TS.journal = { get, save, remove, open, openList, dayCard, bind, mark, readiness, summary, sync, all: () => map };
   window.addEventListener("ts:auth", () => { server = null; sync(); });
   sync();
 })();

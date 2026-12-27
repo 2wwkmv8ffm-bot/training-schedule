@@ -43,6 +43,8 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         darkBars();
         if (bridge == null) return;
+        // 휴대폰의 '글자 크기' 설정을 따라 앱 글자만 커지면 한 화면에 맞춘 칸이 넘쳐요 → 아이폰과 똑같은 크기로 (두 손가락 확대는 그대로 돼요)
+        bridge.getWebView().getSettings().setTextZoom(100);
 
         bridge
             .getWebView()

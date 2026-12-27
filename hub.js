@@ -134,12 +134,66 @@
     const gap = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
     if (gap < 8000) return; // 사진 고르기처럼 잠깐 나갔다 온 건 그대로
     if (TS.isRecording && TS.isRecording()) return;
-    const busy = [...document.querySelectorAll("dialog[open], .ov.show")].some((d) => [...d.querySelectorAll("textarea, input[type=text]")].some((t) => t.value && t.value.trim()) || d.id === "trackerOv");
-    if (busy) return;
+    if (busyNow()) return;
     document.querySelectorAll("dialog[open]").forEach((d) => { try { d.close(); } catch (e) { /* 무시 */ } });
     document.querySelectorAll(".ov.show").forEach((o) => o.classList.remove("show"));
     current = "";
     showTab("home", { fromPop: true });
+    if (newReady) { goNew(); return; }
+    const at = Date.now();
+    checkNew().then((yes) => { if (yes && Date.now() - at < 4000 && !document.hidden && current === "home" && !busyNow() && !document.querySelector("dialog[open], .ov.show")) goNew(); }); // 늦게 알았거나 벌써 뭔가 누르고 있으면 다음에 돌아올 때 바꿔요
+    refreshAll();
+  });
+  // 쓰던 게 있으면 건드리지 않아요: 기록하는 중(화면을 닫아 둬도), 라이딩 가이드, 문진표, 결제 창(카카오페이에 다녀오는 중), 글을 쓰는 창
+  const busyNow = () => !!(TS.isRecording && TS.isRecording()) || !!document.querySelector("#bgOv.show, #consentOv.show") || [...document.querySelectorAll("dialog[open], .ov.show")].some((d) => d.id === "trackerOv" || d.id === "wizard" || d.id === "applyDlg" || d.id === "giftDlg"
+    || [...d.querySelectorAll("textarea, input:not([type]), input[type=text], [contenteditable=true]")].some((t) => String(t.value || t.textContent || "").trim()));
+  // 📱📱 다른 휴대폰에서 바꾼 설정 · 달력 · 일지를 받아 와요 (돌아온 직후에는 인터넷이 아직 안 붙어 있을 때가 있어서 한 번 더 해 봐요)
+  async function refreshAll() {
+    if (!(TS.auth && TS.auth.user)) return;
+    const nap = (t) => new Promise((r) => setTimeout(r, t));
+    for (let i = 0; i < 2; i++) {
+      await nap(i ? 2500 : 300);
+      const ok = await (TS.pullProfile ? TS.pullProfile() : Promise.resolve(true)).catch(() => false);
+      if (!ok) continue;
+      if (TS.reload) TS.reload();
+      if (TS.journal && TS.journal.sync) TS.journal.sync().catch(() => {});
+      if (TS.auth.pullPrefs) TS.auth.pullPrefs();
+      return;
+    }
+  }
+  TS.refreshAll = refreshAll;
+  // 🆕 앱을 안 끄고 며칠씩 쓰면 예전 화면이 계속 남아요 → 돌아올 때 새 버전이 올라왔는지 보고, 있으면 새로 열어요 (아이폰 · 안드로이드 같은 방법)
+  let newReady = false, newAt = 0, newMark = "", newSig = "";
+  async function checkNew() {
+    if (newReady) return true;
+    if (Date.now() - newAt < 60e3 || /localhost|127\.0\.0\.1/.test(location.hostname) && !window.ZONE_TEST_NEW) return false;
+    newAt = Date.now();
+    try {
+      const url = location.pathname + location.search;
+      const h = await fetch(url, { method: "HEAD", cache: "no-store" }), mark = h.headers.get("last-modified") || h.headers.get("etag") || "";
+      if (!h.ok || (mark && mark === newMark)) return false;
+      const r = await fetch(url, { cache: "reload" });
+      if (!r.ok) return false;
+      const doc = new DOMParser().parseFromString(await r.text(), "text/html"), src = (d) => [...d.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")), css = (d) => [...d.querySelectorAll("style")].map((s) => s.textContent);
+      const want = src(doc), have = new Set(src(document)), haveCss = new Set(css(document));
+      if (!want.some((s) => /hub\.js/.test(s))) return false; // 와이파이 로그인 화면 같은 다른 페이지예요
+      const add = want.filter((s) => !have.has(s)), sig = add.join() + css(doc).filter((s) => !haveCss.has(s)).map((s) => s.length).join();
+      newMark = mark;
+      if (!sig) return false;
+      let tried = ""; try { tried = sessionStorage.getItem("zone.newTried") || ""; } catch (e) { /* 무시 */ }
+      if (tried === sig) return false; // 이미 새로 열어 봤는데도 그대로면 되풀이하지 않아요
+      newSig = sig; newReady = true;
+    } catch (e) { /* 인터넷이 안 되면 다음에 */ }
+    return newReady;
+  }
+  function goNew() { try { sessionStorage.setItem("zone.newTried", newSig); } catch (e) { /* 무시 */ } location.reload(); }
+  setTimeout(checkNew, 15000); // 켤 때 저장해 둔 화면이 떴을 수 있어서 한 번 (바꾸는 건 다음에 돌아올 때)
+  // 📄 이용약관 · 개인정보처리방침: 앱에서는 앱 위에 뜨는 창으로 열어요 (안드로이드는 앱 화면이 통째로 넘어가고, 아이폰은 사파리로 나가던 것을 똑같이)
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest('a[target="_blank"][href]'), C = window.Capacitor, B = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Browser;
+    if (!a || !B || !B.open || a.origin !== location.origin) return;
+    e.preventDefault();
+    B.open({ url: a.href, toolbarColor: "#2a2f3a" }).catch(() => window.open(a.href, "_blank"));
   });
 
   // 🏠 어느 화면에서든 홈으로 (기록 중인 GPS는 계속 측정돼요)
@@ -1239,17 +1293,17 @@
     if (TS.feedback) TS.feedback.mount($("fbBox"));
   }
   function openDevices() {
-    const H = TS.HR, hasHealth = TS.health && TS.health.available();
+    const H = TS.HR, hasHealth = TS.health && TS.health.available(), and = !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === "android"); // 애플 건강은 아이폰에만 있어서 안드로이드에는 그 칸을 안 보여요
     meSheet("meDevDlg", "기기 · 센서 연결", `
       <section class="sh-c"><h4>${ICO.like}심박 데이터</h4>
-        <p>심박은 애플 건강 또는 시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
+        <p>심박은 ${and ? "" : "애플 건강 또는 "}시계 기록 파일에서 함께 가져와 내 기록·통계에 반영해요.</p>
         <div id="devBle"></div>
       </section>
-      <section class="sh-c"><h4>${ICO.heart}애플 건강</h4>${hasHealth ? `<p>아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth">애플 건강에서 가져오기</button>` : `<p>아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p>`}</section>`);
+      ${and ? "" : `<section class="sh-c"><h4>${ICO.heart}애플 건강</h4>${hasHealth ? `<p>아이폰 건강앱의 운동·심박·거리를 가져와 내 기록·통계에 반영해요 (읽기 전용).</p><button type="button" class="primary" id="devHealth">애플 건강에서 가져오기</button>` : `<p>아이폰 + 건강 연동이 필요해요. (아이폰 앱에서 보여요)</p>`}</section>`}`);
     const paintBle = () => {
       const box = $("devBle"); if (!box) return;
       if (!H || !H.supported) { // 블루투스 직접 연결은 지원 안 함 — 죽은 버튼 대신 안내 (아이폰은 Web Bluetooth 불가)
-        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p><p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p><p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
+        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p>${and ? "" : "<p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p>"}<p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
         return;
       }
       const on = H.status === "on", cur = H.current && H.current();
