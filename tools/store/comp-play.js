@@ -1,13 +1,12 @@
 const { launch, fonts, z } = require('./lib.js'); const fs = require('fs'); const W = 1350, H = 2400;
 const img = (f) => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 const css = `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap"><style>*{box-sizing:border-box;margin:0}body{overflow:hidden;color:#fff;font-family:"Noto Sans KR",sans-serif;position:relative}`;
-const T = [ // [파일, 고민, 제목1, 제목2, 띄우기]
-  ['list', '오늘 뭐 하지? 또 고민 중이라면', '고민할 시간에', '이미 뛰었다', { s: 1.2 }],
-  ['home', '매일 힘든데 기록은 그대로라면', '세게만 하니까', '안 느는 거야', { s: 1.15 }],
-  ['dr', '거울을 봐도 잘 모르겠다면', '그 자세로', '계속할 거야?', { fig: 1 }],
-  ['run', '달리면서 작은 글씨 찾지 마세요', '힐끗 봐도', '다 보인다', { s: 1.17 }],
-  ['me', '지금까지 쌓은 기록을 보면', '이걸 두고', '그만둔다고?', { s: 1.17 }],
-  ['com', '꾸준함은 의지가 아니라 사람', '작심삼일?', '혼자 해서 그래', { s: 1.28 }]];
+const V = process.env.V || '1', OUT = `v2/play${V}/`; fs.mkdirSync(OUT, { recursive: true });
+const SET = { // [표지 두 장, 그다음 6장: 작은 글 · 제목 두 줄]
+  1: [['아직도<br>감으로 뛰세요?', '이제<br>기록으로 뛰세요'], ['오늘 뭐 할지 고민된다면', '고민은 짧게', '운동은 바로'], ['열심히 하는데 기록이 그대로라면', '세게보다', '알맞게'], ['혼자 하면 자세가 헷갈리니까', '이 자세 맞나?', '영상으로 확인'], ['달리면서 작은 글씨 찾지 마세요', '힐끗 봐도', '다 보인다'], ['지금까지 쌓은 기록을 보면', '어느새', '이만큼 왔다'], ['꾸준히 하기 어려웠다면', '혼자보다', '같이가 오래간다']],
+  2: [['오늘 훈련,<br>정해 드릴게요', '그대로<br>따라오세요'], ['이번 주 계획을 한눈에', '오늘 할 운동', '여기 있어요'], ['몇 분을 얼마나 세게 할지까지', '딱 내 수준만큼', '알려 드려요'], ['천천히 보고 따라 할 수 있게', '동작은 영상으로', '보여 드려요'], ['지금 페이스와 남은 시간을 크게', '달릴 땐 이것만', '보면 돼요'], ['하루하루 쌓인 내 운동', '얼마나 했는지', '보여 드려요'], ['사진도 올리고 응원도 받고', '같이 하면', '더 즐거워요']],
+  3: [['세 종목을<br>한 앱에서', '내 기록에<br>맞춰서'], ['주간·월간·3개월 자동 계획', '훈련 계획', '한눈에'], ['시간과 강도를 그래프로', '오늘 훈련', '바로 시작'], ['수영부터 폼롤러까지', '동작 영상', '47개'], ['지금 할 구간과 목표 페이스', '달리는 화면', '크고 또렷하게'], ['거리·시간·횟수를 한곳에', '내 운동 기록', '차곡차곡'], ['사진과 기록을 나누는 곳', '함께하는', '커뮤니티']] }[V];
+const T = [['list', { s: 1.2 }], ['home', { s: 1.15 }], ['dr', { fig: 1 }], ['run', { s: 1.17 }], ['me', { s: 1.17 }], ['com', { s: 1.28 }]].map(([n, o], i) => [n, ...SET[i + 1], o]);
 const laurel = (flip) => { let p = ''; for (let i = 0; i < 9; i++) { const a = (-62 + i * 15.5) * Math.PI / 180, R = 100, x = 104 - Math.cos(a) * R * .62, y = 100 + Math.sin(a) * R * .92, d = (-a * 180 / Math.PI) * .8; p += `<ellipse cx="${x - 7}" cy="${y}" rx="11.5" ry="4.6" transform="rotate(${40 - d} ${x} ${y})"/><ellipse cx="${x + 7}" cy="${y - 4}" rx="9.5" ry="4" transform="rotate(${-62 - d} ${x} ${y})"/>`; } return `<svg viewBox="20 -4 70 208" height="190" fill="#fff" style="${flip ? 'transform:scaleX(-1)' : ''}">${p}</svg>`; };
 const cover = () => { const pw = 960, sw = pw - 52, k = sw / 375, sh = Math.round(764 * k), ph = sh + 52; const layers = Array.from({ length: 34 }, (_, i) => `<i style="transform:translateZ(${-(i + 1) * 3}px);background:${i < 2 || i > 31 ? '#8b95a7' : i < 5 ? '#3d4657' : '#252c39'}"></i>`).join('');
   return css + `body{width:${W * 2}px;height:${H}px;background:linear-gradient(172deg,#1d49cf 0%,#2f7bf3 46%,#43c6f7 100%)}
@@ -20,7 +19,7 @@ const cover = () => { const pw = 960, sw = pw - 52, k = sw / 375, sh = Math.roun
   .rn{position:absolute;filter:drop-shadow(0 40px 46px rgba(5,16,60,.45))}</style>
   <div class="st"><div class="sh"></div><div class="ph">${layers}<b><img src="${img('v2/s-rec.png')}"></b></div></div>
   <img class="rn" src="${img('v2/run_c.png')}" style="left:1500px;top:690px;height:1290px">
-  <h1 style="left:92px">아직도<br>감으로 뛰어?</h1><h1 style="left:${W + 92}px">그러니까<br>안 늘지.</h1>
+  <h1 style="left:92px">${SET[0][0]}</h1><h1 style="left:${W + 92}px">${SET[0][1]}</h1>
   <div class="lr" style="top:572px">${laurel()}<div><b>철인3종까지</b><span>수영·자전거·달리기를 한 앱에서</span></div>${laurel(1)}</div>
   <div class="lr" style="top:778px">${laurel()}<div><b>동작 영상 47개</b><span>드릴·보강·폼롤러 가이드</span></div>${laurel(1)}</div>
   <div class="zone">ZONE</div>`; };
@@ -33,4 +32,4 @@ const dark = ([n, q, a, c, o]) => { const bz = 24, sw = 930, k = sw / 375, L = (
 (async () => { const b = await launch(); const only = (process.argv[2] || 'cover,' + T.map((t) => t[0]).join()).split(',');
   await Promise.all(only.map(async (n) => { const cv = n === 'cover', i = T.findIndex((t) => t[0] === n); const cx = await b.newContext({ viewport: { width: cv ? W * 2 : W, height: H }, deviceScaleFactor: 1 }); await fonts(cx); const p = await cx.newPage(); await p.setContent(cv ? cover() : dark(T[i]), { waitUntil: 'load' });
     const t = await p.evaluate(() => document.body.innerText); await p.evaluate(async (t) => { await Promise.all(['900 80px "Noto Sans KR"', '500 40px "Noto Sans KR"', 'italic 800 80px "Barlow Condensed"'].map((f) => document.fonts.load(f, t))); await document.fonts.ready; }, t); await z(300);
-    if (cv) for (const k of [0, 1]) await p.screenshot({ path: `v2/play/${k + 1}.png`, clip: { x: W * k, y: 0, width: W, height: H } }); else await p.screenshot({ path: `v2/play/${i + 3}.png` }); await cx.close(); })); await b.close(); })();
+    if (cv) for (const k of [0, 1]) await p.screenshot({ path: `${OUT}${k + 1}.png`, clip: { x: W * k, y: 0, width: W, height: H } }); else await p.screenshot({ path: `${OUT}${i + 3}.png` }); await cx.close(); })); await b.close(); })();
