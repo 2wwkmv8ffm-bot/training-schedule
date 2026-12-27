@@ -29,6 +29,9 @@
       [/User not found/i, "가입되지 않은 이메일이에요. 회원가입을 해 주세요."],
       [/same.*password|different from the old/i, "예전과 다른 비밀번호를 써 주세요."],
       [/not enabled|unsupported provider/i, "지금은 이 방법으로 로그인할 수 없어요. 다른 방법을 눌러 주세요."],
+      [/email from external provider/i, "이메일을 받지 못해서 로그인할 수 없었어요. 다시 눌러 '이메일' 제공에 동의해 주세요."],
+      [/Unable to display URL|not implemented/i, "로그인 창을 열지 못했어요. 앱을 완전히 껐다 켠 뒤 다시 눌러 주세요."],
+      [/code verifier|flow state/i, "로그인 시간이 지났어요. 다시 한 번 눌러 주세요."],
       [/expired|invalid.*(token|link)/i, "링크가 만료됐어요. 다시 요청해 주세요."],
     ];
     const hit = R.find(([re]) => re.test(m));
@@ -315,6 +318,20 @@
     const { error } = await db.auth.signInWithIdToken({ provider: "apple", token: a.identityToken, nonce: raw });
     if (error) throw error;
   }
+  // 🪟 카카오·구글 로그인 창 열기. 아이폰 부품은 지난번 창이 덜 정리돼 있으면 새 창을 거절해요("Unable to display URL")
+  //    → 정리하고 한 번 더 열고, 그래도 안 되면 휴대폰 브라우저로 열어요 (로그인하면 똑같이 앱으로 돌아와요)
+  async function openLoginWin(url) {
+    const P = cap() && cap().Plugins, B = P && P.Browser, wait = (n) => new Promise((ok) => setTimeout(ok, n));
+    if (B && B.open) for (let i = 0; i < 2; i++) {
+      try { await B.open({ url }); return; }
+      catch (e) {
+        if (i) { try { console.warn("[ZONE] 로그인 창", e); } catch (x) { /* 무시 */ } break; }
+        try { await Promise.race([Promise.resolve(B.close && B.close()).catch(() => {}), wait(1200)]); } catch (x) { /* 무시 */ }
+        await wait(300);
+      }
+    }
+    location.href = url; // 앱 껍데기가 바깥 주소를 휴대폰 브라우저로 넘겨요 (앱 화면은 그대로)
+  }
   async function socialLogin(provider) {
     if (socialBusy) return;
     const msg = $("auMsg");
@@ -329,11 +346,7 @@
       else if (isNative()) {
         const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: DEEP_LINK, skipBrowserRedirect: true } });
         if (error) throw error;
-        const P = cap() && cap().Plugins;
-        if (data && data.url) {
-          if (P && P.Browser && P.Browser.open) await P.Browser.open({ url: data.url });
-          else window.open(data.url, "_system");
-        }
+        if (data && data.url) await openLoginWin(data.url);
         // 돌아오기(세션 처리)는 아래 oauthReturn() — appUrlOpen 리스너에서
       } else {
         const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: backUrl() } });
@@ -355,10 +368,17 @@
       const query = url.includes("?") ? url.slice(url.indexOf("?") + 1).split("#")[0] : "";
       const hp = new URLSearchParams(hash), qp = new URLSearchParams(query);
       const at = hp.get("access_token"), rt = hp.get("refresh_token"), code = qp.get("code") || hp.get("code");
-      if (at && rt) await db.auth.setSession({ access_token: at, refresh_token: rt });
-      else if (code) await db.auth.exchangeCodeForSession(code);
-      else return;
-      try { const P = cap() && cap().Plugins; if (P && P.Browser && P.Browser.close) await P.Browser.close(); } catch (e) { /* 무시 */ }
+      const why = qp.get("error_description") || hp.get("error_description") || qp.get("error") || hp.get("error") || "";
+      if (!(at && rt) && !code && !why) return;
+      let bad = why, res = null;
+      if (at && rt) res = await db.auth.setSession({ access_token: at, refresh_token: rt });
+      else if (code) res = await db.auth.exchangeCodeForSession(code);
+      if (res && res.error) bad = res.error.message || "error";
+      try { const P = cap() && cap().Plugins; if (P && P.Browser && P.Browser.close) await Promise.race([Promise.resolve(P.Browser.close()).catch(() => {}), new Promise((ok) => setTimeout(ok, 1500))]); } catch (e) { /* 무시 */ }
+      if (bad && !A.user) { // 로그인이 안 됐으면 왜 안 됐는지 알려 줘요 (동의 화면에서 취소한 건 오류가 아니에요)
+        const m = $("auMsg"); if (m && !/denied|cancel/i.test(bad)) { m.style.color = ""; m.style.whiteSpace = "pre-line"; m.textContent = korAuthErr(bad); }
+        if (!/denied|cancel/i.test(bad)) console.warn("[ZONE] 소셜 로그인", new Error(bad));
+      }
     } catch (e) { try { console.warn("[ZONE] oauthReturn", e); } catch (x) { /* 무시 */ } }
   }
   (function listenOAuthReturn() {
