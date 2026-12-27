@@ -127,7 +127,7 @@ try {
   } else console.log("styles.xml이나 splash-android.png를 못 찾아 시작 화면은 건너뛰었어요.");
 } catch (e) { console.warn("시작 화면 설정은 건너뛰었어요:", e.message); }
 
-// 🏷️ 플레이스토어 기준(타겟 SDK 36)과 버전 번호 · 서명 (Codemagic에서 만들 때 쓰는 값은 codemagic.yaml 참고)
+// 🏷️ 플레이스토어 기준(타겟 SDK 36, 최소 SDK 24 = 안드로이드 7.0: 구글 '자동 보호'가 24 미만은 받지 않음)과 버전 번호 · 서명 (Codemagic에서 만들 때 쓰는 값은 codemagic.yaml 참고)
 //   보이는 버전(1.0)은 아이폰과 똑같이 맞춰요. 버전 번호는 2026년 1월 1일부터 지난 '분'이라 만들 때마다 저절로 커져요. 서명 열쇠와 비밀번호는 Codemagic에만 있고 여기에는 적지 않아요
 {
   const and = path.join(__dirname, "android");
@@ -136,7 +136,7 @@ try {
     for (const [re, to] of list) { if (!re.test(s)) console.warn(`⚠️ ${file}에서 ${re}를 못 찾았어요.`); s = s.replace(re, to); }
     fs.writeFileSync(f, s);
   };
-  edit("variables.gradle", [[/compileSdkVersion = \d+/, "compileSdkVersion = 36"], [/targetSdkVersion = \d+/, "targetSdkVersion = 36"]]);
+  edit("variables.gradle", [[/minSdkVersion = \d+/, "minSdkVersion = 24"], [/compileSdkVersion = \d+/, "compileSdkVersion = 36"], [/targetSdkVersion = \d+/, "targetSdkVersion = 36"]]);
   edit("build.gradle", [[/com\.android\.tools\.build:gradle:[\d.]+/, "com.android.tools.build:gradle:8.9.1"]]); // SDK 36은 이 버전부터 돼요
   edit("gradle/wrapper/gradle-wrapper.properties", [[/gradle-[\d.]+-(all|bin)\.zip/, "gradle-8.11.1-bin.zip"]]);
   const code = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000);

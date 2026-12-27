@@ -127,6 +127,9 @@ workflows:
           test -n "$CM_KEYSTORE_PATH" || { echo "서명 열쇠가 없어요: Code signing identities 에 zone_upload_key 이름으로 넣어 주세요"; exit 1; }
           cd native/android
           ./gradlew --no-daemon bundleRelease
+          # 구글이 안 받는 파일이면 여기서 멈춰요 (최소 24: 구글 '자동 보호' 기준 · 타겟 36)
+          M=$(find app/build/intermediates -path "*merged_manifest*elease*" -name AndroidManifest.xml | head -1)
+          grep -q 'minSdkVersion="24"' "$M" && grep -q 'targetSdkVersion="36"' "$M" || { echo "안드로이드 버전 기준이 달라요: $M"; exit 1; }
           # 파일 이름에 버전 번호를 붙여요 (예: ZONE-1.0-519003.aab) → 예전 ZONE.aab 와 헷갈리지 않게
           V=$(grep -oE 'versionCode [0-9]+' app/build.gradle | grep -oE '[0-9]+')
           cp app/build/outputs/bundle/release/app-release.aab "../ZONE-1.0-$V.aab"
