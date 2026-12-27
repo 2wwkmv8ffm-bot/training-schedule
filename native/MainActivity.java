@@ -2,7 +2,10 @@ package com.zonetraining.app;
 
 import android.content.ActivityNotFoundException;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
@@ -10,6 +13,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia;
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 
@@ -33,7 +41,10 @@ public class MainActivity extends BridgeActivity {
             uris -> finishPick(uris == null || uris.isEmpty() ? null : uris.toArray(new Uri[0]))
         );
         super.onCreate(savedInstanceState);
+        darkBars();
         if (bridge == null) return;
+        // 휴대폰의 '글자 크기' 설정을 따라 앱 글자만 커지면 한 화면에 맞춘 칸이 넘쳐요 → 아이폰과 똑같은 크기로 (두 손가락 확대는 그대로 돼요)
+        bridge.getWebView().getSettings().setTextZoom(100);
 
         bridge
             .getWebView()
@@ -56,6 +67,30 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             );
+    }
+
+    // 위쪽 시계 줄과 아래쪽 버튼 줄을 앱 배경색으로, 글자는 흰색으로.
+    // 안드로이드 15부터는 앱이 화면 끝까지 그려져서, 시계 · 버튼 · 자판에 가리지 않게 그만큼 안쪽으로 띄워요
+    private void darkBars() {
+        final int bg = 0xFF2A2F3A;
+        Window win = getWindow();
+        View root = findViewById(android.R.id.content);
+        root.setBackgroundColor(bg);
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(win, root);
+        bars.setAppearanceLightStatusBars(false);
+        bars.setAppearanceLightNavigationBars(false);
+        if (Build.VERSION.SDK_INT < 35) {
+            win.setStatusBarColor(bg);
+            win.setNavigationBarColor(bg);
+            return;
+        }
+        win.setNavigationBarContrastEnforced(false);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, in) -> {
+            Insets edge = in.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = in.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(edge.left, edge.top, edge.right, Math.max(edge.bottom, ime.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     // 고른 사진을 웹 화면에 넘겨요 (취소하면 null). 꼭 한 번은 답해야 다음에 다시 고를 수 있어요

@@ -53,6 +53,9 @@ if (!/<key>CFBundleDevelopmentRegion<\/key>\s*<string>ko<\/string>/.test(xml)) {
 if (/<key>UIUserInterfaceStyle<\/key>/.test(xml)) xml = xml.replace(/(<key>UIUserInterfaceStyle<\/key>\s*<string>)[^<]*(<\/string>)/, "$1Light$2");
 else { xml = xml.replace(/<\/dict>\s*<\/plist>\s*$/, "\t<key>UIUserInterfaceStyle</key>\n\t<string>Light</string>\n</dict>\n</plist>\n"); added++; }
 
+// 📱 아이폰에서는 세로로만 (안드로이드도 patch-android.js 에서 똑같이 · 아이패드는 그대로 돌아가요)
+xml = xml.replace(/(<key>UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(<\/array>)/, "$1\n\t\t<string>UIInterfaceOrientationPortrait</string>\n\t$2");
+
 // 🔐 수출(암호화) 규정: 표준 HTTPS만 쓰므로 '비면제 암호화 없음'(false)으로 자동 응답
 // → TestFlight에서 'Missing Compliance'로 멈추지 않고 업로드 즉시 테스트 가능해져요.
 if (!/<key>ITSAppUsesNonExemptEncryption<\/key>/.test(xml)) {

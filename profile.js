@@ -66,28 +66,64 @@
     const own = localOwner();
     if (uid && own && own !== uid) local = null; // 다른 계정의 프로필 → 쓰지 않아요
     if (!uid) return local; // 로그인 전에는 서버의 공용(손님) 프로필을 쓰지 않아요
-    const { data, error } = await db.from(PROFILE_TABLE).select("data").eq("id", pid()).maybeSingle();
-    if (error) { cloudOk = false; return local; }
+    const { data, error } = await db.from(PROFILE_TABLE).select("data,updated_at").eq("id", pid()).maybeSingle();
+    if (error) { cloudOk = false; from = "error"; return local; } // 못 읽었어요 → 이 기기 값은 보여만 주고 서버에는 쓰지 않아요 (다른 휴대폰에서 바꾼 걸 덮어쓰지 않게)
     cloudOk = true;
+    const at = data ? ms(data.updated_at) : 0;
+    if (local && data && data.data && unsent() > at) { from = "cloud"; await saveProfile(local); return local; } // 인터넷이 끊겼을 때 고친 게 남아 있으면 그걸 올려요
+    setUnsent(0); seenAt = at;
+    from = data && data.data ? "cloud" : "local";
     return (data && data.data) || local;
   }
+  // 📱📱 휴대폰 두 대: 서버에 있는 프로필이 진짜예요. 지금 보고 있는 게 언제 저장된 것인지(seenAt) 기억해 두고, 더 새것이 있으면 받아 와요
+  let seenAt = 0, from = "";
+  const ms = (t) => (t ? new Date(t).getTime() || 0 : 0);
+  const UNSENT = "zone.profUnsent";
+  const unsent = () => { try { return +localStorage.getItem(UNSENT) || 0; } catch (e) { return 0; } };
+  const setUnsent = (v) => { try { if (v) localStorage.setItem(UNSENT, String(v)); else localStorage.removeItem(UNSENT); } catch (e) { /* 무시 */ } };
+  // 다른 휴대폰에서 바꾼 게 있으면 받아서 화면에 반영 (true = 서버와 맞음, false = 인터넷이 안 됨). 문진표를 쓰는 중에는 건드리지 않아요
+  async function pullProfile() {
+    const uid = TS.auth && TS.auth.user ? TS.auth.user.id : "";
+    if (!uid || $("wizard").classList.contains("show")) return !!uid;
+    if (unsent() && profile) { await saveProfile(profile); return cloudOk; }
+    const { data, error } = await db.from(PROFILE_TABLE).select("data,updated_at").eq("id", pid()).maybeSingle();
+    if (error) { cloudOk = false; return false; }
+    cloudOk = true;
+    const at = data ? ms(data.updated_at) : 0;
+    if (!data || at === seenAt) { retryCal(); return true; }
+    seenAt = at;
+    const p = data.data;
+    if (p && p.sport && SPORTS[p.sport] && (!p.owner || p.owner === uid)) { keepLocal(p, uid); setProfile(p, true); }
+    return true;
+  }
+  const keepLocal = (p, uid) => { try { localStorage.setItem(LS_KEY, JSON.stringify(p)); localStorage.setItem(OWNER_KEY, uid); } catch (e) { /* 무시 */ } };
+  // 글자 순서와 상관없이 같은 내용이면 같은 글자로 (서버에 갔다 오면 항목 순서가 바뀌어서, 바뀐 게 없는데도 바뀐 줄 알았어요)
+  const stable = (v) => (Array.isArray(v) ? `[${v.map(stable).join()}]` : v && typeof v === "object" ? `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join()}}` : JSON.stringify(v === undefined ? null : v));
   async function saveProfile(p) {
     if (p && TS.auth && TS.auth.user) p.owner = TS.auth.user.id; // 이 프로필의 주인 (계정이 바뀌면 섞이지 않게)
     try { localStorage.setItem(LS_KEY, JSON.stringify(p)); localStorage.setItem(OWNER_KEY, TS.auth && TS.auth.user ? TS.auth.user.id : ""); } catch (e) { /* 무시 */ }
     if (!(TS.auth && TS.auth.user)) return; // 로그인 전에는 서버에 저장하지 않아요
-    const { error } = await db.from(PROFILE_TABLE).upsert({ id: pid(), data: p, updated_at: new Date().toISOString() });
+    const at = new Date();
+    const { error } = await db.from(PROFILE_TABLE).upsert({ id: pid(), data: p, updated_at: at.toISOString() });
     cloudOk = !error;
+    if (error) setUnsent(at.getTime()); else { setUnsent(0); seenAt = at.getTime(); }
   }
   // 📅 계획이 바뀌면 달력의 '앞으로 할' 자동 계획도 같이 바꿔요
   //  (오늘 이후 · 완료 안 한 · [자동 계획] 일정만. 완료한 날·코치로 바꾼 날·직접 넣은 일정은 그대로)
   let syncTimer = null, syncBusy = false;
-  function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncCalendar().catch(() => {}); }, 1500); }
+  //  달력을 바꾸는 건 '설정을 바꾼 그 휴대폰'만 해요. 다른 휴대폰은 바뀐 달력을 받아 보기만 해요
+  //  바꾸다가 앱이 꺼지거나 인터넷이 끊기면 표시(calDirty)가 남아서, 다음에 열 때 이어서 해요
+  const dirtyKey = () => "zone.calDirty." + ((TS.auth && TS.auth.user && TS.auth.user.id) || "local");
+  const setDirty = (v) => { try { if (v) localStorage.setItem(dirtyKey(), "1"); else localStorage.removeItem(dirtyKey()); } catch (e) { /* 무시 */ } };
+  function scheduleSync() { setDirty(1); clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncTimer = null; syncCalendar().catch(() => {}); }, 1500); }
+  function retryCal() { let on = false; try { on = localStorage.getItem(dirtyKey()) === "1"; } catch (e) { /* 무시 */ } if (on && !syncTimer && !syncBusy) scheduleSync(); }
   function rowOf(s, d) {
     return { date: d, title: s.title, start_time: ({ 새벽: "05:00", 오전: "07:00", 오후: "18:30", 야간: "21:00" })[s.slot] || null,
       category: s.disc === "brick" ? "브릭" : DISC[s.disc].cat, duration_min: s.minutes || null,
       intensity: s.lvl <= 2 ? "낮음" : s.lvl === 3 ? "보통" : "높음", notes: notesText(s), completed: false };
   }
   async function syncCalendar() {
+    if (profile && profile.holdSync) setDirty(0);
     if (!profile || syncBusy || profile.holdSync) return 0; // 대회를 추가하고 "나중에"를 고르면 자동으로 바꾸지 않아요
     syncBusy = true;
     try {
@@ -171,9 +207,11 @@
   async function askScheduleChange(head, pri) {
     const yes = await TS.ask(`${head}\n\n이 대회 일정에 맞춰 스케줄도 바꿀까요?\n• 대회 2주 전 조정기 · 대회 날 · 대회 후 회복이 들어가요${pri === "A" ? "\n• A 대회라 시즌 계획(기초 → 강화 → 조정기)도 이 날짜에 맞춰져요" : ""}\n• 완료한 훈련 · 코치로 바꾼 날 · 직접 넣은 일정은 그대로예요`, "네, 바꿔줘", "나중에");
     if (yes) {
-      const n = await applyPlanToCalendar();
-      const p = clone(profile); delete p.holdSync; await saveProfile(p); profile = p;
-      toastP("대회에 맞춰 달력을 바꿨어요");
+      try {
+        await applyPlanToCalendar();
+        const p = clone(profile); delete p.holdSync; await saveProfile(p); profile = p;
+        toastP("대회에 맞춰 달력을 바꿨어요");
+      } catch (e) { toastP("달력을 바꾸지 못했어요. 인터넷을 확인하고 다시 해 주세요"); }
     } else toastP("대회만 저장했어요. 계획 화면에서 '지금 반영'을 누르면 언제든 스케줄에 넣을 수 있어요.");
     TS.reload();
     window.dispatchEvent(new Event("ts:profile"));
@@ -187,23 +225,27 @@
     const today = iso(new Date());
     const up = (profile.races || []).filter((r) => r.date >= today).map((r) => r.date).sort();
     const lastRace = up.length ? new Date(up[up.length - 1] + "T00:00:00") : null;
-    const nW = savedCalWeeks() || (lastRace ? Math.min(16, Math.max(8, Math.ceil((lastRace - P.week(0).start) / (7 * 864e5)) + 2)) : 8); // 달력에 넣은 기간 그대로 (처음엔 8주, 대회가 있으면 대회까지)
-    const end = iso(addDays(P.week(0).start, 7 * nW - 1));
     // 🏷️ 문진표 종목에 맞는 일정만 남겨요 (육상이면 달리기만, 수영이면 수영만, 자전거면 자전거만, 철인3종이면 셋 + 브릭)
     const okCat = new Set(discsOf(profile.sport).map((d) => DISC[d].cat).concat(discsOf(profile.sport).length > 1 ? ["브릭"] : []));
     const SPORT_CATS = ["수영", "사이클", "러닝", "브릭"];
     const wrongSport = (s) => SPORT_CATS.includes(s.category) && !okCat.has(s.category);
-    const { data: old } = await TS.mine(db.from(TS.TABLE).select("id,date,notes,completed,category")).like("notes", "[자동 계획]%"); // 지나간 날까지 모두 확인
-    const all = old || [];
+    const { data: old, error: e0 } = await TS.mine(db.from(TS.TABLE).select("id,date,notes,completed,category")).like("notes", "[자동 계획]%"); // 지나간 날까지 모두 확인
+    if (e0) throw e0; // 지금 달력을 모르는 채로 넣으면 훈련이 두 번씩 들어가요
+    const all = old || [], w0 = P.week(0).start;
+    const lastAuto = all.filter((s) => s.date >= today).reduce((a, s) => (s.date > a ? s.date : a), ""), onCal = lastAuto ? Math.ceil((new Date(lastAuto + "T00:00:00") - w0 + 864e5) / (7 * 864e5)) : 0;
+    const nW = savedCalWeeks() || Math.min(52, Math.max(onCal, lastRace ? Math.min(16, Math.max(8, Math.ceil((lastRace - w0) / (7 * 864e5)) + 2)) : 8)); // 달력에 넣은 기간 그대로 (처음엔 8주, 대회가 있으면 대회까지)
+    const end = iso(addDays(w0, 7 * nW - 1));
     // 종목이 바뀌었으면: 아직 안 한(완료 안 된) 예전 종목 자동 일정은 지나간 날까지 모두 지워요 (완료한 기록은 그대로)
     const stale = all.filter((s) => !s.completed && wrongSport(s));
     const future = all.filter((s) => s.date >= today && !stale.includes(s));
     const keep = new Set(future.filter((s) => s.completed || /🧑‍🏫 코치:/.test(s.notes || "")).map((s) => s.date));
     const del = stale.concat(future.filter((s) => !keep.has(s.date)));
-    if (del.length) await db.from(TS.TABLE).delete().in("id", del.map((x) => x.id));
     const rows = [];
     for (let i = 0; i < nW; i++) { const W = P.week(i); W.sessions.forEach((s) => { const dd = iso(addDays(W.start, s.day)); if (dd >= today && dd <= end && !keep.has(dd)) rows.push(rowOf(s, dd)); }); }
-    if (rows.length) await db.from(TS.TABLE).insert(rows);
+    // 새 훈련을 먼저 넣고, 들어간 걸 확인한 다음에 예전 걸 지워요 (중간에 인터넷이 끊겨도 달력이 비지 않게)
+    if (rows.length) { const { error } = await db.from(TS.TABLE).insert(rows); if (error) throw error; }
+    if (del.length) { const { error } = await db.from(TS.TABLE).delete().in("id", del.map((x) => x.id)); if (error) throw error; }
+    setDirty(0);
     return rows.length;
   }
   // 훈련 엔진이 새로워지면(E.PLAN_V) 달력에 이미 넣은 앞으로의 자동 훈련도 새 글로 한 번 바꿔요
@@ -240,7 +282,8 @@
     if (!bad) try { localStorage.setItem(k, E.PLAN_V); } catch (e) { /* 무시 */ } else fresh = false; // 실패하면 다음에 다시
     if (jobs.length) TS.reload();
   }
-  function setProfile(p) {
+  let lastSig = null;
+  function setProfile(p, loaded) { // loaded = 서버에서 받아 온 것 (내가 바꾼 게 아님)
     // 예전에 "middle"처럼 내부 이름으로 저장된 대회 거리는 화면용 이름으로 바꿔서 보여줘요
     if (p && p.races && p.sport) { const G = E.GOALS[sportKey(p.sport)] || []; p.races.forEach((r) => { const g = G.find((x) => x[0] === r.event); if (g) r.event = g[1]; }); }
     if (p && p.planPick) { // 예전 A안·B안 버튼으로 다른 방식을 골라 둔 사람 → 훈련 방식 하나로 합쳐요 (문진표에서 고른 방식이 먼저)
@@ -248,11 +291,13 @@
       delete p.planPick;
     }
     profile = p;
-    if (p) { // 📅 내가 설정을 바꿨을 때만 달력 계획을 다시 짜요 (앱을 나갔다 들어오는 것만으로는 그대로)
-      const sig = JSON.stringify(Object.assign({}, p, { owner: 0, nickname: 0, holdSync: 0, updated_at: 0, planV: 0 }));
+    if (p) { // 📅 이 휴대폰에서 설정을 바꿨을 때만 달력 계획을 다시 짜요 (앱을 다시 열거나, 다른 휴대폰에서 바꾼 걸 받아 오는 것만으로는 그대로)
+      const sig = stable(Object.assign({}, p, { owner: 0, nickname: 0, holdSync: 0, updated_at: 0, planV: 0, calWeeks: 0 }));
       const k = "zone.planSig." + ((TS.auth && TS.auth.user && TS.auth.user.id) || "local");
-      let prev = null; try { prev = localStorage.getItem(k); localStorage.setItem(k, sig); } catch (e) { /* 무시 */ }
-      if (prev && prev !== sig) scheduleSync(); else setTimeout(() => { freshNotes().catch(() => { fresh = false; }); }, 3000);
+      let prev = lastSig; try { prev = prev || localStorage.getItem(k); localStorage.setItem(k, sig); } catch (e) { /* 무시 */ }
+      lastSig = sig;
+      if (loaded) retryCal();
+      if (!loaded && prev && prev !== sig) scheduleSync(); else setTimeout(() => { freshNotes().catch(() => { fresh = false; }); }, 3000);
     }
     TS.setSport(p ? p.sport : null);
     // #sportBtn은 상단 아이콘 버튼 → 아이콘(SVG) 그대로 둬요. (예전엔 '📋 문진표' 글자로 덮어써서 아이콘 칸 밖으로 삐져나왔음)
@@ -1583,7 +1628,7 @@
   }
   // 📅 달력에 넣은 기간(주 수)을 기억해요 — 설정이 바뀌어 자동으로 다시 짤 때도 그 기간만큼만 넣어요
   const calWeeksKey = () => "zone.calWeeks." + ((TS.auth && TS.auth.user && TS.auth.user.id) || "local");
-  function savedCalWeeks() { try { return +localStorage.getItem(calWeeksKey()) || 0; } catch (e) { return 0; } }
+  function savedCalWeeks() { if (profile && +profile.calWeeks) return +profile.calWeeks; try { return +localStorage.getItem(calWeeksKey()) || 0; } catch (e) { return 0; } } // 계정에 적힌 기간이 먼저 (휴대폰마다 다르지 않게)
   async function addToCalendar(first, count, btn, noAsk, stay) {
     clearTimeout(syncTimer); // 직접 넣는 중에는 자동 맞춤을 잠시 멈춰요
     const last = Math.min(51, first + count - 1);
@@ -1596,9 +1641,7 @@
     const del = (old || []).filter((x) => !keepRow(x) && (x.date >= today || (x.date >= from && x.date <= to)));
     if (del.length) {
       if (!noAsk && !await TS.ask(`달력에 있던 자동 계획 ${del.length}개를 지우고, 고른 기간(${count}주)만 새로 넣을게요. 완료한 훈련은 그대로 둬요.`, "넣기", "취소")) { btn.disabled = false; return; }
-      await db.from(TS.TABLE).delete().in("id", del.map((x) => x.id));
     }
-    try { localStorage.setItem(calWeeksKey(), String(last - first + 1)); } catch (e) { /* 무시 */ }
     const done = new Set((old || []).filter(keepRow).map((x) => x.date)), rows = [];
     for (let i = first; i <= last; i++) {
       const W = plan.week(i);
@@ -1611,9 +1654,13 @@
         notes: notesText(s), completed: false,
       }));
     }
-    const { error } = await db.from(TS.TABLE).insert(rows);
+    const { error } = await db.from(TS.TABLE).insert(rows); // 먼저 넣고 → 들어갔으면 예전 걸 지워요 (실패해도 달력이 비지 않게)
+    const { error: e2 } = !error && del.length ? await db.from(TS.TABLE).delete().in("id", del.map((x) => x.id)) : { error: null };
     btn.disabled = false;
     if (error) { alert(TS.explainError(error).replace(/<[^>]+>/g, "")); return; }
+    try { localStorage.setItem(calWeeksKey(), String(last - first + 1)); } catch (e) { /* 무시 */ }
+    if (profile) { profile.calWeeks = last - first + 1; saveProfile(profile).catch(() => {}); }
+    if (e2) scheduleSync(); else setDirty(0); // 예전 걸 못 지웠으면 잠시 뒤 다시 맞춰요
     if (stay) { TS.reload && TS.reload(); return rows.length; } // A안·B안 바꾸기: 계획 화면 안에 그대로 있어요
     if (TS.haptic) TS.haptic("ok");
     closePlan();
@@ -1625,6 +1672,7 @@
   // 다른 화면(심박 존 계산기 등)에서 프로필 일부만 바꿔 저장
   async function updateProfile(patch) {
     if (!profile) return;
+    await pullProfile().catch(() => {}); // 다른 휴대폰에서 바꾼 게 있으면 먼저 받고, 그 위에 고쳐요
     const p = Object.assign(clone(profile), patch);
     await saveProfile(p);
     setProfile(p);
@@ -1657,7 +1705,7 @@
   TS.editInfo = (k, end) => openWizard(0, null, { level: LVQ, days: ["dayopts", "vol"] }[k] || [k], end);
   TS.openQuick = () => openWizard(0, null, QUICK); // 문진표 간단하게 작성하기 (아직 문진표가 없으면 전체 문진표가 열려요)
   TS.refreshPlan = () => { if ($("planOv") && $("planOv").classList.contains("show") && plan) renderPlan(); };
-  Object.assign(TS, { getProfile: () => profile, openWizard, openPlan, openGoal, isProfileCloud: () => cloudOk, discsOf, updateProfile, openRaceAdd, removeRace, setBikeEnv, openLevel });
+  Object.assign(TS, { getProfile: () => profile, openWizard, openPlan, openGoal, pullProfile, isProfileCloud: () => cloudOk, discsOf, updateProfile, openRaceAdd, removeRace, setBikeEnv, openLevel });
   // 오른쪽 위 종목 버튼: 종목만 바꾸고 바로 스케줄 보기 (문진표는 '설정'에서만)
   function openSportQuick() {
     if (!profile) { openWizard(0); return; }
@@ -1692,7 +1740,7 @@
   if ($("planBtn")) $("planBtn").onclick = openPlan;
   (async () => {
     const p = await loadProfile();
-    if (p && p.sport && SPORTS[p.sport]) setProfile(p);
+    if (p && p.sport && SPORTS[p.sport]) setProfile(p, true);
     else window.dispatchEvent(new Event("ts:profile")); // 문진표는 로그인한 뒤 (새 계정이면) 열어요 — 로그아웃 상태에서는 빈 화면
   })();
   // 로그인·로그아웃하면 그 사람의 프로필로 바꾸기
@@ -1702,6 +1750,10 @@
     if (uid === lastUid) return;
     lastUid = uid;
     let p = await loadProfile();
+    if (uid && !p && from === "error") { // 서버를 못 읽었을 뿐인데 새 계정인 줄 알고 문진표를 열지 않아요 → 잠시 뒤 다시
+      setTimeout(() => { if (lastUid === uid) { lastUid = null; window.dispatchEvent(new Event("ts:auth")); } }, 4000);
+      return;
+    }
     if (p && uid) {
       // 다른 계정 것인지 확인: 주인 표시가 다르거나, (예전 데이터) 문진표 이름이 계정 닉네임과 다르면 남의 프로필이에요
       const nick = TS.auth.member && TS.auth.member.nickname;
@@ -1719,8 +1771,10 @@
       }
     }
     if (p && p.sport && SPORTS[p.sport]) {
-      setProfile(p);
-      if (uid) saveProfile(p); // 이 기기 프로필을 내 계정에도 저장 (이때 이 기기 프로필의 주인도 이 계정으로 표시돼요)
+      setProfile(p, true);
+      if (uid && (from === "local" || (from === "cloud" && !p.owner))) saveProfile(p); // 계정에 아직 없을 때만 올려요 (이미 있으면 다시 쓰지 않아요: 다른 휴대폰에서 바꾼 걸 덮어쓸 수 있어서)
+      else if (uid) keepLocal(p, uid);
+      if (uid && from === "error") setTimeout(() => pullProfile().catch(() => {}), 5000);
     } else if (uid) {
       setProfile(null); // 새 계정: 다른 사람 프로필 대신 빈 상태로 시작 → 문진표를 새로 써요
       setTimeout(() => openWizard(0), 300); // 처음 가입하면 문진표부터

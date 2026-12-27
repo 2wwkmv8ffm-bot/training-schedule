@@ -5,7 +5,7 @@ const path = require("path");
 const SRC = path.resolve(__dirname, "..");
 const DST = path.resolve(__dirname, "www");
 const FILES = [
-  "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "privacy.html", "terms.html",
+  "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "privacy.html", "terms.html", "offline.html",
 ];
 // index.html이 부르는 js·css는 여기 적지 않아도 자동으로 모두 복사해요 (새 파일을 만들고 목록에 빠뜨리는 일 방지)
 const html = fs.readFileSync(path.join(SRC, "index.html"), "utf8");
