@@ -1260,7 +1260,7 @@
     if (window.TS && TS.healthGate && !(TS.healthOk && TS.healthOk())) { TS.healthGate(() => openPlan(force)); return; } // ⚠️ 건강 동의 먼저 (앱스토어 1.4.1)
     // 계획을 보여주기 전에: 어떤 대회·거리를 목표로, 목표 기록·현재 최고기록이 얼마인지 먼저 확인
     if (!profile.goalSetAt && force !== true) { openGoal(() => openPlan(true)); return; }
-    planTab = "month"; openSess = null; // 계획을 열면 월간부터
+    planTab = "month"; openSess = null; ratioDraft = null; ratioOpen = true; // 계획을 열면 월간부터, 비율 막대는 열린 채로
     plan = E.buildPlan(profile);
     renderPlan();
     $("planOv").classList.add("show");
@@ -1360,8 +1360,8 @@
     const n = W.sessions.filter((x) => x.day === s.day).indexOf(s), o = openAt(W.i), key = `${W.i}:${s.day}:${n}`, open = o.d === s.day && o.n === n, d = addDays(W.start, s.day);
     return `<button type="button" class="fl-s${open ? " on" : ""}" data-sess="${key}" aria-expanded="${open}"><span class="wr-d">${n ? "" : `<small>${DAY[s.day]}</small><b>${d.getDate()}</b>`}</span>${flIco(s)}<span class="wr-b"><b>${esc(bareT(s))}</b>${TS.ui.subLine([slotT(s), s.type === "Race" ? "대회" : `${s.disc === "brick" ? "이어하기" : DISC[s.disc].name} ${s.minutes ? rangeTxt(s) : ""}`.trim(), ["", "아주 가볍게", "편하게", "조금 숨차게", "힘들게", "아주 힘들게"][TS.strOf(s.steps) ? 0 : s.lvl]].filter(Boolean).join(" · "), !!TS.strOf(s.steps))}</span><i class="fl-ch">${svgP('<path d="M6 9l6 6 6-6"/>')}</i></button>${open ? flOpen(W, o) : ""}`;
   }
-  // ⚖️ 강도 칸: Z1~Z5 막대(보고 있는 기간 · 목표) + '조절'을 누르면 그 자리에서 비율 바꾸기 → '바꾸기'를 누르면 계획·달력이 새 비율로
-  let ratioDraft = null, ratioOpen = false;
+  // ⚖️ 강도 칸: Z1~Z5 막대(보고 있는 기간 · 목표) + 비율 막대(처음부터 열려 있고 '조절'을 누르면 접혀요) → '바꾸기'를 누르면 계획·달력이 새 비율로
+  let ratioDraft = null, ratioOpen = true;
   const ratioTxt = (v) => `쉬운 훈련 <b>${v}</b> · 힘든 훈련 <b>${100 - v}</b>`;
   const addZ = (L) => L.reduce((a, z) => a.map((x, i) => x + z[i]), [0, 0, 0, 0, 0]), zMin = (z) => z.reduce((a, b) => a + b, 0);
   const wkZ = (W) => W.zones || (TS.mix ? addZ(W.sessions.filter((s) => s.type !== "Race").map(TS.mix.zonesOf)) : [0, 0, 0, 0, 0]);
@@ -1400,7 +1400,7 @@
     if (p.sport) p.bySport[p.sport] = pickSport(p);
     await saveProfile(p);
     setProfile(p);
-    ratioDraft = null; ratioOpen = false;
+    ratioDraft = null;
     plan = E.buildPlan(profile);
     renderPlan();
     // 달력은 설정이 바뀌면 자동으로 새 계획에 맞춰져요 (setProfile → scheduleSync)
