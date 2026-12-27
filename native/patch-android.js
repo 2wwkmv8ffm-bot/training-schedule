@@ -80,6 +80,18 @@ fs.mkdirSync(icDir, { recursive: true });
 fs.writeFileSync(path.join(icDir, "ic_stat_zone.xml"), '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n    <path android:fillColor="#FFFFFFFF" android:pathData="M5,4h14v3.4L9.9,16.6H19V20H5v-3.4L14.1,7.4H5z" />\n</vector>\n');
 console.log("알림 그림(ic_stat_zone)을 넣었어요.");
 
+// 📋 앱 아이콘(훈련판 Z)을 넣어요 — 그림은 native/icon-android/ (node tools/icon.js 로 다시 만들어요). 전에 있던 아이콘은 형식이 달라도(webp 등) 이름이 겹치면 빌드가 안 되니 먼저 지워요
+try {
+  const from = path.join(__dirname, "icon-android"), res = path.join(__dirname, "android", "app", "src", "main", "res");
+  if (fs.existsSync(from) && fs.existsSync(res)) {
+    fs.readdirSync(res).filter((d) => /^mipmap/.test(d)).forEach((d) => fs.readdirSync(path.join(res, d)).filter((f) => /^ic_launcher(_round)?\.(png|webp|xml)$/.test(f)).forEach((f) => fs.unlinkSync(path.join(res, d, f))));
+    fs.readdirSync(from).forEach((d) => { fs.mkdirSync(path.join(res, d), { recursive: true }); fs.readdirSync(path.join(from, d)).forEach((f) => fs.copyFileSync(path.join(from, d, f), path.join(res, d, f))); });
+    const xml = fs.readFileSync(manifest, "utf8");
+    if (xml.includes('android:icon="@mipmap/ic_launcher"')) console.log("앱 아이콘을 넣었어요.");
+    else console.warn("⚠️ AndroidManifest.xml의 아이콘 이름이 ic_launcher가 아니에요. 앱 아이콘이 안 바뀔 수 있어요.");
+  } else console.warn("⚠️ icon-android 폴더를 못 찾아 앱 아이콘은 건너뛰었어요.");
+} catch (e) { console.warn("⚠️ 앱 아이콘을 넣지 못했어요:", e.message); }
+
 // 🖼️ '앨범'을 누르면 '내 파일' 대신 사진 앨범이 바로 열리게 (native/MainActivity.java 를 android 폴더로 복사)
 const mainSrc = path.join(__dirname, "MainActivity.java");
 const mainDst = path.join(__dirname, "android", "app", "src", "main", "java", "com", "zonetraining", "app", "MainActivity.java");
