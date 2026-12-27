@@ -341,7 +341,7 @@
     }
     return false;
   }
-  // 창 닫기는 아이폰만. 안드로이드는 로그인하고 돌아올 때 창이 저절로 닫히고, 그 뒤에 '닫기'를 부르면 투명한 화면이 앱 위에 새로 떠서 아무것도 안 눌려요
+  // 창 닫기는 아이폰만 필요해요. 안드로이드는 로그인하고 돌아올 때 창이 저절로 닫혀요
   async function closeWin(ms) { // 닫기는 대답이 안 올 때가 있어서 오래 기다리지 않아요
     if (platform() !== "ios" || !winOk()) return;
     try { await Promise.race([Promise.resolve(cap().Plugins.Browser.close()).catch(() => {}), new Promise((ok) => setTimeout(ok, ms || 1200))]); } catch (e) { /* 무시 */ }
