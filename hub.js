@@ -191,7 +191,7 @@
   // 📄 이용약관 · 개인정보처리방침: 앱에서는 앱 위에 뜨는 창으로 열어요 (안드로이드는 앱 화면이 통째로 넘어가고, 아이폰은 사파리로 나가던 것을 똑같이)
   document.addEventListener("click", (e) => {
     const a = e.target.closest && e.target.closest('a[target="_blank"][href]'), C = window.Capacitor, B = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Browser;
-    if (!a || !B || !B.open || a.origin !== location.origin) return;
+    if (!a || !B || !B.open || a.origin !== location.origin || !TS.winOk()) return; // 앱 위 창을 못 쓰는 예전 아이폰 앱은 원래대로 휴대폰 브라우저로
     e.preventDefault();
     TS.openWin(a.href, { toolbarColor: "#2a2f3a" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
   });
@@ -1023,7 +1023,7 @@
     const IOS = "https://apps.apple.com/app/id6835430527?action=write-review"; // 앱스토어 리뷰 쓰기
     const AND = "https://play.google.com/store/apps/details?id=com.zonetraining.app"; // 플레이스토어
     const url = plat === "android" ? AND : IOS;
-    try { const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; if (B) TS.openWin(url).then((ok) => { if (!ok) window.open(url, "_blank"); }); else window.open(url, "_blank", "noopener"); } catch (e) { try { window.open(url, "_blank"); } catch (e2) { /* 무시 */ } }
+    try { const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; if (B && TS.winOk()) TS.openWin(url).then((ok) => { if (!ok) window.open(url, "_blank"); }); else window.open(url, "_blank", "noopener"); } catch (e) { try { window.open(url, "_blank"); } catch (e2) { /* 무시 */ } }
     try { localStorage.setItem("zone.rate", JSON.stringify({ last: new Date().toISOString(), done: true })); } catch (e) { /* 무시 */ }
   }
   TS.rateApp = openStoreReview;

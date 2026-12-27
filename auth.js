@@ -327,23 +327,26 @@
     const { error } = await db.auth.signInWithIdToken({ provider: "apple", token: a.identityToken, nonce: raw });
     if (error) throw error;
   }
-  // 🪟 앱 위에 뜨는 창 열기 (로그인·이용약관 등 모두 이걸로). 아이폰 부품은 지난번 창이 덜 정리돼 있으면 새 창을 거절해요("Unable to display URL")
-  //    → 정리하고 한 번 더 열어요. 열었으면 true
+  // 🪟 앱 위에 뜨는 창 열기 (로그인·이용약관 등 모두 이걸로). 열었으면 true
+  // ⚠️ 아이폰 앱 껍데기 1(2026-12-27까지 만든 것)은 창이 '보이지 않게' 떠요: 부품이 옛날 방식(어느 화면에도 안 붙은 창)으로 띄우는데 지금 아이폰은 그런 창을 안 보여 줘요
+  //    → 껍데기 2(patch-ios.js가 부품을 고침, 이름표 ZoneShell/2)부터만 쓰고, 그 전 앱은 휴대폰 브라우저로 넘겨요
+  const winOk = () => isNative() && !!(cap().Plugins && cap().Plugins.Browser && cap().Plugins.Browser.open) && (platform() !== "ios" || /ZoneShell\/\d/.test(navigator.userAgent));
   async function openWin(url, opt) {
-    const P = cap() && cap().Plugins, B = isNative() && P && P.Browser;
-    if (B && B.open) for (let i = 0; i < 2; i++) {
-      try { await B.open(Object.assign({ url }, opt)); return true; }
-      catch (e) {
-        if (i) { try { console.warn("[ZONE] 앱 위 창", e); } catch (x) { /* 무시 */ } break; }
+    if (winOk()) for (let i = 0; i < 2; i++) {
+      try { await cap().Plugins.Browser.open(Object.assign({ url }, opt)); return true; }
+      catch (e) { // 아이폰 부품은 지난번 창이 덜 정리돼 있으면 새 창을 거절해요 → 정리하고 한 번 더
+        if (i || platform() !== "ios") { try { console.warn("[ZONE] 앱 위 창", e); } catch (x) { /* 무시 */ } break; }
         await closeWin(1200); await new Promise((ok) => setTimeout(ok, 300));
       }
     }
     return false;
   }
+  // 창 닫기는 아이폰만. 안드로이드는 로그인하고 돌아올 때 창이 저절로 닫히고, 그 뒤에 '닫기'를 부르면 투명한 화면이 앱 위에 새로 떠서 아무것도 안 눌려요
   async function closeWin(ms) { // 닫기는 대답이 안 올 때가 있어서 오래 기다리지 않아요
-    const P = cap() && cap().Plugins, B = P && P.Browser; if (!B || !B.close) return;
-    try { await Promise.race([Promise.resolve(B.close()).catch(() => {}), new Promise((ok) => setTimeout(ok, ms || 1200))]); } catch (e) { /* 무시 */ }
+    if (platform() !== "ios" || !winOk()) return;
+    try { await Promise.race([Promise.resolve(cap().Plugins.Browser.close()).catch(() => {}), new Promise((ok) => setTimeout(ok, ms || 1200))]); } catch (e) { /* 무시 */ }
   }
+  TS.winOk = winOk;
   TS.openWin = openWin;
   async function socialLogin(provider) {
     if (socialBusy) return;
