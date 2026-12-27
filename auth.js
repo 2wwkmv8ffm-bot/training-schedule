@@ -31,7 +31,7 @@
       [/not enabled|unsupported provider/i, "지금은 이 방법으로 로그인할 수 없어요. 다른 방법을 눌러 주세요."],
       [/email from external provider/i, "이메일을 받지 못해서 로그인할 수 없었어요. 다시 눌러 '이메일' 제공에 동의해 주세요."],
       [/Unable to display URL|not implemented/i, "로그인 창을 열지 못했어요. 앱을 완전히 껐다 켠 뒤 다시 눌러 주세요."],
-      [/code verifier|flow state/i, "로그인 시간이 지났어요. 다시 한 번 눌러 주세요."],
+      [/code verifier|flow state|session.*(missing|not exist)|already used/i, "로그인 시간이 지났어요. 다시 한 번 눌러 주세요."],
       [/expired|invalid.*(token|link)/i, "링크가 만료됐어요. 다시 요청해 주세요."],
     ];
     const hit = R.find(([re]) => re.test(m));
@@ -54,7 +54,8 @@
     const { data: made } = await db.from("members").insert({ id: A.user.id, nickname: nick.slice(0, 20), sport: p && p.sport }).select().single();
     A.member = made || null;
   }
-  let appleName = ""; // 애플은 이름을 처음 한 번만 알려 줘요 → 닉네임을 만들 때 써요
+  let appleName = ""; try { appleName = sessionStorage.getItem("zone.appleName") || ""; } catch (e) { /* 무시 */ } // 다른 계정으로 바꾸면 화면을 새로 여니 그때까지 보관해요
+  // 애플은 이름을 처음 한 번만 알려 줘요 → 닉네임을 만들 때 써요
   // 💎 요금제 (유료 서비스 준비) — PAID_ON 을 true 로 바꾸면 프로 기능에 잠금이 걸려요. 지금은 false = 모두 무료
   const PAID_ON = false;
   const PRO_FEATURES = { // 나중에 유료로 돌릴 수 있는 기능 (이름: 화면에 보일 설명)
@@ -132,14 +133,15 @@
   }
   // 🔁 앱을 켤 때 로그인 확인이 두 곳(getSession · SIGNED_IN)에서 동시에 와서 회원·멤버십·운영자 정보를 두세 번 불렀어요
   //    → 한 줄로 세워서 차례로 처리하고, 이미 같은 사람으로 준비됐으면 다시 불러오지 않아요
-  let userChain = Promise.resolve();
+  let userChain = Promise.resolve(), leaving = false;
   function setUser(u) { userChain = userChain.then(() => setUserNow(u)).catch((e) => { try { console.warn("[ZONE] setUser", e); } catch (x) { /* 무시 */ } }); return userChain; }
   async function setUserNow(u) {
     const changed = (A.user && A.user.id) !== (u && u.id);
     if (!changed && A.ready) { A.user = u || null; return; } // 같은 사람 · 이미 준비됨
     if (A.user && !u) { // 🚪 로그아웃: 이 기기에 남은 내 기록을 모두 지우고, 처음 온 사람처럼 홈에서 빈 화면으로
       try {
-        PERSONAL.concat(["zone.coachChat", "zone.maxHr", "training.feedScope", "training.planView", "training.privacy"]).forEach((k) => localStorage.removeItem(k));
+        // 내가 누른 로그아웃이 아니면(서버에서 로그인이 끝난 것) 저장 못 한 GPS 기록은 남겨요 → 같은 사람이 다시 로그인하면 이어서 저장, 다른 사람이면 wipeIfOtherAccount가 지워요
+        PERSONAL.concat(["zone.coachChat", "zone.maxHr", "training.feedScope", "training.planView", "training.privacy"]).filter((k) => leaving || k !== "zone.trackDraft").forEach((k) => localStorage.removeItem(k));
         Object.keys(localStorage).filter((k) => /^zone\.(planSig\.|likeWins\.|pay\.wait)/.test(k)).forEach((k) => localStorage.removeItem(k));
         if (sessionStorage.getItem("zone.deleted") !== "1" && localStorage.getItem("zone.deleted") !== "1") sessionStorage.setItem("zone.afterLogout", "1"); // 탈퇴했으면 빈 홈 대신 회원가입 화면으로
         history.replaceState(null, "", window.ZONE_HOME || location.pathname);
@@ -148,9 +150,11 @@
       return;
     }
     A.user = u || null;
+    if (changed && u) keepProvider();
     if (changed && u && A.ready && TS.showTab) TS.showTab("home"); // 로그인하면 항상 홈으로
     if (changed && u && wipeIfOtherAccount(u.id)) return;
     await loadMember();
+    if (A.member) { appleName = ""; try { sessionStorage.removeItem("zone.appleName"); } catch (e) { /* 무시 */ } } // 다음 사람에게 넘어가지 않게
     await loadPlan().catch(() => {});
     if (changed && A.user) applySavedRef(); // 소셜 가입이면 저장해 둔 추천인 코드를 계정에 붙여요
     A.ready = true;
@@ -255,7 +259,11 @@
   // 📌 마지막으로 로그인한 방법을 기억해 뒀다가 다음에 맨 위에 보여 줘요 (실수로 계정을 두 개 만드는 걸 막아요)
   const LAST_PROV = "zone.lastProvider";
   const lastProvider = () => { try { return localStorage.getItem(LAST_PROV) || ""; } catch (e) { return ""; } };
-  const setLastProvider = (p) => { try { localStorage.setItem(LAST_PROV, p); } catch (e) { /* 무시 */ } };
+  const TRY_PROV = "zone.tryProvider";
+  let tryAt = 0; // 로그인 창에 다녀오는 중에는 hub.js가 화면을 새로 열지 않아요 (새 버전 적용과 겹치면 로그인이 끊겨요)
+  A.loggingIn = () => !A.user && Date.now() - tryAt < 600e3;
+  const tryProvider = (p) => { tryAt = Date.now(); try { localStorage.setItem(TRY_PROV, p); } catch (e) { /* 무시 */ } }; // 누르기만 한 것 → 로그인이 되면 아래에서 '마지막 방법'이 돼요
+  const keepProvider = () => { try { const p = localStorage.getItem(TRY_PROV); if (p === null) return; localStorage.removeItem(TRY_PROV); if (p) localStorage.setItem(LAST_PROV, p); else localStorage.removeItem(LAST_PROV); } catch (e) { /* 무시 */ } };
   // 쓸 수 있는 소셜 로그인 목록 (애플은 아이폰·아이패드에서만)
   function socialProviders() {
     const list = [{ id: "kakao", label: "카카오로 계속하기", cls: "kakao", svg: SVG.kakao }];
@@ -315,23 +323,28 @@
     catch (e) { if (/1001|cancel/i.test((e && e.message) || String(e))) return; throw new Error("애플 로그인을 열지 못했어요. 잠시 뒤 다시 시도해 주세요."); } // 창을 닫은 건 오류가 아니에요
     const a = (r && r.response) || {}; if (!a.identityToken) throw new Error("애플 로그인을 끝내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     appleName = [a.familyName, a.givenName].filter(Boolean).join(/[A-Za-z]/.test(a.givenName || "") ? " " : "").trim();
+    try { if (appleName) sessionStorage.setItem("zone.appleName", appleName); } catch (e) { /* 무시 */ }
     const { error } = await db.auth.signInWithIdToken({ provider: "apple", token: a.identityToken, nonce: raw });
     if (error) throw error;
   }
-  // 🪟 카카오·구글 로그인 창 열기. 아이폰 부품은 지난번 창이 덜 정리돼 있으면 새 창을 거절해요("Unable to display URL")
-  //    → 정리하고 한 번 더 열고, 그래도 안 되면 휴대폰 브라우저로 열어요 (로그인하면 똑같이 앱으로 돌아와요)
-  async function openLoginWin(url) {
-    const P = cap() && cap().Plugins, B = P && P.Browser, wait = (n) => new Promise((ok) => setTimeout(ok, n));
+  // 🪟 앱 위에 뜨는 창 열기 (로그인·이용약관 등 모두 이걸로). 아이폰 부품은 지난번 창이 덜 정리돼 있으면 새 창을 거절해요("Unable to display URL")
+  //    → 정리하고 한 번 더 열어요. 열었으면 true
+  async function openWin(url, opt) {
+    const P = cap() && cap().Plugins, B = isNative() && P && P.Browser;
     if (B && B.open) for (let i = 0; i < 2; i++) {
-      try { await B.open({ url }); return; }
+      try { await B.open(Object.assign({ url }, opt)); return true; }
       catch (e) {
-        if (i) { try { console.warn("[ZONE] 로그인 창", e); } catch (x) { /* 무시 */ } break; }
-        try { await Promise.race([Promise.resolve(B.close && B.close()).catch(() => {}), wait(1200)]); } catch (x) { /* 무시 */ }
-        await wait(300);
+        if (i) { try { console.warn("[ZONE] 앱 위 창", e); } catch (x) { /* 무시 */ } break; }
+        await closeWin(1200); await new Promise((ok) => setTimeout(ok, 300));
       }
     }
-    location.href = url; // 앱 껍데기가 바깥 주소를 휴대폰 브라우저로 넘겨요 (앱 화면은 그대로)
+    return false;
   }
+  async function closeWin(ms) { // 닫기는 대답이 안 올 때가 있어서 오래 기다리지 않아요
+    const P = cap() && cap().Plugins, B = P && P.Browser; if (!B || !B.close) return;
+    try { await Promise.race([Promise.resolve(B.close()).catch(() => {}), new Promise((ok) => setTimeout(ok, ms || 1200))]); } catch (e) { /* 무시 */ }
+  }
+  TS.openWin = openWin;
   async function socialLogin(provider) {
     if (socialBusy) return;
     const msg = $("auMsg");
@@ -340,13 +353,13 @@
     try {
       if (msg) { msg.style.color = ""; msg.textContent = ""; }
       socialBusy = true; btns.forEach((b) => { b.disabled = true; });
-      setLastProvider(provider); // 다음에 '마지막 방법'으로 맨 위에 보여 주려고 기억해 둬요
+      tryProvider(provider);
       rememberChoice($("auForm") || { keep: { checked: true } }); // 소셜 전용이라 로그인 상태 유지는 기본 ON
       if (provider === "apple") await appleLogin();
       else if (isNative()) {
         const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: DEEP_LINK, skipBrowserRedirect: true } });
         if (error) throw error;
-        if (data && data.url) await openLoginWin(data.url);
+        if (data && data.url && !await openWin(data.url)) location.href = data.url; // 그래도 안 되면 휴대폰 브라우저로 (앱 화면은 그대로 있고, 로그인하면 똑같이 돌아와요)
         // 돌아오기(세션 처리)는 아래 oauthReturn() — appUrlOpen 리스너에서
       } else {
         const { error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: backUrl() } });
@@ -360,7 +373,12 @@
     }
   }
   // 🔗 소셜 로그인 후 앱으로 돌아오기 (네이티브) — 딥링크의 토큰(암시적) 또는 코드(PKCE)로 로그인 마무리
-  async function oauthReturn(url) {
+  // ⚠️ 휴대폰은 마지막에 연 주소를 앱이 꺼질 때까지 기억해요. 화면을 새로 열 때마다 그 주소를 또 쓰면, 이미 끝난 확인증이라
+  //    서버가 거절하고 로그인 부품이 '지금 로그인한 사람'까지 내보내요 → 한 번 쓴 주소는 다시 쓰지 않아요 (주소 대신 짧은 표시만 남겨요)
+  const DONE_KEY = "zone.oauthDone";
+  const mark = (t) => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  let doneNow = "";
+  async function oauthReturn(url, launch) {
     try {
       if (!url || typeof url !== "string") return;
       if (url.indexOf("login-callback") < 0 && url.indexOf("access_token=") < 0 && url.indexOf("code=") < 0) return;
@@ -370,14 +388,23 @@
       const at = hp.get("access_token"), rt = hp.get("refresh_token"), code = qp.get("code") || hp.get("code");
       const why = qp.get("error_description") || hp.get("error_description") || qp.get("error") || hp.get("error") || "";
       if (!(at && rt) && !code && !why) return;
+      const id = mark(url); let before = doneNow; try { before = before || localStorage.getItem(DONE_KEY) || ""; } catch (e) { /* 무시 */ }
+      if (id === doneNow || (launch && id === before)) return;
+      if (launch) { // 앱을 켜면서 받은 주소: 방금 받은 확인증(10분 안)일 때만 써요
+        if (!at) return;
+        let iat = 0; try { iat = JSON.parse(atob(at.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).iat || 0; } catch (e) { /* 무시 */ }
+        if (Math.abs(Date.now() / 1000 - iat) > 600) return;
+      }
+      doneNow = id; tryAt = Date.now();
+      closeWin(); // 돌아왔으니 로그인 창부터 닫아요
       let bad = why, res = null;
       if (at && rt) res = await db.auth.setSession({ access_token: at, refresh_token: rt });
       else if (code) res = await db.auth.exchangeCodeForSession(code);
       if (res && res.error) bad = res.error.message || "error";
-      try { const P = cap() && cap().Plugins; if (P && P.Browser && P.Browser.close) await Promise.race([Promise.resolve(P.Browser.close()).catch(() => {}), new Promise((ok) => setTimeout(ok, 1500))]); } catch (e) { /* 무시 */ }
-      if (bad && !A.user) { // 로그인이 안 됐으면 왜 안 됐는지 알려 줘요 (동의 화면에서 취소한 건 오류가 아니에요)
-        const m = $("auMsg"); if (m && !/denied|cancel/i.test(bad)) { m.style.color = ""; m.style.whiteSpace = "pre-line"; m.textContent = korAuthErr(bad); }
-        if (!/denied|cancel/i.test(bad)) console.warn("[ZONE] 소셜 로그인", new Error(bad));
+      if (!/fetch|network|abort/i.test(bad)) { try { localStorage.setItem(DONE_KEY, id); } catch (e) { /* 무시 */ } } // 다 끝난 뒤에 적어요 (중간에 화면이 새로 열리면 한 번 더 할 수 있게)
+      if (bad && !A.user && !/denied|cancel/i.test(bad)) { // 로그인이 안 됐으면 왜 안 됐는지 알려 줘요 (동의 화면에서 취소한 건 오류가 아니에요)
+        const m = $("auMsg"); if (m) { m.style.color = ""; m.style.whiteSpace = "pre-line"; m.textContent = korAuthErr(bad); }
+        console.warn("[ZONE] 소셜 로그인", new Error(bad));
       }
     } catch (e) { try { console.warn("[ZONE] oauthReturn", e); } catch (x) { /* 무시 */ } }
   }
@@ -385,7 +412,7 @@
     const P = cap() && cap().Plugins;
     if (!P || !P.App) return;
     try { P.App.addListener("appUrlOpen", (d) => oauthReturn(d && d.url)); } catch (e) { /* 무시 */ }
-    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) oauthReturn(r.url); }).catch(() => {}); } catch (e) { /* 무시 */ }
+    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) oauthReturn(r.url, true); }).catch(() => {}); } catch (e) { /* 무시 */ }
   })();
 
   // ───────── 동의 화면 (약관·개인정보·건강·위치·마케팅 + 의학 면책) ─────────
@@ -482,7 +509,7 @@
       const get = (k) => !!consentEl.querySelector(`[data-c="${k}"]`).checked;
       saveConsent({ location: get("location"), marketing: get("marketing") }, e.currentTarget);
     };
-    consentEl.querySelector("#cOut").onclick = async () => { try { await db.auth.signOut(); } catch (e) { /* 무시 */ } hideConsent(); };
+    consentEl.querySelector("#cOut").onclick = async (e) => { e.currentTarget.disabled = true; await leave(); }; // 로그아웃이 끝나면 화면을 새로 열어요 (동의 화면을 먼저 닫으면 동의 없이 들어가져요)
   }
   // 선택 동의(위치·이벤트 소식)를 나중에 켜고 끄기 — 바꾼 날짜도 함께 남겨요 (앱 설정 · 알림 설정)
   async function setConsent(k, on) {
@@ -621,6 +648,7 @@
           if (weakPw(f.pw.value)) { msg.textContent = "비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요."; btn.disabled = false; return; }
           const { error } = await db.auth.updateUser({ password: f.pw.value });
           if (error) throw error;
+          try { sessionStorage.removeItem("zone.newpw"); } catch (e) { /* 무시 */ }
           toastMsg("비밀번호를 바꿨어요. 이제 새 비밀번호로 로그인하면 돼요.");
           setTimeout(close, 1500);
         }
@@ -686,6 +714,7 @@
           return;
         }
       } else {
+        tryProvider(""); // 이메일로 들어오면 소셜 버튼에 '마지막 방법'을 붙이지 않아요
         const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
         if (error) throw error;
       }
@@ -703,9 +732,17 @@
     }
     btn.disabled = false;
   }
+  // 🚪 로그아웃은 이 휴대폰만 (다른 휴대폰에서 달리기를 기록하는 중일 수 있어요). 인터넷이 없어도 돼요
+  const tokenKeys = () => { try { return Object.keys(localStorage).filter((k) => /^sb-.*-auth-token/.test(k)); } catch (e) { return []; } };
+  async function dropSession() {
+    let bad = null;
+    try { const r = await Promise.race([db.auth.signOut({ scope: "local" }), new Promise((ok) => setTimeout(() => ok({ error: "slow" }), 4000))]); bad = r && r.error; } catch (e) { bad = e; }
+    if (bad) tokenKeys().forEach((k) => localStorage.removeItem(k)); // 서버에 못 알렸으면 이 휴대폰의 로그인 정보라도 지워요
+  }
+  async function leave() { leaving = true; await dropSession(); await setUser(null); }
   async function signOut() {
     if (!await TS.ask("로그아웃할까요?")) return;
-    await db.auth.signOut();
+    await leave();
   }
   async function updateNickname(nick) {
     if (!A.user || !nick) return "로그인이 필요해요.";
@@ -722,19 +759,25 @@
     //    USER_UPDATED: 커뮤니티 규칙 동의 · 비밀번호 바꾸기 등 updateUser() 뒤에 와요 — 계정 정보만 바꿔 두고 다시 그리지 않아요
     if ((ev === "TOKEN_REFRESHED" || ev === "SIGNED_IN" || ev === "USER_UPDATED") && s && s.user && A.ready && A.user && A.user.id === s.user.id) { A.user = s.user; return; }
     setTimeout(() => setUser(s ? s.user : null), 0);
-    if (ev === "PASSWORD_RECOVERY") setTimeout(() => open("newpw"), 300); // 비밀번호 찾기 메일 링크로 들어왔어요
+    if (ev === "PASSWORD_RECOVERY") { try { sessionStorage.setItem("zone.newpw", "1"); } catch (e) { /* 무시 */ } setTimeout(() => open("newpw"), 300); setTimeout(() => { try { sessionStorage.removeItem("zone.newpw"); } catch (e) { /* 무시 */ } }, 8000); } // 비밀번호 찾기 메일 링크로 들어왔어요 (다른 사람이 쓰던 기기면 화면을 새로 여니, 그 뒤에도 이어지게 적어 둬요)
   });
-  db.auth.getSession().then(async ({ data }) => {
-    let s = data.session;
+  // 📶 인터넷이 없거나 느린 곳에서 열면 로그인 확인이 25초 넘게 걸리거나 실패해요 → 휴대폰에 남은 로그인 정보로 먼저 열어요
+  //    (인터넷이 돌아오면 부품이 알아서 다시 확인하고, 정말 끝난 로그인이면 그때 로그인 화면으로 가요)
+  const stored = () => { try { const k = tokenKeys().find((x) => /auth-token$/.test(x)), v = k && JSON.parse(localStorage.getItem(k)); return v && v.refresh_token && v.user && v.user.id ? v : null; } catch (e) { return null; } };
+  Promise.race([db.auth.getSession(), new Promise((ok) => setTimeout(() => ok({ data: { session: null }, slow: true }), navigator.onLine === false ? 300 : 5000))]).then(async ({ data, error, slow }) => {
+    let s = data.session, off = false;
+    if (!s && (slow || (error && /retry|fetch|network|abort/i.test(error.name + " " + error.message)))) { s = stored(); off = !!s; }
     let fresh = false; // 이번에 앱을 새로 열었는지 (새로고침이 아니라)
     try { fresh = !sessionStorage.getItem(OPEN_KEY); sessionStorage.setItem(OPEN_KEY, "1"); } catch (e) { /* 무시 */ }
-    if (s && fresh && !keepOn()) { await db.auth.signOut({ scope: "local" }); s = null; } // 유지 안 함 → 다시 로그인
-    if (s) { // 탈퇴했거나 지워진 계정이면 남아 있는 로그인 정보를 지우고 로그인 화면으로
+    if (s && fresh && !keepOn()) { await dropSession(); s = null; } // 유지 안 함 → 다시 로그인
+    if (s && !off) { // 탈퇴했거나 지워진 계정이면 남아 있는 로그인 정보를 지우고 로그인 화면으로
       const { data: gu, error: ge } = await db.auth.getUser();
-      if ((ge && /not.*found|does not exist|invalid|jwt|403|401/i.test((ge.message || "") + (ge.status || ""))) || (!ge && !(gu && gu.user))) { await db.auth.signOut({ scope: "local" }); s = null; }
+      if ((ge && /not.*found|does not exist|invalid|jwt|403|401/i.test((ge.message || "") + (ge.status || ""))) || (!ge && !(gu && gu.user))) { await dropSession(); s = null; }
       else if (gu && gu.user) s = Object.assign({}, s, { user: gu.user }); // 다른 휴대폰에서 바꾼 계정 정보(동의 · 설명 수준)도 바로
     }
+    if (!s && A.user) return; // 확인하는 사이에 이미 로그인됐어요
     await setUser(s ? s.user : null);
+    try { if (s && sessionStorage.getItem("zone.newpw") === "1" && mode !== "newpw") { sessionStorage.removeItem("zone.newpw"); open("newpw"); } } catch (e) { /* 무시 */ }
     // 로그인 안 했으면 앱을 열자마자 로그인 · 회원가입 화면
     try { sessionStorage.removeItem("zone.afterLogout"); } catch (e) { /* 무시 */ }
     let deleted = false; try { deleted = sessionStorage.getItem("zone.deleted") === "1" || localStorage.getItem("zone.deleted") === "1"; sessionStorage.removeItem("zone.deleted"); localStorage.removeItem("zone.deleted"); } catch (e) { /* 무시 */ }
@@ -746,6 +789,7 @@
   if (linkErr) {
     const recovery = /type=recovery|otp_expired/i.test(location.hash + location.search);
     history.replaceState(null, "", window.ZONE_HOME || location.pathname);
-    setTimeout(() => { mode = recovery ? "reset" : "login"; open(mode, "메일 링크가 만료됐거나 이미 사용됐어요. " + (recovery ? "아래에서 링크를 다시 받아 주세요." : "다시 로그인해 주세요.")); }, 500);
+    const mail = /external\+?(%20| )?provider/i.test(linkErr[1]); // 웹에서 카카오가 이메일을 안 준 경우
+    setTimeout(() => { mode = recovery ? "reset" : "login"; open(mode, mail ? korAuthErr("email from external provider") : "메일 링크가 만료됐거나 이미 사용됐어요. " + (recovery ? "아래에서 링크를 다시 받아 주세요." : "다시 로그인해 주세요.")); }, 500);
   }
 })();

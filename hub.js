@@ -144,8 +144,8 @@
     checkNew().then((yes) => { if (yes && Date.now() - at < 4000 && !document.hidden && current === "home" && !busyNow() && !document.querySelector("dialog[open], .ov.show")) goNew(); }); // 늦게 알았거나 벌써 뭔가 누르고 있으면 다음에 돌아올 때 바꿔요
     refreshAll();
   });
-  // 쓰던 게 있으면 건드리지 않아요: 기록하는 중(화면을 닫아 둬도), 라이딩 가이드, 문진표, 결제 창(카카오페이에 다녀오는 중), 글을 쓰는 창
-  const busyNow = () => !!(TS.isRecording && TS.isRecording()) || !!document.querySelector("#bgOv.show, #consentOv.show") || [...document.querySelectorAll("dialog[open], .ov.show")].some((d) => d.id === "trackerOv" || d.id === "wizard" || d.id === "applyDlg" || d.id === "giftDlg"
+  // 쓰던 게 있으면 건드리지 않아요: 로그인 창에 다녀오는 중, 기록하는 중(화면을 닫아 둬도), 라이딩 가이드, 문진표, 결제 창(카카오페이에 다녀오는 중), 글을 쓰는 창
+  const busyNow = () => !!(TS.isRecording && TS.isRecording()) || !!(TS.auth && TS.auth.loggingIn && TS.auth.loggingIn()) || !!document.querySelector("#bgOv.show, #consentOv.show") || [...document.querySelectorAll("dialog[open], .ov.show")].some((d) => d.id === "trackerOv" || d.id === "wizard" || d.id === "applyDlg" || d.id === "giftDlg"
     || [...d.querySelectorAll("textarea, input:not([type]), input[type=text], [contenteditable=true]")].some((t) => String(t.value || t.textContent || "").trim()));
   // 📱📱 다른 휴대폰에서 바꾼 설정 · 달력 · 일지를 받아 와요 (돌아온 직후에는 인터넷이 아직 안 붙어 있을 때가 있어서 한 번 더 해 봐요)
   async function refreshAll() {
@@ -193,7 +193,7 @@
     const a = e.target.closest && e.target.closest('a[target="_blank"][href]'), C = window.Capacitor, B = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Browser;
     if (!a || !B || !B.open || a.origin !== location.origin) return;
     e.preventDefault();
-    B.open({ url: a.href, toolbarColor: "#2a2f3a" }).catch(() => window.open(a.href, "_blank"));
+    TS.openWin(a.href, { toolbarColor: "#2a2f3a" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
   });
 
   // 🏠 어느 화면에서든 홈으로 (기록 중인 GPS는 계속 측정돼요)
@@ -371,8 +371,10 @@
         if ($("impPick")) $("impPick").onclick = () => $("importFile").click();
       }
     }
-    try { P.App.addListener("appUrlOpen", (d) => openUrl(d && d.url)); } catch (e) {}
-    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url) openUrl(r.url); }).catch(() => {}); } catch (e) {}
+    // 휴대폰이 마지막 주소를 기억해서, 화면을 새로 열 때마다 같은 파일을 또 가져오던 것 → 한 번 연 파일은 넘어가요
+    const URL_KEY = "zone.fileDone", seen = (u) => { try { const same = sessionStorage.getItem(URL_KEY) === u; sessionStorage.setItem(URL_KEY, u); return same; } catch (e) { return false; } };
+    try { P.App.addListener("appUrlOpen", (d) => { if (d && d.url) { if (!/access_token=|login-callback/.test(d.url)) seen(d.url); openUrl(d.url); } }); } catch (e) {}
+    try { if (P.App.getLaunchUrl) P.App.getLaunchUrl().then((r) => { if (r && r.url && !/access_token=|login-callback/.test(r.url) && !seen(r.url)) openUrl(r.url); }).catch(() => {}); } catch (e) {}
   })();
   function renderImport() {
     const ok = pending.filter((r) => r.act);
@@ -1021,7 +1023,7 @@
     const IOS = "https://apps.apple.com/app/id6835430527?action=write-review"; // 앱스토어 리뷰 쓰기
     const AND = "https://play.google.com/store/apps/details?id=com.zonetraining.app"; // 플레이스토어
     const url = plat === "android" ? AND : IOS;
-    try { const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; if (B) B.open({ url }); else window.open(url, "_blank", "noopener"); } catch (e) { try { window.open(url, "_blank"); } catch (e2) { /* 무시 */ } }
+    try { const B = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Browser; if (B) TS.openWin(url).then((ok) => { if (!ok) window.open(url, "_blank"); }); else window.open(url, "_blank", "noopener"); } catch (e) { try { window.open(url, "_blank"); } catch (e2) { /* 무시 */ } }
     try { localStorage.setItem("zone.rate", JSON.stringify({ last: new Date().toISOString(), done: true })); } catch (e) { /* 무시 */ }
   }
   TS.rateApp = openStoreReview;
