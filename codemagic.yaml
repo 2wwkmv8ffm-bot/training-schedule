@@ -97,7 +97,7 @@ workflows:
   # 🤖 안드로이드: 플레이스토어에 올릴 파일(.aab)을 만들어요. 안드로이드 프로젝트는 빌드할 때 새로 생성돼요.
   # 쓰기 전에 한 번만: Codemagic → Teams → Code signing identities → Android keystores 에
   #   서명 열쇠(signing.keystore)와 비밀번호 · 별칭을 넣고 Reference name 을 "zone_upload_key" 로 저장
-  # 다 되면 Artifacts 의 ZONE.aab 를 내려받아 Play Console 에 올려요.
+  # 다 되면 Artifacts 의 ZONE-1.0-버전번호.aab 를 내려받아 Play Console 에 올려요.
   android-play:
     name: ZONE Android → 플레이스토어 파일
     instance_type: mac_mini_m2
@@ -127,8 +127,10 @@ workflows:
           test -n "$CM_KEYSTORE_PATH" || { echo "서명 열쇠가 없어요: Code signing identities 에 zone_upload_key 이름으로 넣어 주세요"; exit 1; }
           cd native/android
           ./gradlew --no-daemon bundleRelease
-          cp app/build/outputs/bundle/release/app-release.aab ../ZONE.aab
-          cd .. && jarsigner -verify ZONE.aab | head -3
+          # 파일 이름에 버전 번호를 붙여요 (예: ZONE-1.0-519003.aab) → 예전 ZONE.aab 와 헷갈리지 않게
+          V=$(grep -oE 'versionCode [0-9]+' app/build.gradle | grep -oE '[0-9]+')
+          cp app/build/outputs/bundle/release/app-release.aab "../ZONE-1.0-$V.aab"
+          cd .. && jarsigner -verify "ZONE-1.0-$V.aab" | head -3
           grep -E "versionCode|versionName" android/app/build.gradle
     artifacts:
-      - native/ZONE.aab
+      - native/ZONE-*.aab
