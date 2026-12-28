@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """대본 -> AI 목소리 + 장면 + 자막 릴스.
 
-  python3 voiceover.py 대본.json --out 폴더 [--voice 남자|남자활기|여자] [--speed 1.15] [--title --style --outro]
+  python3 voiceover.py 대본.json --out 폴더 [--voice 남자|남자활기|여자] [--speed 1.28] [--title --style --outro]
 
 대본.json = {"voice": "남자", "title": "...", "lines": [
    [{"say": "오 킬로부터 뛰면", "show": "5km부터 뛰면", "clip": "영상.mov", "at": 1.0, "y": 0.4, "zoom": 1}, ...],   한 문장 = 조각 목록
@@ -59,7 +59,7 @@ def char_times(model, wav, text):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("script"); ap.add_argument("--out", required=True); ap.add_argument("--voice", choices=VOICES); ap.add_argument("--speed", type=float, default=1.15)
+    ap.add_argument("script"); ap.add_argument("--out", required=True); ap.add_argument("--voice", choices=VOICES); ap.add_argument("--speed", type=float, default=1.28)
     ap.add_argument("--seed", type=int, default=7); ap.add_argument("--align", default="turbo"); ap.add_argument("--redo-video", action="store_true", help="목소리는 그대로 두고 화면만 다시"); ap.add_argument("--title"); ap.add_argument("--style", choices=edit.STYLES, default="zone"); ap.add_argument("--outro", action="store_true")
     ap.add_argument("--crf", type=int, default=16); ap.add_argument("--preset", default="medium")
     a = ap.parse_args()
@@ -80,7 +80,8 @@ def main():
             if "clip" in p: shots.append((0 if not shots else max(0, x - 0.05), p))
             c += k
     if not shots: sys.exit("첫 조각에 clip이 필요해요.")
-    total = edit.length(wav)
+    end = min(edit.length(wav), float(en[-1]) + 0.12); total = end + 0.4     # 마지막 말 뒤에 붙는 잡소리 자르기
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", f"atrim=0:{end:.3f},afade=t=out:st={end - .06:.3f}:d=0.06,apad=pad_dur=0.4", "-t", total, out / "voice_end.wav"])
     ins, fc = [], []; cuts = [round(s[0] * FPS) for s in shots] + [round(total * FPS)]
     for i, (_, p) in enumerate(shots):
         n = cuts[i + 1] - cuts[i]; src = (base / p["clip"]).resolve(); z = p.get("zoom", 1); inf = edit.probe_video(src); ins += ["-ss", p.get("at", 0), "-t", n / FPS + .3, "-i", src]
@@ -88,7 +89,7 @@ def main():
         fc.append(f"[{i}:v]{hdr}fps={FPS},scale={round(W*z/2)*2}:{round(H*z/2)*2}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}:(iw-{W})*{p.get('x', .5)}:(ih-{H})*{p.get('y', .5)},"
                   f"eq=contrast=1.05:saturation=1.1,setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=5,trim=end_frame={n},setpts=PTS-STARTPTS[v{i}]")
     fc.append("".join(f"[v{i}]" for i in range(len(shots))) + f"concat=n={len(shots)}:v=1:a=0[v]")
-    run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-i", out / "voice.wav", "-filter_complex", ";".join(fc), "-map", "[v]", "-map", f"{len(shots)}:a",
+    run(["ffmpeg", "-y", "-loglevel", "error", *ins, "-i", out / "voice_end.wav", "-filter_complex", ";".join(fc), "-map", "[v]", "-map", f"{len(shots)}:a",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", 12, "-c:a", "aac", "-b:a", "256k", "-shortest", out / "base.mp4"])
     edit.save(out, dict(source=str(out / "base.mp4"), info=edit.probe(out / "base.mp4"), gap=99, whole=True, lines=lines))
     edit.render(argparse.Namespace(folder=out, title=a.title or sc.get("title"), style=a.style, focus=.5, no_zoom=True, outro=a.outro, crf=a.crf, preset=a.preset, note="AI 음성"))
