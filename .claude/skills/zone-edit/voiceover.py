@@ -18,7 +18,7 @@ from edit import W, H, FPS, run
 
 # 한국어 원어민 목소리. 여자(소희)는 고정 목소리, 남자는 설명으로 만든 목소리라 대본 전체를 한 번에 읽힌다.
 VOICES = {
-    "남자": ("VoiceDesign", "30대 한국인 남성 성우. 서울 표준어 원어민 억양. 중저음의 또렷하고 신뢰감 있는 목소리로, 한국 유튜브와 TV 다큐멘터리 나레이션처럼 자연스럽고 힘 있게 말한다."),
+    "남자": ("Base", "namja.wav"),       # 사용자가 고른 목소리. 우리가 만든 AI 목소리 견본을 본떠 늘 같은 목소리를 낸다
     "남자활기": ("VoiceDesign", "20대 후반 한국인 남성. 서울 표준어 원어민 억양. 밝고 에너지 있는 운동 유튜버처럼 친근하고 자연스러운 말투, 조금 빠른 속도."),
     "여자": ("CustomVoice", "유튜브 나레이션처럼 또렷하고 밝고 자신감 있게, 자연스러운 한국어 표준어로 말해 주세요."),
 }
@@ -35,6 +35,7 @@ def speak(text, voice, wav, seed=7):
     kind, how = VOICES[voice]; root = os.environ.get("ZONE_TTS_MODELS", "Qwen/Qwen3-TTS-12Hz-1.7B-")
     m = Qwen3TTSModel.from_pretrained(root + kind, device_map="cpu", dtype=torch.bfloat16); torch.manual_seed(seed)
     if kind == "CustomVoice": w, sr = m.generate_custom_voice(text=text, language="Korean", speaker="Sohee", instruct=how)
+    elif kind == "Base": w, sr = m.generate_voice_clone(text=text, language="Korean", ref_audio=str(Path(__file__).resolve().parent / "voices" / how), x_vector_only_mode=True)
     else: w, sr = m.generate_voice_design(text=text, language="Korean", instruct=how)
     sf.write(wav, np.asarray(w[0], dtype=np.float32), sr)
 
