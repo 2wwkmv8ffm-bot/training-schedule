@@ -604,9 +604,9 @@
       ${n.steps.length ? TS.stepTable(n.steps, n.z, s.category, n.dist) : ""}
       ${!n.steps.length && !n.point && !n.ride && s.notes && !/^\[자동 계획\]/.test(s.notes) ? `<p class="tl-p memo">${esc(s.notes)}</p>` : ""}
       ${n.point && !s.completed ? `<p class="tl-p">${esc(n.point)}</p>` : ""}
-      ${TS.strCard(n.steps)}
+      ${(TS.sessMore || ((h) => h))(`${TS.strCard(n.steps)}
       ${n.steps.length && TS.terms ? TS.terms.guideRow(s.category, ((n.steps.find((t) => /이번 주는/.test(t)) || "").match(/'([^']+)'/) || [])[1]) : ""}
-      ${n.alt ? TS.sessAlt(n.alt.name, n.alt.why, TS.stepTable(n.alt.steps, 0, s.category)) : ""}
+      ${n.alt ? TS.sessAlt(n.alt.name, n.alt.why, TS.stepTable(n.alt.steps, 0, s.category)) : ""}`, [TS.strOf(n.steps) && "보강", n.steps.length && TS.terms && "가이드", n.alt && "다른 훈련"].filter(Boolean).join(" · "))}
     </div>`;
   }
   function startSession(s) {

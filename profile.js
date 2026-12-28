@@ -1280,9 +1280,9 @@
       ${TS.sessTop({ small: `${dlabel(addDays(start, s.day))} ${DAY[s.day]}요일`, name: bareT(s), badge: zb(s.lvl, `Z${s.lvl} ${s.tag}`), dist: bike ? "" : s.dist, time: s.minutes ? rangeTxt(s) : "", rpe: s.rpe,
         bar: s.type === "Race" ? "" : window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(s.steps, s.disc, s.lvl, s.zwift, graph) : graph })}
       ${TS.stepTable(s.steps, s.lvl, s.disc, s.dist)}
-      ${TS.strCard(s.steps)}
+      ${(TS.sessMore || ((h) => h))(`${TS.strCard(s.steps)}
       ${TS.terms ? TS.terms.guideRow(s.disc, s.drill) : ""}
-      ${s.alt ? TS.sessAlt(s.alt.name, s.alt.why, TS.stepTable(s.alt.steps, s.alt.lvl || s.lvl, s.disc) + (s.alt.point ? `<p class="tl-p">${esc(s.alt.point)}</p>` : "")) : ""}
+      ${s.alt ? TS.sessAlt(s.alt.name, s.alt.why, TS.stepTable(s.alt.steps, s.alt.lvl || s.lvl, s.disc) + (s.alt.point ? `<p class="tl-p">${esc(s.alt.point)}</p>` : "")) : ""}`, [TS.strOf(s.steps) && "보강", TS.terms && "가이드", s.alt && "다른 훈련"].filter(Boolean).join(" · "))}
       <details class="why"><summary>설명 보기 — 포인트 · 효과${s.targets.length ? " · 강도 목표" : ""}</summary>
         ${s.targets.length ? `<div class="lbl">강도 목표</div><ul class="tg">${s.targets.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
         <div class="lbl">훈련 포인트</div><div class="txt">${esc(s.point)}</div>

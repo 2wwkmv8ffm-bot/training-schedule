@@ -223,7 +223,7 @@
     let list = P[1]; const way = split(list, " · ").filter((x) => /^사이 /.test(x)); list = split(list, " · ").filter((x) => !/^사이 /.test(x)).join(" · ");
     const ea = /[,\s]*각\s*(\d+m × \d+)\s*$/.exec(list); if (ea) { S.set = `각 ${ea[1]}`; list = list.slice(0, ea.index); }
     S.go.push(...way);
-    S.drills = split(list, list.includes(" → ") ? " → " : " · ").map((n) => ({ n, g: GLOSS[n] || "" }));
+    S.drills = split(list, list.includes(" → ") ? " → " : " · ").map((n) => ({ n, g: "" })); // 동작 뜻은 드릴 가이드에서 (화면 글 줄이기)
     P.slice(2).forEach((x) => S.notes.push(x));
     return true;
   }
@@ -325,8 +325,7 @@
     if (!L.some((S) => S.card)) { const q = L.filter((S) => !S.note && !LAZY.test(S.body) && /^(이지|지구력|회복|이어서)/.test(S.label) && S.set).sort((a, b) => amount(b) - amount(a))[0]; if (q) q.card = true; }
     L.forEach((S) => { S.small = !S.card && !S.note && S.one && ((/^이지/.test(S.label) && sp === "swim") || (/^회복/.test(S.label) && !S.pw)); });
     let n = 0; const html = L.map((S, k) => draw(S, S.note || S.small ? 0 : ++n, sp, lvl, ftp).replace('class="tl-s', k === L.length - 1 ? 'class="tl-s z' : 'class="tl-s')).join("");
-    const used = sp === "swim" ? [] : "EMTIR".split("").filter((k) => new RegExp(`(^|[^A-Za-z])${k} 페이스`).test(all));
-    if (used.length) foot.push(used.map((k) => `${k} = ${PACE[k]}`).join(" · "));
+    // 페이스 글자 뜻(E = …) 줄은 뺐어요: 초보용은 이미 쉬운 말로 바뀌고, 고급용은 용어를 누르면 뜻이 나와요
     return `<div class="tl">${gear.length ? `<div class="tl-q"><em>장비</em>${gear.map((g) => `<b>${esc(g)}</b>`).join("")}</div>` : ""}${html}${foot.length ? `<div class="tl-f">${foot.map((x) => `<div>${esc(x)}</div>`).join("")}</div>` : ""}</div>`;
   }
   // ---------- 💪 보강 추천: 훈련 순서·시간에 넣지 않고, 하면 좋은 날에만 따로 보여줘요 ----------
@@ -353,5 +352,7 @@
   const sessAlt = (name, why, html) => `<details class="tl-v"><summary><span>대신 할 수 있는 훈련<b>${esc(name)}</b>${why ? `<small>${esc(why)}</small>` : ""}</span>${DN}</summary>${html}</details>`;
   // 강도 막대 옆 '그래프' 버튼 (누르면 hub.js가 크게 띄워요)
   const graphOpen = ({ zw, gs }) => `<button type="button" class="tl-go" data-graphview="1" data-${zw ? "zw" : "gs"}="${esc(JSON.stringify(zw || gs))}">그래프<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  Object.assign(TS, { stepTable, strOf, strCard, sessTop, sessAlt, graphOpen });
+  // 더 보기: 보강·가이드·다른 훈련을 한 줄로 접어 둬요 (처음 보이는 글을 줄이려고)
+  const sessMore = (html, what) => (String(html).trim() ? `<details class="tl-v tl-more"><summary><span><b>더 보기</b>${what ? `<small>${esc(what)}</small>` : ""}</span>${DN}</summary>${html}</details>` : "");
+  Object.assign(TS, { stepTable, strOf, strCard, sessTop, sessAlt, sessMore, graphOpen });
 })();
