@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """대본 -> AI 목소리 + 장면 + 자막 릴스.
 
-  python3 voiceover.py 대본.json --out 폴더 [--voice 남자|남자활기|여자] [--speed 1.28] [--title --style --outro]
+  python3 voiceover.py 대본.json --out 폴더 [--voice 남자|남자활기|여자] [--speed 1.0] [--title --style --outro]
 
 대본.json = {"voice": "남자", "title": "...", "lines": [
    [{"say": "오 킬로부터 뛰면", "show": "5km부터 뛰면", "clip": "영상.mov", "at": 1.0, "y": 0.4, "zoom": 1}, ...],   한 문장 = 조각 목록
@@ -59,7 +59,7 @@ def char_times(model, wav, text):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("script"); ap.add_argument("--out", required=True); ap.add_argument("--voice", choices=VOICES); ap.add_argument("--speed", type=float, default=1.28)
+    ap.add_argument("script"); ap.add_argument("--out", required=True); ap.add_argument("--voice", choices=VOICES); ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=7); ap.add_argument("--align", default="turbo"); ap.add_argument("--redo-video", action="store_true", help="목소리는 그대로 두고 화면만 다시"); ap.add_argument("--title"); ap.add_argument("--style", choices=edit.STYLES, default="zone"); ap.add_argument("--outro", action="store_true")
     ap.add_argument("--crf", type=int, default=16); ap.add_argument("--preset", default="medium")
     a = ap.parse_args()
@@ -68,7 +68,7 @@ def main():
     voice = a.voice or sc.get("voice", "남자"); cl = lambda x: re.sub(r"\W", "", x); raw, wav = out / "raw.wav", out / "voice.wav"
     say = " ".join(p["say"].strip() for sent in sc["lines"] for p in sent)
     if not (a.redo_video and raw.exists()): speak(say, voice, raw, a.seed)
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", f"silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08:stop_periods=-1:stop_duration=0.3:stop_threshold=-42dB:stop_silence=0.24,atempo={a.speed},apad=pad_dur=0.4", "-ar", 48000, wav])
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", f"silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08:stop_periods=-1:stop_duration=0.5:stop_threshold=-42dB:stop_silence=0.42,atempo={a.speed},apad=pad_dur=0.4", "-ar", 48000, wav])
     st, en = char_times(whisper.load_model(a.align), wav, cl(say)); c = 0; lines, shots = [], []
     for sent in sc["lines"]:
         for p in sent:
