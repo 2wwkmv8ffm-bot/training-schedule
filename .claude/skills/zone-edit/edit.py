@@ -27,12 +27,16 @@ def run(cmd, **kw):
     return r
 
 
-def probe(path):
+def probe_video(path):
+    return probe(path, need_audio=False)
+
+
+def probe(path, need_audio=True):
     d = json.loads(run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path]).stdout)
     v = next((s for s in d["streams"] if s["codec_type"] == "video"), None)
     if not v:
         sys.exit("영상이 들어 있지 않은 파일이에요.")
-    if not any(s["codec_type"] == "audio" for s in d["streams"]):
+    if need_audio and not any(s["codec_type"] == "audio" for s in d["streams"]):
         sys.exit("소리가 없는 영상이라 자막을 만들 수 없어요.")
     w, h = int(v["width"]), int(v["height"])
     rot = next((abs(int(float(s["rotation"]))) for s in v.get("side_data_list", []) if "rotation" in s), 0)
@@ -157,7 +161,7 @@ def ass_color(hexa):
     return f"&H00{hexa[5:7]}{hexa[3:5]}{hexa[1:3]}&".upper()
 
 
-def captions(lines, tmap, style, path):
+def captions(lines, tmap, style, path, note=None, total=0):
     s = STYLES[style]
     head = f"""[Script Info]
 ScriptType: v4.00+
@@ -174,6 +178,8 @@ Style: C,Black Han Sans,{s['size']},&H00FFFFFF,&H00000000,&H80000000,0,1,7,2,5,6
 Format: Layer,Start,End,Style,Text
 """
     ev = []
+    if note:                                              # 작은 안내 글자 (예: AI 음성)
+        ev.append(f"Dialogue: 0,{ass_time(0)},{ass_time(total)},C,{{\\an7\\pos(48,1392)\\fs34\\bord3\\shad0\\alpha&H30&}}{note}")
     for i, l in enumerate(lines):
         ws = l["words"]; esc = [re.sub(r"[{}\\]", "", w["t"]).rstrip(".,") for w in ws]
         nxt = tmap(lines[i + 1]["words"][0]["s"]) if i + 1 < len(lines) else 1e9
@@ -214,6 +220,7 @@ def render(a):
         joined = ks and not (i and allw[i - 1][1]) and x - ks[-1][1] < max(0.05, pr["gap"] - PAD_IN - PAD_OUT)
         if joined: ks[-1][1] = max(ks[-1][1], y)
         else: ks.append([max(x, ks[-1][1]) if ks else x, y])
+    if pr.get("whole"): ks = [[0, info["dur"]]]            # AI 목소리 영상은 자르지 않는다
     ks = [[round(x * FPS) / FPS, round(y * FPS) / FPS] for x, y in ks]
     ks = [k for k in ks if k[1] - k[0] >= 2 / FPS]
 
@@ -225,7 +232,7 @@ def render(a):
             acc += y - x
         return acc
     total = sum(y - x for x, y in ks)
-    captions(lines, tmap, a.style, out / "captions.ass")
+    captions(lines, tmap, a.style, out / "captions.ass", getattr(a, "note", None), total)
 
     pre = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,"
            if info["hdr"] else "")
@@ -273,7 +280,7 @@ def main():
     p.add_argument("--prompt", default="철인3종, 러닝, 자유형, 케이던스, 역치, 템포, 보강운동, 브릭, ZONE 앱, 유챌린지.")
     p = sp.add_parser("render"); p.add_argument("folder"); p.add_argument("--title"); p.add_argument("--style", choices=STYLES, default="zone")
     p.add_argument("--focus", type=float, default=0.5); p.add_argument("--no-zoom", action="store_true"); p.add_argument("--outro", action="store_true")
-    p.add_argument("--crf", type=int, default=16); p.add_argument("--preset", default="medium")
+    p.add_argument("--crf", type=int, default=16); p.add_argument("--preset", default="medium"); p.add_argument("--note")
     p = sp.add_parser("show"); p.add_argument("folder")
     a = ap.parse_args()
     {"analyze": analyze, "render": render, "show": lambda x: show(x.folder)}[a.cmd](a)
