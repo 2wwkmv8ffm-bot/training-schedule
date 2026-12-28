@@ -24,7 +24,41 @@ VOICES = {
 }
 
 
-def speak(text, voice, wav, seed=7):
+def pitch(y, sr):
+    import librosa
+    f = librosa.pyin(y, fmin=65, fmax=350, sr=sr)[0]; f = f[~np.isnan(f)]
+    return float(np.median(f)) if len(f) else 0.0
+
+
+def speak_same(m, sents, ref, seed, takes=4):
+    """문장마다 견본 목소리를 다시 기준으로 잡아 여러 번 읽히고, 견본과 가장 같은 것만 이어 붙인다.
+    긴 대본을 한 번에 읽히면 중간부터 다른 사람 목소리로 변한다(실제로 있었던 문제)."""
+    import librosa, torch
+    SR = 24000; rt = ref.with_suffix(".txt").read_text().strip(); ry = librosa.load(ref, sr=SR)[0]
+    emb = lambda y: (lambda e: e / e.norm())(m.model.extract_speaker_embedding(audio=y.astype(np.float32), sr=SR).float().flatten())
+    R, P = emb(ry), pitch(ry, SR); prompt = m.create_voice_clone_prompt(ref_audio=str(ref), ref_text=rt)
+    rate = len(re.sub(r"\W", "", rt)) / (len(ry) / SR); best = [None] * len(sents)
+    for k in range(takes):
+        todo = [i for i, b in enumerate(best) if b is None or b[0] > 1.6]
+        if not todo: break
+        torch.manual_seed(seed + k)
+        for i in todo:
+            o, sr = m.generate_voice_clone(text=sents[i], language="Korean", voice_clone_prompt=prompt)
+            y = librosa.effects.trim(np.asarray(o[0], np.float32), top_db=38)[0]; h = len(y) // 2
+            st = [abs(12 * np.log2(max(pitch(q, SR), 40) / P)) for q in (y, y[:h], y[h:])]          # 전체, 앞, 뒤 높이 차이(반음)
+            sp = len(re.sub(r"\W", "", sents[i])) / (len(y) / SR) / rate
+            cost = st[0] + 0.3 * max(st[1:]) + 40 * max(0, 0.985 - float(emb(y) @ R)) + 4 * max(0, abs(np.log(sp)) - 0.35)
+            if best[i] is None or cost < best[i][0]: best[i] = (cost, y, st[0])
+            print(f"문장 {i + 1} 시도 {k + 1}: 높이 차이 {st[0]:.1f}반음, 점수 {cost:.1f}", flush=True)
+    lv = float(np.sqrt(np.mean(ry ** 2))); rng = np.random.default_rng(seed); out = []
+    for _, y, _ in best:
+        out += [y * lv / max(1e-4, float(np.sqrt(np.mean(y ** 2)))), np.zeros(int(SR * rng.uniform(.26, .46)), np.float32)]
+    print(f"목소리 높이 차이 최대 {max(b[2] for b in best):.1f}반음 (3 넘으면 다른 사람처럼 들린다)")
+    return np.concatenate(out), SR
+
+
+def speak(sents, voice, wav, seed=7):
+    text = " ".join(sents)
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     try:
         import torch
@@ -34,8 +68,10 @@ def speak(text, voice, wav, seed=7):
     import soundfile as sf
     kind, how = VOICES[voice]; root = os.environ.get("ZONE_TTS_MODELS", "Qwen/Qwen3-TTS-12Hz-1.7B-")
     m = Qwen3TTSModel.from_pretrained(root + kind, device_map="cpu", dtype=torch.bfloat16); torch.manual_seed(seed)
+    if kind == "Base":
+        w, sr = speak_same(m, sents, Path(__file__).resolve().parent / "voices" / how, seed)
+        return sf.write(wav, w, sr)
     if kind == "CustomVoice": w, sr = m.generate_custom_voice(text=text, language="Korean", speaker="Sohee", instruct=how)
-    elif kind == "Base": w, sr = m.generate_voice_clone(text=text, language="Korean", ref_audio=str(Path(__file__).resolve().parent / "voices" / how), x_vector_only_mode=True)
     else: w, sr = m.generate_voice_design(text=text, language="Korean", instruct=how)
     sf.write(wav, np.asarray(w[0], dtype=np.float32), sr)
 
@@ -68,7 +104,7 @@ def main():
     sc = json.loads(Path(a.script).read_text()); base = Path(a.script).resolve().parent; out = Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
     voice = a.voice or sc.get("voice", "남자"); cl = lambda x: re.sub(r"\W", "", x); raw, wav = out / "raw.wav", out / "voice.wav"
     say = " ".join(p["say"].strip() for sent in sc["lines"] for p in sent)
-    if not (a.redo_video and raw.exists()): speak(say, voice, raw, a.seed)
+    if not (a.redo_video and raw.exists()): speak([" ".join(p["say"].strip() for p in sent) for sent in sc["lines"]], voice, raw, a.seed)
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", f"silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08:stop_periods=-1:stop_duration=0.5:stop_threshold=-42dB:stop_silence=0.42,atempo={a.speed},apad=pad_dur=0.4", "-ar", 48000, wav])
     st, en = char_times(whisper.load_model(a.align), wav, cl(say)); c = 0; lines, shots = [], []
     for sent in sc["lines"]:
