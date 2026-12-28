@@ -53,15 +53,19 @@ python3 $S/edit.py render 작업폴더 --title "1년째 1km|*평생* 그 속도�
 말하는 영상이 없고 사용자가 AI 목소리를 원하면 `voiceover.py`를 쓴다. 대본을 자연스러운 한국어 음성으로
 읽고, 문장마다 장면을 깔고, 자막을 맞춰 넣는다. 형식은 `python3 $S/voiceover.py --help`.
 ```bash
-pip3 install supertonic        # 처음 한 번. 모델은 huggingface.co, us.aws.cdn.hf.co 에서 받는다
-python3 $S/voiceover.py 대본.json --out 작업폴더 --voice M3
-python3 $S/voiceover.py --samples 폴더    # 목소리 10개 비교 파일
+python3 -m venv --system-site-packages ~/.zone-tts && ~/.zone-tts/bin/pip install qwen-tts   # 처음 한 번
+~/.zone-tts/bin/python $S/voiceover.py 대본.json --out 작업폴더 --voice 남자    # 남자 / 남자활기 / 여자
+~/.zone-tts/bin/python $S/voiceover.py 대본.json --out 작업폴더 --redo-video    # 목소리는 두고 화면만 다시
 ```
+모델(Qwen3-TTS, Apache 2.0, 하나에 약 4.5GB)은 `huggingface.co`와 `us.aws.cdn.hf.co`에서 받는다. 한 편에 몇 분
+걸리니 백그라운드로, 한 번에 하나씩 돌린다(동시에 돌리면 서로 느려진다).
+- 목소리는 한국어 원어민 억양이어야 한다. 사용자가 다국어 모델(supertonic)은 외국인 억양이라고 거절했다.
+- 억양은 기계로 확인할 수 없다. "일치 99%"는 글자만 맞다는 뜻이니, 자연스러운지는 사용자에게 들어 보게 한다.
 - **espeak 같은 기계음은 절대 쓰지 않는다.** 시험용이라도 사용자에게 보내지 않는다.
 - `say`의 숫자와 영어는 읽는 대로 한글로 쓴다(5km -> "오 킬로", DM -> "디엠"). 자막은 `show`에 쓴다.
 - 말과 장면을 맞춘다("수영"에는 수영 장면). 제목이 얼굴이나 머리를 가리지 않는지 본다.
 - AI 목소리가 사용자 본인인 것처럼 "저는 국가대표"라고 말하게 하지 않는다. "전 국가대표가 가르칩니다"처럼 쓴다.
-- 화면의 "AI 음성" 표시를 지우지 않는다(목소리 모델의 사용 조건).
+- 화면의 "AI 음성" 표시를 지우지 않는다.
 
 ## 규칙
 - 제목(훅)은 `marketing/instagram/profile/`의 말투와 금지 사항을 따른다. 호칭은 "전 국가대표".

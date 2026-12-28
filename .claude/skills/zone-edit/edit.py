@@ -46,6 +46,10 @@ def probe(path, need_audio=True):
     return dict(w=w, h=h, dur=float(d["format"]["duration"]), hdr=hdr)
 
 
+def length(path):
+    return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).stdout)
+
+
 def silences(path, db, min_len):
     err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af",
                           f"silencedetect=noise={db}dB:d={min_len}", "-f", "null", "-"], capture_output=True, text=True).stderr

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """대본 -> AI 목소리 + 장면 + 자막 릴스.
 
-  python3 voiceover.py 대본.json --out 폴더 [--voice M3] [--speed 1.12] [render 옵션: --title --style --outro ...]
-  python3 voiceover.py --samples 폴더            목소리 비교용 파일 만들기
+  python3 voiceover.py 대본.json --out 폴더 [--voice 남자|남자활기|여자] [--speed 1.15] [--title --style --outro]
 
-대본.json = {"voice": "M3", "title": "...", "lines": [
+대본.json = {"voice": "남자", "title": "...", "lines": [
    [{"say": "오 킬로부터 뛰면", "show": "5km부터 뛰면", "clip": "영상.mov", "at": 1.0, "y": 0.4, "zoom": 1}, ...],   한 문장 = 조각 목록
  ]}
 say: 읽는 말(숫자는 한글로), show: 자막(없으면 say), clip이 없으면 앞 장면을 이어 쓴다.
@@ -17,73 +16,71 @@ sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.dont_write_bytecod
 import edit
 from edit import W, H, FPS, run
 
-GAP, LEAD = 0.22, 0.10
+# 한국어 원어민 목소리. 여자(소희)는 고정 목소리, 남자는 설명으로 만든 목소리라 대본 전체를 한 번에 읽힌다.
+VOICES = {
+    "남자": ("VoiceDesign", "30대 한국인 남성 성우. 서울 표준어 원어민 억양. 중저음의 또렷하고 신뢰감 있는 목소리로, 한국 유튜브와 TV 다큐멘터리 나레이션처럼 자연스럽고 힘 있게 말한다."),
+    "남자활기": ("VoiceDesign", "20대 후반 한국인 남성. 서울 표준어 원어민 억양. 밝고 에너지 있는 운동 유튜버처럼 친근하고 자연스러운 말투, 조금 빠른 속도."),
+    "여자": ("CustomVoice", "유튜브 나레이션처럼 또렷하고 밝고 자신감 있게, 자연스러운 한국어 표준어로 말해 주세요."),
+}
 
 
-def engine():
+def speak(text, voice, wav, seed=7):
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     try:
-        from supertonic import TTS
+        import torch
+        from qwen_tts import Qwen3TTSModel
     except ImportError:
-        sys.exit("pip3 install supertonic 이 필요해요.")
-    return TTS(auto_download=True)
-
-
-def speak(tts, text, voice, speed):
-    w, _ = tts.synthesize(text, tts.get_voice_style(voice), total_steps=20, speed=speed, lang="ko")
-    w = np.asarray(w, dtype=np.float32).squeeze(); on = np.where(np.abs(w) > 0.012)[0]
-    if not len(on): sys.exit(f"소리가 만들어지지 않았어요: {text}")
-    p = int(0.04 * tts.sample_rate); return w[max(0, on[0] - p):on[-1] + p]
-
-
-def samples(out):
+        sys.exit("qwen-tts 가 필요해요: python3 -m venv --system-site-packages ~/.zone-tts && ~/.zone-tts/bin/pip install qwen-tts, 그다음 ~/.zone-tts/bin/python 으로 실행하세요.")
     import soundfile as sf
-    tts = engine(); out = Path(out); out.mkdir(parents=True, exist_ok=True); sr = tts.sample_rate; parts = []
-    for i, v in enumerate(tts.voice_style_names, 1):
-        num = "일 이 삼 사 오 육 칠 팔 구 십".split()[i - 1]
-        parts += [speak(tts, f"{num} 번 목소리입니다. 매일 뛰는데 기록이 안 줄어든다면, 계획이 틀린 겁니다.", v, 1.1), np.zeros(int(sr * .7), np.float32)]
-        print(f"{i}번 = {v}")
-    sf.write(out / "voices.wav", np.concatenate(parts), sr); print(out / "voices.wav")
+    kind, how = VOICES[voice]; root = os.environ.get("ZONE_TTS_MODELS", "Qwen/Qwen3-TTS-12Hz-1.7B-")
+    m = Qwen3TTSModel.from_pretrained(root + kind, device_map="cpu", dtype=torch.bfloat16); torch.manual_seed(seed)
+    if kind == "CustomVoice": w, sr = m.generate_custom_voice(text=text, language="Korean", speaker="Sohee", instruct=how)
+    else: w, sr = m.generate_voice_design(text=text, language="Korean", instruct=how)
+    sf.write(wav, np.asarray(w[0], dtype=np.float32), sr)
 
 
-def char_times(model, wav, sr, n):
-    """문장 소리에서 n글자 각각의 시각. Whisper 단어 시각을 글자 비율로 옮긴다."""
-    import soundfile as sf
-    tmp = wav.with_suffix(".tmp.wav"); d = sf.info(str(wav)).duration
+def char_times(model, wav, text):
+    """대본 글자마다 시작 시각. 받아쓴 글자와 대본 글자를 맞춰 보고, 안 맞는 글자는 앞뒤로 채운다."""
+    import difflib
     r = model.transcribe(str(wav), language="ko", word_timestamps=True, fp16=False)
-    ws = [w for s in r["segments"] for w in s["words"] if re.sub(r"\W", "", w["word"])]
-    if not ws: return np.linspace(0, d, n + 1)
-    xs, ts, c = [0], [ws[0]["start"]], 0
-    for w in ws:
-        k = len(re.sub(r"\W", "", w["word"])); ts.append(max(ts[-1], w["start"])); xs.append(c + 1e-6); c += k; xs.append(c); ts.append(max(ts[-1], w["end"]))
-    return np.interp(np.linspace(0, 1, n + 1), np.array(xs) / c, ts)
+    heard, tm, ends = "", [], []
+    for g in r["segments"]:
+        for w in g["words"]:
+            k = re.sub(r"\W", "", w["word"])
+            for i, ch in enumerate(k):
+                heard += ch; tm.append(w["start"] + (w["end"] - w["start"]) * i / len(k)); ends.append(w["start"] + (w["end"] - w["start"]) * (i + 1) / len(k))
+    n = len(text); xs, a, b = [], [], []
+    for bl in difflib.SequenceMatcher(None, text, heard, autojunk=False).get_matching_blocks():
+        for i in range(bl.size): xs.append(bl.a + i); a.append(tm[bl.b + i]); b.append(ends[bl.b + i])
+    print(f"대본과 읽은 말 일치: {len(xs) / n:.0%}  |  {r['text'].strip()}")
+    if len(xs) < n * 0.8: sys.exit("대본과 다르게 읽었어요. --seed 를 바꿔서 다시 해 보세요.")
+    ix = np.arange(n); return np.interp(ix, xs, a), np.interp(ix, xs, b)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("script", nargs="?"); ap.add_argument("--samples"); ap.add_argument("--out"); ap.add_argument("--voice"); ap.add_argument("--speed", type=float, default=1.12)
-    ap.add_argument("--align", default="small"); ap.add_argument("--title"); ap.add_argument("--style", choices=edit.STYLES, default="zone"); ap.add_argument("--outro", action="store_true")
+    ap.add_argument("script"); ap.add_argument("--out", required=True); ap.add_argument("--voice", choices=VOICES); ap.add_argument("--speed", type=float, default=1.15)
+    ap.add_argument("--seed", type=int, default=7); ap.add_argument("--align", default="turbo"); ap.add_argument("--redo-video", action="store_true", help="목소리는 그대로 두고 화면만 다시"); ap.add_argument("--title"); ap.add_argument("--style", choices=edit.STYLES, default="zone"); ap.add_argument("--outro", action="store_true")
     ap.add_argument("--crf", type=int, default=16); ap.add_argument("--preset", default="medium")
     a = ap.parse_args()
-    if a.samples: return samples(a.samples)
-    if not a.script or not a.out: ap.error("대본과 --out 이 필요해요")
-    import soundfile as sf, whisper
+    import whisper
     sc = json.loads(Path(a.script).read_text()); base = Path(a.script).resolve().parent; out = Path(a.out).resolve(); out.mkdir(parents=True, exist_ok=True)
-    voice = a.voice or sc.get("voice", "M3"); tts = engine(); sr = tts.sample_rate; al = whisper.load_model(a.align)
-    track = [np.zeros(int(LEAD * sr), np.float32)]; t = LEAD; lines, shots = [], []
-    for si, sent in enumerate(sc["lines"]):
-        say = " ".join(p["say"].strip() for p in sent); w = speak(tts, say, voice, a.speed); f = out / f"s{si:02d}.wav"; sf.write(f, w, sr)
-        cl = lambda s: re.sub(r"\W", "", s); ct = char_times(al, f, sr, len(cl(say))); c = 0; dur = len(w) / sr
-        for pi, p in enumerate(sent):
-            k = len(cl(p["say"])); x, y = t + ct[c], t + ct[c + k]; show = p.get("show", p["say"]).split(); m = sum(map(len, show)); acc = 0; ws = []
+    voice = a.voice or sc.get("voice", "남자"); cl = lambda x: re.sub(r"\W", "", x); raw, wav = out / "raw.wav", out / "voice.wav"
+    say = " ".join(p["say"].strip() for sent in sc["lines"] for p in sent)
+    if not (a.redo_video and raw.exists()): speak(say, voice, raw, a.seed)
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af", f"silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08:stop_periods=-1:stop_duration=0.3:stop_threshold=-42dB:stop_silence=0.24,atempo={a.speed},apad=pad_dur=0.4", "-ar", 48000, wav])
+    st, en = char_times(whisper.load_model(a.align), wav, cl(say)); c = 0; lines, shots = [], []
+    for sent in sc["lines"]:
+        for p in sent:
+            k = len(cl(p["say"])); x, y = float(st[c]), float(en[c + k - 1]); show = p.get("show", p["say"]).split(); m = sum(map(len, show)); acc = 0; ws = []
             for tok in show:
-                ws.append(dict(t=tok, s=round(x + (y - x) * acc / m, 3), e=round(x + (y - x) * (acc + len(tok)) / m, 3), p=1)); acc += len(tok)
+                q0, q1 = c + int(k * acc / m), c + max(int(k * (acc + len(tok)) / m) - 1, int(k * acc / m))
+                ws.append(dict(t=tok, s=round(float(st[q0]), 3), e=round(max(float(en[q1]), float(st[q0]) + .05), 3), p=1)); acc += len(tok)
             lines.append(dict(id=len(lines) + 1, words=ws, cut=False))
-            if "clip" in p: shots.append((0 if not shots else (t if pi == 0 else x), p))
+            if "clip" in p: shots.append((0 if not shots else max(0, x - 0.05), p))
             c += k
-        track += [w, np.zeros(int(GAP * sr), np.float32)]; t += dur + GAP
     if not shots: sys.exit("첫 조각에 clip이 필요해요.")
-    total = t + 0.35; track.append(np.zeros(int(0.35 * sr), np.float32)); sf.write(out / "voice.wav", np.concatenate(track), sr)
+    total = edit.length(wav)
     ins, fc = [], []; cuts = [round(s[0] * FPS) for s in shots] + [round(total * FPS)]
     for i, (_, p) in enumerate(shots):
         n = cuts[i + 1] - cuts[i]; src = (base / p["clip"]).resolve(); z = p.get("zoom", 1); inf = edit.probe_video(src); ins += ["-ss", p.get("at", 0), "-t", n / FPS + .3, "-i", src]
