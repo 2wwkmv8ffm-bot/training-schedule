@@ -72,7 +72,7 @@ public class MainActivity extends BridgeActivity {
     // 위쪽 시계 줄과 아래쪽 버튼 줄을 앱 배경색으로, 글자는 흰색으로.
     // 안드로이드 15부터는 앱이 화면 끝까지 그려져서, 시계 · 버튼 · 자판에 가리지 않게 그만큼 안쪽으로 띄워요
     private void darkBars() {
-        final int bg = 0xFF1D1F24; // index.html --bg와 같게 (바꾸면 capacitor.config.json의 이름표 ZoneShell 숫자와 index.html bar-old도 같이)
+        final int bg = 0xFF24262B; // index.html --bg와 같게 (바꾸면 capacitor.config.json의 이름표 ZoneShell 숫자와 index.html bar-old도 같이)
         Window win = getWindow();
         View root = findViewById(android.R.id.content);
         root.setBackgroundColor(bg);

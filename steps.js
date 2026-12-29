@@ -5,7 +5,7 @@
   const TS = (window.TS = window.TS || {});
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const SP = { 수영: "swim", swim: "swim", 러닝: "run", run: "run", 사이클: "bike", bike: "bike", 브릭: "brick", brick: "brick" };
-  const DOT = ["#4f93f5", "#22a656", "#cf9206", "#f97316", "#ef4444"]; // 동그라미 색 = 강도 (흰 숫자가 잘 보이게 조금 진하게)
+  const DOT = ["#4c8cec", "#2a9d61", "#c08d1f", "#dd6d30", "#d8474c"]; // 동그라미 색 = 강도 (흰 숫자가 잘 보이게 조금 진하게)
   const CLK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/></svg>';
   const EASY = { swim: "이지 수영", bike: "이지 라이딩", run: "이지 조깅", brick: "이지" };
   // 어려운 동작의 짧은 뜻 · 페이스 글자의 뜻
