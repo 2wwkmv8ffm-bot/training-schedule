@@ -194,7 +194,7 @@
     const a = e.target.closest && e.target.closest('a[target="_blank"][href]'), C = window.Capacitor, B = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Browser;
     if (!a || !B || !B.open || a.origin !== location.origin || !TS.winOk()) return; // 앱 위 창을 못 쓰는 예전 아이폰 앱은 원래대로 휴대폰 브라우저로
     e.preventDefault();
-    TS.openWin(a.href, { toolbarColor: "#2a2f3a" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
+    TS.openWin(a.href, { toolbarColor: "#1d1f24" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
   });
 
   // 🏠 어느 화면에서든 홈으로 (기록 중인 GPS는 계속 측정돼요)

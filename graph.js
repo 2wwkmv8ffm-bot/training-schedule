@@ -238,15 +238,15 @@
     let x = L, svgB = "", lbl = "";
     G.view.forEach((b) => {
       const w = (b.m / G.total) * pw, h = T + H - y(b.lv);
-      svgB += b.rest ? `<rect x="${x.toFixed(1)}" y="${(T + H - 3).toFixed(1)}" width="${w.toFixed(2)}" height="3" fill="var(--faint,#747f90)" opacity=".7"/>`
+      svgB += b.rest ? `<rect x="${x.toFixed(1)}" y="${(T + H - 3).toFixed(1)}" width="${w.toFixed(2)}" height="3" fill="var(--faint,#858b99)" opacity=".7"/>`
         : `<rect x="${x.toFixed(1)}" y="${y(b.lv).toFixed(1)}" width="${Math.max(0.8, w - (w > 3 ? 0.8 : 0.2)).toFixed(2)}" height="${h.toFixed(1)}" fill="${C[zOf(b.lv) - 1]}" rx="${Math.min(3, w / 3).toFixed(1)}"/>`;
       const s = G.sport === "swim" && b.d ? b.d.replace(/m$/, "") : String(Math.round(b.m)); // 수영은 m, 나머지는 분
-      if (big && !b.rest && b.m >= 0.75 && w >= s.length * 5 + 3) lbl += `<text x="${(x + w / 2).toFixed(1)}" y="${T + H + 12}" text-anchor="middle" font-size="8.5" fill="var(--muted,#a4aec0)">${s}</text>`;
+      if (big && !b.rest && b.m >= 0.75 && w >= s.length * 5 + 3) lbl += `<text x="${(x + w / 2).toFixed(1)}" y="${T + H + 12}" text-anchor="middle" font-size="8.5" fill="var(--muted,#a7adba)">${s}</text>`;
       x += w;
     });
-    const grid = big ? [1, 2, 3, 4, 5].map((z) => `<line x1="${L}" y1="${y(z)}" x2="${W - R}" y2="${y(z)}" stroke="var(--line2,#4b5465)" stroke-width=".7" stroke-dasharray="2 3"/><text x="${L - 5}" y="${y(z) + 9}" text-anchor="end" font-size="9.5" font-weight="700" fill="${C[z - 1]}">Z${z}</text>`).join("") : "";
-    const tot = big ? `<text x="${W - R}" y="${T + H + 25}" text-anchor="end" font-size="9" fill="var(--faint,#747f90)">총 약 ${Math.round(G.total)}분</text>` : "";
-    return `<svg viewBox="0 0 ${W} ${T + H + B}" width="100%" role="img" aria-label="강도 시간 그래프, 총 약 ${Math.round(G.total)}분" style="display:block;background:var(--panel2,#434b5b);border-radius:10px">${grid}${svgB}${lbl}${tot}</svg>`;
+    const grid = big ? [1, 2, 3, 4, 5].map((z) => `<line x1="${L}" y1="${y(z)}" x2="${W - R}" y2="${y(z)}" stroke="var(--line2,#454954)" stroke-width=".7" stroke-dasharray="2 3"/><text x="${L - 5}" y="${y(z) + 9}" text-anchor="end" font-size="9.5" font-weight="700" fill="${C[z - 1]}">Z${z}</text>`).join("") : "";
+    const tot = big ? `<text x="${W - R}" y="${T + H + 25}" text-anchor="end" font-size="9" fill="var(--faint,#858b99)">총 약 ${Math.round(G.total)}분</text>` : "";
+    return `<svg viewBox="0 0 ${W} ${T + H + B}" width="100%" role="img" aria-label="강도 시간 그래프, 총 약 ${Math.round(G.total)}분" style="display:block;background:var(--panel2,#363942);border-radius:10px">${grid}${svgB}${lbl}${tot}</svg>`;
   }
   const minTxt = (m) => (m < 1 ? `${Math.max(5, Math.round((m * 60) / 5) * 5)}초` : `${Math.round(m)}분`);
   // 구간 목록의 설명 한 줄: 괄호 속 긴 메모·장비·링크는 빼고 핵심만
