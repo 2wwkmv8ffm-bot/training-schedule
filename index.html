@@ -1860,7 +1860,7 @@
     .pc-fo { flex: none; height: 34px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: rgba(59, 130, 246, .2); color: #93c5fd; font-size: 13.5px; font-weight: 700; } .pc-fo.on { background: var(--panel2); color: var(--muted); } .pc-m { flex: none; width: 36px; height: 36px; min-height: 36px; margin-right: -9px; padding: 0; border: 0; background: none; color: var(--muted); display: grid; place-items: center; } .pc-m svg { width: 21px; height: 21px; }
     .pc-c { margin-top: 10px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; } .pc-c .htag { color: #93c5fd; }
     .pc-ph { position: relative; margin: 12px -16px 0; overflow: hidden; background: var(--panel); } dialog .pc-ph { margin: 12px -12px 0; } .pc-ph .car { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .pc-ph .car::-webkit-scrollbar { display: none; } .pc-ph .slide { flex: none; width: 100%; aspect-ratio: var(--r, 1); scroll-snap-align: center; } .pc-ph .slide > * { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .pc-ph .slide { position: relative; } .zmk { position: absolute; top: 13px; right: 15px; z-index: 1; font: italic 800 23px/1 "Barlow Condensed", sans-serif; letter-spacing: 1.6px; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 0 12px rgba(0, 0, 0, .35); pointer-events: none; } .pc-ph .slide > .zmk { width: auto; height: auto; } .zmk i, .pc-cell .zmk i { margin: 0; font: inherit; color: #60a5fa; } .pc-cell .zmk { top: 13px; right: 13px; font-size: 18px; letter-spacing: 1.2px; }
+    .pc-ph .slide { position: relative; } .zmk, .pc-ph .slide > .zmk { position: absolute; top: 13px; right: 13px; z-index: 1; width: 42px; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 2.5H11.3L2.5 13.5H11.3M31.2 13.5V2.5L39.8 13.5V2.5M53.3 2.5H46.2V13.5H53.3M46.2 8H52.3'/%3E%3Ccircle cx='21.2' cy='8' r='5.7'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .4)) drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); pointer-events: none; } .pc-cell .zmk { top: 11px; right: 11px; width: 32px; height: 9.14px; } /* 사진 위 ZONE: 흰색 · 둥근 글자 · 작게 (사용자 요청, 직접 그린 글자) */
     /* ✂️ 사진 맞추기 (crop.js) + 잘려 보이던 예전 사진은 전체 보이기 */
     .pc-ph .slide.fit { overflow: hidden; } .pc-ph .slide.fit::before { content: ""; position: absolute; inset: -12%; background: var(--u) center / cover; filter: blur(20px) brightness(.55); } .pc-ph .slide.fit > img { position: relative; object-fit: contain; }
     #cropDlg { box-sizing: border-box; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: calc(var(--safe-top) + 6px) 0 calc(14px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 0; background: #121419; color: var(--text); overflow: hidden; } #cropDlg[open] { display: flex; flex-direction: column; } #cropDlg > * { flex: none; margin: 0 auto; width: calc(100% - 32px); max-width: 520px; box-sizing: border-box; }
@@ -2144,8 +2144,8 @@
   <script src="auth.js?v=202701121900"></script>
   <script src="remind.js?v=202701040900"></script>
   <script src="health.js?v=202701051000"></script>
-  <script src="crop.js?v=202612311930"></script>
-  <script src="community.js?v=202701130900"></script>
+  <script src="crop.js?v=202701131100"></script>
+  <script src="community.js?v=202701131100"></script>
   <script src="invite.js?v=202701111000"></script>
   <script src="billing.js?v=202701010900"></script>
   <script src="notices.js?v=202612172200"></script>

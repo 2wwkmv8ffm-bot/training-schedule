@@ -136,7 +136,7 @@
   // 사진·동영상 한 칸 그리기
   const mediaTag = (ph, cls = "") => isVidPath(ph) ? `<video class="${cls}" src="${esc(pubUrl(ph))}" playsinline muted loop controls preload="metadata"></video>` : `<img class="${cls}" src="${esc(pubUrl(ph))}" alt="운동 사진" loading="lazy" />`;
   // 🏷️ 커뮤니티 사진 오른쪽 위 ZONE — 사진 파일은 그대로 두고 위에 얹어요 (정사각형으로 잘려 보여도 늘 제자리, 예전 사진에도 보여요). 동영상은 그 자리에 소리 버튼이 있어서 빼요
-  const zMark = (ph) => (isVidPath(ph) ? "" : '<b class="zmk" aria-hidden="true">Z<i>O</i>NE</b>');
+  const zMark = (ph) => (isVidPath(ph) ? "" : '<b class="zmk" aria-hidden="true"></b>');
   // ⭕ 스토리는 'stories/' 폴더에 저장된 글이에요 (게시물과 따로, 24시간만 보여요)
   const isStoryPost = (p) => Array.isArray(p.media) && /^stories\//.test(String(p.media[0] || ""));
   async function uploadImage(file, path, max, ready) {
