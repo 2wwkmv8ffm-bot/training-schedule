@@ -351,7 +351,8 @@
   // 다른 선택(대안 훈련): 한 줄로 접어 두고 누르면 그 자리에서 펼쳐요
   const DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const sessAlt = (name, why, html) => `<details class="tl-v"><summary><span>대신 할 수 있는 훈련<b>${esc(name)}</b>${why ? `<small>${esc(why)}</small>` : ""}</span>${DN}</summary>${html}</details>`;
-  // 강도 막대 옆 '그래프' 버튼 (누르면 hub.js가 크게 띄워요)
-  const graphOpen = ({ zw, gs }) => `<button type="button" class="tl-go" data-graphview="1" data-${zw ? "zw" : "gs"}="${esc(JSON.stringify(zw || gs))}">그래프<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+  // 강도 막대 아래 '그래프 보기' 버튼 (누르면 hub.js가 크게 띄워요)
+  const GR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v14.500A1.500 1.500 0 0 0 5.500 20H20M8 15l3.500-4.500 3 2.500L19 7"/></svg>';
+  const graphOpen = ({ zw, gs }) => `<button type="button" class="tl-go" data-graphview="1" data-${zw ? "zw" : "gs"}="${esc(JSON.stringify(zw || gs))}">${GR}그래프 보기</button>`;
   Object.assign(TS, { stepTable, strOf, strCard, sessTop, sessAlt, graphOpen });
 })();
