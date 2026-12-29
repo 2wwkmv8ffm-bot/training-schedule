@@ -113,6 +113,7 @@
     // 탭을 옮길 때마다 기록해서, 휴대폰 '뒤로'로 이전 탭에 돌아갈 수 있게
     if (!(opts && opts.fromPop) && name !== current) { try { history.pushState({ tab: name }, ""); } catch (e) { /* 무시 */ } }
     if (name === "community" && current !== "community" && TS.community && TS.community.toAll) TS.community.toAll();
+    if (name !== current && TS.pullStop) TS.pullStop(); // 당겨서 새로고침 중이었으면 화면을 제자리로 돌려놓고 옮겨요
     current = name;
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("show", t.id === "tab-" + name));
     document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));

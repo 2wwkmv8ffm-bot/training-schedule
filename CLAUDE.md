@@ -28,6 +28,7 @@
 - 선택 동의(위치 `location`·이벤트 소식 `marketing`)는 auth.js `TS.auth.setConsent(무엇, 켬)`으로 바꾸고 날짜(`marketingAt`)도 계정에 남김. 이벤트 메일은 `marketing`이 켜진 사람에게만 보낼 것.
 - **오늘 훈련 알림**은 remind.js(`TS.remind`, `@capacitor/local-notifications`): 서버 없이 앞으로 30일치를 휴대폰에 미리 맞춰 둠. 앱을 열 때·달력이 바뀔 때 새로 맞추고, 쉬는 날·끝낸 날은 안 울림. 켬·시간은 휴대폰마다 따로(`zone.remind`), 알림 설정 창에서 켜고 처음 '달력에 넣기'를 할 때 한 번만 물어봄(`offer()`). 부품이 없는 앱·웹에서는 칸이 안 보임 → **네이티브 빌드를 새로 해야** 반영. 안드로이드 작은 그림은 patch-android.js가 만드는 `ic_stat_zone`.
 - 좋아요·댓글 푸시(push.js)는 **지금 부르지 않음**: 보내는 서버도 없고, 안드로이드에 Firebase 설정(google-services.json) 없이 `register()`를 부르면 앱이 꺼짐. 다시 켜려면 push.js 맨 위 순서대로.
+- **당겨서 새로고침**(motion.js `pullToRefresh()`): 화면을 내리는 건 `render()` 한 곳, 제자리로 돌리는 건 `stop()` 하나. 손 뗀 신호는 안 올 수도 있으니(누르던 곳이 새로 그려짐·손가락 하나 더·탭 이동·앱 나감·인터넷 멈춤) 끌기 동작을 새로 만들 때도 `touchend`만 믿지 말 것. 탭을 옮길 땐 hub.js `showTab`이 `TS.pullStop()`을 부름. 고치면 제목 줄이 밀리지 않는지 탭 4개 모두 확인.
 - 짧은 알림은 app.js `TS.toast(글, ms)` 하나(창이 열려 있으면 그 창 위에 뜸).
 - 진동은 hub.js `haptic()` 한 곳(`TS.haptic("tap"|"strong"|"tick"|"ok")`, 기록 알림은 `TS.buzz(ms)`). 누를 수 있는 건 전부 window click에서 자동으로 울리니 버튼마다 따로 부르지 않음. 아이폰은 `@capacitor/haptics`(native/package.json)가 있어야 울림 → **네이티브 빌드를 새로 해야** 반영.
 - 공지 탭의 공지 작성 칸(운영자만)은 community.js `noticePanel()`·`bindNotice()`·`postNotice()`: 글 + 사진 6장까지, 쓰던 내용은 `nc`에 남음(CSS `.nc-*`).
