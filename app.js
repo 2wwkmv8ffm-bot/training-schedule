@@ -272,11 +272,11 @@
 
   // 📅 계획 탭 = 위는 한 달 달력, 아래는 고른 날이 들어 있는 주의 훈련 목록
   // 강도(존) 색: Z1 파랑 · Z2 초록 · Z3 노랑 · Z4 주황 · Z5 빨강
-  const ZCOL = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"];
+  const ZCOL = window.ZONE ? window.ZONE.colors : ["#6ea8f7", "#36b374", "#eabf4a", "#ee8a42", "#dd4a62"];
   const zoneOf = (s) => (window.ZONE ? window.ZONE.zoneOfSession(s) : null);
   const SICON = { 수영: "🏊", 사이클: "🚴", 러닝: "🏃", 브릭: "🚴🏃" }; // 공유 글·한눈에 보기용
   const SPNAME = { 수영: "수영", 사이클: "자전거", 러닝: "달리기", 브릭: "이어하기" };
-  const SPCOL = { 수영: "#22d3ee", 사이클: "#3b82f6", 러닝: "#c7d7fe" }; // 이번 주 링 색
+  const SPCOL = { 수영: "#45c8dc", 사이클: "#4a8cf5", 러닝: "#cfdcf8" }; // 이번 주 링 색
   const FEEL = { 1: "아주 가볍게", 2: "편하게", 3: "조금 숨차게", 4: "힘들게", 5: "아주 힘들게" };
   const svgI = (d, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const SP_ICO = {

@@ -168,63 +168,97 @@
 
   // ---- ① 당겨서 새로고침 (Pull to Refresh) ----
   // 맨 위에서 아래로 당기면 화면이 고무처럼 따라오고, 파란 방울이 커져요. 기준선을 넘기고 놓으면 방울이 돌며 새로 불러와요.
+  // ⚠️ 손을 뗐다는 신호는 안 올 수도 있어요 (누르던 곳이 새로 그려짐 · 손가락 하나 더 · 전화 · 다른 탭으로 옮김).
+  //    그래서 무엇이 끊겨도 stop() 하나로 제자리에 돌려놔요. 화면을 내린 채로 두는 길을 새로 만들지 말 것.
   function pullToRefresh() {
     const TS = window.TS || {};
-    const TH = 72, HOLD = 56;
+    const TH = 72, HOLD = 56, WAIT = 8000;
     const drop = document.createElement("div");
     drop.className = "ptr"; drop.setAttribute("aria-hidden", "true");
     drop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4a8 8 0 1 1-7.4 5"/><path d="M4 4v5h5"/></svg>';
     document.body.appendChild(drop);
     const P = S(0, 260, 18); tune(P, 260, 18);
-    let start = null, pulling = false, busy = false, armed = false;
+    let from = null;      // 손가락이 닿은 자리 { x, y, el }
+    let mode = "";        // "" 가만히 · "pull" 당기는 중 · "busy" 새로 불러오는 중
+    let armed = false, moved = null, turn = 0, idle = 0;
     const rubber = (d) => (d <= 160 ? d * 0.55 : 88 + 50 * (1 - 1 / ((d - 160) * 0.55 / 50 + 1)));
-    const tabEl = () => document.querySelector(".tab.show");
-    const blocked = () => document.querySelector("dialog[open], .ov.show") || window.scrollY > 0 || (TS && TS.isRecording && TS.isRecording());
+    const blocked = () => window.scrollY > 0 || document.querySelector("dialog[open], .ov.show") || (TS.isRecording && TS.isRecording());
+    // 달력 손잡이처럼 스스로 위아래로 끄는 곳, 안쪽이 따로 스크롤되는 곳에서는 당기지 않아요
+    const own = (el) => {
+      if (el.closest(".wk-grab, .wk-h, input[type=range]")) return true;
+      for (let n = el; n && !n.classList.contains("app"); n = n.parentElement) if (n.scrollTop > 0) return true;
+      return false;
+    };
     const c = {
       frame(dt) { step(P, dt); }, snap() { P.x = P.t; P.v = 0; },
       render() {
-        const y = Math.max(0, P.x), t = tabEl();
-        if (t) t.style.transform = y > 0.5 ? `translateY(${y.toFixed(1)}px)` : "";
+        const y = P.t === 0 && still(P) ? 0 : Math.max(0, P.x), t = document.querySelector(".tab.show");
+        if (moved && moved !== t) { moved.style.transform = ""; moved = null; } // 탭을 옮겼으면 먼저 있던 화면부터 제자리로
+        if (t && y > 0.5) { t.style.transform = `translateY(${y.toFixed(1)}px)`; moved = t; } else if (moved) { moved.style.transform = ""; moved = null; }
         const k = Math.min(1, y / TH);
         drop.style.opacity = k.toFixed(3);
-        drop.style.transform = `translate(-50%, ${(y * 0.5 - 20).toFixed(1)}px) scale(${(0.4 + 0.6 * k).toFixed(3)}) rotate(${busy ? 0 : (y * 3).toFixed(0)}deg)`;
+        drop.style.transform = `translate(-50%, ${(y * 0.5 - 20).toFixed(1)}px) scale(${(0.4 + 0.6 * k).toFixed(3)}) rotate(${mode === "busy" ? 0 : (y * 3).toFixed(0)}deg)`;
       },
-      done() { return still(P) && !pulling; },
+      done() { return still(P); },
     };
+    const arm = (on) => { armed = on; drop.classList.toggle("armed", on); };
+    // 제자리로. now = 움직임 없이 바로
+    function stop(now) {
+      letGo(); mode = ""; turn++; arm(false); drop.classList.remove("spin");
+      P.t = 0; tune(P, 260, 18);
+      if (now) { c.snap(); c.render(); } else kick(c);
+    }
+    function letGo() { clearTimeout(idle); if (from) { from.el.removeEventListener("touchend", end); from.el.removeEventListener("touchcancel", cancel); from = null; } }
     async function refresh() {
-      busy = true; drop.classList.add("spin"); P.t = HOLD; kick(c);
+      const my = ++turn; mode = "busy"; drop.classList.add("spin"); P.t = HOLD; tune(P, 260, 18); kick(c);
+      const nap = (ms) => new Promise((r) => setTimeout(r, ms));
       const cur = TS.currentTab && TS.currentTab();
-      const t0 = performance.now();
-      try {
+      const work = (async () => {
         if (cur === "community" && TS.community) await TS.community.render();
         else if (cur === "plan" && TS.reload) await TS.reload();
         else if (TS.showTab) TS.showTab(cur);
-      } catch (e) { /* 실패해도 화면은 원래대로 */ }
-      const wait = Math.max(0, 700 - (performance.now() - t0));
-      setTimeout(() => { busy = false; drop.classList.remove("spin"); P.t = 0; kick(c); }, wait);
+      })().catch(() => {}); // 실패해도 화면은 원래대로
+      await Promise.all([Promise.race([work, nap(WAIT)]), nap(700)]); // 인터넷이 멈춰도 방울이 계속 돌지 않게
+      if (my === turn) stop();
     }
+    function end() {
+      if (!from) return;
+      const go = mode === "pull" && armed;
+      letGo();
+      if (mode !== "pull") return;
+      arm(false);
+      if (go && !blocked()) refresh(); else stop();
+    }
+    function cancel() { if (mode === "pull") stop(); else letGo(); }
     addEventListener("touchstart", (e) => {
-      if (busy || e.touches.length !== 1 || blocked() || !e.target.closest(".app")) { start = null; return; }
-      start = e.touches[0].clientY; pulling = false; armed = false;
+      if (mode === "busy") return;
+      if (mode === "pull") stop(); else letGo(); // 손가락이 하나 더 닿았거나, 앞의 손 뗀 신호를 못 받은 거예요
+      const el = e.target;
+      if (e.touches.length !== 1 || !el.closest || !el.closest(".app") || blocked() || own(el)) return;
+      from = { x: e.touches[0].clientX, y: e.touches[0].clientY, el };
+      // 누르던 곳이 새로 그려져 사라지면 손 뗀 신호가 화면(window)까지 안 와요 → 누른 그 자리에서 직접 들어요
+      el.addEventListener("touchend", end); el.addEventListener("touchcancel", cancel);
     }, { passive: true });
     addEventListener("touchmove", (e) => {
-      if (start == null || busy) return;
-      const d = e.touches[0].clientY - start;
-      if (d <= 0 || window.scrollY > 0) { if (pulling) { P.t = 0; kick(c); } pulling = false; return; }
-      pulling = true;
+      if (!from) return;
+      const dx = Math.abs(e.touches[0].clientX - from.x), d = e.touches[0].clientY - from.y;
+      if (mode !== "pull") {
+        if (d <= 0 || d < dx || !e.cancelable || window.scrollY > 0) { if (Math.max(dx, Math.abs(d)) > 6 || !e.cancelable) letGo(); return; } // 옆으로 밀기 · 스크롤은 그대로 두기
+        mode = "pull";
+      }
+      if (window.scrollY > 0 || e.touches.length > 1) { stop(); return; }
       if (e.cancelable) e.preventDefault(); // 브라우저 자체 새로고침 대신 우리 것만
-      tune(P, 900, 50); P.t = rubber(d); kick(c);
+      tune(P, 900, 50); P.t = rubber(Math.max(0, d)); kick(c);
       const over = P.t >= TH;
-      if (over !== armed) { armed = over; drop.classList.toggle("armed", over); if (over && TS.haptic) TS.haptic("tap"); }
+      if (over !== armed) { arm(over); if (over && TS.haptic) TS.haptic("tap"); }
+      clearTimeout(idle); idle = setTimeout(() => { if (mode === "pull") { arm(false); P.t = 0; tune(P, 260, 18); kick(c); } }, 4000); // 오래 가만히 있으면 올려 둬요 (다시 끌면 이어져요)
     }, { passive: false });
-    const end = () => {
-      if (start == null) return;
-      start = null;
-      if (!pulling) return;
-      pulling = false; drop.classList.remove("armed"); tune(P, 260, 18);
-      if (armed) refresh(); else { P.t = 0; kick(c); }
-    };
-    addEventListener("touchend", end); addEventListener("touchcancel", end);
+    addEventListener("touchend", end); addEventListener("touchcancel", cancel);
+    // 화면을 내리기 시작했으면 제목 줄이 밀려 보이지 않게 얼른 제자리로
+    addEventListener("scroll", () => { if (window.scrollY > 2 && (P.t || moved)) { if (mode === "pull") stop(); P.t = 0; tune(P, 1600, 80); kick(c); } }, { passive: true });
+    addEventListener("blur", () => { if (mode === "pull") stop(); });
+    document.addEventListener("visibilitychange", () => { if (mode || moved) stop(true); });
+    TS.pullStop = () => { if (mode || moved) stop(true); }; // 탭을 옮길 때 hub.js showTab이 불러요
   }
 
   // ---- ② 길게 눌러 확인 (Hold Button) ----

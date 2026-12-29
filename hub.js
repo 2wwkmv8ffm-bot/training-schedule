@@ -113,6 +113,7 @@
     // 탭을 옮길 때마다 기록해서, 휴대폰 '뒤로'로 이전 탭에 돌아갈 수 있게
     if (!(opts && opts.fromPop) && name !== current) { try { history.pushState({ tab: name }, ""); } catch (e) { /* 무시 */ } }
     if (name === "community" && current !== "community" && TS.community && TS.community.toAll) TS.community.toAll();
+    if (name !== current && TS.pullStop) TS.pullStop(); // 당겨서 새로고침 중이었으면 화면을 제자리로 돌려놓고 옮겨요
     current = name;
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("show", t.id === "tab-" + name));
     document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
@@ -193,7 +194,7 @@
     const a = e.target.closest && e.target.closest('a[target="_blank"][href]'), C = window.Capacitor, B = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Browser;
     if (!a || !B || !B.open || a.origin !== location.origin || !TS.winOk()) return; // 앱 위 창을 못 쓰는 예전 아이폰 앱은 원래대로 휴대폰 브라우저로
     e.preventDefault();
-    TS.openWin(a.href, { toolbarColor: "#2a2f3a" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
+    TS.openWin(a.href, { toolbarColor: "#24262b" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
   });
 
   // 🏠 어느 화면에서든 홈으로 (기록 중인 GPS는 계속 측정돼요)
@@ -549,7 +550,7 @@
   // ---------- 홈 ----------
   // 달력 메모(자동 계획)에서 존·거리·구성 꺼내기
   let homeDay = null;
-  const ZC = window.ZONE ? window.ZONE.colors : ["#60a5fa", "#22c55e", "#eab308", "#f97316", "#ef4444"]; // Z1~Z5
+  const ZC = window.ZONE ? window.ZONE.colors : ["#6ea8f7", "#36b374", "#eabf4a", "#ee8a42", "#dd4a62"]; // Z1~Z5
   const ZFG = (z) => (z === 3 ? "#422006" : "#fff");
   // 세트 구조 한 줄 요약 (시안식): 메모의 '구성:' 본세트에서 "1km × 6회" 같은 패턴만 뽑아 "1km×6"로.
   //  워밍업 스트라이드("20초 × 4", '회' 없음)·드릴은 제외 → 본세트만. 숫자·단위는 엔진이 쓴 그대로.

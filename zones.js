@@ -2,14 +2,14 @@
 // 앱 어디서든 window.ZONE 으로 같은 색·기준을 써요.
 (function () {
   const Z = [
-    { z: 1, name: "회복", color: "#60a5fa", fg: "#fff", pct: [50, 60], rpe: "1–2", talk: "노래도 부를 수 있어요",
+    { z: 1, name: "회복", color: "#6ea8f7", fg: "#fff", pct: [50, 60], rpe: "1–2", talk: "노래도 부를 수 있어요",
       feel: "걷기~아주 느린 조깅. 숨이 전혀 차지 않고 하루 종일 할 수 있을 것 같은 느낌.",
       good: ["혈액순환이 늘어 근육에 쌓인 피로물질·염증을 빨리 치워요 → 다음 날 회복이 빨라져요.",
         "관절·힘줄에 부담이 거의 없어 부상 위험 없이 움직임을 유지해요.",
         "워밍업·쿨다운으로 심박을 서서히 올리고 내려 심장에 무리가 없어요.",
         "초보는 이 강도만으로도 심폐 기능이 좋아지기 시작해요."],
       when: "힘든 훈련 다음 날, 워밍업·쿨다운, 회복 주." },
-    { z: 2, name: "지구력 (기초)", color: "#22c55e", fg: "#fff", pct: [60, 70], rpe: "3–4", talk: "문장으로 대화가 돼요",
+    { z: 2, name: "지구력 (기초)", color: "#36b374", fg: "#fff", pct: [60, 70], rpe: "3–4", talk: "문장으로 대화가 돼요",
       feel: "편안하지만 운동하는 느낌. 코로 숨쉬기가 가능하고 1~3시간도 버틸 수 있는 강도.",
       good: ["미토콘드리아(세포 속 에너지 공장)가 늘고 커져서 같은 속도를 더 적은 힘으로 낼 수 있어요.",
         "모세혈관이 촘촘해져 근육에 산소가 더 잘 전달돼요.",
@@ -18,14 +18,14 @@
         "힘줄·인대·뼈가 천천히 튼튼해져 고강도를 버틸 몸이 만들어져요.",
         "피로가 적어서 많이 쌓을 수 있어요 — 80/20에서 '80'의 대부분이 이 존이에요."],
       when: "주간 훈련의 대부분. 이지 런, 롱런, 지구력 라이딩·수영." },
-    { z: 3, name: "템포", color: "#eab308", fg: "#422006", pct: [70, 80], rpe: "5–6", talk: "짧은 문장만 가능해요",
+    { z: 3, name: "템포", color: "#eabf4a", fg: "#422006", pct: [70, 80], rpe: "5–6", talk: "짧은 문장만 가능해요",
       feel: "'편하게 힘든' 느낌. 집중해야 유지되고 1시간 정도 버틸 수 있어요.",
       good: ["풀코스 완주·장거리 철인의 레이스 강도 — 그 페이스에 몸과 보급을 적응시켜요.",
         "근지구력(오래 힘을 내는 근육 능력)이 좋아져요.",
         "Z2보다 효율적으로 지구력 자극을 주지만, 피로도 꽤 쌓여요.",
         "주의: 매일 이 강도로 하면 '어중간한 피로'만 쌓여요 (회색 지대). 계획된 날에만!"],
       when: "지속주, 자전거 템포·스윗스팟." },
-    { z: 4, name: "역치", color: "#f97316", fg: "#fff", pct: [80, 90], rpe: "7–8", talk: "몇 단어만 겨우",
+    { z: 4, name: "역치", color: "#ee8a42", fg: "#fff", pct: [80, 90], rpe: "7–8", talk: "몇 단어만 겨우",
       feel: "힘들지만 통제되는 강도. 20~60분 레이스 느낌. 숨이 거칠고 집중이 필요해요.",
       good: ["젖산 역치가 올라가요 → 젖산이 쌓이기 시작하는 속도가 빨라져 '빠른 속도를 더 오래' 유지해요.",
         "몸이 젖산을 다시 연료로 쓰고 치우는 능력이 좋아져요.",
@@ -33,7 +33,7 @@
         "FTP(자전거)·CSS(수영)가 오르는 핵심 자극이에요.",
         "회복에 48시간 정도 필요해서 주 1~2회가 적당해요."],
       when: "템포런·크루즈 인터벌, 마라톤 페이스, FTP 역치 인터벌, CSS 세트, 노르웨이 더블 역치." },
-    { z: 5, name: "최대 (VO2max)", color: "#ef4444", fg: "#fff", pct: [90, 100], rpe: "9–10", talk: "말할 수 없어요",
+    { z: 5, name: "최대 (VO2max)", color: "#dd4a62", fg: "#fff", pct: [90, 100], rpe: "9–10", talk: "말할 수 없어요",
       feel: "거의 전력. 3~8분이면 한계가 와요. 숨이 턱까지 차요.",
       good: ["VO2max(몸이 쓸 수 있는 산소의 최대량)가 올라가요 → 지구력의 '천장'이 높아져요.",
         "심장이 최대로 펌프질하며 심장 근육 자체가 강해져요.",
@@ -132,7 +132,7 @@
     if (!z) return "";
     const x = Z[z - 1], M = maxHr();
     return `<div class="zguide" style="border-left-color:${x.color}">
-      <b style="color:${x.color === "#eab308" ? "#a16207" : x.color}">Z${z} ${x.name}</b> · 최대심박 <b>${x.pct[0]}–${x.pct[1]}%</b>${M ? ` <b>(${bpm(z, M.v)})</b>` : ""} · 운동자각도 <b>RPE ${x.rpe}</b>
+      <b style="color:${x.color}">Z${z} ${x.name}</b> · 최대심박 <b>${x.pct[0]}–${x.pct[1]}%</b>${M ? ` <b>(${bpm(z, M.v)})</b>` : ""} · 운동자각도 <b>RPE ${x.rpe}</b>
       <br><span class="hint">${x.talk} — ${x.feel.split(".")[0]}.</span>
       <button type="button" class="link" data-zguide="${z}" style="font-size:12px">${M ? "존 설명 보기 ›" : "최대심박 넣고 bpm으로 보기 ›"}</button></div>`;
   }
@@ -184,7 +184,7 @@
         if (!(h >= 40 && h <= 240) || !M) { out.textContent = "시계에 보이는 심박을 넣으면 어느 존인지 알려드려요."; return; }
         const pc = (h / M.v) * 100;
         const at = (f) => Z.find((q) => pc < f(q.z)[1]) || Z[4], x = pc < 50 ? null : at(pctOf), rz = mix && mine.includes("run") && x ? at(runHr) : x; // 달리기만 다르면 같이 알려 줘요
-        out.innerHTML = x ? `<b style="color:${x.color === "#eab308" ? "#a16207" : x.color}">Z${x.z} ${x.name}</b> — 최대심박의 ${Math.round(pc)}% · RPE ${x.rpe}. ${rz.z !== x.z ? `달리기로는 <b>Z${rz.z}</b>예요. ` : ""}${x.good[0]}`
+        out.innerHTML = x ? `<b style="color:${x.color}">Z${x.z} ${x.name}</b> — 최대심박의 ${Math.round(pc)}% · RPE ${x.rpe}. ${rz.z !== x.z ? `달리기로는 <b>Z${rz.z}</b>예요. ` : ""}${x.good[0]}`
           : `최대심박의 ${Math.round(pc)}% — Z1보다 낮은 휴식 수준이에요.`;
       };
       d.querySelector('[data-zc="save"]').onclick = async () => {
