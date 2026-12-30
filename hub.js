@@ -133,6 +133,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
     const gap = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+    if (TS.newDay && TS.newDay() && gap < 8000) renderCurrent();
     if (gap < 8000) return; // 사진 고르기처럼 잠깐 나갔다 온 건 그대로
     if (TS.isRecording && TS.isRecording()) return;
     if (busyNow()) return;
@@ -145,6 +146,10 @@
     checkNew().then((yes) => { if (yes && Date.now() - at < 4000 && !document.hidden && current === "home" && !busyNow() && !document.querySelector("dialog[open], .ov.show")) goNew(); }); // 늦게 알았거나 벌써 뭔가 누르고 있으면 다음에 돌아올 때 바꿔요
     refreshAll();
   });
+  setInterval(() => { // 🌙 켜 둔 채 자정이 지나면 홈·계획을 오늘로 (창이 열려 있거나 쓰는 중이면 닫은 뒤에)
+    if (document.hidden || (current !== "home" && current !== "plan") || busyNow() || document.querySelector("dialog[open], .ov.show")) return;
+    if (TS.newDay && TS.newDay()) renderCurrent();
+  }, 20e3);
   // 쓰던 게 있으면 건드리지 않아요: 로그인 창에 다녀오는 중, 기록하는 중(화면을 닫아 둬도), 라이딩 가이드, 문진표, 결제 창(카카오페이에 다녀오는 중), 글을 쓰는 창
   const busyNow = () => !!(TS.isRecording && TS.isRecording()) || !!(TS.auth && TS.auth.loggingIn && TS.auth.loggingIn()) || !!document.querySelector("#bgOv.show, #consentOv.show") || [...document.querySelectorAll("dialog[open], .ov.show")].some((d) => d.id === "trackerOv" || d.id === "wizard" || d.id === "applyDlg" || d.id === "giftDlg"
     || [...d.querySelectorAll("textarea, input:not([type]), input[type=text], [contenteditable=true]")].some((t) => String(t.value || t.textContent || "").trim()));
@@ -422,6 +427,7 @@
   function inRange(list, from, to) { return list.filter((a) => { const d = dateOf(a); return d >= from && d < to; }); }
   function paceOf(a) { return a.distance_m > 0 ? (a.duration_s * 1000) / a.distance_m : 0; }
   function speedText(a) { return a.sport === "bike" ? `${((a.distance_m / Math.max(a.duration_s, 1)) * 3.6).toFixed(1)} km/h` : a.sport === "swim" ? `${fmtDur((a.duration_s * 100) / Math.max(a.distance_m, 1))} /100m` : fmtPace(paceOf(a)); }
+  const numU = (t) => String(t).replace(/^([\d.,:'"]+)([^\d.,:'"].*)$/, (m, n, u) => `${n}<i>${u}</i>`); // 10.10km → 숫자는 크게, 단위는 작게
   function distText(a) { return a.sport === "swim" ? `${Math.round(a.distance_m || 0)}m` : `${fmtKm(a.distance_m)}km`; }
   function zoneOfNotes(n) { const m = /\bZ(\d)/.exec(n || ""); return m ? +m[1] : null; }
   const sessSport = (cat) => ({ 러닝: "run", 사이클: "bike", 브릭: "bike", 수영: "swim" }[cat] || "run");
@@ -549,9 +555,9 @@
 
   // ---------- 홈 ----------
   // 달력 메모(자동 계획)에서 존·거리·구성 꺼내기
-  let homeDay = null;
+  let homeDay = null, homeOn = iso(new Date()); // homeOn: 홈을 마지막으로 그린 날
   const ZC = window.ZONE ? window.ZONE.colors : ["#6ea8f7", "#36b374", "#eabf4a", "#ee8a42", "#dd4a62"]; // Z1~Z5
-  const ZFG = (z) => (z === 3 ? "#422006" : "#fff");
+  const ZFG = (z) => (z === 5 ? "#fff" : "#14181f"); // 밝은 바탕에는 어두운 글자 (흰 글자는 주황·초록 위에서 잘 안 보여요)
   // 세트 구조 한 줄 요약 (시안식): 메모의 '구성:' 본세트에서 "1km × 6회" 같은 패턴만 뽑아 "1km×6"로.
   //  워밍업 스트라이드("20초 × 4", '회' 없음)·드릴은 제외 → 본세트만. 숫자·단위는 엔진이 쓴 그대로.
   function setSummary(notes) {
@@ -646,11 +652,13 @@
     const greet = h < 5 ? "늦은 밤이에요" : h < 11 ? "좋은 아침이에요" : h < 17 ? "좋은 오후예요" : "좋은 저녁이에요";
     const nick = (TS.auth && TS.auth.member && TS.auth.member.nickname) || (p && p.nickname) || ""; // 로그인했으면 계정 닉네임
     const mon = mondayOf(now);
-    const { data: weekSess } = await TS.weekSessions(mon);
+    const { data: weekSess, error: weekErr } = await TS.weekSessions(mon);
     if (seq !== homeSeq) return; // 그사이 더 새로 그리기 시작했으면 이건 버려요
-    const plan = weekSess || [];
+    const sun = iso(addDays(mon, 6)), kept = weekErr && TS.hasRange(iso(mon), sun); // 지금은 못 불러왔어도 아까 불러온 게 있으면 그걸 보여줘요
+    const plan = weekSess || (kept ? TS.getSessions().filter((s) => s.date >= iso(mon) && s.date <= sun) : []), noLoad = !!weekErr && !kept;
     const todayIso = iso(now), today0 = new Date(now.toDateString());
-    if (!homeDay || homeDay < iso(mon) || homeDay > iso(addDays(mon, 6))) homeDay = todayIso;
+    if (!homeDay || homeDay < iso(mon) || homeDay > sun || (homeOn !== todayIso && homeDay === homeOn)) homeDay = todayIso; // 날짜가 바뀌었으면 어제가 아니라 오늘
+    homeOn = todayIso;
 
     // ---- 이번 주 한 줄 (계획 탭 달력과 같은 칸) ----
     const cells = DAY.map((dn, i) => {
@@ -683,7 +691,9 @@
       hero = `<div class="dc-r rest"${restS ? ` data-view="${esc(restS.id)}" role="button" tabindex="0"` : ""}><span class="cx-ic">${ICO.moon}</span><div class="dc-b"><span>${lab}</span><b>휴식</b></div></div>
         ${next ? `<div class="hm-x">${row(next, ["다음", nameDay(next.date), `${sport(next)} ${next.duration_min ? next.duration_min + "분" : ""}`.trim()].join(" · "))}${graph(next)}</div>` : ""}
         <div class="dc-a">${restS ? `<button type="button" data-view="${esc(restS.id)}">자세히</button>` : `<button type="button" data-hadd="${homeDay}">훈련 추가</button>`}${jBtn}</div>`;
-    } else hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.plan}</span><div class="dc-b"><span>이번 주</span><b>아직 계획이 없어요</b></div></div>
+    } else if (noLoad) hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.again}</span><div class="dc-b"><span>이번 주 훈련을</span><b>불러오지 못했어요</b></div></div>
+        <div class="dc-a"><button type="button" class="primary" id="hAgain">다시 불러오기</button></div>`; // 계획이 있을 수도 있으니 '계획 만들기'를 권하지 않아요
+    else hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.plan}</span><div class="dc-b"><span>이번 주</span><b>아직 계획이 없어요</b></div></div>
         <div class="dc-a"><button type="button" class="primary" id="hMakePlan">자동 계획 만들기</button><button type="button" data-hadd="${homeDay}">직접 추가</button></div>`;
 
     const cur = streaks().cur; // 며칠 연속 기록했는지
@@ -719,7 +729,7 @@
     const on = (sel, fn) => box.querySelectorAll(sel).forEach((b) => { b.onclick = () => fn(b); });
     const find = (id) => plan.find((x) => String(x.id) === id) || (next && String(next.id) === id ? next : null);
     on("#hGo", () => TS.openTracker());
-    on("#hMakePlan", () => TS.openPlan());
+    on("#hMakePlan", () => TS.openPlan()); on("#hAgain", (b) => { b.disabled = true; TS.reload(); });
     on("[data-qa]", (b) => { const k = b.dataset.qa; if (k === "track") TS.openTracker(); else if (k === "manual") TS.openManual(); else { const ib = $("importBtn"); if (ib) ib.click(); } });
     on("[data-goact]", () => showTab("activity"));
     on("[data-raceadd]", () => TS.openRaceAdd());
@@ -741,6 +751,10 @@
     const box = $("homeBody"), bar = document.querySelector(".tabbar");
     if (!box.offsetWidth || !bar) return;
     for (const lv of ["", "hm-s1", "hm-s1 hm-s2", ""]) { box.className = lv; if (fitHomeAt(box, bar)) break; }
+    box.querySelectorAll(".hm-g").forEach((g) => { // 작은 화면에서 그래프가 낮아지면 Z1~Z5 글자끼리 겹쳐요 → 한 칸 높이에 맞춰 작게
+      const n = g.querySelectorAll("u").length, h = n ? g.offsetHeight / n : 99, on = h < 15;
+      [["--zf", `${Math.max(8, Math.min(11, h - 2)).toFixed(1)}px`], ["--zl", `${h.toFixed(1)}px`], ["--zt", "0px"]].forEach(([k, v]) => (on ? g.style.setProperty(k, v) : g.style.removeProperty(k)));
+    });
     TS.ui.fitNames(box);
   }
   function fitHomeAt(box, bar) { // 딱 맞으면 true
@@ -851,10 +865,10 @@
       ${fresh ? `<div class="note" style="margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">저장했어요! ${newBadgeText()}</span><button type="button" class="primary" id="dAgain" style="margin:0;padding:8px 14px;border-radius:999px">다시 시작</button></div>` : ""}
       ${a.route && a.route.length > 1 ? `<div class="map" id="dMap"></div>` : ""}
       <div class="card"><div class="stats4">
-        <div><b class="num">${distText(a)}</b><span>거리</span></div>
+        <div><b class="num">${numU(distText(a))}</b><span>거리</span></div>
         <div><b class="num">${fmtDur(a.duration_s)}</b><span>시간</span></div>
-        <div><b class="num">${speedText(a)}</b><span>${bike ? "평균 속도" : a.sport === "swim" ? "100m 평균" : "평균 페이스"}</span></div>
-        <div><b class="num">${a.rpe || "-"}</b><span>운동 자각도${a.rpe && TS.RPE_TXT ? ` · ${TS.RPE_TXT[a.rpe]}` : ""}</span></div>
+        <div><b class="num">${numU(speedText(a))}</b><span>${bike ? "평균 속도" : a.sport === "swim" ? "100m 평균" : "평균 페이스"}</span></div>
+        <div><b class="num">${a.rpe || "-"}</b><span>힘든 정도${a.rpe && TS.RPE_TXT ? ` · ${TS.RPE_TXT[a.rpe]}` : ""}</span></div>
       </div></div>
       ${laps.length && TS.lapsHtml ? `<div class="card lap-list"><h3>랩 기록 (${laps.length})</h3>${TS.lapsHtml(laps, bike)}</div>` : ""}
       ${sp.length ? `<div class="card"><h3>구간 기록 (${unit}km)</h3>${sp.map((x) => `<div class="split"><span>${x.km}</span>
@@ -905,7 +919,7 @@
     if (!s.length && !a.avg_hr) return "";
     const vals = s.map((x) => x[1]);
     const avg = a.avg_hr || Math.round(vals.reduce((x, y) => x + y, 0) / vals.length);
-    const max = a.max_hr || vals.reduce((m, v) => (v > m ? v : m), -Infinity); // 하나씩 비교: 아주 긴 기록도 오류 없이
+    const max = a.max_hr || vals.reduce((m, v) => (v > m ? v : m), 0); // 하나씩 비교: 아주 긴 기록도 오류 없이 (최고 심박이 없는 기록이면 0 → 칸을 빼요)
     // 존별 시간
     const zt = {};
     let zoneHtml = "";
@@ -924,7 +938,7 @@
       chart = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" style="max-height:110px;margin-top:8px"><polyline points="${pts}" fill="none" stroke="#e11d48" stroke-width="2" stroke-linejoin="round"/></svg>`;
     }
     return `<div class="card"><h3>심박${a.device ? ` <span class="hint">${esc(a.device)}</span>` : ""}</h3>
-      <div class="stats4"><div><b class="num">${avg}</b><span>평균 bpm</span></div><div><b class="num">${max}</b><span>최고 bpm</span></div></div>
+      <div class="stats4"><div><b class="num">${avg}</b><span>평균 bpm</span></div>${max ? `<div><b class="num">${max}</b><span>최고 bpm</span></div>` : ""}</div>
       ${chart}${zoneHtml}</div>`;
   }
 
@@ -1152,7 +1166,7 @@
       try {
         if (!(TS.community && TS.community.myCounts)) return;
         const c = await TS.community.myCounts();
-        if ($("meSocP")) $("meSocP").textContent = c.posts;
+        if ($("meSocP") && c.posts != null) $("meSocP").textContent = c.posts;
         if (c.ok) { if ($("meSocFer")) $("meSocFer").textContent = c.followers; if ($("meSocFing")) $("meSocFing").textContent = c.following; }
       } catch (e) { /* 무시 */ }
     })();

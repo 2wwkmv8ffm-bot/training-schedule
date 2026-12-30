@@ -68,7 +68,7 @@
     let d = document.getElementById("cropDlg");
     if (!d) { d = document.createElement("dialog"); d.id = "cropDlg"; d.className = "cr"; document.body.appendChild(d); }
     d.innerHTML = `<header><button type="button" class="pg-ic" data-x aria-label="닫기">${TS.ICO.x}</button><b>사진 맞추기</b><span>${items.length > 1 ? `<i>1</i>/${items.length}` : ""}</span></header>
-      <div class="cr-st"><canvas class="cr-bg"></canvas><div class="cr-im"></div><div class="cr-fr"><u></u><u></u><b class="zmk" aria-hidden="true">Z<i>O</i>NE</b></div></div>
+      <div class="cr-st"><canvas class="cr-bg"></canvas><div class="cr-im"></div><div class="cr-fr"><u></u><u></u><b class="zmk" aria-hidden="true"></b></div></div>
       <p>밝은 곳만 올라가요</p>
       <div class="cr-z">${IC(13)}<input type="range" min="0" max="100" step="0.5" aria-label="사진 크기" />${IC(21)}</div>
       <div class="cr-r"><div class="seg" role="group" aria-label="사진 모양">${ORDER.map((k) => `<button type="button" data-r="${k}">${SHAPE[k].t}</button>`).join("")}</div><button type="button" class="cr-f" data-f></button></div>
