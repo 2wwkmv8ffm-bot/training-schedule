@@ -704,8 +704,10 @@
   });
   mf.rpe.oninput = syncManualRpe;
   $("mCancel").onclick = () => $("manualDlg").close();
+  let mfBusy = false; // 저장하는 동안 한 번 더 눌러도 기록이 두 개 생기지 않게
   mf.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (mfBusy) return;
     const dur = TS.parseTime(mf.duration.value);
     if (!dur) { alert("운동 시간을 45:30 또는 1:05:00처럼 적어 주세요."); return; }
     const raw = parseFloat(mf.distance.value);
@@ -724,7 +726,9 @@
       source: "manual",
       session_id: mf.dataset.session || null,
     };
-    const saved = await TS.addActivity(row);
+    const go = mf.querySelector('[type="submit"]');
+    mfBusy = true; if (go) go.disabled = true;
+    let saved = null; try { saved = await TS.addActivity(row); } catch (err) { /* 아래에서 알려요 */ } finally { mfBusy = false; if (go) go.disabled = false; }
     if (!saved || saved.unsaved) { alert("기록을 아직 저장하지 못했어요.\n인터넷 연결과 휴대폰 저장 공간을 확인한 뒤 다시 저장해 주세요."); return; } // 적은 내용은 창에 그대로 남아요
     await linkSession(row.session_id);
     $("manualDlg").close();

@@ -32,7 +32,7 @@
       try { await S.share(o); } catch (e) { if (/cancel/i.test((e && e.message) || "")) throw new DOMException("닫음", "AbortError"); throw e; }
     });
   })();
-  // 🌐 인터넷이 끊기면 화면 위에 안내를 띄우고, 서버가 너무 오래 답하지 않으면(20초) 기다리지 않고 멈춰요
+  // 🌐 인터넷이 끊기면 안내를 띄우고, 서버가 너무 오래 답하지 않으면(20초) 기다리지 않고 멈춰요
   //    (사진·영상 올리기는 오래 걸릴 수 있어서 시간 제한 없이, 메일 같은 서버 함수는 60초)
   const NET_MSG = "인터넷 연결이 끊어졌어요. 연결을 확인하고 다시 접속해 주세요.";
   let netBar = null;
@@ -40,17 +40,20 @@
     if (!on) { if (netBar) { netBar.remove(); netBar = null; } return; }
     if (netBar) return;
     netBar = document.createElement("div");
-    netBar.setAttribute("role", "alert");
-    netBar.style.cssText = "position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;background:#1e293b;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)";
-    netBar.innerHTML = '<span style="flex:1">' + NET_MSG + '</span><button type="button" style="flex:none;background:#fff;color:#1e293b;border:0;border-radius:999px;padding:8px 12px;font-weight:700">다시 접속</button>';
+    netBar.setAttribute("role", "alert"); netBar.className = "net-bar"; // 탭바 바로 위에 떠요 (맨 위에 두면 제목과 버튼이 가려져요)
+    netBar.innerHTML = '<span>인터넷 연결이 끊어졌어요</span><button type="button">다시 접속</button>';
     netBar.querySelector("button").onclick = () => location.reload();
-    document.body.appendChild(netBar);
+    // 5초 뒤에는 탭바 위 가장자리의 작은 표시로 줄어요 (끊긴 채로도 '시작하기'를 눌러 기록할 수 있게 버튼을 가리지 않아요). 누르면 다시 펼쳐져요
+    const el = netBar, sp = el.querySelector("span"); let t = 0;
+    const wide = (v) => { clearTimeout(t); el.classList.toggle("min", !v); sp.textContent = v ? "인터넷 연결이 끊어졌어요" : "인터넷 끊김"; if (v) t = setTimeout(() => wide(false), 5000); };
+    el.onclick = () => { if (el.classList.contains("min")) wide(true); };
+    wide(true); document.body.appendChild(el);
   }
   window.addEventListener("offline", () => showNet(true));
+  if (navigator.onLine === false) setTimeout(() => { if (navigator.onLine === false) showNet(true); }, 0); // 끊긴 채로 켰을 때
   window.addEventListener("online", () => { // 다시 연결되면 안내를 닫고 지금 화면을 새로 불러와요
-    if (!netBar) return;
-    showNet(false);
-    try { if (window.TS && TS.reload) TS.reload(); if (window.TS && TS.showTab && TS.currentTab) TS.showTab(TS.currentTab()); } catch (e) { /* 무시 */ }
+    const was = !!netBar; showNet(false);
+    try { if (window.TS && TS.reload) TS.reload(); notifyActs(); if (was && window.TS && TS.showTab && TS.currentTab) TS.showTab(TS.currentTab()); } catch (e) { /* 무시 */ }
   });
   function netFetch(input, init) {
     init = init || {};
@@ -145,6 +148,15 @@
   // ---------- 주간 / 월간(캘린더) 보기 ----------
   let monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let selDay = null, calFold = false; // calFold: 달력을 고른 주 한 줄로 접기 (아래 목록은 그 주 전체)
+  // 🌙 앱을 켜 둔 채 날짜가 바뀌면, 어제를 보고 있던 달력을 오늘로 옮겨요 (다른 날을 골라 보고 있었으면 그대로)
+  let dayNow = iso(new Date());
+  function newDay() { // 날짜가 바뀌었으면 true
+    const was = dayNow; dayNow = iso(new Date());
+    if (was === dayNow) return false;
+    if (!selDay || selDay === was) { const n = new Date(); weekStart = mondayOf(n); monthCursor = new Date(n.getFullYear(), n.getMonth(), 1); selDay = dayNow; }
+    load();
+    return true;
+  }
   function monthGrid() {
     const y = monthCursor.getFullYear(), m = monthCursor.getMonth();
     const start = mondayOf(monthCursor);
@@ -166,6 +178,8 @@
   }
   // 📅 이번 주 일정 — 홈·나·코치가 같은 걸 따로 물어보지 않게 잠깐(3초) 나눠 써요. 달력을 새로 불러오면 그 결과로 바로 바뀌어요
   const wkCache = new Map();
+  let got = null, loadErr = false; // got: 지금 sessions에 담긴 날짜 범위 · loadErr: 방금 불러오기에 실패했는지
+  const hasRange = (from, to) => !session.user || !!(got && got.from <= from && got.to >= to); // 그 기간을 불러온 적이 있나 ('훈련이 없어요'와 '못 불러왔어요'를 가르려고)
   function weekSessions(mon) {
     if (!session.user) return Promise.resolve({ data: [], error: null }); // 로그인 전에는 서버에 묻지 않아요 (어차피 빈 일정)
     const key = (session.user ? session.user.id : "-") + iso(mon);
@@ -181,7 +195,7 @@
     const g = monthGrid();
     const from = iso(g.start), to = iso(g.end);
     wkCache.clear(); // 일정이 바뀌었을 수 있으니 나눠 쓰던 이번 주 일정은 버려요
-    if (!session.user) { sessions = []; render(); return; } // 로그인 전에는 서버의 손님 일정을 불러오지 않아요
+    if (!session.user) { sessions = []; got = null; loadErr = false; render(); return; } // 로그인 전에는 서버의 손님 일정을 불러오지 않아요
     const { data, error } = await mine(db
       .from(TABLE)
       .select("*"))
@@ -190,12 +204,12 @@
       .order("date")
       .order("start_time", { nullsFirst: true });
     if (error) {
-      setStatus(false, "연결 오류");
-      showBanner(explainError(error)); // 이미 보고 있던 일정은 그대로 둬요 (인터넷이 잠깐 끊겨도 달력이 비지 않게)
+      setStatus(false, "연결 오류"); loadErr = true;
+      showBanner(netBar ? "" : explainError(error)); // (인터넷이 끊긴 거면 아래 안내 하나로 충분해요) 이미 보고 있던 일정은 그대로 둬요 (인터넷이 잠깐 끊겨도 달력이 비지 않게)
     } else {
       setStatus(true, "저장됨");
       showBanner("");
-      sessions = data;
+      sessions = data; got = { from, to }; loadErr = false;
       const mon = mondayOf(new Date()), mf = iso(mon), mt = iso(addDays(mon, 6));
       if (from <= mf && to >= mt) { // 방금 불러온 범위에 이번 주가 들어 있으면 홈·나·코치가 그대로 써요
         wkCache.set(session.user.id + mf, { t: Date.now(), p: Promise.resolve({ data: data.filter((x) => x.date >= mf && x.date <= mt), error: null }) });
@@ -431,27 +445,28 @@
     const wLab = isNow ? "이번 주" : `${label(wMon)}–${label(addDays(wMon, 6))}`;
     const sd = new Date(selDay + "T00:00:00"), gap = Math.round((sd - new Date(todayIso + "T00:00:00")) / 864e5), dItems = on(selDay).slice().sort((p, q) => String(p.start_time || "").localeCompare(String(q.start_time || "")));
     const dLab = gap === 0 ? "오늘" : gap === 1 ? "내일" : gap === -1 ? "어제" : `${sd.getMonth() + 1}/${sd.getDate()} ${DAYS[(sd.getDay() + 6) % 7]}`;
+    const has = hasRange(selMon, iso(addDays(wMon, 6))); // 이 주를 불러왔나
     const race = raceOn[selDay], tpr = !race && taperOn[selDay], one = dItems.length === 1 && !race, todo = dItems.find((s) => !s.completed && !isRest(s));
     const dLine = (s) => isRest(s) ? "쉬는 날" : [s.completed ? "완료" : "", slotOf(s), `${SPNAME[s.category] || s.category || ""} ${s.duration_min ? s.duration_min + "분" : ""}`.trim(), distOf(s)].filter(Boolean).join(" · ");
     const chev = svgI('<path d="M9 6l6 6-6 6"/>', 2.2);
     let dc = race ? `<div class="dc-r"><span class="cx-ic race">${(TS.ICO || {}).flag || ""}</span><div class="dc-b"><span>${dLab} · 대회</span><b>${escapeHtml(race.name || race.event || "대회")}</b></div></div>` : "";
     dc += dItems.slice(0, race ? 1 : 2).map((s, k) => `<div class="dc-r${s.completed ? " done" : ""}" data-id="${s.id}" role="button" tabindex="0">${chip(s)}<div class="dc-b">${subLine((k || race ? "" : `${dLab}${tpr ? ` D-${tpr.k}` : ""} · `) + dLine(s), hasStr(s))}<b>${escapeHtml(bare(s))}</b></div>${(one && miniBars(s)) || `<i class="dc-c">${chev}</i>`}</div>`).join("");
-    if (!dc) dc = `<div class="dc-r rest"><span class="cx-ic">${svgI('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', 1.9)}</span><div class="dc-b"><span>${dLab}${tpr ? ` D-${tpr.k}` : ""}</span><b>${wkList.length ? "휴식" : "훈련이 없어요"}</b></div></div>`;
+    if (!dc) dc = `<div class="dc-r rest"><span class="cx-ic">${svgI('<path d="M20 14.500A8.300 8.300 0 0 1 9.500 4a8.300 8.300 0 1 0 10.500 10.500z"/>', 1.9)}</span><div class="dc-b"><span>${dLab}${tpr ? ` D-${tpr.k}` : ""}</span><b>${wkList.length ? "휴식" : has ? "훈련이 없어요" : loadErr ? "불러오지 못했어요" : "불러오는 중…"}</b></div></div>`;
     const more = dItems.length - (race ? 1 : 2), jm = TS.journal && gap <= 0 ? (TS.journal.mark(selDay) || svgI('<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>', 1.9)) : "";
     const acts = [
-      !wkList.length ? '<button type="button" class="primary" data-plan="1">자동 계획 넣기</button>' : "",
+      wkList.length ? "" : has ? '<button type="button" class="primary" data-plan="1">자동 계획 넣기</button>' : loadErr ? '<button type="button" class="primary" data-again="1">다시 불러오기</button>' : "",
       gap === 0 && todo ? `<button type="button" class="primary" data-go="${todo.id}">${todo.category === "수영" ? "" : svgI('<path d="M8 5.500v13l10.500-6.500z" fill="currentColor" stroke="none"/>')}${todo.category === "수영" ? "기록하기" : "시작하기"}</button>` : "",
       gap < 0 && one && todo ? `<button type="button" data-done="${todo.id}">완료로 표시</button>` : "",
       one ? `<button type="button" data-view="${dItems[0].id}">자세히</button>` : "",
       more > 0 ? `<button type="button" data-fold="1">${more}개 더 보기</button>` : "",
-      !dItems.length ? `<button type="button" data-add="${selDay}">${wkList.length ? "훈련 추가" : "직접 추가"}</button>` : "",
+      !dItems.length && has ? `<button type="button" data-add="${selDay}">${wkList.length ? "훈련 추가" : "직접 추가"}</button>` : "",
       jm ? `<button type="button" class="dc-j" data-jn="${selDay}" aria-label="일지 쓰기">${jm}</button>` : ""].join("");
 
     const { ring, lg } = weekRings(wkList), week = $("week");
     week.className = `pl${calFold ? " fold" : ""}`;
     week.innerHTML = `<div class="cal"><div class="cw-h">${DAYS.map((x) => `<span>${x}</span>`).join("")}</div>${rows}</div>
       <section class="wk"><button type="button" class="wk-grab" aria-label="달력 접기 펼치기"><i></i></button>
-        <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${trList.length}회 중 <b>${doneN}회</b> 완료` : "비어 있어요"}</span></div>
+        <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${trList.length}회 중 <b>${doneN}회</b> 완료` : has ? "비어 있어요" : ""}</span></div>
           ${wkList.length ? '<button type="button" class="wk-o" data-fold="1"></button>' : ""}${lg}</div>
         <div class="wk-d">${dc}<div class="dc-a">${acts}</div></div>
         <div class="wk-l">${list}</div>
@@ -465,6 +480,7 @@
     week.querySelectorAll("[data-view]").forEach((el) => press(el, () => show(el.dataset.view)));
     week.querySelectorAll("[data-go]").forEach((el) => press(el, () => TS.startSession(byId(el.dataset.go))));
     week.querySelectorAll("[data-add]").forEach((el) => press(el, () => openForm(null, el.dataset.add)));
+    const ag = week.querySelector("[data-again]"); if (ag) ag.onclick = () => { ag.disabled = true; load(); };
     const pb = week.querySelector("[data-plan]"); if (pb) pb.onclick = () => $("planBtn").click();
     if (TS.journal) TS.journal.bind(week);
     // '스케줄 보기' = 달력은 이번 주 한 줄로 접고, 그 주 훈련을 모두 보여줘요 · 손잡이를 위아래로 밀어도 같아요
@@ -654,7 +670,7 @@
   function notifyActs() { actsCache = null; window.dispatchEvent(new Event("ts:activities")); }
   // 💾 내 활동 목록(GPS 경로 포함)은 한 번 받으면 기억해 둬요 — 추가·삭제·공개 범위를 바꾸면(notifyActs) 다시 받아요
   //    다른 기기에서 올린 기록도 보이게, 앱을 2분 넘게 안 보다가 다시 열면 새로 받아요
-  let actsCache = null, actsUser = null, hiddenAt = 0;
+  let actsCache = null, actsUser = null, hiddenAt = 0, lastCloud = null; // lastCloud: 마지막으로 잘 불러온 내 기록
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
     if (hiddenAt && Date.now() - hiddenAt > 2 * 60e3 && session.user) notifyActs();
@@ -696,14 +712,16 @@
   async function fetchActivities() {
     const local = lsActs().map((x) => ({ ...x, local: true }));
     let cloud = [];
-    if (!session.user) { store.cloud = false; store.reason = "login"; }
+    if (!session.user) { store.cloud = false; store.reason = "login"; lastCloud = null; }
     else {
       const { data, error } = await db.from(ACT).select("*, activity_routes(route)").eq("user_id", session.user.id)
         .order("started_at", { ascending: false }).limit(2000);
-      if (error) { store.cloud = false; store.reason = "sql"; actsCache = null; } // 실패는 기억하지 않아요 (다음에 다시 시도)
+      if (error) { store.cloud = false; store.reason = "sql"; actsCache = null; if (lastCloud && lastCloud.uid === session.user.id) cloud = lastCloud.list; } // 실패는 기억하지 않아요 (다음에 다시 시도) · 아까 불러온 기록은 그대로 보여줘요
       else {
         store.cloud = true;
         cloud = data.map((a) => { const full = fullRoute(a); const { activity_routes, ...rest } = a; void activity_routes; return full ? { ...rest, route: full } : rest; });
+        lastCloud = { uid: session.user.id, list: cloud };
+        if (local.some(mineLocal)) setTimeout(() => sendLocal().catch(() => {}), 0); // 인터넷이 돌아왔어요 → 이 기기에만 남은 내 기록을 올려요
       }
     }
     const all = [...cloud, ...local].map((a) => (/^[🍎⌚🚴]/u.test(a.title || "") ? { ...a, title: a.title.replace(/^[^\wㄱ-힣]+/, "") } : a)); // 예전 기록 제목 앞의 그림 글자는 빼고 보여줘요
@@ -715,8 +733,8 @@
     const pv = privacy();
     const full = a.route && a.route.length > 1 ? a.route : null;
     const pub = full && pv.hideEnds ? trimRoute(full) : full;
-    const { local, id, created_at, ...clean } = a;
-    void local; void id; void created_at;
+    const { local, id, created_at, uid, ...clean } = a;
+    void local; void id; void created_at; void uid;
     // 스트라바 약관: 스트라바에서 받은 기록은 본인만 볼 수 있게 항상 '나만'
     const vis = a.source === "strava" ? "private" : a.visibility || pv.visibility;
     let row = { ...clean, visibility: vis, route: pub && pub.length > 1 ? pub : null, user_id: u.id };
@@ -752,24 +770,36 @@
       if (!error) { store.cloud = true; notifyActs(); autoDone(a).catch(() => {}); return data; }
       store.cloud = false; store.reason = "sql";
     }
-    const row = { ...a, id: "local-" + Date.now(), created_at: new Date().toISOString(), local: true };
+    const row = { ...a, id: "local-" + Date.now(), created_at: new Date().toISOString(), local: true, ...(session.user ? { uid: session.user.id } : {}) }; // uid: 누구 기록인지 (다시 연결되면 그 계정으로 저절로 올려요)
     const all = lsActs(); all.unshift(row);
     if (!lsSaveActs(all)) return { ...row, unsaved: true }; // 서버도 기기도 저장 못 함 → 부른 쪽에서 안내하고 기록을 지키게
     notifyActs();
     return row;
   }
   // 이 기기에만 있던 기록을 로그인한 계정으로 올리기
+  const mineLocal = (a) => !!(a.uid && session.user && a.uid === session.user.id); // 이 계정으로 저장하려다 못 올린 기록
+  let sending = null; // 동시에 두 번 올려서 같은 기록이 두 개 생기지 않게
+  function sendLocal(all) { // all: 로그인하기 전에 이 기기에 남긴 기록까지
+    if (sending) return sending;
+    sending = (async () => {
+      const u = session.user; let ok = 0, fail = 0;
+      if (!u) return { ok, fail };
+      for (const a of lsActs().filter((x) => all || mineLocal(x))) {
+        // 저장은 됐는데 답만 못 받은 기록일 수 있어요 → 서버에 똑같은 게 있으면 또 넣지 않아요
+        const { data: has, error: e0 } = await db.from(ACT).select("id").eq("user_id", u.id).eq("started_at", a.started_at).eq("sport", a.sport).eq("duration_s", a.duration_s).limit(1);
+        const e = e0 || (has && has.length ? null : (await cloudInsert(a)).error);
+        if (e) { fail++; if (/fetch|network|abort/i.test(e.message || "")) break; continue; }
+        ok++;
+        lsSaveActs(lsActs().filter((x) => x.id !== a.id)); // 올린 것만 빼요 (그사이 새로 저장한 기록은 그대로)
+        if (a.session_id) { await db.from(TABLE).update({ completed: true }).eq("id", a.session_id); load(); } else autoDone(a).catch(() => {});
+      }
+      return { ok, fail };
+    })().finally(() => { sending = null; });
+    return sending.then((r) => { if (r.ok) notifyActs(); return r; });
+  }
   async function uploadLocal() {
-    if (!session.user) return { ok: 0, fail: 0 };
-    let ok = 0, fail = 0;
-    const left = [];
-    for (const a of lsActs()) {
-      const { error } = await cloudInsert(a);
-      if (error) { fail++; left.push(a); } else ok++;
-    }
-    lsSaveActs(left);
-    notifyActs();
-    return { ok, fail };
+    if (sending) await sending.catch(() => {});
+    return sendLocal(true);
   }
   async function deleteActivity(a) {
     if (a.local) lsSaveActs(lsActs().filter((x) => x.id !== a.id));
@@ -873,7 +903,7 @@
       ((window.ZONE_TOP && window.ZONE_TOP()) || document.body).appendChild(el); setTimeout(() => el.remove(), ms || 2600);
     },
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
-      if ((session.user && session.user.id) !== (u && u.id)) sessions = [];
+      if ((session.user && session.user.id) !== (u && u.id)) { sessions = []; got = null; loadErr = false; }
       session.user = u || null;
       actsCache = null;
       await load();
@@ -881,6 +911,7 @@
     },
     getWeekStart: () => weekStart,
     setWeek(d) { weekStart = mondayOf(d); const now = new Date(), t = iso(weekStart) === iso(mondayOf(now)) ? now : d; monthCursor = new Date(t.getFullYear(), t.getMonth(), 1); selDay = iso(t); load(); }, // 이번 주면 오늘을 골라 보여줘요
+    newDay, hasRange,
     reload: load,
     weekSessions,
     getSessions: () => sessions,

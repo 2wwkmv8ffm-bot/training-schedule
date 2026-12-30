@@ -152,10 +152,12 @@
 
   // ---------- 👣 팔로우 + 배지 (팔로워 10명 ⭐ · 100명 🌟 · 1000명 👑) ----------
   const fol = { ok: true, following: new Set(), count: {} };
+  // 표가 아예 없을 때만 그 기능을 꺼요. 인터넷이 잠깐 끊긴 거면 다음에 다시 불러와요 (한 번 끊겼다고 팔로우·차단·알림이 앱을 다시 켤 때까지 꺼지지 않게)
+  const noTable = (e) => !!e && (e.code === "42P01" || e.code === "42703" || /^PGRST20/.test(e.code || "") || /does not exist|schema cache/i.test(e.message || ""));
   async function loadFollows(ids) {
     if (!fol.ok || !me()) return;
     const { data: mine, error } = await db.from("follows").select("followee").eq("follower", me());
-    if (error) { fol.ok = false; return; } // schema_follow.sql 실행 전
+    if (error) { if (noTable(error)) fol.ok = false; return; } // schema_follow.sql 실행 전
     fol.following = new Set((mine || []).map((r) => r.followee));
     const want = [...new Set([me(), ...ids])].filter(Boolean);
     if (!want.length) return;
@@ -229,7 +231,7 @@
   async function loadBlocks() {
     if (!blockOk || !me()) return;
     const { data, error } = await db.from("user_blocks").select("blocked").eq("blocker", me());
-    if (error) { blockOk = false; return; }
+    if (error) { if (noTable(error)) blockOk = false; return; }
     blocked.clear(); (data || []).forEach((r) => blocked.add(r.blocked));
   }
   const REASONS = ["스팸·광고", "욕설·괴롭힘", "음란·부적절한 사진", "개인정보 노출", "거짓 정보", "기타"];
@@ -367,9 +369,10 @@
   // ---------- 알림: 내 글에 좋아요·댓글이 달리면 (schema_notify.sql 실행 후) ----------
   const notif = { ok: true, unread: 0, rows: [] };
   async function loadNotifs() {
-    if (!notif.ok || !me()) { notif.unread = 0; navDot(); return; }
+    if (notif.none || !me()) { notif.unread = 0; navDot(); return; }
     const { data, error } = await db.from("notifications").select("id,actor_id,kind,post_id,body,read,created_at").eq("user_id", me()).order("created_at", { ascending: false }).limit(50);
-    if (error) { notif.ok = false; notif.unread = 0; navDot(); return; } // 표가 아직 없어요
+    notif.ok = !error;
+    if (error) { notif.none = noTable(error); notif.unread = 0; navDot(); return; } // none: 표가 아직 없어요
     notif.rows = data || [];
     notif.unread = notif.rows.filter((r) => !r.read).length;
     const ids = [...new Set(notif.rows.map((r) => r.actor_id).filter((x) => x && !fr.names[x]))];
@@ -407,8 +410,8 @@
     const unread = notif.rows.filter((r) => !r.read).map((r) => r.id);
     if (unread.length) { await db.from("notifications").update({ read: true }).in("id", unread); notif.rows.forEach((r) => { r.read = true; }); notif.unread = 0; navDot(); const bb = $("comBell"); if (bb) bb.innerHTML = "알림"; }
   }
-  window.addEventListener("ts:auth", () => { notif.ok = true; loadNotifs(); });
-  if (TS.auth && TS.auth.ready && me()) { notif.ok = true; loadNotifs(); } // 위와 같은 이유
+  window.addEventListener("ts:auth", () => { notif.none = false; loadNotifs(); });
+  if (TS.auth && TS.auth.ready && me()) { notif.none = false; loadNotifs(); } // 위와 같은 이유
   setInterval(() => { if (document.visibilityState === "visible") loadNotifs(); }, 120000); // 2분마다 새 알림 확인
 
   // ---------- 친구 ----------
@@ -609,6 +612,7 @@
       loadNotice(), // 📢 공지 글 하나 (피드 맨 위)
     ]);
     if (late()) return;
+    if (main.error) { paint(box, main.error); return; } // 못 불러왔으면 보고 있던 글을 지우지 않아요
     feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
     if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
     await loadFollows(feed.map((p) => p.user_id));
@@ -684,7 +688,8 @@
     const tab = scope === "hot" ? "hot" : scope === "notice" ? "notice" : "follow";
     const list = noticeP ? feed.filter((p) => String(p.id) !== String(noticeP.id)) : feed; // 공지 글은 아래 목록에서 한 번만
     let panel;
-    if (tab === "notice") panel = noticePanel();
+    if (err && !list.length) panel = emptyBox(TS.ICO.again, "글을 불러오지 못했어요", "", '<button type="button" class="primary" data-cagain="1">다시 불러오기</button>'); // '팔로우한 사람이 없어요'처럼 잘못 알리지 않게
+    else if (tab === "notice") panel = noticePanel();
     else if (tab === "hot") panel = list.length ? wall(list, (p, i) => gridCell(p, !hotFb && i < 3 && (p.post_likes || []).length ? i + 1 : 0)) : emptyCom("hot");
     else { const c = list.length ? list.map(card) : [emptyCom("follow")]; c.splice(2, 0, recHtml()); panel = noticeBanner() + c.join(""); } // 추천 회원은 글 두 개 다음에
     box.innerHTML = `
@@ -697,7 +702,6 @@
         </header>
         <div class="seg" id="comTabs" role="group" aria-label="커뮤니티 나눠 보기">${[["follow", "팔로잉"], ["hot", "인기"], ["notice", "공지"]].map(([k, l]) => `<button type="button" data-ct="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       </div>
-      ${err ? '<div class="note" style="margin:0 0 12px">글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>' : ""}
       <div class="ct-panel">${panel}</div>`;
     bindFeed(box);
   }
@@ -824,6 +828,7 @@
     if ($("comWrite")) $("comWrite").onclick = () => openComposer();
     // 시안 3탭: 팔로잉→friends, 인기→hot, 공지→notice
     box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; box.querySelectorAll("[data-ct]").forEach((x) => x.classList.toggle("on", x === b)); scope = ct === "hot" ? "hot" : ct === "notice" ? "notice" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
+    box.querySelectorAll("[data-cagain]").forEach((b) => { b.onclick = () => { b.disabled = true; render(); }; });
     if ($("comFriends")) $("comFriends").onclick = openFriends;
     if ($("comBell")) $("comBell").onclick = openNotifs;
     box.querySelectorAll("[data-cw]").forEach((b) => { b.onclick = () => openComposer(); });
@@ -903,6 +908,7 @@
     bindPosts(d);
   }
   // 👤 프로필: 글 수 · 친구 수 · 이번 달 운동 · 글 모아보기(3칸 격자)
+  let profN = 0; // 프로필을 연달아 열면 먼저 부른 것이 늦게 와서 덮어쓰지 않게
   let profView = "posts"; // posts: 게시물 격자 · photos: 사진만 모아보기
   async function openProfile(uid, view) {
     if (view) profView = view;
@@ -911,12 +917,18 @@
     d.innerHTML = '<div style="padding:18px">' + TS.loadingHtml() + '</div>'; TS.startTip(d);
     if (d.open && window.ZONE_TOP && window.ZONE_TOP() !== d) d.close();
     if (!d.open) d.showModal();
-    const isMe = uid === me();
+    const isMe = uid === me(), my = ++profN;
     let q = db.from("posts").select(SEL).eq("user_id", uid).order("created_at", { ascending: false }).limit(60);
     if (!isMe && !fr.accepted.includes(uid)) q = q.eq("visibility", "public");
-    const [{ data: mm }, { data: ps }] = await Promise.all([db.from("members").select("id,nickname,sport,avatar_url").eq("id", uid).maybeSingle(), q]);
+    const [{ data: mm, error: e1 }, { data: ps, error: e2 }] = await Promise.all([db.from("members").select("id,nickname,sport,avatar_url").eq("id", uid).maybeSingle(), q]);
+    if (my !== profN) return;
+    if (e1 || e2) { // 못 불러왔는데 '이름 없음 · 게시물 0'처럼 보이지 않게
+      d.innerHTML = `<div style="padding:16px"><div class="spread"><b style="font-size:17px">프로필</b><button type="button" class="link" data-pf="x" style="font-size:20px" aria-label="닫기">✕</button></div>${emptyBox(TS.ICO.again, "불러오지 못했어요", "", '<button type="button" class="primary" data-pf="again">다시 불러오기</button>')}</div>`;
+      d.querySelector('[data-pf="x"]').onclick = () => d.close(); d.querySelector('[data-pf="again"]').onclick = () => openProfile(uid);
+      return;
+    }
     const m = mm || fr.names[uid] || {};
-    const pinIds = await loadPins(uid);
+    const pinR = await loadPins(uid), pinIds = Array.isArray(pinR) ? pinR : [];
     const posts = clean(ps).sort((a, b) => (pinIds.includes(String(b.id)) ? 1 : 0) - (pinIds.includes(String(a.id)) ? 1 : 0)
       || pinIds.indexOf(String(a.id)) - pinIds.indexOf(String(b.id)));
     const photos = [];
@@ -933,6 +945,7 @@
     await loadFollows([uid]);
     let nFing = 0;
     if (fol.ok) { const { count } = await db.from("follows").select("followee", { count: "exact", head: true }).eq("follower", uid); nFing = count || 0; }
+    if (my !== profN) return;
     const nFol = fol.count[uid] || 0, nextB = [10, 100, 1000].find((k) => nFol < k);
     const isF = fol.following.has(uid);
     d.innerHTML = `<div style="padding:16px;max-height:90vh;overflow:auto;display:grid;gap:12px">
@@ -944,7 +957,7 @@
       <div class="seg" style="margin:0"><button type="button" data-pv="posts" class="${profView === "posts" ? "on" : ""}">게시물 ${posts.length}</button><button type="button" data-pv="photos" class="${profView === "photos" ? "on" : ""}">사진 ${photos.length}</button></div>
       ${isMe && posts.length ? `<p class="hint" style="margin:0">글을 누르고 ⋯ 에서 <b>고정</b>(최대 ${MAX_PINS}개)하거나 <b>지울</b> 수 있어요.</p>` : ""}
       ${profView === "photos"
-        ? (photos.length ? `<div class="ex-grid">${photos.map((x) => `<button type="button" class="ex-cell" data-open="${esc(x.id)}">${isVidPath(x.ph) ? `<video src="${esc(pubUrl(x.ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">${TS.ICO.play}</span>` : `<img src="${esc(pubUrl(x.ph))}" alt="" loading="lazy" />`}${pins.has(String(x.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`).join("")}</div>`
+        ? (photos.length ? `<div class="ex-grid">${photos.map((x) => `<button type="button" class="ex-cell" data-open="${esc(x.id)}" aria-label="글 보기">${isVidPath(x.ph) ? `<video src="${esc(pubUrl(x.ph))}#t=0.1" muted playsinline preload="metadata"></video><span class="vid-ic">${TS.ICO.play}</span>` : `<img src="${esc(pubUrl(x.ph))}" alt="" loading="lazy" />`}${pins.has(String(x.id)) ? '<i class="ex-pin">고정</i>' : ""}</button>`).join("")}</div>`
           : `<p class="hint" style="text-align:center">${isMe ? "아직 올린 사진이 없어요." : "볼 수 있는 사진이 없어요."}</p>`)
         : (posts.length ? wall(posts, (p) => gridCell(p, 0, pins.has(String(p.id))))
           : `<p class="hint" style="text-align:center">${isMe ? "아직 올린 글이 없어요." : "볼 수 있는 글이 없어요 (친구가 되면 친구 공개 글도 보여요)."}</p>`)}</div>`;
@@ -1339,14 +1352,14 @@
   async function loadPins(uid) {
     if (!pinOk || !uid) return [];
     const { data, error } = await db.from("posts").select("id,pinned_at").eq("user_id", uid).not("pinned_at", "is", null).order("pinned_at", { ascending: false });
-    if (error) { pinOk = false; return []; }
+    if (error) { if (noTable(error)) pinOk = false; return error; }
     (data || []).forEach((r) => pins.add(String(r.id)));
     return (data || []).map((r) => String(r.id));
   }
   async function togglePin(id) {
     id = String(id);
     const mineNow = await loadPins(me());
-    if (!pinOk) { toast("지금은 고정할 수 없어요. 잠시 뒤 다시 시도해 주세요."); return; }
+    if (!pinOk || !Array.isArray(mineNow)) { toast("지금은 고정할 수 없어요. 잠시 뒤 다시 시도해 주세요."); return; }
     const on = mineNow.includes(id);
     if (!on && mineNow.length >= MAX_PINS) { toast(`고정은 ${MAX_PINS}개까지예요. 다른 글의 고정을 먼저 풀어 주세요`); return; }
     const { error } = await db.from("posts").update({ pinned_at: on ? null : new Date().toISOString() }).eq("id", id).eq("user_id", me());
@@ -1472,7 +1485,7 @@
     $("friendBody").innerHTML = `<div class="spread"><h2 style="margin:0">친구</h2><button type="button" id="frClose" class="wide-x" aria-label="닫기">✕</button></div>
       <div class="card" style="margin:0;padding:12px;display:grid;gap:8px">
         <div class="eyebrow" style="margin:0">친구 추가</div>
-        <form id="frSearch" class="cmt-form"><input placeholder="닉네임 또는 닉네임#번호 (예: 존러너#1234)" maxlength="26" required /><button type="submit" class="primary pill">찾기</button></form>
+        <form id="frSearch" class="cmt-form"><input placeholder="닉네임 (예: 존러너#1234)" maxlength="26" required /><button type="submit" class="primary pill">찾기</button></form>
         <p class="hint" style="margin:0">내 이름: <b>${nameTag(myNick, me())}</b> — 같은 닉네임이 있어도 #번호로 구분돼요. 친구에게 알려 주세요.</p></div>
       <div id="frResults"></div>
       ${fr.incoming.length ? `<div><div class="eyebrow">받은 요청</div>${fr.incoming.map((id) => `<div class="pr-row"><span>${who(id)}</span>
@@ -1531,7 +1544,7 @@
   // 👤 내 프로필(나) 화면의 게시물·팔로워·팔로잉 숫자 — 없거나 못 불러오면 ok:false
   async function myCounts() {
     const uid = me();
-    const out = { posts: 0, followers: 0, following: 0, ok: false };
+    const out = { posts: null, followers: 0, following: 0, ok: false }; // posts가 null이면 못 불러온 것
     if (!uid) return out;
     try {
       const { count: pc, error: pe } = await db.from("posts").select("id", { count: "exact", head: true }).eq("user_id", uid);

@@ -22,7 +22,7 @@
   const SESSION_MIN = [30, 45, 60, 75, 90, 120, 150, 180];
   const STEPS = ["종목", "신체 정보", "기준점 테스트", "훈련 일정", "주간 훈련량", "기록과 목표", "훈련 방식", "대회·목표", "확인"];
   const LV_COLOR = window.ZONE ? window.ZONE.colors : ["#6ea8f7", "#36b374", "#eabf4a", "#ee8a42", "#dd4a62"]; // Z1~Z5 (zones.js와 같은 색)
-  const LV_FG = (l) => (l === 3 ? "#422006" : "#fff");
+  const LV_FG = (l) => (l === 5 ? "#fff" : "#14181f"); // hub.js ZFG와 같게
   // 🚴 자전거 FTP 수준 (FTP를 모를 때 고르면 그 범위 중간값으로 계획을 짜요). m=남성(높은 범위)·f=여성(낮은 범위), W와 W/kg 함께 표기
   const BIKE_LV = [
     { k: "beginner", name: "초보자", m: [80, 120], f: [50, 80], mkg: [1.5, 2.0], fkg: [1.2, 1.6] },

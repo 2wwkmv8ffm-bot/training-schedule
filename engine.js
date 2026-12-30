@@ -72,28 +72,28 @@
   // [키, 이름, 핵심 훈련, 레이스 강도, 거리(m), 권장 주간 시간(최소, 최대)]
   const GOALS = {
     run: [
-      ["5K", "5K", "I·R 페이스 인터벌 비중을 높여요 (VO2max·스피드)", "VDOT 인터벌(I) 페이스 근처", 5000, [3, 5]],
-      ["10K", "10K", "T 페이스 크루즈 인터벌이 핵심, I 인터벌로 보조", "T와 I 사이 (10K 예상 페이스)", 10000, [3.5, 6]],
-      ["half", "하프 마라톤", "T 페이스 템포런이 핵심 + 긴 E 장거리", "역치(T) 페이스 근처", 21097, [4, 7]],
-      ["full", "풀코스 마라톤", "M 페이스 장거리 + T 페이스", "M 페이스", 42195, [5, 9]],
+      ["5K", "5K", "짧고 빠른 인터벌 중심", "VDOT 인터벌(I) 페이스 근처", 5000, [3, 5]],
+      ["10K", "10K", "조금 긴 인터벌 중심", "T와 I 사이 (10K 예상 페이스)", 10000, [3.5, 6]],
+      ["half", "하프 마라톤", "템포런과 긴 달리기 중심", "역치(T) 페이스 근처", 21097, [4, 7]],
+      ["full", "풀코스 마라톤", "마라톤 속도로 길게 달리기", "M 페이스", 42195, [5, 9]],
     ],
     tri: [
-      ["sprint", "스프린트", "역치·VO2max 인터벌", "바이크 FTP 85~95%", null, [4, 6.5]],
-      ["olympic", "올림픽", "역치·VO2max 인터벌", "바이크 FTP 85~95%", null, [6, 9]],
-      ["half", "하프 아이언맨 (70.3)", "스윗스팟 (FTP 88~93%)", "바이크 FTP 75~85%", null, [8, 12]],
-      ["full", "아이언맨", "Z2 장거리 볼륨 위주", "바이크 FTP 65~75%, 수영은 CSS보다 느리게", null, [12, 18]],
+      ["sprint", "스프린트", "짧고 강한 인터벌 중심", "바이크 FTP 85~95%", null, [4, 6.5]],
+      ["olympic", "올림픽", "강한 인터벌과 지구력", "바이크 FTP 85~95%", null, [6, 9]],
+      ["half", "하프 아이언맨 (70.3)", "오래 유지하는 힘 중심", "바이크 FTP 75~85%", null, [8, 12]],
+      ["full", "아이언맨", "편하게 길게 하는 훈련 중심", "바이크 FTP 65~75%, 수영은 CSS보다 느리게", null, [12, 18]],
     ],
     swim: [
-      ["sprint", "단거리 (50~100m)", "R 스피드·파워 + CSS 이하 짧은 반복", "최대 스피드", null, [3, 6]],
-      ["middle", "중거리 (200~400m)", "CSS 역치 + VO2 세트", "CSS보다 3~5초 빠르게", null, [4, 8]],
-      ["distance", "장거리 (800~1500m)", "CSS 역치 볼륨 (짧은 휴식)", "CSS 페이스 근처", null, [5, 10]],
-      ["ow", "오픈워터", "CSS+α 연속 수영, 사이팅·드래프팅", "CSS보다 2~5초 느리게", null, [4, 8]],
+      ["sprint", "단거리 (50~100m)", "짧고 빠른 반복 중심", "최대 스피드", null, [3, 6]],
+      ["middle", "중거리 (200~400m)", "일정하게 빠른 세트 중심", "CSS보다 3~5초 빠르게", null, [4, 8]],
+      ["distance", "장거리 (800~1500m)", "짧게 쉬는 긴 세트 중심", "CSS 페이스 근처", null, [5, 10]],
+      ["ow", "오픈워터", "쉬지 않고 이어서 수영하기", "CSS보다 2~5초 느리게", null, [4, 8]],
     ],
     bike: [
-      ["crit", "크리테리움", "VO2max·무산소(Z5–Z6)·스프린트(Z7)", "반복 가속 + 최대 스프린트", null, [5, 8]],
-      ["road", "로드레이스", "역치(Z4) + VO2max(Z5) + 긴 Z2", "변화가 큰 강도, 언덕은 Z5", null, [6, 10]],
-      ["tt", "타임트라이얼", "역치(Z4)·스윗스팟 지속", "FTP 95~105% (40km 기준)", null, [5, 8]],
-      ["gran", "그란폰도·장거리", "Z2 장거리 + 스윗스팟, 보급 연습", "FTP 65~80%", null, [6, 12]],
+      ["crit", "크리테리움", "가속과 스프린트 중심", "반복 가속 + 최대 스프린트", null, [5, 8]],
+      ["road", "로드레이스", "강한 구간 반복과 긴 라이딩", "변화가 큰 강도, 언덕은 Z5", null, [6, 10]],
+      ["tt", "타임트라이얼", "일정한 힘으로 버티기", "FTP 95~105% (40km 기준)", null, [5, 8]],
+      ["gran", "그란폰도·장거리", "편하게 오래 타기", "FTP 65~80%", null, [6, 12]],
     ],
   };
   const DEFAULT_GOAL = { run: "10K", tri: "olympic", swim: "middle", bike: "road" };
@@ -1638,7 +1638,7 @@
     let longDay = null;
     if (n >= 2) {
       const topA = Math.max(0, ...days.filter((d) => pref(d) === "auto").map(avail)); // '가볍게' 날이라도 시간이 훨씬 많으면(1.5배) 롱런은 그날 (롱런도 쉬운 훈련이에요)
-      const pool = days.filter((d) => (pref(d) === "auto" || (topA && pref(d) === "easy" && avail(d) >= topA * 1.5)) && fixedDisc(d) !== "swim");
+      const pool = days.filter((d) => (pref(d) === "auto" || (topA && (pref(d) === "easy" ? avail(d) >= topA * 1.5 : avail(d) > topA * 1.5))) && fixedDisc(d) !== "swim"); // '힘들게' 날도 시간이 훨씬 많으면 롱런은 그날 (안 그러면 그날 쉬운 달리기가 롱런보다 길어져요)
       const pool2 = pool.length ? pool : days.filter((d) => pref(d) !== "hard"); // 자동 날이 없으면: '강하게' 날은 강도 훈련 몫으로 남기고, 롱은 쉬운 날(시간 많은 날)에
       const list = pool2.length ? pool2 : days;
       const score = (d) => avail(d) * 10 + (d === 6 ? 2 : d === 5 ? 1 : 0);
@@ -1782,9 +1782,10 @@
       if (n >= 3) ["swim", "run", "bike"].forEach((x) => {
         if (days.some((d) => plan[d][0] === x || (plan[d][0] === "brick" && x !== "swim"))) return;
         const cnt = (c) => days.filter((d) => plan[d][0] === c).length;
-        const from = ["bike", "run", "swim"].filter((c) => c !== x).sort((a, b) => cnt(b) - cnt(a))[0];
-        const d = days.find((dd) => !fixedDisc(dd) && plan[dd][0] === from && EASY.includes(plan[dd][1]))
+        const pick = (from) => days.find((dd) => !fixedDisc(dd) && plan[dd][0] === from && EASY.includes(plan[dd][1]))
           ?? days.find((dd) => !fixedDisc(dd) && dd !== longDay && plan[dd][0] === from); // 쉬운 날이 없으면 질 훈련 하나를 그 종목 질 훈련으로
+        const has = (c) => cnt(c) > 1 || (c !== "swim" && cnt("brick") > 0), fr = ["bike", "run", "swim"].filter((c) => c !== x).sort((a, b) => cnt(b) - cnt(a));
+        const d = pick(fr[0]) ?? (has(fr[1]) ? pick(fr[1]) : null); // 많은 쪽에서 못 빼면(긴 날 하나뿐) 이어하기에 이미 들어 있는 종목에서 (주 3일 + 이어하기 하루면 수영이 빠졌어요)
         if (d == null) return;
         const hardX = { swim: "CSS", bike: "Tempo", run: "Steady" }[x];
         plan[d] = [x, EASY.includes(plan[d][1]) ? easyType(x, phil, phase) : hardX];
@@ -2465,7 +2466,7 @@
           if ((m = /([\d.]+)\s*(km|m)\s*빠르게[^/]*\/\s*([\d.]+)\s*(km|m)\s*조깅\s*×\s*(\d+)/.exec(t))) { add += num1(m[3], m[4]) * +m[5]; at = j; return; }
           const r = /×\s*(\d+)\s*회/.exec(t), n = r ? +r[1] : 0;
           if (n > 1) {
-            if ((m = /(?<!세트\s?)사이\s*(\d+)\s*(분|초)(?:\s*(\d+)초)?\s*(조깅|Z1|가볍게|회복|천천히)/.exec(t)) && (s.type2 || !m[3])) { add += (n - 1) * (+m[1] * (m[2] === "분" ? 60 : 1) + (+m[3] || 0)) * kps; at = j; }
+            if ((m = /사이\s*(\d+)\s*(분|초)(?:\s*(\d+)초)?\s*(조깅|Z1|가볍게|회복|천천히)/.exec(t.replace(/세트\s?사이/g, "세트"))) && (s.type2 || !m[3])) /* iOS 16.4 미만은 (?<!…) 문법이 있으면 파일 전체를 못 읽어서 쓰지 않아요 */ { add += (n - 1) * (+m[1] * (m[2] === "분" ? 60 : 1) + (+m[3] || 0)) * kps; at = j; }
             else if ((m = /사이\s*([\d.]+)\s*(km|m)\s*(조깅|걷기)/.exec(t))) { add += (n - 1) * num1(m[1], m[2]); at = j; }
           }
         });
@@ -2589,7 +2590,7 @@
     const hiPaceOf = (s) => { const R = ctx.run; return !R ? ePace * 0.87 : s.type === "I" ? R.I : s.type === "R" ? R.R : /^M_/.test(s.type) ? R.M : s.type === "Steady" || s.lvl <= 3 && s.type !== "Fartlek" ? z3Pace : s.type === "Hills" ? R.T * 1.1 : R.T; };
     sessions.forEach((s) => {
       if (s.disc !== "run" || ["Race", "Test", "Opener"].includes(s.type) || s.tag === "휴식" || !Array.isArray(s.steps)) return;
-      if (s.lvl <= 2 && dayCap(s.day, s.s) < 40 && s.steps.some((x) => /^드릴/.test(x))) { s.steps = s.steps.filter((x) => !/^드릴/.test(x)); s.name = s.name.replace(/ \+ 드릴/, ""); s.title = s.title.replace(/ \+ 드릴/, ""); } // 하루 30분대면 드릴 대신 달리는 시간을
+      if ((s.lvl <= 2 || s.disc === "run") && dayCap(s.day, s.s) < 40 && s.steps.some((x) => /^드릴/.test(x))) { s.steps = s.steps.filter((x) => !/^드릴/.test(x)); s.name = s.name.replace(/ \+ 드릴/, ""); s.title = s.title.replace(/ \+ 드릴/, ""); } // 하루 30분대면 드릴 대신 달리는 시간을
       const RX = /(\d+)분 \(약 ([\d.]+)km\)/, L = s.steps.map(String), kmOf = (j) => +RX.exec(L[j])[2], put = (j, m, k) => { L[j] = L[j].replace(RX, `${m}분 (약 ${round1(k)}km)`); };
       let side = L.reduce((a, t) => a + (/^드릴/.test(t) ? +(/(\d+)분/.exec(t) || [0, 0])[1] : /^마무리/.test(t) ? finMin(t) : /^끝나고 .*스트레칭/.test(t) ? 5 : /^워밍업.*스트라이드 \d+초 × \d+/.test(t) ? ((q) => Math.round((q[1] * q[2] + (q[2] - 1) * 60) / 60))(/스트라이드 (\d+)초 × (\d+)/.exec(t)) : 0), 0); // 드릴·가속·스트레칭 시간
       const w = L.findIndex((t) => /^워밍업: \d+분.* — 걷기로 시작해/.test(t)), i = L.findIndex((t, j) => j !== w && /^메인/.test(t) && RX.test(t)), P = s.lvl <= 1 ? Math.min(ePace * 1.12, Math.max(ePace * 1.04, 690)) : ePace, wuPace = ePace * 1.25;
@@ -3185,7 +3186,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, addStrength, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "13", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, addStrength, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "14", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };

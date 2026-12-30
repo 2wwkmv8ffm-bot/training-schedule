@@ -83,7 +83,7 @@
     const y = sc ? sc.scrollTop : window.scrollY;
     // 전체화면이 열렸을 때만 '뒤로', 홈·커뮤니티·활동·나 등 일반 탭에선 '맨 위로'
     fab.innerHTML = stack.length ? "‹ 뒤로" : "↑ 맨 위로";
-    fab.classList.toggle("show", y > 150);
+    fab.classList.toggle("show", y > 150 && (!stack.length || stack[stack.length - 1] === "trackerOv")); // 창에는 따라오는 ✕가 있으니 닫기 버튼을 두 개 띄우지 않아요
   }
   window.addEventListener("scroll", updateFab, { passive: true });
   OVS.forEach((id) => { if ($(id)) $(id).addEventListener("scroll", updateFab, { passive: true }); });
