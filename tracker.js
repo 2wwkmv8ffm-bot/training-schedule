@@ -31,7 +31,7 @@
   function hrBoxHtml() {
     const H = TS.HR;
     if (!H) return "";
-    if (!H.supported) return `<div class="note" style="margin-top:12px">이 브라우저는 블루투스 연결을 지원하지 않아요. 가민 심박 연결은 <b>안드로이드 크롬</b>이나 <b>PC 크롬·엣지</b>에서 돼요 (아이폰은 불가). 기록은 '활동 → 시계 기록 가져오기'로 옮길 수 있어요.</div>`;
+    if (!H.supported) return `<div class="note" style="margin-top:12px">이 브라우저는 블루투스 연결을 지원하지 않아요. 가민 심박 연결은 <b>안드로이드 크롬</b>이나 <b>PC 크롬·엣지</b>에서 돼요 (아이폰은 불가). 기록은 '홈 → 시계 기록'로 옮길 수 있어요.</div>`;
     if (H.status === "on") return `<div class="note" style="margin-top:12px">${TS.tic("heart")}<b>${TS.escapeHtml(H.name)}</b> 연결됨 · ${H.bpm ? `<b>${H.bpm}bpm</b>` : "심박 기다리는 중…"} <button type="button" class="link" id="tkHrOff">연결 끊기</button></div>`;
     if (H.status === "connecting") return `<div class="note" style="margin-top:12px">연결 중…</div>`;
     return `<div style="margin-top:12px;text-align:center"><button type="button" class="pill" id="tkHrOn">${TS.tic("heart")}가민 시계 심박 연결</button>

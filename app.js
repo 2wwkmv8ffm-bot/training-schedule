@@ -179,7 +179,8 @@
   // 📅 이번 주 일정 — 홈·나·코치가 같은 걸 따로 물어보지 않게 잠깐(3초) 나눠 써요. 달력을 새로 불러오면 그 결과로 바로 바뀌어요
   const wkCache = new Map();
   let got = null, loadErr = false; // got: 지금 sessions에 담긴 날짜 범위 · loadErr: 방금 불러오기에 실패했는지
-  const hasRange = (from, to) => !session.user || !!(got && got.from <= from && got.to >= to); // 그 기간을 불러온 적이 있나 ('훈련이 없어요'와 '못 불러왔어요'를 가르려고)
+  const pending = () => { try { return !session.user && !!(TS.auth && TS.auth.pending && TS.auth.pending()); } catch (e) { return false; } }; // 로그인한 사람인데 아직 확인 중 (인터넷이 느릴 때)
+  const hasRange = (from, to) => (!session.user && !pending()) || !!(got && got.from <= from && got.to >= to); // 그 기간을 불러온 적이 있나 ('훈련이 없어요'와 '못 불러왔어요'를 가르려고)
   function weekSessions(mon) {
     if (!session.user) return Promise.resolve({ data: [], error: null }); // 로그인 전에는 서버에 묻지 않아요 (어차피 빈 일정)
     const key = (session.user ? session.user.id : "-") + iso(mon);
@@ -261,7 +262,7 @@
     const { next, dd } = raceCtx();
     if (!next || dd > max) return "";
     const nm = escapeHtml(next.name || next.event || "대회"), dt = next.date.slice(5).replace("-", "/");
-    if (dd === 0) return `<div class="race-banner today"><div class="rb-big">${tic("flag")}오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 화이팅!</div></div>`;
+    if (dd === 0) return `<div class="race-banner today"><div class="rb-big">${tic("flag")}오늘은 ${nm}!</div><div>준비한 대로, 처음은 천천히 — 후반에 올리기. 파이팅!</div></div>`;
     if (dd > 14) return `<div class="race-banner line"><b>${tic("flag")}${nm}</b><span>${dt}</span><em>D-${dd}</em></div>`;
     const sk = TS.E && TS.E.sportKey ? TS.E.sportKey((TS.getProfile() || {}).sport) : "run";
     const a = TS.E && TS.E.prepAdvice ? TS.E.prepAdvice(next, dd, sk) : null;
@@ -465,7 +466,7 @@
     const { ring, lg } = weekRings(wkList), week = $("week");
     week.className = `pl${calFold ? " fold" : ""}`;
     week.innerHTML = `<div class="cal"><div class="cw-h">${DAYS.map((x) => `<span>${x}</span>`).join("")}</div>${rows}</div>
-      <section class="wk"><button type="button" class="wk-grab" aria-label="달력 접기 펼치기"><i></i></button>
+      <section class="wk">${wkList.length ? '<button type="button" class="wk-grab" aria-label="달력 접기 펼치기"><i></i></button>' : '<span class="wk-grab"></span>' /* 비어 있는 주는 접을 게 없어요 */}
         <div class="wk-h${ring ? "" : " nr"}">${ring}<div class="wk-t"><h2>${wLab}</h2><span>${wkList.length ? `${trList.length}회 중 <b>${doneN}회</b> 완료` : has ? "비어 있어요" : ""}</span></div>
           ${wkList.length ? '<button type="button" class="wk-o" data-fold="1"></button>' : ""}${lg}</div>
         <div class="wk-d">${dc}<div class="dc-a">${acts}</div></div>
@@ -485,7 +486,7 @@
     if (TS.journal) TS.journal.bind(week);
     // '스케줄 보기' = 달력은 이번 주 한 줄로 접고, 그 주 훈련을 모두 보여줘요 · 손잡이를 위아래로 밀어도 같아요
     const grab = week.querySelector(".wk-grab"), sec = week.querySelector(".wk"), wo = week.querySelector(".wk-o");
-    const say = () => { grab.setAttribute("aria-expanded", String(!calFold)); if (!wo) return; wo.innerHTML = `${calFold ? "달력 보기" : "스케줄 보기"}${svgI(calFold ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>', 2.4)}`; wo.setAttribute("aria-label", calFold ? "한 달 달력 보기" : `${wLab} 스케줄 보기`); };
+    const say = () => { if (!wo) return; grab.setAttribute("aria-expanded", String(!calFold)); wo.innerHTML = `${calFold ? "달력 보기" : "스케줄 보기"}${svgI(calFold ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>', 2.4)}`; wo.setAttribute("aria-label", calFold ? "한 달 달력 보기" : `${wLab} 스케줄 보기`); };
     const fold = (v) => { if (v && !wkList.length) return; calFold = v; week.classList.toggle("fold", v); say(); if (scrollY) scrollTo(0, 0); fitPlan(); };
     if (calFold && !wkList.length) { calFold = false; week.classList.remove("fold"); }
     say();
@@ -854,7 +855,7 @@
     "글을 올릴 때 공개 범위를 전체 공개 · 친구만 · 나만 중에서 고를 수 있어요.",
     "다른 사람 프로필에서 팔로우하면 그 사람 운동이 내 피드에 떠요.",
     "나 → 앱 설정에서 새 기록의 기본 공개 범위를 정할 수 있어요.",
-    "나 → 알림 설정에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
+    "나 → 앱 설정 → 알림에서 좋아요 · 댓글 알림을 켜고 끌 수 있어요.",
   ];
   // 🏃 화면 가운데에서 달리는 그림 (앱 아이콘과 같은 선 그림 · 움직임은 index.html .rn 묶음)
   const RUNNER = (document.querySelector("#boot .rn") || {}).outerHTML || ""; // 그림은 index.html 맨 위 #boot에 한 번만 적어 두고 같이 써요
@@ -903,15 +904,17 @@
       ((window.ZONE_TOP && window.ZONE_TOP()) || document.body).appendChild(el); setTimeout(() => el.remove(), ms || 2600);
     },
     async setUser(u) { // auth.js가 로그인 상태가 바뀔 때 불러요
-      if ((session.user && session.user.id) !== (u && u.id)) { sessions = []; got = null; loadErr = false; }
+      const other = (session.user && session.user.id) !== (u && u.id);
+      if (other) { sessions = []; got = null; loadErr = false; }
       session.user = u || null;
+      if (other && u) { render(); if (TS.homeWait) TS.homeWait(); } // 로그인했는데 일정이 아직 안 왔으면 '계획이 없어요' 대신 '불러오는 중'
       actsCache = null;
       await load();
       notifyActs();
     },
     getWeekStart: () => weekStart,
     setWeek(d) { weekStart = mondayOf(d); const now = new Date(), t = iso(weekStart) === iso(mondayOf(now)) ? now : d; monthCursor = new Date(t.getFullYear(), t.getMonth(), 1); selDay = iso(t); load(); }, // 이번 주면 오늘을 골라 보여줘요
-    newDay, hasRange,
+    newDay, hasRange, pending,
     reload: load,
     weekSessions,
     getSessions: () => sessions,

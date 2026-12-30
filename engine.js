@@ -2923,8 +2923,9 @@
       let m = 0;
       if (s.disc === "bike") {
         m = 65; s.dist = null;
-        if (dayCap(s.day, s.s) < 60) { m = 40; s.steps = ["워밍업 12분 (중간에 1분 빠르게 × 2)", "20분 최대 노력 (처음 5분은 조금 아껴서)", "쿨다운 8분", ...s.steps.filter((x) => /^같이 측정/.test(x))]; }
-      } else if (s.disc === "run" && s.name !== "MAF 테스트") { m = Math.round(25 + (5 * (ctx.run ? ctx.run.I * 1.03 : 330)) / 60); s.dist = `달리기 약 ${TESTKM.run}km`; }
+        const short = dayCap(s.day, s.s) < 60, keep = s.steps.filter((x) => /^같이 측정/.test(x)); if (short) m = 40; // 순서를 더하면 딱 65분 · 40분이 되게 다시 적어요 (앞에서 거리에 맞춰 쿨다운이 바뀌거나 '이어서'가 붙어요)
+        s.steps = [...(short ? ["워밍업: 12분 (중간에 1분 빠르게 × 2)"] : ["워밍업: 20분 (중간에 1분 빠르게 × 3)", "메인: 5분 강하게 → 10분 편하게"]), "20분 최대 노력 (처음 5분은 조금 아껴서)", `쿨다운: ${short ? 8 : 10}분`, ...keep];
+      } else if (s.disc === "run" && s.name !== "MAF 테스트") { m = Math.round(24 + (5 * (ctx.run ? ctx.run.I * 1.03 : 330)) / 60); s.steps = s.steps.map((x) => (/^쿨다운/.test(x) ? "쿨다운: E 페이스 10분" : x)); s.dist = `달리기 약 ${TESTKM.run}km`; }
       if (!m) return;
       const hf = s.hiFrac || 0.35; s.minutes = m; s.range = [m, m]; s.hiMin = Math.round(m * hf); s.hiText = null; s.tss = tssOf(m, s.lvl, hf);
     });
@@ -3186,7 +3187,7 @@
   TS.E = {
     RANGE, T_RANGE,
     parseTime, autoTime, fmt, minLabel, num, DISC, sportKey, discsOf, SWIM_EVENTS, SWIM_PH, RUN_EVENTS, TRI_RACES, TRI_LEGS, GOALS,
-    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, addStrength, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "14", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
+    goalOf, runInfo, bikeInfo, swimInfo, RUN_LV, SWIM_LV, hrInfo, buildPlan, addStrength, vdotFrom, predict, PHASES, levelOf, LEVELS, LEVEL_CUT, LEVEL_HI_MAX, levelTable, COMEBACK, comebackOf, recoveryDays, prepAdvice, runFrom, zonePace, RUN_HR, targetsOf, tssOf, treadmill, PLAN_V: "15", // 훈련 글(워밍업·페이스)이 바뀌면 이 숫자를 올려요 → 달력에 이미 넣은 앞으로의 훈련도 새 글로 바뀜 (profile.js freshNotes)
     
     RUN_PACES, runPaceText, COGGAN, watt, SWIM_Z, swimPace, FRIEL_RUN, FRIEL_BIKE, frielRange, MAF_ADJ, PHIL, philDesc, RPE,
   };

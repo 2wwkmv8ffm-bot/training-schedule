@@ -67,7 +67,7 @@
   const plan = { tier: "free", until: null };
   async function loadPlan() {
     plan.tier = "free"; plan.until = null;
-    if (!A.user) return;
+    if (!A.user || !PAID_ON) return; // 유료 기능을 켜기 전에는 묻지 않아요 (앱이 그만큼 빨리 떠요)
     const { data, error } = await db.from("subscriptions").select("plan,until").eq("user_id", A.user.id).maybeSingle();
     if (error || !data) return; // 표가 없거나 기록이 없으면 무료
     if (data.plan === "pro" && (!data.until || new Date(data.until) > new Date())) { plan.tier = "pro"; plan.until = data.until; }
@@ -767,6 +767,7 @@
   // 📶 인터넷이 없거나 느린 곳에서 열면 로그인 확인이 25초 넘게 걸리거나 실패해요 → 휴대폰에 남은 로그인 정보로 먼저 열어요
   //    (인터넷이 돌아오면 부품이 알아서 다시 확인하고, 정말 끝난 로그인이면 그때 로그인 화면으로 가요)
   const stored = () => { try { const k = tokenKeys().find((x) => /auth-token$/.test(x)), v = k && JSON.parse(localStorage.getItem(k)); return v && v.refresh_token && v.user && v.user.id ? v : null; } catch (e) { return null; } };
+  A.pending = () => !A.ready && !!(A.user || stored()); // 로그인한 적이 있는데 아직 확인 중
   Promise.race([db.auth.getSession(), new Promise((ok) => setTimeout(() => ok({ data: { session: null }, slow: true }), navigator.onLine === false ? 300 : 5000))]).then(async ({ data, error, slow }) => {
     let s = data.session, off = false;
     if (!s && (slow || (error && /retry|fetch|network|abort/i.test(error.name + " " + error.message)))) { s = stored(); off = !!s; }

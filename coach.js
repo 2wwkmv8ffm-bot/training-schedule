@@ -121,7 +121,7 @@
         if (!o.rows) return "예측할 정보가 부족해요. 문진표에서 달리기 페이스를 고르거나 달리기 기록을 3회 이상 쌓아 주세요.";
         const lines = [`지금 예상 기록 (VDOT ${o.vdot.toFixed(1)} · 신뢰도 ${o.conf[0]})`, ...o.rows.map((r) => `· ${r.nm} ${fmtT(r.t)} (${fmtT(r.pace)}/km)`)];
         if (o.race) lines.push(`${o.race.r.name || "목표 대회"}: ${fmtT(o.race.row.t)}${o.race.goal ? ` — 목표 ${fmtT(o.race.goal)} ${o.race.goal >= o.race.row.t ? "가능해요" : `까지 ${fmtT(o.race.row.t - o.race.goal)} 더 필요`}` : ""}`);
-        lines.push("자세한 분석(방법별 계산·구간 기록표·주간 거리를 늘리면?)은 활동 탭 위 '기록 예측'에서 볼 수 있어요.");
+        lines.push("자세한 분석(방법별 계산·구간 기록표·주간 거리를 늘리면?)은 나 → 대회 기록 예측에서 볼 수 있어요.");
         return lines.join("\n");
       }
       case "goal": {
@@ -159,7 +159,7 @@
       case "workout": return `훈련 종류 (내 페이스 기준)\n· E 이지 런${R ? ` ${fmtT(R.E[0])}–${fmtT(R.E[1])}/km` : ""} — 대화 가능, 주간 거리의 대부분. 심장·모세혈관·지방 대사\n· 롱런 — E 페이스로 길게. 지구력·보급 연습. 주간 거리의 25~30% 이하\n· T 템포·크루즈 인터벌${R ? ` ${fmtT(R.T)}/km` : ""} — '편하게 힘든' 1시간 레이스 강도. 젖산 역치 ↑ (10K~하프 핵심)\n· I 인터벌${R ? ` ${fmtT(R.I)}/km` : ""} — 3~5분 반복, 휴식은 같은 시간 조깅. VO2max ↑ (5K·10K 핵심)\n· R 반복${R ? ` ${fmtT(R.R)}/km` : ""} — 200~400m 빠르게, 완전 회복. 스피드·자세\n· 파틀렉·언덕 — 느낌으로 하는 속도 놀이, 언덕은 근력+자세 (기초기)\n· 스트라이드 — 이지 런 끝에 20초 빠르게 × 6. 다리를 가볍게`;
       case "zone": {
         const M = window.ZONE && window.ZONE.maxHr();
-        return `심박 존 (최대심박의 %)${M ? ` — 최대 ${M.v}bpm 기준` : ""}\n${(window.ZONE ? window.ZONE.list : []).map((z) => `· Z${z.z} ${z.name} ${window.ZONE.pctOf(z.z).join("–")}%${M ? ` (${window.ZONE.bpmOf(window.ZONE.pctOf(z.z), M.v)})` : ""} · RPE ${z.rpe} — ${z.good[0]}`).join("\n")}${R && window.ZONE.pctOf(2)[0] !== window.ZONE.runHr(2)[0] ? "\n달리기는 다니엘스 기준: 이지 65~79% · 마라톤 80~88% · 역치 88~92% · 인터벌 95~100%" : ""}\n자세한 설명과 최대심박 계산기는 홈 오른쪽 위 '심박 존'에서 볼 수 있어요.`;
+        return `심박 존 (최대심박의 %)${M ? ` — 최대 ${M.v}bpm 기준` : ""}\n${(window.ZONE ? window.ZONE.list : []).map((z) => `· Z${z.z} ${z.name} ${window.ZONE.pctOf(z.z).join("–")}%${M ? ` (${window.ZONE.bpmOf(window.ZONE.pctOf(z.z), M.v)})` : ""} · RPE ${z.rpe} — ${z.good[0]}`).join("\n")}${R && window.ZONE.pctOf(2)[0] !== window.ZONE.runHr(2)[0] ? "\n달리기는 다니엘스 기준: 이지 65~79% · 마라톤 80~88% · 역치 88~92% · 인터벌 95~100%" : ""}\n자세한 설명과 최대심박 계산기는 나 → 심박 존 가이드에서 볼 수 있어요.`;
       }
       case "form": return "러닝 자세·케이던스\n· 케이던스(분당 걸음 수) 170~185가 보통 — 지금보다 5% 올리면 착지 충격과 무릎 부담이 줄어요\n· 발이 몸 바로 아래에 떨어지게 (앞으로 멀리 뻗지 않기)\n· 상체는 살짝 앞으로, 어깨 힘 빼고 팔은 90도로 앞뒤로\n· 시선은 15~20m 앞, 턱 당기기\n· 연습: 이지 런 끝 스트라이드 20초 × 6, 주 2회 러닝 드릴(A스킵·B스킵·하이니) 10분";
       case "shoes": return "러닝화\n· 쿠션화: 이지 런·롱런 (주력) / 가벼운 레이싱화·카본화: 템포·인터벌·대회\n· 카본화는 대회와 핵심 훈련에만 — 매일 신으면 종아리·아킬레스 부담이 커요\n· 수명 약 600~800km. 밑창이 한쪽만 닳거나 쿠션이 꺼지면 교체\n· 2켤레를 번갈아 신으면 부상 위험이 줄어요\n· 대회 신발은 대회 전 롱런·템포에서 최소 2번 이상 신어 보기";
@@ -235,7 +235,7 @@
       }
       case "race": {
         const races = ((p && p.races) || []).filter((r) => r.date >= I.today).sort((a, b) => (a.date < b.date ? -1 : 1));
-        if (!races.length) return "등록된 대회가 없어요. 문진표 → 대회 일정에 넣으면 시기별로 계획이 맞춰져요.";
+        if (!races.length) return "등록된 대회가 없어요. 홈 → 대회 추가에 넣으면 시기별로 계획이 맞춰져요.";
         const r = races[0], dd = Math.round((new Date(r.date + "T00:00:00") - new Date(I.today + "T00:00:00")) / 864e5);
         const pred = c && c.run && c.run.pred ? c.run.pred : null;
         const ev = String(r.event || "").toLowerCase();
