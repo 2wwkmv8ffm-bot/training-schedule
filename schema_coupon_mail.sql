@@ -1,3 +1,4 @@
+-- ⚠️ 이 파일을 다시 실행했으면 schema_month_like_only.sql 도 이어서 실행해 주세요 (무료 혜택은 월간 좋아요 1등만 · 12/30 결정)
 -- 🎟️ 쿠폰 2단계: 팔로워 1등 자동 사용 · 추천 쿠폰 받기 · 이메일 알림 기록 (schema_referral.sql 다음에 실행 · 여러 번 실행해도 안전)
 -- 수파베이스 → SQL Editor → New query → 전부 붙여 넣고 Run
 

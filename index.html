@@ -408,7 +408,8 @@
     .pred-head { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 12px; }
     .pred-head > div { padding: 10px; border-radius: 10px; background: var(--panel2, #f8fafc); display: grid; }
     .pred-head span { font-size: 12px; color: var(--muted); } .pred-head b { font-size: 22px; }
-    .pred-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .pred-t th, .pred-t td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } .pred-t th { font-size: 12px; color: var(--muted); }
+    .zcard > summary, #zoneDlg .disc-fold > summary { padding: 9px 0; margin: -9px 0; } /* 손가락으로 누르기 쉽게 (보이는 간격은 그대로) */
+    .pred-t { width: 100%; border-collapse: collapse; font-size: 13.5px; } .pred-t th, .pred-t td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: normal; word-break: keep-all; } .pred-t th { font-size: 12px; color: var(--muted); }
     .pred-ul { margin: 6px 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
     .pred-race { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 14px; }
     .goal-an { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line2); color: var(--text); font-size: 13.5px; line-height: 1.6; }
@@ -475,7 +476,7 @@
     /* ═══ 📋 훈련 자세히: 위에서 아래로 번호만 따라가기 (steps.js · hub.js sessHtml · app.js openView) ═══ */
     :root { --z1: #6ea8f7; --z2: #36b374; --z3: #eabf4a; --z4: #ee8a42; --z5: #dd4a62; }
     #viewDlg { width: 100%; max-width: 560px; margin: auto auto 0; border-radius: 28px 28px 0 0; background: #282a2f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 -18px 60px rgba(0, 0, 0, .35); } #viewDlg[open] { max-height: none; overflow: hidden; } #viewDlg[open]:not(.act-sheet):not(.wide-dlg) { animation: shUp .34s cubic-bezier(.2, .8, .2, 1); }
-    .vw { display: flex; flex-direction: column; max-height: calc(100vh - var(--safe-top) - 16px); max-height: calc(100dvh - var(--safe-top) - 16px); } .vw-h { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 16px 8px 18px; } .vw-h .view-tools button { border: 0 !important; background: #3a3d42 !important; } .vw-h > span:first-child { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: -.03em; white-space: nowrap; }
+    .vw { display: flex; flex-direction: column; max-height: calc(100vh - var(--safe-top) - 16px); max-height: calc(100dvh - var(--safe-top) - 16px); } .vw-h { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 16px 8px 18px; } .vw-h .view-tools button { border: 0 !important; background: #3a3d42 !important; } .vw-h > span:first-child { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: -.03em; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .vw-b { flex: 1 1 auto; min-height: 0; overflow: hidden auto; padding: 2px 16px 16px; } .vw .view-acts { flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); } .vw .view-acts button { min-height: 50px; padding: 0 4px; border: 0; border-radius: 16px; background: #3a3d42; font-size: 15px; } .vw .view-acts .primary { background: var(--accent); }
     .hsess, .sess { letter-spacing: -.03em; word-break: keep-all; } .tl-h { padding: 0 2px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; } .tl-h small { grid-column: 1; font-size: 13px; font-weight: 600; color: var(--muted); } .tl-h small em { margin-left: 7px; font-style: normal; color: #86efac; } .tl-h .t { grid-column: 1; font-size: 22px; font-weight: 800; line-height: 1.25; letter-spacing: -.05em; overflow-wrap: anywhere; } .tl-h .zb { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 5px 11px; font-size: 13px; letter-spacing: 0; }
     .tl-h .t:first-child ~ .zb { grid-row: 1; } .tl-st { width: 100%; height: 48px; margin-top: 12px; border-radius: 16px; font-size: 15.5px; font-weight: 700; } .hm-n.tl-x { margin-top: 13px; padding: 11px 4px; border-radius: 18px; background: var(--panel); text-align: center; } .hm-n.tl-x > div + div { padding-left: 0; } .hm-n.tl-x span .term { display: inline; } .hm-n.tl-x b { font-size: 19px; } .hm-n.tl-x b.s { font-size: 14.5px; line-height: 24px; }
@@ -1163,7 +1164,7 @@
     .f2 .qhead h2 { font-size: 20px; } .f2 .qopts, .f2 .qopts.ftplv { gap: 6px; padding-top: 10px; } .f2 .qopts > button { padding-top: 4px; padding-bottom: 4px; } .f2 .do-f select { height: 46px; padding-top: 19px; padding-bottom: 4px; } .f2 .do-f > span { top: 6px; font-size: 11px; } .f2 .do-card { gap: 7px; padding: 10px; } .f2 .do-grid { gap: 6px; } .f2 .do-twice-b { padding: 7px; } .f2 .do-how button { min-height: 50px; gap: 2px; } .f2 .qf { gap: 4px; } .f2 .qf-in input, .f2 .rc-form .qf-in input { min-height: 44px; padding-top: 9px; padding-bottom: 9px; } .f2 .rows .qf { min-height: 46px; }
     .f3 .qsub { display: none; } .f3 .qhead h2 { font-size: 19px; margin-bottom: 0; } .f3 .qc-full { display: none; } .f3 #wzBody .do-sum, #wzBody.f3 .do-sum { margin-top: 8px; font-size: 12.5px; } .f3 .co-f { display: none; } .f3 .qnote { font-size: 12px; line-height: 1.4; margin-top: 6px; } .f3 .kv { gap: 2px 10px; font-size: 13px; line-height: 1.4; } .f3 > .kv-card { margin-top: 8px !important; padding: 11px 14px !important; }
     .f3 #goalAn .goal-an { padding: 7px 12px; line-height: 1.4; } .f3 #goalAn, .f3 #lvPreview { margin-top: 8px; } .f3 .lv-mini { padding: 9px 12px; } .f3 .rows { margin-top: 8px; gap: 6px; } .f3 .rows .qf-l { font-size: 13.5px; }
-    .f4 .qopts, .f4 .qopts.ftplv { gap: 5px; } .f4 .qc-d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .f4 .cards .qc-main { gap: 0; } .f4 #goalAn { display: none; } .f4 .do-f select { height: 42px; padding-top: 17px; padding-bottom: 3px; } .f4 .do-f > span { top: 5px; } .f4 .qc.on .qc-rec, #wzBody.f4 .do-sum { display: none; } .f4 .do-cal-c { padding: 6px 2px; } .f4 .rc-del { min-height: 34px; } .f4 .qform, .f4 .rc-form { gap: 6px; margin-top: 8px; }
+    .f4 .qopts { gap: 5px; } .f4 .qopts.ftplv { gap: 4px; } .f4 .qc-d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .f4 .cards .qc-main { gap: 0; } .f4 #goalAn { display: none; } .f4 .do-f select { height: 42px; padding-top: 17px; padding-bottom: 3px; } .f4 .do-f > span { top: 5px; } .f4 .qc.on .qc-rec, #wzBody.f4 .do-sum { display: none; } .f4 .do-cal-c { padding: 6px 2px; } .f4 .rc-del { min-height: 34px; } .f4 .qform, .f4 .rc-form { gap: 6px; margin-top: 8px; }
 
     /* 🧑‍🏫 인사 (첫 실행) */
     .wel { flex: 1; display: flex; flex-direction: column; } .wel h2 { margin: 2px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.035em; line-height: 1.38; }
@@ -1560,7 +1561,7 @@
     .cx:not(:has(.cx-t)) { justify-content: flex-start; padding-top: calc((var(--ch, 75px) - 13px - 2 * var(--cg) - var(--nh) - var(--ic)) / 2); }
     .cw.no .cx { height: var(--eh, 40px); justify-content: center; padding: 0; } .pl.fold .cw.no .cx { height: 46px; } /* 훈련 없는 주는 낮게 */
     .cx-n { height: var(--nh); min-width: 20px; padding: 0 5px; display: grid; place-items: center; font-size: clamp(13px, calc(var(--ch, 75px) * .152), 15px); font-weight: 700; line-height: 1; border-radius: 99px; font-variant-numeric: tabular-nums; }
-    .cx.today .cx-n { background: var(--accent); color: #fff; } .cx.out { opacity: .5; } .cx.sel { background: var(--panel2); }
+    .cx.today .cx-n { background: var(--accent); color: #fff; } .cx.out { opacity: .64; } .cx.sel { background: var(--panel2); }
     .cx-g { display: flex; align-items: center; gap: 0; } .cx .cx-g.two .cx-ic { --i2: min(var(--ic), max(23px, 6.5vw), 28px); width: var(--i2); height: var(--i2); } .cx-g.two .cx-ic + .cx-ic { margin-left: -4px; box-shadow: 0 0 0 2px var(--bg); }
     .cx .cx-ic { width: var(--ic); height: var(--ic); } .cx .cx-ic svg { width: 62%; height: 62%; }
     .cx-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--z); color: #10151f; } .cx-ic svg { width: 19px; height: 19px; }
@@ -2071,14 +2072,14 @@
 
   <!-- 가민 기록 가져오기 -->
   <dialog id="importDlg"><div style="padding:18px;display:grid;gap:12px" id="importBody"></div></dialog>
-  <dialog id="planMoreDlg" class="act-sheet"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
+  <dialog id="planMoreDlg" class="act-sheet" aria-label="계획 더보기"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
     <p class="hint" id="planStat" style="margin:0;padding:8px 6px 10px;font-weight:600"></p>
     <button type="button" class="more-item" id="planBtn"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="21" height="21" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.6 14.6l2.2 2.1 4.1-4.3"/></svg></span>자동 계획 보기<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" data-pm="wide"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" width="21" height="21" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span>한 달 훈련 목록으로 보기<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" data-pm="share"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="21" height="21" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></span>스케줄 공유하기<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" onclick="window.ZONE && ZONE.openGuide && ZONE.openGuide()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="21" height="21" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/></svg></span>강도 색깔 뜻 보기<span class="mi-chev">›</span></button>
   </div></dialog>
-  <dialog id="moreDlg" class="act-sheet"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
+  <dialog id="moreDlg" class="act-sheet" aria-label="더보기"><div style="padding:6px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:4px">
     <div class="more-grab"></div>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openWizard && TS.openWizard(0)"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9 3.5h6v2.5H9zM9 11h6M9 15h4"/></svg></span>문진표 다시 작성하기<span class="mi-chev">›</span></button>
     <button type="button" class="more-item" onclick="this.closest('dialog').close(); window.TS && TS.openQuick && TS.openQuick()"><span class="mi-e"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 3 5.5 13.5h5.700L10.800 21l7.700-10.5h-5.700z"/></svg></span>문진표 간단하게 작성하기<span class="mi-chev">›</span></button>
@@ -2119,7 +2120,13 @@
     // 🪟 창을 연 순서를 기억해요: 여러 창이 겹쳐 있으면 맨 위 창부터 닫히게 (ZONE_TOP() = 맨 위 창)
     (function () {
       var order = [], P = window.HTMLDialogElement && HTMLDialogElement.prototype, show = P && P.showModal;
-      if (show) P.showModal = function () { var r = show.apply(this, arguments); order = order.filter(function (d) { return d !== this; }, this); order.push(this); return r; };
+      // 🗣️ 화면 읽어 주기: 창이 열리면 제목을 이름으로 읽어요 (이름이 없으면 그냥 '대화 상자'라고만 읽혀요)
+      function say(d) {
+        if (d.hasAttribute("aria-labelledby") || (d.hasAttribute("aria-label") && !d._say)) return;
+        var h = d.querySelector("h1, h2, h3, header b, header span, .sh-h b") || d.querySelector("b, p"), t = h ? h.textContent.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+        if (t) { d.setAttribute("aria-label", t); d._say = 1; }
+      }
+      if (show) P.showModal = function () { var r = show.apply(this, arguments); say(this); order = order.filter(function (d) { return d !== this; }, this); order.push(this); return r; };
       window.ZONE_TOP = function () {
         for (var i = order.length - 1; i >= 0; i--) if (order[i].open && order[i].isConnected) return order[i];
         var all = document.querySelectorAll("dialog[open]"); return all[all.length - 1] || null;
@@ -2130,32 +2137,31 @@
   <script src="vendor/supabase-js-2.49.4/supabase.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <script src="config.js?v=202612211000"></script>
-  <script src="zones.js?v=202701121900"></script>
-  <script src="app.js?v=202701131300"></script>
+  <script src="zones.js?v=202701141000"></script>
+  <script src="app.js?v=202701141000"></script>
   <script src="icons.js?v=202701031500"></script>
   <script src="bikelib.js?v=202701121900"></script>
   <script src="graph.js?v=202701121900"></script>
   <script src="steps.js?v=202701122200"></script>
-  <script src="engine.js?v=202701131300"></script>
+  <script src="engine.js?v=202701141000"></script>
   <script src="kinds.js?v=202701071200"></script>
   <script src="mix.js?v=202701131300"></script>
-  <script src="profile.js?v=202701131300"></script>
+  <script src="profile.js?v=202701141000"></script>
   <script src="garmin.js?v=202701051000"></script>
-  <script src="tracker.js?v=202701131300"></script>
-  <script src="hub.js?v=202701131300"></script>
-  <script src="auth.js?v=202701121900"></script>
-  <script src="remind.js?v=202701040900"></script>
+  <script src="tracker.js?v=202701141100"></script>
+  <script src="hub.js?v=202701141000"></script>
+  <script src="auth.js?v=202701141000"></script>
+  <script src="remind.js?v=202701141000"></script>
   <script src="health.js?v=202701051000"></script>
   <script src="crop.js?v=202701131100"></script>
-  <script src="community.js?v=202701131300"></script>
-  <script src="invite.js?v=202701111000"></script>
+  <script src="community.js?v=202701141000"></script>
+  <script src="invite.js?v=202701141100"></script>
   <script src="billing.js?v=202701010900"></script>
-  <script src="notices.js?v=202612172200"></script>
-  <script src="coach.js?v=202701101000"></script>
+  <script src="coach.js?v=202701141000"></script>
   <script src="predict.js?v=202701051000"></script>
   <script src="feedback.js?v=202701051000"></script>
   <script src="terms.js?v=202701101000"></script>
-  <script src="drills.js?v=202701051000"></script>
+  <script src="drills.js?v=202701141000"></script>
   <script src="journal.js?v=202701121000"></script>
   <script src="easy.js?v=202701121000"></script>
   <script>

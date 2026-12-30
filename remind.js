@@ -78,7 +78,7 @@
   async function offer() {
     if (!plug() || saved()) return;
     if (await allowed() === "denied") return;
-    const yes = await TS.ask(`훈련이 있는 날 ${label()}에 알려 드릴까요?\n시간은 앱 설정에서 바꿀 수 있어요.`, "알려 주세요", "괜찮아요");
+    const yes = await TS.ask(`훈련이 있는 날 ${label()}에 알려 드릴까요?\n시간은 앱 설정 → 알림에서 바꿀 수 있어요.`, "알려 주세요", "괜찮아요");
     if (!yes) { put({ on: false, t: get().t }); return; }
     if (await turn(true)) TS.toast("훈련이 있는 날 알려 드릴게요");
   }

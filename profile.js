@@ -153,7 +153,7 @@
         ${(() => { // 종목과 대회가 안 맞으면 알려주기 (예: 수영 종목인데 마라톤 대회)
           const nm = (st.name || "").toLowerCase();
           const want = /마라톤|러닝|10k|5k|하프|풀코스/.test(nm) && !/철인|트라이|아이언/.test(nm) ? "육상" : /철인|트라이|아이언/.test(nm) ? "철인3종" : /그란폰도|자전거|사이클|라이딩/.test(nm) ? "자전거" : /수영|오픈워터/.test(nm) ? "수영" : null;
-          return want && want !== profile.sport && !(want === "육상" && profile.sport === "철인3종") ? `<div class="note" style="margin:0">지금 종목은 <b>${esc(profile.sport)}</b>이에요. '${esc(st.name)}'가 ${want} 대회라면 홈 오른쪽 위 종목 버튼에서 <b>${want}</b>으로 바꾼 뒤 추가해 주세요 — 그래야 거리·훈련이 맞게 짜여요.</div>` : "";
+          return want && want !== profile.sport && !(want === "육상" && profile.sport === "철인3종") ? `<div class="note" style="margin:0">지금 종목은 <b>${esc(profile.sport)}</b>이에요. ${want} 대회라면 <b>나 → 문진표</b>에서 종목을 먼저 바꿔 주세요. 그래야 거리와 훈련이 맞게 짜여요.</div>` : "";
         })()}
         <div><div class="eyebrow" style="margin:0 0 6px">어떤 거리를 뛰나요? <span class="hint">(${esc(profile.sport)} 종목 기준)</span></div>
           <div class="chips">${goals.map(([k, n]) => `<button type="button" class="chip${st.ev === k ? " on" : ""}" data-ev="${k}">${esc(n)}</button>`).join("")}<button type="button" class="chip${st.ev === "etc" ? " on" : ""}" data-ev="etc">기타</button></div>
@@ -202,7 +202,7 @@
     p.holdSync = true;
     p.bySport = p.bySport || {}; if (p.sport) p.bySport[p.sport] = pickSport(p);
     await saveProfile(p); setProfile(p);
-    await askScheduleChange(`${r.name || "대회"}를 삭제했어요.`, r.priority);
+    await askScheduleChange(`${r.name ? `'${r.name}' ` : ""}대회를 삭제했어요.`, r.priority);
   }
   async function askScheduleChange(head, pri) {
     const yes = await TS.ask(`${head}\n\n이 대회 일정에 맞춰 스케줄도 바꿀까요?\n• 대회 2주 전 조정기 · 대회 날 · 대회 후 회복이 들어가요${pri === "A" ? "\n• A 대회라 시즌 계획(기초 → 강화 → 조정기)도 이 날짜에 맞춰져요" : ""}\n• 완료한 훈련 · 코치로 바꾼 날 · 직접 넣은 일정은 그대로예요`, "네, 바꿔줘", "나중에");
@@ -747,7 +747,7 @@
     const vol = ds.filter((d) => num((draft.volume || {})[d])).map((d) => `${DISC[d].name} ${draft.volume[d]}${DISC[d].unit}`).join(" · ");
     const rs = draft.races.filter((r) => r.name || r.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const main = rs.find((r) => r.priority === "A") || rs[0], md = main && main.date ? main.date.split("-") : null;
-    return qHead("이대로 짜 드릴까요?", "이 내용으로 연간·월간·주간 스케줄을 짜 드려요.") + `
+    return qHead("이대로 짜 드릴까요?", "이 내용으로 주간·월간·3개월 계획을 짜 드려요.") + `
 <div class="card kv-card"><div class="kv">
         <span>종목</span><b>${esc(draft.sport)}</b>
         <span>목표</span><b>${esc(g.name)}${g.timeText ? ` · ${esc(g.timeText)}` : ""}</b>
@@ -1278,7 +1278,7 @@
     const bike = s.disc === "bike", graph = s.zwift ? TS.graphOpen({ zw: { segs: s.zwift.segs, ftp: s.zwift.ftp } }) : window.GRAPH ? window.GRAPH.btn(s.steps, s.disc, s.lvl, s.minutes) : "";
     return `<div class="card sess">
       ${TS.sessTop({ small: `${dlabel(addDays(start, s.day))} ${DAY[s.day]}요일`, name: bareT(s), badge: zb(s.lvl, `Z${s.lvl} ${s.tag}`), dist: bike ? "" : s.dist, time: s.minutes ? rangeTxt(s) : "", rpe: s.rpe,
-        bar: s.type === "Race" ? "" : window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(s.steps, s.disc, s.lvl, s.zwift, graph) : graph })}
+        bar: s.type === "Race" ? "" : window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(s.steps, s.disc, s.lvl, s.zwift, graph, s.minutes || 0) : graph })}
       ${TS.stepTable(s.steps, s.lvl, s.disc, s.dist)}
       ${TS.strCard(s.steps)}
       ${TS.terms ? TS.terms.guideRow(s.disc, s.drill) : ""}

@@ -31,7 +31,7 @@
   function hrBoxHtml() {
     const H = TS.HR;
     if (!H) return "";
-    if (!H.supported) return `<div class="note" style="margin-top:12px">이 브라우저는 블루투스 연결을 지원하지 않아요. 가민 심박 연결은 <b>안드로이드 크롬</b>이나 <b>PC 크롬·엣지</b>에서 돼요 (아이폰은 불가). 기록은 '활동 → 시계 기록 가져오기'로 옮길 수 있어요.</div>`;
+    if (!H.supported) return `<div class="note" style="margin-top:12px">이 브라우저는 블루투스 연결을 지원하지 않아요. 가민 심박 연결은 <b>안드로이드 크롬</b>이나 <b>PC 크롬·엣지</b>에서 돼요 (아이폰은 불가). 기록은 '홈 → 시계 기록'로 옮길 수 있어요.</div>`;
     if (H.status === "on") return `<div class="note" style="margin-top:12px">${TS.tic("heart")}<b>${TS.escapeHtml(H.name)}</b> 연결됨 · ${H.bpm ? `<b>${H.bpm}bpm</b>` : "심박 기다리는 중…"} <button type="button" class="link" id="tkHrOff">연결 끊기</button></div>`;
     if (H.status === "connecting") return `<div class="note" style="margin-top:12px">연결 중…</div>`;
     return `<div style="margin-top:12px;text-align:center"><button type="button" class="pill" id="tkHrOn">${TS.tic("heart")}가민 시계 심박 연결</button>
@@ -150,21 +150,40 @@
   const NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
   const BG = NATIVE ? ((CAP.Plugins && CAP.Plugins.BackgroundGeolocation) || (CAP.registerPlugin && CAP.registerPlugin("BackgroundGeolocation"))) : null;
   TS.nativeGps = !!BG;
+  // 📍 앱의 GPS는 끄라고 할 때까지 계속 켜져 있어요 → 켤 때 받은 번호를 꼭 적어 두고, 끝나면 그 번호로 꺼요
+  //    (휴대폰에 적어 두는 까닭: 기록 중에 화면이 새로 열리면 번호를 잃어버려서 GPS가 안 꺼져요 → 다음에 열 때 꺼요)
+  const BG_ID = "zone.bgWatch";
+  const bgSaved = () => { try { return localStorage.getItem(BG_ID) || ""; } catch (e) { return ""; } };
+  function bgOff(id) {
+    if (!BG || !id) return;
+    try { Promise.resolve(BG.removeWatcher({ id })).catch(() => {}); } catch (e) { /* 이미 꺼짐 */ }
+    if (bgSaved() === String(id)) try { localStorage.removeItem(BG_ID); } catch (e) { /* 무시 */ }
+  }
+  bgOff(bgSaved()); // 지난번에 못 끈 GPS가 남아 있으면 앱을 열자마자 꺼요
   function startWatch() {
     if (DEMO) { startDemo(); return; }
     if (BG) {
       setGps("mid", "GPS 신호 찾는 중… (앱 · 백그라운드 측정)");
-      BG.addWatcher({
+      const mine = st; // 이 기록에서 켠 GPS만 이 기록에 써요
+      const got = (id) => {
+        if (!id) return;
+        if (st !== mine || mine.bgEnd) { bgOff(id); return; } // 켜지는 동안 기록 창을 닫았어요
+        mine.bgId = id;
+        try { localStorage.setItem(BG_ID, String(id)); } catch (e) { /* 무시 */ }
+      };
+      const w = BG.addWatcher({
         backgroundTitle: "ZONE 기록 중",
         backgroundMessage: "화면이 꺼져도 거리·페이스를 계속 재고 있어요",
         requestPermissions: true, stale: false, distanceFilter: 0,
       }, (loc, err) => {
+        if (st !== mine) return;
         if (err) {
           setGps("err", err.code === "NOT_AUTHORIZED" ? "위치 권한이 꺼져 있어 거리·경로를 잴 수 없어요. 원하시면 휴대폰 설정에서 ZONE 위치 권한을 켜 주세요." : "GPS 신호 찾는 중…");
           return;
         }
         if (loc) onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } });
-      }).then((id) => { if (st) st.bgId = id; else BG.removeWatcher({ id }); });
+      });
+      if (w && typeof w.then === "function") w.then(got, () => {}); else got(w); // 앱에서는 번호를 바로 돌려줘요 (기다리는 약속이 아니에요 — .then을 바로 부르면 오류가 나고 GPS가 안 꺼져요)
       return;
     }
     if (!("geolocation" in navigator)) { setGps("err", "이 기기는 위치 기능을 쓸 수 없어요"); return; }
@@ -174,7 +193,8 @@
   function stopWatch() {
     if (!st) return;
     if (st.watch != null && navigator.geolocation) navigator.geolocation.clearWatch(st.watch);
-    if (BG && st.bgId) { BG.removeWatcher({ id: st.bgId }); st.bgId = null; }
+    st.bgEnd = true;
+    if (BG && st.bgId) { bgOff(st.bgId); st.bgId = null; }
     st.watch = null;
     clearInterval(st.demoT);
   }

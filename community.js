@@ -156,12 +156,13 @@
   const noTable = (e) => !!e && (e.code === "42P01" || e.code === "42703" || /^PGRST20/.test(e.code || "") || /does not exist|schema cache/i.test(e.message || ""));
   async function loadFollows(ids) {
     if (!fol.ok || !me()) return;
-    const { data: mine, error } = await db.from("follows").select("followee").eq("follower", me());
+    const want = [...new Set([me(), ...ids])].filter(Boolean);
+    const [{ data: mine, error }, { data, error: e2 }] = await Promise.all([ // 둘을 한꺼번에 물어봐요
+      db.from("follows").select("followee").eq("follower", me()),
+      db.from("follows").select("followee").in("followee", want).limit(10000)]);
     if (error) { if (noTable(error)) fol.ok = false; return; } // schema_follow.sql 실행 전
     fol.following = new Set((mine || []).map((r) => r.followee));
-    const want = [...new Set([me(), ...ids])].filter(Boolean);
-    if (!want.length) return;
-    const { data } = await db.from("follows").select("followee").in("followee", want).limit(10000);
+    if (e2) return; // 못 세었으면 알고 있던 수를 그대로 (0명으로 보이지 않게)
     want.forEach((u) => { fol.count[u] = 0; });
     (data || []).forEach((r) => { fol.count[r.followee] = (fol.count[r.followee] || 0) + 1; });
   }
@@ -272,7 +273,7 @@
         b.disabled = false;
         if (error && !/duplicate/i.test(error.message)) { msg(/relation|schema cache/i.test(error.message) ? "지금은 신고할 수 없어요. 잠시 뒤 다시 시도해 주세요." : "신고하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
         // 🛡️ 운영자에게 바로 메일 (누가 신고했는지는 빼고, 어떤 글인지만)
-        try { const P = findPost(postId) || {}; TS.notifyOwner && TS.notifyOwner("[ZONE] 신고 접수", { 이유: b.dataset.rep, 글쓴이: (P.members && P.members.nickname) || "-", 글: String(P.body || "(사진만 있는 글)").slice(0, 200), 글번호: postId, 시간: new Date().toLocaleString("ko-KR"), 확인: "앱 → 나 탭 → 신고된 글" }); } catch (e) { /* 무시 */ }
+        try { const P = findPost(postId) || {}; TS.notifyOwner && TS.notifyOwner("[ZONE] 신고 접수", { 이유: b.dataset.rep, 글쓴이: (P.members && P.members.nickname) || "-", 글: String(P.body || "(사진만 있는 글)").slice(0, 200), 글번호: postId, 시간: new Date().toLocaleString("ko-KR"), 확인: "앱 → 나 → 앱 설정 → 신고된 글" }); } catch (e) { /* 무시 */ }
         d.close(); toast("신고했어요. 운영자가 확인할게요");
       }; });
       const bl = d.querySelector('[data-m="block"]');
@@ -452,9 +453,13 @@
     return new Date(Date.UTC(y, m, d) - 9 * 3600e3).toISOString();
   }
   // 🏅 1등은 서버가 쿠폰과 똑같은 규칙으로 정해요 (자기 좋아요 · 가입 7일 안 된 계정 · 정지 회원 빼고)
-  let srvChamps = null, srvAt = 0;
-  async function loadSrvChamps() {
-    if (srvChamps && Date.now() - srvAt < 30000) return srvChamps;
+  let srvChamps = null, srvAt = 0, srvP = null;
+  function loadSrvChamps() { // 두 곳에서 같이 불러도 한 번만 물어봐요
+    if (srvChamps && Date.now() - srvAt < 30000) return Promise.resolve(srvChamps);
+    if (!srvP) srvP = readChamps().finally(() => { srvP = null; });
+    return srvP;
+  }
+  async function readChamps() {
     try {
       const { data, error } = await db.rpc("zone_like_champs");
       if (error || !data) { srvChamps = null; return null; }
@@ -477,12 +482,13 @@
   const CHAMP_LABEL = { all: "전체 1등", fol: "팔로워 1등", mil: "마일리지왕", month: "월간 1등", week: "주간 1등", day: "오늘 1등" };
   let champOf = {};
   async function loadChamps() {
+    const kingP = db.rpc("zone_mileage_king").then((r) => r.data, () => null); // 🏃 1등들과 한꺼번에
     const sc = await loadSrvChamps();
     if (sc) { // 서버 결과 그대로 (배지 1등 = 쿠폰 1등)
       const next = {}; const add = (uid, k) => { if (!uid) return; if (!next[uid]) next[uid] = { top: k, all: [] }; next[uid].all.push(k); };
       if (sc.all) add(sc.all.user, "all");
       if (sc.fol) add(sc.fol.user, "fol");
-      try { const { data: king } = await db.rpc("zone_mileage_king"); if (king && !banned.has(king)) add(king, "mil"); } catch (e) { /* 무시 */ }
+      { const king = await kingP; if (king && !banned.has(king)) add(king, "mil"); }
       ["month", "week", "day"].forEach((k) => { if (sc[k]) add(sc[k].user, k); });
       champOf = next; return;
     }
@@ -502,7 +508,7 @@
         if (topFol && topFol[1] > 0) add(topFol[0], "fol");
       } catch (e) { /* 무시 */ }
       try { // 🏃 마일리지왕: 이번 달 운동 거리 1등 (서버에서 계산 · 아이디만 받아요)
-        const { data: king } = await db.rpc("zone_mileage_king");
+        const king = await kingP;
         if (king && !banned.has(king)) add(king, "mil");
       } catch (e) { /* 서버 함수 없으면 그냥 넘어가요 */ }
       ["month", "week", "day"].forEach((k) => {
@@ -599,6 +605,7 @@
     const my = ++drawN, late = () => my !== drawN; // 탭을 빨리 바꾸면 먼저 부른 것이 나중에 와서 덮어쓰지 않게
     if (!feed.length) comLoading(box.querySelector(".com-stick") && box.querySelector(".ct-panel") || box); // 제목과 탭은 그대로 두고 아래만 불러오는 중으로
     cleanupMyStories(); // 🧹 내 24시간 지난 스토리 파일 정리 (화면은 안 기다려요)
+    const base = Promise.all([loadBlocks(), loadHidden(), loadChamps()]); // 🚫 차단한 사람 · 신고로 숨겨진 글 · 🏅 지금 1등은 글을 부르는 동안 같이 (예전엔 하나씩 차례로 물어서 느렸어요)
     await Promise.all([loadFriends(), loadNotifs(), loadFollows([])]); // 한꺼번에 불러서 더 빨리 떠요
     const circle = [...new Set([me(), ...fr.accepted, ...fol.following])]; // 친구 + 내가 팔로우한 사람
     let q = db.from("posts").select(SEL).order("created_at", { ascending: false }).limit(scope === "hot" ? 300 : 30);
@@ -615,10 +622,7 @@
     if (main.error) { paint(box, main.error); return; } // 못 불러왔으면 보고 있던 글을 지우지 않아요
     feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
     if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
-    await loadFollows(feed.map((p) => p.user_id));
-    await Promise.all([loadBlocks(), loadHidden(), scope === "hot" || scope === "notice" ? null : loadRec()]); // 🚫 내가 차단한 사람 글 · 신고로 숨겨진 글은 빼요
-    if (late()) return;
-    await loadChamps(); // 🏅 지금 1등 (좋아요가 바뀌면 다음에 불러올 때 배지가 옮겨 가요)
+    await Promise.all([base, loadFollows(feed.map((p) => p.user_id)), scope === "hot" || scope === "notice" ? null : loadRec()]);
     if (late()) return;
     feed = feed.filter(notBlocked);
     paint(box, main.error);

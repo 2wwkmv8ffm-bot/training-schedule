@@ -22,6 +22,7 @@
   };
   const KTALK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.68 1.79 5.03 4.47 6.35-.18.64-.66 2.4-.76 2.77-.12.46.17.45.36.33.15-.1 2.4-1.63 3.37-2.28.53.08 1.09.11 1.66.11 5.25 0 9.5-3.36 9.5-7.5S17.25 3.5 12 3.5"/></svg>'; // 카카오톡 말풍선
   const NEED = 10; // 추천 10명마다 1개월권
+  const REF_DAYS = 7; // 추천인 코드는 가입 후 며칠까지 (서버 set_referrer 와 같게)
   // [아이콘, 이름, 설명(멤버십 혜택 창), 한 줄 설명(고르는 카드)]
   const BENEFITS = [
     ["people", "월 1회 오프라인 모임 (2시간)", "코치에게 수영 · 자전거 · 달리기 자세와 훈련법을 직접 배우고, 함께 운동하는 시간이에요.", "수영 · 자전거 · 달리기 자세를 직접 배워요"],
@@ -77,18 +78,26 @@
   }
   async function load() {
     const uid = me(); if (!uid) { st.loaded = false; return; }
-    if (!launchTried) { launchTried = true; try { const { data: cid } = await db.rpc("zone_claim_launch_coupon"); if (cid) db.functions.invoke(MAIL_FN, { body: { action: "welcome", id: cid } }).catch(() => {}); } catch (e) { /* 서버 설정(SQL) 전이면 무시 */ } }
-    const [r1, r2, r3, r4, r5, r6] = await Promise.all([ // 6개를 한꺼번에 물어봐요 (예전엔 2개가 앞의 것을 기다렸다가 따로 갔어요)
+    let claim = null; if (!launchTried) { launchTried = true; claim = db.rpc("zone_claim_launch_coupon").then((r) => r.data, () => null); } // 가입 선물 받기도 아래와 같이 (서버 설정 전이면 무시)
+    const u = TS.auth.user, isNew = u && u.created_at && Date.now() - new Date(u.created_at) < REF_DAYS * 864e5; // 추천인 코드는 가입 후 7일 안에만
+    const [r1, r2, r3, r4, r5, r6, r7, cid] = await Promise.all([ // 한꺼번에 물어봐요 (예전엔 2개가 앞의 것을 기다렸다가 따로 갔어요)
       db.from("referrals").select("referee,coupon_id").eq("referrer", uid),
       db.from("coupons").select("*").eq("user_id", uid).order("created_at"),
       db.from("memberships").select("*").eq("user_id", uid).maybeSingle(),
       db.from("membership_requests").select("*").eq("user_id", uid).eq("status", "new").order("created_at", { ascending: false }).limit(10),
       db.from("zone_settings").select("ticket_from,ticket_days").eq("id", 1).maybeSingle(),
       db.rpc("zone_upcoming_meetups"),
+      isNew ? db.from("referrals").select("referee").eq("referee", uid).maybeSingle() : null,
+      claim,
     ]);
+    if (cid) { // 🎟️ 방금 가입 선물을 받았으면 메일을 보내고 쿠폰을 다시 읽어요
+      db.functions.invoke(MAIL_FN, { body: { action: "welcome", id: cid } }).catch(() => {});
+      const { data } = await db.from("coupons").select("*").eq("user_id", uid).order("created_at"); if (data) r2.data = data;
+    }
     if (r1.error) { st.loaded = false; return; } // 서버 설정(SQL) 전
     st.total = (r1.data || []).length;
     st.left = (r1.data || []).filter((r) => !r.coupon_id).length;
+    st.canRef = !!r7 && !r7.error && !r7.data; // 아직 추천인을 안 적은 새 회원
     st.coupons = r2.data || [];
     st.endsOn = (r3.data && r3.data.ends_on) || null;
     st.plan = (r3.data && r3.data.plan) || "coach"; // 모임 · 코칭 · 프라이빗 (서버 설정 전이면 코칭)
@@ -117,7 +126,7 @@
   const MAIL_FN = "dynamic-processor"; // 수파베이스에 올린 쿠폰 메일 함수 이름
   // 📧 쿠폰 메일 (서버 함수 coupon-mail 이 쿠폰 상태를 다시 확인하고 한 번만 보내요)
   const mail = (id, action) => db.functions.invoke(MAIL_FN, { body: { id, action } }).catch(() => {});
-  // 📅 매달 1일이 지나면 지난달 1등 쿠폰 (팔로워 1등은 바로 사용) — 하루 한 번만 확인
+  // 📅 매달 1일이 지나면 지난달 좋아요 1등 쿠폰 (운영자 승인 · 주간과 팔로워 1등은 혜택 없음) — 하루 한 번만 확인
   async function monthlyTick() {
     const k = "zone.tick." + today();
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch (e) { return; }
@@ -157,7 +166,7 @@
     if (error) { b.disabled = false; alert("신청하지 못했어요. 잠시 뒤 다시 시도해 주세요."); return; }
     if (data === "paid" || data === "free") {
       toast(MSG[data]);
-      if (TS.notifyOwner) TS.notifyOwner("[ZONE] 모임 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 이메일: (TS.auth.user && TS.auth.user.email) || "", 종류: label, 모임: `${when(m.starts_at)} · ${m.place}`, 방식: data === "paid" ? "유료 멤버" : "모임 멤버십 체험", 안내: "앱 → 나 → 운영자 · 다음 모임 일정에서 신청자 확인" });
+      if (TS.notifyOwner) TS.notifyOwner("[ZONE] 모임 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 이메일: (TS.auth.user && TS.auth.user.email) || "", 종류: label, 모임: `${when(m.starts_at)} · ${m.place}`, 방식: data === "paid" ? "유료 멤버" : "모임 멤버십 체험", 안내: "앱 → 나 → 멤버십 관리 → 다음 모임 일정에서 신청자 확인" });
       // 📧 이 신청으로 정원이 찼으면, 그 모임 신청자에게만 '정원 마감 · 자리 확정' 메일을 한 번 보내요 (서버가 꽉 찼는지·중복을 확인해요)
       db.functions.invoke(MAIL_FN, { body: { action: "meetupFull", id: m.id } }).catch(() => {});
     } else { b.disabled = false; alert(MSG[data] || "신청하지 못했어요."); return; }
@@ -243,7 +252,8 @@
         <section class="sh-c iv-c"><div class="iv-n"><span>무료까지<b>${st.left}<small>/${NEED}명</small></b></span><span>지금까지 ${st.total}명 초대</span></div>
           <div class="iv-st" role="img" aria-label="추천 ${st.left}/${NEED}명">${Array.from({ length: NEED }, (_, k) => `<i${k < st.left ? ' class="on"' : ""}></i>`).join("")}<u${st.left >= NEED ? ' class="on"' : ""}>${I("gift")}</u></div>
           <div class="iv-code"><span>내 추천 코드</span><b id="invCode">${esc(code)}</b></div></section>
-        <div class="iv-b"><button type="button" class="iv-k" id="invKakao">${KTALK}카카오톡으로 초대</button><button type="button" id="invCopy">${I("copy")}문구 복사</button></div>`;
+        <div class="iv-b"><button type="button" class="iv-k" id="invKakao">${KTALK}카카오톡으로 초대</button><button type="button" id="invCopy">${I("copy")}문구 복사</button></div>
+        ${st.canRef ? `<div class="sh-g">${`<button type="button" class="sh-r" id="ivRef">${I("people")}<span class="sh-l">추천인 코드 넣기<small>나를 초대한 친구의 코드 · 가입 후 ${REF_DAYS}일 안에</small></span><i class="sh-go">${I("chev")}</i></button>`}</div>` : ""}`;
     const mbK = `<span class="vc-k">${I("gem")}내 멤버십</span>`;
     const msHero = `<section class="vc mb">${member
       ? `${mbK}<b class="mb-t">${esc((TIERS[st.plan] || TIERS.coach).name)} 이용 중</b><div class="mb-d"><b>${daysLeft()}일 <small>남음</small></b><span>${esc(st.endsOn)}까지</span></div>`
@@ -275,6 +285,7 @@
     if ($("msOpen")) $("msOpen").onclick = () => openMemberInfo(rerender);
     document.querySelectorAll("[data-ivt]").forEach((b) => { b.onclick = () => { invTab = b.dataset.ivt; keepH("meInvDlg", rerender); }; });
     if ($("msCp")) $("msCp").onclick = () => { invTab = "cp"; $("applyDlg").close(); TS.openInvite("invite"); };
+    if ($("ivRef")) $("ivRef").onclick = () => openRef(rerender);
     if ($("cpCode")) $("cpCode").onclick = () => { $("meInvDlg").close(); openRedeem(); };
     if ($("admGifts")) $("admGifts").onclick = () => openAdminGifts(rerender);
     if ($("admMeet")) $("admMeet").onclick = () => openAdminMeetups(rerender);
@@ -373,7 +384,7 @@
   const REFUND = refund(`<li>결제 후 7일 안에, 아직 혜택(모임 · 피드백 · 통화)을 하나도 받지 않았다면 <b>전액 환불</b>해 드려요.</li>
             <li>혜택을 받기 시작한 뒤에는 이용한 날짜만큼 빼고 남은 날짜만큼 환불해 드려요 (낸 금액을 1개월은 30일, 12개월은 365일로 나눠 계산). 이미 참석한 모임이나 받은 통화 · 피드백은 환불되지 않아요.</li>
             <li>운영자 사정으로 모임이 취소되면 다음 달로 미루거나, 원하시면 그만큼 환불해 드려요.</li>
-            <li>무료 쿠폰(친구 초대 · 1등 혜택 · 운영자 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
+            <li>무료 쿠폰(친구 초대 · 월간 좋아요 1등 · 운영자 선물)으로 받은 멤버십은 환불 대상이 아니에요.</li>
             <li>쿠폰 · 상담 후 수동 결제로 시작한 멤버십은 <b>자동으로 연장되지 않아요</b> — 계속 이용하려면 다시 신청하시면 돼요. <b>카드 정기결제</b>로 등록한 경우에는 해지하기 전까지 매월 같은 금액이 <b>자동으로 결제 · 연장</b>되고, 앱 <b>멤버십</b> 화면에서 <b>언제든 해지</b>할 수 있어요 (해지하면 다음 결제일부터 청구되지 않고, 이미 결제한 기간은 그대로 이용해요).</li>`);
   // 신청서 넣기 + 코치 연락처(카톡 · 전화) 메일 + 운영자 알림. 메일이 안 가면 운영자에게만 예전 알림
   async function sendApply(plan, contact, name, y) {
@@ -384,7 +395,7 @@
     if (error) return { ok: false };
     let sent = false;
     try { const r = await db.functions.invoke(MAIL_FN, { body: { action: "apply", id: rq && rq.id } }); sent = !r.error && r.data && r.data.ok; } catch (e) { /* 아래로 */ }
-    if (!sent && TS.notifyOwner) TS.notifyOwner("[ZONE] 새 멤버십 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 멤버십: `${T.name}${y ? " 12개월" : ""}`, 이메일: contact, 안내: "앱 → 나 → 운영자 · 멤버십에서 확인" });
+    if (!sent && TS.notifyOwner) TS.notifyOwner("[ZONE] 새 멤버십 신청", { 닉네임: (TS.auth.member && TS.auth.member.nickname) || "", 멤버십: `${T.name}${y ? " 12개월" : ""}`, 이메일: contact, 안내: "앱 → 나 → 멤버십 관리에서 확인" });
     return { ok: true, sent };
   }
 
@@ -539,7 +550,7 @@
     const inp = d.querySelector("#rdCode"), b = d.querySelector("[data-rd]"), msg = (t) => { d.querySelector("#rdMsg").textContent = t || ""; };
     const letters = () => inp.value.replace(/[^A-Z]/g, "");
     const tidy = () => { // 문구째 붙여 넣어도 코드만 골라내고, 네 글자마다 줄표를 넣어요
-      const raw = inp.value; if (codeOk(raw) && /\d/.test(raw)) { msg("친구 추천 코드는 가입할 때 쓰는 코드예요"); return; }
+      const raw = inp.value; if (codeOk(raw) && /\d/.test(raw)) { msg("친구 추천 코드는 친구 초대 → 추천인 코드 넣기에 적어 주세요"); return; }
       const hit = raw.match(/[A-Za-z]{4}-[A-Za-z]{4}-[A-Za-z]{4}/), v = codeFmt((hit ? hit[0] : raw).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 12));
       if (v !== raw) inp.value = v; msg(""); b.disabled = letters().length !== 12;
     };
@@ -811,7 +822,26 @@
   }
 
   // ---------- 가입할 때 적은 추천인 코드 → 서버에 기록 (처음 로그인할 때 한 번) ----------
-  const MSG = { bad: "추천인 코드 모양이 맞지 않아요.", notfound: "추천인 코드를 찾지 못했어요.", self: "내 코드는 추천인으로 쓸 수 없어요.", late: "추천인 코드는 가입 후 7일 안에만 넣을 수 있어요." };
+  const MSG = { bad: "추천인 코드 모양이 맞지 않아요.", notfound: "추천인 코드를 찾지 못했어요.", self: "내 코드는 추천인으로 쓸 수 없어요.", late: "추천인 코드는 가입 후 7일 안에만 넣을 수 있어요.", already: "이미 추천인 코드를 등록했어요." };
+  // ✍️ 추천인 코드 넣기: 앱스토어 · 플레이스토어에서 받은 친구는 초대 링크의 코드가 앱까지 따라오지 못해요 → 나 → 친구 초대에서 직접 넣어요
+  function openRef(rerender) {
+    const d = TS.meSheet("refDlg", "추천인 코드 넣기", `<div class="ap rd"><b>친구에게 받은 코드를<br>입력해 주세요</b><input id="rfCode" type="text" lang="en" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="추천인 코드" placeholder="Z3F2A9C41" value="${esc(savedRef())}"><p id="rfMsg" role="status"></p></div>`,
+      `<div class="ap">${goBtn("data-rf", "추천인 코드 넣기")}<p class="ap-n">친구에게 초대 1명이 더해져요</p></div>`);
+    const inp = d.querySelector("#rfCode"), b = d.querySelector("[data-rf]"), msg = (t) => { d.querySelector("#rfMsg").textContent = t || ""; };
+    const tidy = () => { // 카톡 문구째 붙여 넣어도 코드만 골라내요
+      const hit = inp.value.toUpperCase().match(/Z[0-9A-F]{8}(?![0-9A-Z])/); const v = hit ? hit[0] : inp.value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 9);
+      if (v !== inp.value) inp.value = v; msg(""); b.disabled = !codeOk(v);
+    };
+    inp.oninput = (e) => { if (!e.isComposing) tidy(); }; inp.addEventListener("compositionend", tidy); tidy();
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !b.disabled) b.click(); };
+    b.onclick = async () => {
+      b.disabled = true; b.textContent = "확인하는 중…";
+      let data = null, error = null; try { ({ data, error } = await db.rpc("set_referrer", { code: inp.value })); } catch (e) { error = e; }
+      if (error || (data !== "ok" && data !== "already")) { b.textContent = "추천인 코드 넣기"; b.disabled = false; if (TS.haptic) TS.haptic("strong"); msg(error ? "지금은 등록하지 못했어요. 잠시 뒤 다시 해 주세요" : MSG[data] || MSG.notfound); return; }
+      try { localStorage.setItem("zone.refDone." + me(), "1"); localStorage.removeItem("zone.refCode"); } catch (e) { /* 무시 */ }
+      if (TS.haptic) TS.haptic("ok"); inp.blur(); st.canRef = false; d.close(); if (rerender) rerender(); toast(data === "ok" ? "추천인 코드가 등록됐어요. 함께 시작해요!" : MSG.already);
+    };
+  }
   let refBusy = false;
   async function applyPendingRef() {
     const u = TS.auth && TS.auth.user; if (!u || refBusy) return;

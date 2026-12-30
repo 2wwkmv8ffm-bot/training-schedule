@@ -199,7 +199,7 @@
     const a = e.target.closest && e.target.closest('a[target="_blank"][href]'), C = window.Capacitor, B = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Browser;
     if (!a || !B || !B.open || a.origin !== location.origin || !TS.winOk()) return; // 앱 위 창을 못 쓰는 예전 아이폰 앱은 원래대로 휴대폰 브라우저로
     e.preventDefault();
-    TS.openWin(a.href, { toolbarColor: "#24262b" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
+    TS.openWin(a.href.replace(/(#|$)/, (a.search ? "&" : "?") + "in=1$1"), { toolbarColor: "#24262b" }).then((ok) => { if (!ok) window.open(a.href, "_blank"); });
   });
 
   // 🏠 어느 화면에서든 홈으로 (기록 중인 GPS는 계속 측정돼요)
@@ -607,7 +607,7 @@
       ${TS.sessTop({ small: [U.slotOf(s), U.SPNAME[s.category] || s.category].filter(Boolean).join(" · "), race: /🏁/.test(s.title), name: U.bare(s) || s.title, done: s.completed, start,
         badge: n.z ? `<span class="zb" style="background:${ZC[n.z - 1]};color:${ZFG(n.z)}">Z${n.z}${n.tag ? " " + esc(n.tag) : ""}</span>` : "",
         dist: s.category === "사이클" ? "" : n.dist, time: s.duration_min ? s.duration_min + "분" : "", rpe: n.rpe, level: n.z ? "" : s.intensity,
-        bar: n.steps.length && !/🏁/.test(s.title) ? (window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride, graphBtn(s, n)) : graphBtn(s, n)) : "" })}
+        bar: n.steps.length && !/🏁/.test(s.title) ? (window.ZONE && window.ZONE.sessBar ? window.ZONE.sessBar(n.steps, s.category, n.z, n.ride, graphBtn(s, n), +s.duration_min || 0) : graphBtn(s, n)) : "" })}
       ${n.steps.length ? TS.stepTable(n.steps, n.z, s.category, n.dist) : ""}
       ${!n.steps.length && !n.point && !n.ride && s.notes && !/^\[자동 계획\]/.test(s.notes) ? `<p class="tl-p memo">${esc(s.notes)}</p>` : ""}
       ${n.point && !s.completed ? `<p class="tl-p">${esc(n.point)}</p>` : ""}
@@ -643,6 +643,8 @@
     const lab = (x) => { const t = String(Math.round(x.m)); return b.length > 1 && !x.rest && x.m >= 0.75 && px(x.m) >= t.length * 7 + 1 ? `<b>${t}</b>` : ""; };
     return `<div class="hm-gw" data-view="${esc(s.id)}" aria-hidden="true"><div class="hm-g">${Array.from({ length: top }, (_, k) => `<u data-z="Z${k + 1}" style="bottom:${(((k + 1) / top) * 100).toFixed(1)}%;--c:${ZC[k]}"></u>`).join("")}${TS.ui.barsHtml(b, lab)}</div><p${b.length > 1 ? "" : ' class="one"'}>${drill ? "드릴 포함 " : ""}총 ${over ? `약 ${Math.round(T)}` : dur}분</p></div>`;
   }
+  const HOME_WAIT = () => `<div class="dc-r rest"><span class="cx-ic">${ICO.again}</span><div class="dc-b"><span>이번 주 훈련을</span><b>불러오는 중이에요</b></div></div>`;
+  TS.homeWait = () => { const b = $("hMakePlan"), c = b && b.closest(".hm-c"); if (c) c.innerHTML = HOME_WAIT(); }; // 로그인 전에 그려 둔 '아직 계획이 없어요'를 바꿔요
   async function renderHome() {
     const seq = ++homeSeq, U = TS.ui;
     document.body.classList.toggle("guest", !(TS.auth && TS.auth.user)); // 로그아웃이면 종목·심박 존·레벨 기준표 숨김
@@ -693,6 +695,7 @@
         <div class="dc-a">${restS ? `<button type="button" data-view="${esc(restS.id)}">자세히</button>` : `<button type="button" data-hadd="${homeDay}">훈련 추가</button>`}${jBtn}</div>`;
     } else if (noLoad) hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.again}</span><div class="dc-b"><span>이번 주 훈련을</span><b>불러오지 못했어요</b></div></div>
         <div class="dc-a"><button type="button" class="primary" id="hAgain">다시 불러오기</button></div>`; // 계획이 있을 수도 있으니 '계획 만들기'를 권하지 않아요
+    else if (TS.pending()) hero = HOME_WAIT(); // 인터넷이 느려 로그인 확인이 늦을 때 (예전엔 '아직 계획이 없어요'로 보였어요)
     else hero = `<div class="dc-r rest"><span class="cx-ic">${ICO.plan}</span><div class="dc-b"><span>이번 주</span><b>아직 계획이 없어요</b></div></div>
         <div class="dc-a"><button type="button" class="primary" id="hMakePlan">자동 계획 만들기</button><button type="button" data-hadd="${homeDay}">직접 추가</button></div>`;
 
@@ -1320,7 +1323,7 @@
     const paintBle = () => {
       const box = $("devBle"); if (!box) return;
       if (!H || !H.supported) { // 블루투스 직접 연결은 지원 안 함 — 죽은 버튼 대신 안내 (아이폰은 Web Bluetooth 불가)
-        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p>${hasHealth ? "<p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p>" : ""}<p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘활동 → 시계 기록 가져오기’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
+        box.innerHTML = `<p>이 앱에서는 블루투스 심박 센서를 직접 연결하지 않아요.</p>${hasHealth ? "<p>· <b>애플워치·아이폰</b>: 심박은 아래 <b>애플 건강</b>에서 가져오세요.</p>" : ""}<p>· <b>가민·코로스·순토</b> 시계 기록은 <b>‘홈 → 시계 기록’</b>로 심박까지 함께 넣을 수 있어요.</p>`;
         return;
       }
       const on = H.status === "on", cur = H.current && H.current();
