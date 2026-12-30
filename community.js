@@ -1045,20 +1045,8 @@
     }
     return new Promise((ok) => { try { cv.toBlob((b) => ok(b), "image/jpeg", 0.92); } catch (e) { ok(null); } });
   }
-  function toast(msg) {
-    const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el);
-    setTimeout(() => el.remove(), 2800);
-  }
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
-      const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
-      let ok = false; try { ok = document.execCommand("copy"); } catch (x) { ok = false; } t.remove(); return ok;
-    }
-  }
-  function download(blob, name) {
-    const u = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000);
-  }
+  const toast = (msg) => TS.toast(msg, 2800);
+  const copy = (text) => TS.copy(text);
   async function openShare(p) {
     if (!p) return;
     let d = $("shareDlg");
@@ -1106,13 +1094,18 @@
           else { await copy(`${text}\n${url}`); hint("글과 링크를 복사했어요. 카카오톡 채팅방에 <b>붙여넣기</b> 하세요. (이미지는 '이미지 저장' 후 보내기)"); }
         } else if (k === "insta") {
           if (canFiles && await nativeShare(true)) hint("공유 목록에서 <b>Instagram</b>(스토리·피드)을 고르세요.");
-          else if (file) { download(file, file.name); await copy(text); hint("이미지를 저장했어요. 인스타그램 앱에서 <b>새 게시물·스토리 → 사진 선택</b>으로 올리세요. 글은 복사돼 있어요."); }
+          else if (file) { await TS.savePhoto(file); await copy(text); hint("이미지를 저장했어요. 인스타그램 앱에서 <b>새 게시물·스토리 → 사진 선택</b>으로 올리세요. 글은 복사돼 있어요."); }
         } else if (k === "fb") open(`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`);
         else if (k === "tw") open(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`);
         else if (k === "band") open(`https://band.us/plugin/share?body=${enc(`${text}\n${url}`)}&route=${enc(appUrl())}`);
         else if (k === "line") open(`https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(text)}`);
-        else if (k === "copy") { if (await copy(url)) toast("링크를 복사했어요"); }
-        else if (k === "save" && file) { download(file, file.name); toast("이미지를 저장했어요"); }
+        else if (k === "copy") { toast(await copy(url) ? "링크를 복사했어요" : "복사하지 못했어요"); }
+        else if (k === "save" && file) {
+          if (TS.OS === "ios") hint("열린 창에서 <b>이미지 저장</b>을 누르면 앨범에 들어가요.");
+          const r = await TS.savePhoto(file);
+          if (r === "album" || r === "file") toast(r === "album" ? "앨범에 저장했어요" : "이미지를 저장했어요");
+          else if (!r) toast("이미지를 저장하지 못했어요");
+        }
       };
     });
   }
@@ -1312,7 +1305,7 @@
       b.onmousedown = (e) => e.preventDefault();
       b.oncontextmenu = (e) => e.preventDefault();
     });
-    const ed = form.querySelector(".cmt-ed"), box2 = cmtBox(ed, () => form.requestSubmit()), MAXC = 470;
+    const ed = form.querySelector(".cmt-ed"), box2 = cmtBox(ed, () => { const b = form.querySelector("[type=submit]"); if (b) b.click(); }), MAXC = 470;
     form.querySelector(".cmt-in").onclick = (e) => { if (e.target !== ed) ed.focus(); };
     const put = (node, len) => { if (box2.text().length + len > MAXC) { toast("댓글이 너무 길어요"); return; } box2.add(node); };
     box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => put(document.createTextNode(b.dataset.emo), b.dataset.emo.length); });

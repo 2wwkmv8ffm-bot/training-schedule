@@ -65,6 +65,17 @@
     updateFab();
   });
 
+  // 🤖 안드로이드 앱의 뒤로 가기 버튼: 열린 창 → 이전 탭 순서로 닫고, 홈에서는 다른 앱처럼 앱을 내려요 (끄는 게 아니라서 운동 기록은 계속돼요)
+  if (TS.OS === "android") try {
+    const App = window.Capacitor.Plugins.App;
+    App.addListener("backButton", () => {
+      const ride = $("bgOv") && $("bgOv").classList.contains("show") && $("bgX"); // 라이딩 가이드는 ✕와 똑같이 (끝낼지 물어봐요)
+      if (ride && !document.querySelector("dialog[open]")) { ride.click(); return; }
+      if (document.querySelector("dialog[open]") || stack.length || (TS.currentTab && TS.currentTab() !== "home")) history.back();
+      else App.minimizeApp();
+    });
+  } catch (e) { /* 부품이 없는 앱은 예전처럼 */ }
+
   // ---------- '‹ 뒤로' 버튼 ----------
   const fab = document.createElement("button");
   fab.type = "button";

@@ -121,13 +121,13 @@
           <h3 style="text-align:center">위치 정보 사용 안내</h3>
           <ul class="rules-list">
             <li>ZONE은 <b>운동을 기록하는 동안에만</b> 위치(GPS)를 써서 거리·페이스·경로를 재요.</li>
-            ${TS.nativeGps ? "<li>기록 중에는 <b>화면이 꺼지거나 앱을 내려도</b> 위치를 계속 재요. 이때 알림창에 'ZONE 기록 중'이 보여요.</li>" : ""}
+            ${TS.nativeGps ? "<li>기록 중에는 <b>화면이 꺼지거나 앱을 내려도</b> 위치를 계속 재요. " + (TS.OS === "ios" ? "이때 화면 위쪽에 파란 위치 표시가 떠요." : "이때 알림창에 'ZONE 기록 중'이 보여요.") + "</li>" : ""}
             <li>기록을 끝내면 위치 사용도 멈춰요. 다른 때에는 위치를 쓰지 않아요.</li>
             <li>기록한 경로는 내 기록에 저장되고, 고른 공개 범위(전체·나만)에 따라 다른 사람에게 보일 수 있어요.</li>
           </ul>
           <p class="hint" style="margin:0 0 12px">다음 화면에서 휴대폰이 위치 권한을 물으면 '앱 사용 중 허용'을 눌러 주세요. 자세한 내용은 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 있어요.</p>
           <button type="button" class="primary" id="lcOk" style="width:100%">동의하고 계속</button></div></div>`;
-      const go = () => { try { localStorage.setItem("zone.locOk", new Date().toISOString()); } catch (e) { /* 무시 */ } { const A = TS.auth || {}, c = A.consent && A.consent(); if (c && !c.location) A.setConsent("location", true).catch(() => {}); } renderReady(); startWatch(); };
+      const go = () => { try { localStorage.setItem("zone.locOk", new Date().toISOString()); } catch (e) { /* 무시 */ } { const A = TS.auth || {}, c = A.consent && A.consent(); if (c && !c.location) A.setConsent("location", true).catch(() => {}); } renderReady(); askNoti().then(() => { if (st && st.status === "ready") startWatch(); }); };
       $("lcOk").onclick = go;
       $("lcX").onclick = () => { st = null; hide(); };
       return;
@@ -135,6 +135,11 @@
     renderReady();
     startWatch();
   };
+  // 🔔 안드로이드 13부터는 알림을 허용해야 'ZONE 기록 중' 표시가 보여요 (안 해도 기록은 돼요) → 처음 한 번만 물어봐요. 위치 창과 겹치지 않게 끝난 뒤에 GPS를 켜요
+  async function askNoti() {
+    const N = TS.OS === "android" && CAP.Plugins && CAP.Plugins.LocalNotifications;
+    if (N) try { if (((await N.checkPermissions()) || {}).display === "prompt") await N.requestPermissions(); } catch (e) { /* 무시 */ }
+  }
   TS.isRecording = () => !!(st && (st.status === "running" || st.status === "paused"));
   function show() { ov.classList.add("show"); document.body.style.overflow = "hidden"; }
   function hide() { ov.classList.remove("show"); document.body.style.overflow = ""; }
@@ -181,7 +186,7 @@
           setGps("err", err.code === "NOT_AUTHORIZED" ? "위치 권한이 꺼져 있어 거리·경로를 잴 수 없어요. 원하시면 휴대폰 설정에서 ZONE 위치 권한을 켜 주세요." : "GPS 신호 찾는 중…");
           return;
         }
-        if (loc) onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } });
+        if (loc) onPos({ timestamp: loc.time, coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } });
       });
       if (w && typeof w.then === "function") w.then(got, () => {}); else got(w); // 앱에서는 번호를 바로 돌려줘요 (기다리는 약속이 아니에요 — .then을 바로 부르면 오류가 나고 GPS가 안 꺼져요)
       return;
@@ -207,32 +212,50 @@
     st.fix = { lat, lng, accuracy };
     const lv = accuracy <= 20 ? "ok" : accuracy <= 40 ? "mid" : "bad";
     setGps(lv, `GPS ${lv === "ok" ? "좋음" : lv === "mid" ? "보통" : "약함"} (±${Math.round(accuracy)}m)`);
-    if (st.status !== "running" || accuracy > 40) return;
-    addPoint(lat, lng);
+    const at = measuredAt(pos.timestamp);
+    if (accuracy > 40) return;
+    // 잰 순간이 몇 초째였는지. 시작·'계속' 전에 잰 것과, 멈춘 뒤에 잰 것은 넣지 않아요
+    if (st.status === "running") { if (at >= st.lastResume) addPoint(lat, lng, (st.acc + at - st.lastResume) / 1000, Date.now() - at > 15000); }
+    else if (st.status === "paused" && st.pausedAt && at >= st.lastResume && at < st.pausedAt) addPoint(lat, lng, (st.acc - (st.pausedAt - at)) / 1000, true);
   }
-  function addPoint(lat, lng) {
-    const t = elapsed() / 1000;
+  // 📍 안드로이드는 화면이 꺼진 동안 잰 위치를 모아 뒀다가 한꺼번에 줄 때가 있어요. '받은 시각'으로 세면 1초에 몇 km를 간 셈이라 전부 버려져서 거리가 모자랐어요
+  //    → '잰 시각'으로 세요. (위성 시계와 휴대폰 시계가 조금 달라서, 가장 빨리 온 것을 기준으로 얼마나 늦었는지 봐요)
+  function measuredAt(ts) {
+    const now = Date.now();
+    if (!(ts > 0)) return now;
+    const gap = now - ts;
+    st.skew = st.skew == null ? gap : Math.min(st.skew, gap);
+    const late = gap - st.skew, L0 = st.lateFrom;
+    if (late <= 1500) { st.lateFrom = null; return now; }
+    if (!L0) st.lateFrom = { at: now, late };
+    else if (now - L0.at > 10000) { // 모아 둔 것이면 금방 다 와요. 10초 넘게 똑같이 늦으면 시계가 바뀐 것 → 기준을 새로 잡아요 (이상한 시각 하나 때문에 기록이 멈추지 않게)
+      if (Math.abs(late - L0.late) < 3000) { st.skew = gap; st.lateFrom = null; return now; }
+      st.lateFrom = { at: now, late };
+    }
+    return now - late;
+  }
+  function addPoint(lat, lng, at, late) {
     const last = st.points[st.points.length - 1];
+    const t = Math.max(at == null ? elapsed() / 1000 : at, last ? last[2] : 0);
     let d = 0;
     if (last && !st.gap) {
       d = hav(last[0], last[1], lat, lng);
       if (d < 3) return; // 제자리 흔들림 무시
       const maxV = st.sport === "bike" || st.sport === "tri" ? 25 : st.sport === "walk" ? 4 : 12;
-      const dt = t - last[2];
-      if (dt > 0 && d / dt > maxV) return; // 순간이동(튀는 값) 무시
+      if (d / Math.max(t - last[2], 0.1) > maxV) return; // 순간이동(튀는 값) 무시
     }
     st.gap = false;
     st.dist += d;
-    st.points.push([+lat.toFixed(6), +lng.toFixed(6), +t.toFixed(1), (TS.HR && TS.HR.current()) || null]);
+    st.points.push([+lat.toFixed(6), +lng.toFixed(6), +t.toFixed(1), (!late && TS.HR && TS.HR.current()) || null]);
     st.cum.push(st.dist);
-    stepPlan(); // 화면이 꺼져 있어도 구간이 넘어가게
+    stepPlan(t, late); // 화면이 꺼져 있어도 구간이 넘어가게
     saveDraft();
     while (st.dist >= st.nextSplit) {
       const prevT = st.splits.reduce((a, s) => a + s.sec, 0);
       const sp = { km: st.nextSplit / 1000, sec: Math.round(t - prevT) };
       st.splits.push(sp);
       st.nextSplit += splitUnit();
-      announce(sp);
+      if (!late) announce(sp); // 늦게 한꺼번에 온 것은 진동을 줄줄이 울리지 않아요
     }
   }
   function announce(sp) {
@@ -350,15 +373,15 @@
     </div>`;
   }
   // 지금 구간이 끝났으면 다음으로 (시간 구간은 시간, 거리 구간은 GPS 거리로)
-  function stepPlan() {
+  function stepPlan(at, quiet) {
     const p = P(); if (!p || p.over || st.status !== "running") return;
-    const t = elapsed() / 1000, was = p.i;
+    const t = at == null ? elapsed() / 1000 : at, was = p.i;
     while (!p.over) {
       const q = p.segs[p.i];
       if (q.mt) { if (st.dist - p.d0 < q.mt) break; p.d0 += q.mt; p.t0 = t; } else { if (t - p.t0 < q.sec) break; p.t0 += q.sec; p.d0 = st.dist; }
       if (p.i === p.segs.length - 1) p.over = true; else p.i++;
     }
-    if ((p.i !== was || p.over) && TS.buzz) TS.buzz(p.over ? [300, 150, 300, 150, 300] : p.segs[p.i].lv >= 3 ? [250, 100, 250] : 250);
+    if ((p.i !== was || p.over) && !quiet && TS.buzz) TS.buzz(p.over ? [300, 150, 300, 150, 300] : p.segs[p.i].lv >= 3 ? [250, 100, 250] : 250);
   }
   function goSeg(i) { const p = P(); if (!p || i < 0 || i >= p.segs.length) return; p.over = false; p.i = i; p.t0 = elapsed() / 1000; p.d0 = st.dist; if (TS.buzz) TS.buzz(80); paintPlan(); }
   function paintPlan() {
@@ -566,7 +589,8 @@
   }
   TS.lapsHtml = lapsHtml;
   function pause() {
-    st.acc += Date.now() - st.lastResume;
+    st.pausedAt = Date.now();
+    st.acc += st.pausedAt - st.lastResume;
     st.status = "paused";
     speak("일시정지");
     renderLive();

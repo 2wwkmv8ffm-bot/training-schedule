@@ -142,7 +142,7 @@
     const c = d.querySelector("[data-ercp]");
     if (c) c.onclick = async () => {
       const s = `ZONE 앱 오류 ${L.length}건\n\n` + L.map((r, i) => `${i + 1}) ${head(r)} [${r.kind}] ${r.people}명 ${r.hits}번 · ${r.scr} · ${r.dev} · 버전 ${r.ver} · ${when(r.last_at)}\n${r.msg}\n${r.spot}`).join("\n\n");
-      try { await navigator.clipboard.writeText(s); c.textContent = "복사했어요 · Claude에게 붙여 넣어 주세요"; } catch (e) { if (navigator.share) navigator.share({ text: s }).catch(() => {}); else c.textContent = "복사하지 못했어요"; }
+      try { if (!await window.TS.copy(s)) throw new Error("copy"); c.textContent = "복사했어요 · Claude에게 붙여 넣어 주세요"; } catch (e) { if (navigator.share) navigator.share({ text: s }).catch(() => {}); else c.textContent = "복사하지 못했어요"; }
       setTimeout(() => { c.textContent = "모두 복사하기"; }, 2600);
     };
   }

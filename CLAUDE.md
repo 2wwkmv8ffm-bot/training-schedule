@@ -17,7 +17,7 @@
 - 모양(index.html 맨 끝 "💎 그래파이트" 묶음): 카드만 `--card`(위가 살짝 밝은 그라데이션)·`--edge`(윗면 가는 빛), 탭바만 유리 느낌. **버튼·동그라미 아이콘·강도 막대는 한 가지 색으로 평평하게**(그림자·그라데이션·윗빛 없음, 사용자 결정), 누를 때만 작아지고 어두워짐. 새 카드 종류를 만들면 그 묶음의 목록에 이름을 더할 것.
 - 강도 색 Z1~Z5: `#6ea8f7 #36b374 #eabf4a #ee8a42 #dd4a62`(zones.js가 원본, index.html `--z1~5`·bikelib.js `PZ`·각 파일의 예비 값도 같게). 자세히 화면 번호 동그라미는 흰 숫자가 보이게 조금 진한 색(steps.js `DOT`). 링 색은 app.js `SPCOL`.
 - 예외: 켤 때 화면 `#boot`와 맨 위 `<style>`은 앱 시작 그림(`native/splash.png`, #2a2f3a)과 같은 색에서 시작해 0.7초 동안 새 바탕으로 어두워짐(`bootDk`). 시작 그림을 새로 만들기 전에는 바꾸지 않음.
-- 안드로이드 시계 줄·버튼 줄 색은 앱 안(MainActivity.java `darkBars()`)에 있음. 출시본(1.0, 519066)은 예전 색이라 index.html `html.bar-old`가 화면 끝을 그 색으로 이어 줌. 다음 빌드부터는 새 색 + 이름표 `ZoneShell/3`이라 저절로 꺼짐.
+- 안드로이드 시계 줄·버튼 줄 색은 앱 안(MainActivity.java `darkBars()`)에 있음. 출시본(1.0, 519066)은 예전 색이라 index.html `html.bar-old`가 화면 끝을 그 색으로 이어 줌. 다음 빌드부터는 새 색 + 이름표 `ZoneShell/4`(3 이상)라 저절로 꺼짐.
 
 ## 파일 지도
 - `index.html` (~2000줄): 전체 마크업 + `<style>` 전부 + 하단에 `<script src="x.js?v=...">`. 홈 `.app`/`.top`(sticky, `top:var(--safe-top)`), `--safe-top=env(safe-area-inset-top)`.
@@ -95,6 +95,13 @@
 - ⚠️ **앱 부품의 답이 모두 Promise는 아님**: 휴대폰 앱이 넣어 주는 `Capacitor.Plugins`에서 GPS `BackgroundGeolocation.addWatcher`는 **번호(글자)를 바로** 돌려줌(설명서의 `.then`은 다른 방식일 때 얘기). `.then`을 바로 불러 아이폰·안드로이드 모두 오류가 나고 **기록을 끝내도 GPS가 안 꺼졌음**(12/30 고침, tracker.js `got`·`bgOff`, 번호는 `zone.bgWatch`에도 적어 두고 앱을 열 때 남은 것을 끔). 부품을 새로 쓰면 흉내 낸 것 말고 `@capacitor/ios`의 진짜 `native-bridge.js`로 시험할 것.
 - **1등 무료 혜택은 월간 좋아요 1등만**(사용자 결정 12/30): 주간 좋아요 1등·팔로워 1등은 배지만. 서버 schema_month_like_only.sql(`zone_monthly_tick`·`zone_like_champs`), schema_launch_fix.sql 등을 다시 실행하면 이것도 이어서 실행.
 - 짧은 클래스 이름(`.dn`·`.xs`처럼)을 혼자 쓰는 CSS는 만들지 않음: 다른 화면의 상태 표시(`.cx-ic.dn` 등)와 겹쳐 모양이 깨진 적이 있음. 앞에 묶음 이름을 붙일 것(`.wz-dn`).
+
+- **아이폰·안드로이드 차이 맞추는 곳**(12/30): app.js `TS.OS`("ios"·"android"·웹은 "")·`TS.copy(글)`(복사, 창 안에서도 됨)·`TS.savePhoto(파일)`(안드로이드는 앨범 Pictures/ZONE, 아이폰은 공유창). 앱에서는 `<a download>`가 안 되니 직접 쓰지 말 것. 짧은 알림은 `TS.toast`(창 뒤에 가려지지 않게).
+  - GPS는 **받은 시각이 아니라 잰 시각**으로 셈(tracker.js `measuredAt()`): 안드로이드가 화면 꺼진 동안의 위치를 한꺼번에 주면 전부 버려졌음(1.92km → 0.06km). 화면이 5분 넘게 꺼져도 위치가 오게 하려면 `useLegacyBridge: true`(capacitor.config.json, 부품 설명서)가 든 **새 안드로이드 빌드**가 있어야 함.
+  - 안드로이드 뒤로 가기는 nav.js `backButton`: 창 → 이전 탭 → 홈에서는 앱 내리기(`minimizeApp`, 끄지 않음).
+  - 카톡 초대·선물 보내기: 카카오 도구는 안드로이드에서 `intent:` 주소를 쓰는데 이름표 `ZoneShell/4`(MainActivity.java `openOther()`)가 없는 앱은 못 열어서 invite.js `talkOk()`가 공유창으로 보냄.
+  - 안드로이드 앱의 파일 칸은 `accept`를 뺌(.fit을 못 골랐음), 이름에 확장자가 없는 파일은 garmin.js `endOf()`가 속을 보고 알아냄.
+  - 아이폰은 글자 16px보다 작은 입력칸을 누르면 화면이 확대됨 → 새 입력칸은 16px 이상으로. 글꼴이 늦게 오면 홈·계획을 다시 맞춤(`loadingdone`).
 
 ## 캐시 규칙 (꼭 지킬 것)
 `sw.js`가 `?v=` 파일을 cache-first로 캐싱 → **JS 파일을 고치면 index.html의 그 파일 `?v=` 숫자를 꼭 올릴 것** (예: `auth.js?v=YYYYMMDDHHMM`). 안 올리면 사용자 기기에 안 반영됨.

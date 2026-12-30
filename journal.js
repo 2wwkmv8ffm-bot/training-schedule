@@ -143,7 +143,7 @@
     draw();
     if (!d.open) d.showModal();
   }
-  function toast(msg) { const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+  const toast = (msg) => TS.toast(msg);
 
   // ---------- 홈·달력에 붙는 작은 카드 ----------
   function summary(e) {
