@@ -92,6 +92,8 @@
 - **강도별 분의 합 = 총 시간**: zones.js `sessBar(…, total)`이 남는 몇 분(8분까지)을 Z1에 더함. FTP·5K 테스트도 적힌 단계를 더하면 총 시간과 같게(engine.js). 고치면 훈련 글이 바뀌니 `PLAN_V`를 올림(지금 15).
 - 창 이름(화면 읽어주기)은 index.html의 showModal 고친 부분이 제목에서 저절로 붙임. 제목이 없는 창은 `aria-label`을 직접 적음.
 - 앱 안에서 여는 우리 페이지(약관·개인정보)는 주소에 `?in=1`이 붙고, 그러면 '돌아가기' 링크를 숨김.
+- ⚠️ **앱 부품의 답이 모두 Promise는 아님**: 휴대폰 앱이 넣어 주는 `Capacitor.Plugins`에서 GPS `BackgroundGeolocation.addWatcher`는 **번호(글자)를 바로** 돌려줌(설명서의 `.then`은 다른 방식일 때 얘기). `.then`을 바로 불러 아이폰·안드로이드 모두 오류가 나고 **기록을 끝내도 GPS가 안 꺼졌음**(12/30 고침, tracker.js `got`·`bgOff`, 번호는 `zone.bgWatch`에도 적어 두고 앱을 열 때 남은 것을 끔). 부품을 새로 쓰면 흉내 낸 것 말고 `@capacitor/ios`의 진짜 `native-bridge.js`로 시험할 것.
+- **1등 무료 혜택은 월간 좋아요 1등만**(사용자 결정 12/30): 주간 좋아요 1등·팔로워 1등은 배지만. 서버 schema_month_like_only.sql(`zone_monthly_tick`·`zone_like_champs`), schema_launch_fix.sql 등을 다시 실행하면 이것도 이어서 실행.
 - 짧은 클래스 이름(`.dn`·`.xs`처럼)을 혼자 쓰는 CSS는 만들지 않음: 다른 화면의 상태 표시(`.cx-ic.dn` 등)와 겹쳐 모양이 깨진 적이 있음. 앞에 묶음 이름을 붙일 것(`.wz-dn`).
 
 ## 캐시 규칙 (꼭 지킬 것)
