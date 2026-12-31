@@ -17,7 +17,7 @@
 - 모양(index.html 맨 끝 "💎 그래파이트" 묶음): 카드만 `--card`(위가 살짝 밝은 그라데이션)·`--edge`(윗면 가는 빛), 탭바만 유리 느낌. **버튼·동그라미 아이콘·강도 막대는 한 가지 색으로 평평하게**(그림자·그라데이션·윗빛 없음, 사용자 결정), 누를 때만 작아지고 어두워짐. 새 카드 종류를 만들면 그 묶음의 목록에 이름을 더할 것.
 - 강도 색 Z1~Z5: `#6ea8f7 #36b374 #eabf4a #ee8a42 #dd4a62`(zones.js가 원본, index.html `--z1~5`·bikelib.js `PZ`·각 파일의 예비 값도 같게). 자세히 화면 번호 동그라미는 흰 숫자가 보이게 조금 진한 색(steps.js `DOT`). 링 색은 app.js `SPCOL`.
 - 예외: 켤 때 화면 `#boot`와 맨 위 `<style>`은 앱 시작 그림(`native/splash.png`, #2a2f3a)과 같은 색에서 시작해 0.7초 동안 새 바탕으로 어두워짐(`bootDk`). 시작 그림을 새로 만들기 전에는 바꾸지 않음.
-- 안드로이드 시계 줄·버튼 줄 색은 앱 안(MainActivity.java `darkBars()`)에 있음. 출시본(1.0, 519066)은 예전 색이라 index.html `html.bar-old`가 화면 끝을 그 색으로 이어 줌. 다음 빌드부터는 새 색 + 이름표 `ZoneShell/3`이라 저절로 꺼짐.
+- 안드로이드 시계 줄·버튼 줄 색은 앱 안(MainActivity.java `darkBars()`)에 있음. 출시본(1.0, 519066)은 예전 색이라 index.html `html.bar-old`가 화면 끝을 그 색으로 이어 줌. 다음 빌드부터는 새 색 + 이름표 `ZoneShell/4`(3 이상)라 저절로 꺼짐.
 
 ## 파일 지도
 - `index.html` (~2000줄): 전체 마크업 + `<style>` 전부 + 하단에 `<script src="x.js?v=...">`. 홈 `.app`/`.top`(sticky, `top:var(--safe-top)`), `--safe-top=env(safe-area-inset-top)`.
@@ -41,6 +41,7 @@
 - 나 탭 'ZONE 멤버십' 묶음(플랜핏 방식): 멤버십 시작하기 · 멤버십 선물하기 · 선물권 등록하기 · 친구 초대(초대하기/쿠폰함) + 운영자만 '멤버십 관리'. 결제 창은 invite.js `openPay(gift)` 하나를 내 것·선물이 같이 씀(아래 고정 버튼은 `meSheet()`의 4번째 값 `foot`). 선물권 흐름: 결제했어요(`gift_buy`) → 운영자 입금 확인(`admin_gift_confirm`, 이때 코드 12자리가 생김) → 산 사람이 관리하기에서 카톡 보내기 → 받은 사람 `openRedeem()`(`gift_redeem`)로 바로 시작. 서버는 schema_gift_code.sql(실행 전에는 선물하기가 '열 수 없어요'로 막힘), 메일은 coupon-mail `gift`, 받는 사람 페이지는 invite.html`?g=코드`. 선물은 코칭·모임의 1개월권·12개월권. **12개월 가격**(내 멤버십·선물 공통)은 invite.js `TIERS`의 `year` = 모임 758,400 · 코칭 950,400 · 프라이빗 1,791,000원(20%·20%·25% 할인)이고 coupon-mail `PLANS`와 같게. 서버는 `gift_buy(p, payer_name, m)`, `membership_requests.months`, `admin_grant_plan(target, p, m)`(전부 schema_gift_code.sql).
 - 사진 올리기 전 '사진 맞추기'는 crop.js `TS.crop.edit(사진들, 번호)`(글·공지 공용, 스토리·동영상은 안 거침): 틀 밖은 어둡게, 끌기·두 손가락·막대로 크기, 모양 3개(세로 4:5·정사각·가로 4:3, 글 하나에 하나). 많이 잘리는 사진은 처음부터 '전체 보이기'(빈 곳은 흐린 사진). 고른 모양은 파일 이름 끝 `_r45.jpg`·`_r11.jpg`·`_r43.jpg`에 적히고 피드가 `TS.crop.shapeOf()`로 읽음(없으면 정사각). 예전에 올린 길쭉한 사진은 `.slide.fit`으로 전체가 보임. CSS `.cr-*`.
 - **커뮤니티 모양 = Planfit 참고**(사용자 요청 12/29: 사진이 꽉 차 보이게): 위쪽은 원 없는 선 아이콘 + 글자 탭(팔로잉·인기·공지, 파란 밑줄 = `#comTabs .seg-pill`). **인기**·프로필 글은 community.js `wall()`이 사진 모양(`TS.crop.shapeOf`)대로 크기가 다른 두 줄로 놓음(칸은 `gridCell()`: 사진 → 글 두 줄 → 하트·댓글, 이름은 눌러서 여는 글에만). **팔로잉**은 회색 상자 없이 사진이 화면 끝까지, 순서는 이름 → 사진 → 글 → 운동 숫자 → 하트(공지만 글이 먼저). 탭을 바꿀 땐 제목·탭은 그대로 두고 `.ct-panel`만 새로 그리고, 늦게 온 이전 탭 글은 `late()`가 버림.
+- **불러오는 중 그림은 꼭 필요할 때만**(사용자 요청 12/31): 이미 받아 둔 커뮤니티 탭은 community.js `keptTab()`이 바로 보여 주고(`kept`, 공지는 들어올 때 받아 둔 것) 새 글은 뒤에서 확인해서 달라졌을 때만 바꿈. 탭만 바꿀 땐 `swap = true`로 `render()`를 부르고, 글을 올리거나 지우거나 차단했을 땐 그냥 `render()`(받아 둔 것을 버림). 처음 여는 탭도 0.35초 안에 끝나면 그림이 안 보임(`.ld` 애니메이션의 기다리는 시간).
 - 커뮤니티 추천 회원 줄은 community.js `loadRec()`·`recHtml()`(글 두 개 다음, CSS `.rec*`), 사진 오른쪽 위 ZONE은 `zMark()`(사진 파일은 안 바꾸고 위에 얹음, 글자 모양은 CSS `.zmk`의 그림 하나 = **흰색 · 둥근 글자 · 작게**, 사용자 결정, 사진 맞추기 화면도 같은 것).
 - 댓글창은 community.js `toggleComments()`: 이모티콘 줄과 입력칸은 항상 맨 아래(CSS `.cm-foot`). 이모티콘(`EMO` 4개 + 직접 그린 `ZEMO` 3개 + 오른쪽 끝 종목 3개)은 누르면 자판 없이 **쓰는 칸에 그림으로 들어가고, '게시'를 눌러야 올라감**(사용자 결정). 쓰는 칸은 `cmtBox()`(contenteditable, 그림은 `<img data-t="저장할 글자">`, 세 줄까지 늘어남, CSS `.cmt-ed`). 직접 그린 것은 댓글에 `:수영가자:` `:라이딩:` `:영혼가출:` 글자로 저장되고 `spText()`가 그림으로 바꿔 보여주니 이 글자는 바꾸지 않음.
 - 안드로이드에서 '앨범'이 사진 선택창으로 열리는 건 native/MainActivity.java(사진·동영상만 받는 `<input type="file">`이면 앨범, `capture`나 확장자가 적힌 칸은 원래대로). patch-android.js가 복사함 → **안드로이드 빌드를 새로 해야** 반영.
@@ -57,7 +58,7 @@
 - 운동 기록 화면(tracker.js `renderLive()`, CSS `.live-*`): 큰 거리 숫자는 100km를 넘어도 한 줄(`.lg`), 랩·일시정지 버튼은 늘 화면 안(자리가 모자라면 구간 기록 줄 수를 줄임).
 - 달리기 스케줄이 있는 날 기록 화면은 세 장(① 스케줄 → ② 기록 → ③ 랩, 옆으로 넘김). 구간은 tracker.js `runPlan()`이 훈련 글을 graph.js로 나눠 만들고(시간 구간은 시간, 거리 구간은 `mt` 거리로 저절로 넘어감, MAF는 속도 대신 심박), `stepPlan()`이 넘기고 `paintPlan()`이 그림. 훈련을 안 고르고 '기록 시작'을 눌러도 오늘 달리기가 있으면 저절로 붙음(`attachToday`, 빼기 버튼 있음). 스케줄이 없으면 예전 두 장. 자전거 가이드와 같은 모양은 `TS.guideCss()` 하나, 달리기만의 것은 index.html "🏃 달리기 스케줄" 묶음. 컴퓨터에서 `?demo`면 가짜 GPS.
 - **안드로이드 빌드도 Codemagic**(codemagic.yaml `android-play`): 안드로이드 프로젝트는 빌드할 때마다 새로 만들고, patch-android.js가 아이콘·권한·타겟 SDK 36·최소 SDK 24(안드로이드 7.0, 구글 '자동 보호'가 24 미만은 안 받음)·버전 번호(시간으로 저절로 커짐)·서명 설정을 넣음. 서명 열쇠는 Codemagic에만 `zone_upload_key` 이름으로 있고 저장소에는 없음. 결과는 Artifacts의 `ZONE-1.0-버전번호.aab`(플레이 콘솔에 직접 올림, 사용자 PC의 `ZONE.aab` 1MB는 11월 옛 파일). 안드로이드 15부터 화면 끝까지 그려지는 건 MainActivity.java `darkBars()`가 시계·버튼·자판만큼 안쪽으로 띄워 처리함.
-- **아이폰 · 안드로이드는 똑같이**: 화면은 둘 다 실제 사이트 하나를 보여 줌. 앱 껍데기 설정을 바꿀 땐 patch-ios.js와 patch-android.js를 **같이** 고치고 두 앱을 같은 날 새로 만듦(보이는 버전 1.0도 같게). 껍데기에서 맞춰 둔 것: 세로 화면만, 두 손가락 확대, 글자 크기(안드로이드 `setTextZoom(100)`), 공유창(안드로이드는 `navigator.share`가 없어서 app.js 맨 위가 `@capacitor/share`로 이어 줌), 약관은 앱 위 창(`@capacitor/browser`), 켤 때 인터넷이 없으면 offline.html. 일부러 다른 것: 애플 로그인(아이폰만). ⚠️ 애플 건강은 코드(health.js)만 있고 **지금 아이폰 앱에는 부품이 없음** → 화면은 `TS.health.available()`일 때만 보이고, 스토어 설명에도 적지 않음(넣으려면 부품 + 권한 + 새 빌드 + 심사).
+- **아이폰 · 안드로이드는 똑같이**: 화면은 둘 다 실제 사이트 하나를 보여 줌. 앱 껍데기 설정을 바꿀 땐 patch-ios.js와 patch-android.js를 **같이** 고치고 두 앱을 같은 날 새로 만듦(보이는 버전 1.0도 같게). 껍데기에서 맞춰 둔 것: 세로 화면만, 두 손가락 확대, 글자 크기(안드로이드 `setTextZoom(100)`), 공유창(안드로이드는 `navigator.share`가 없어서 app.js 맨 위가 `@capacitor/share`로 이어 줌), 약관은 앱 위 창(`@capacitor/browser`), 켤 때 인터넷이 없으면 offline.html. 일부러 다른 것: 애플 로그인(아이폰만). ⚠️ 애플 건강은 **앱에 없음**(코드는 `tools/later/health.js`에 보관, 앱에 안 들어감). 쓰지 않는 권한 문구(NSHealth…·NSBluetooth…)를 patch-ios.js에 넣지 않음: 문구만 남아 있던 탓에 12/31 애플 심사에서 돌려보냄(2.5.1). codemagic.yaml이 빌드 뒤 `native/check-ipa.py`로 흔적이 있으면 멈춤. 나중에 넣을 땐 부품 + 권한 + 화면 표시 + 개인정보처리방침 + 이 검사 고치기를 한꺼번에.
 - **두 휴대폰에서 같은 계정**: 프로필은 서버 것이 먼저(profile.js `pullProfile()`, 인터넷이 없을 때 고친 것만 `zone.profUnsent`로 남았다가 올라감). 앱을 열었다고 달력을 다시 쓰지 않음(`setProfile(p, true)`), 달력을 바꿀 땐 새 훈련을 넣은 **뒤에** 옛 것을 지움. 몇 주치를 넣었는지는 프로필 `calWeeks`. 앱으로 돌아오면 hub.js `refreshAll()`이 프로필·달력·일지를 새로 받음. 설명 수준·공개 범위는 계정에 저장(auth.js `setPref()`), 진동·확대·알림은 휴대폰마다 따로.
 - **새 버전 자동 적용**: 앱으로 돌아올 때 hub.js `checkNew()`가 index.html의 `?v=`가 달라졌는지 보고 새로 엶. 기록 중·라이딩 가이드·문진표·결제·글쓰기 중에는 `busyNow()`가 막음 → 끊기면 안 되는 새 창을 만들면 여기에도 넣을 것. 주소를 정리할 땐 `location.pathname` 대신 `ZONE_HOME`(아이폰은 첫 주소로 시작하지 않으면 사파리로 나감).
 - 앱스토어 그림은 `tools/store/`(README에 순서와 크기).
@@ -95,6 +96,13 @@
 - ⚠️ **앱 부품의 답이 모두 Promise는 아님**: 휴대폰 앱이 넣어 주는 `Capacitor.Plugins`에서 GPS `BackgroundGeolocation.addWatcher`는 **번호(글자)를 바로** 돌려줌(설명서의 `.then`은 다른 방식일 때 얘기). `.then`을 바로 불러 아이폰·안드로이드 모두 오류가 나고 **기록을 끝내도 GPS가 안 꺼졌음**(12/30 고침, tracker.js `got`·`bgOff`, 번호는 `zone.bgWatch`에도 적어 두고 앱을 열 때 남은 것을 끔). 부품을 새로 쓰면 흉내 낸 것 말고 `@capacitor/ios`의 진짜 `native-bridge.js`로 시험할 것.
 - **1등 무료 혜택은 월간 좋아요 1등만**(사용자 결정 12/30): 주간 좋아요 1등·팔로워 1등은 배지만. 서버 schema_month_like_only.sql(`zone_monthly_tick`·`zone_like_champs`), schema_launch_fix.sql 등을 다시 실행하면 이것도 이어서 실행.
 - 짧은 클래스 이름(`.dn`·`.xs`처럼)을 혼자 쓰는 CSS는 만들지 않음: 다른 화면의 상태 표시(`.cx-ic.dn` 등)와 겹쳐 모양이 깨진 적이 있음. 앞에 묶음 이름을 붙일 것(`.wz-dn`).
+
+- **아이폰·안드로이드 차이 맞추는 곳**(12/30): app.js `TS.OS`("ios"·"android"·웹은 "")·`TS.copy(글)`(복사, 창 안에서도 됨)·`TS.savePhoto(파일)`(안드로이드는 앨범 Pictures/ZONE, 아이폰은 공유창). 앱에서는 `<a download>`가 안 되니 직접 쓰지 말 것. 짧은 알림은 `TS.toast`(창 뒤에 가려지지 않게).
+  - GPS는 **받은 시각이 아니라 잰 시각**으로 셈(tracker.js `measuredAt()`): 안드로이드가 화면 꺼진 동안의 위치를 한꺼번에 주면 전부 버려졌음(1.92km → 0.06km). 화면이 5분 넘게 꺼져도 위치가 오게 하려면 `useLegacyBridge: true`(capacitor.config.json, 부품 설명서)가 든 **새 안드로이드 빌드**가 있어야 함.
+  - 안드로이드 뒤로 가기는 nav.js `backButton`: 창 → 이전 탭 → 홈에서는 앱 내리기(`minimizeApp`, 끄지 않음).
+  - 카톡 초대·선물 보내기: 카카오 도구는 안드로이드에서 `intent:` 주소를 쓰는데 이름표 `ZoneShell/4`(MainActivity.java `openOther()`)가 없는 앱은 못 열어서 invite.js `talkOk()`가 공유창으로 보냄.
+  - 안드로이드 앱의 파일 칸은 `accept`를 뺌(.fit을 못 골랐음), 이름에 확장자가 없는 파일은 garmin.js `endOf()`가 속을 보고 알아냄.
+  - 아이폰은 글자 16px보다 작은 입력칸을 누르면 화면이 확대됨 → 새 입력칸은 16px 이상으로. 글꼴이 늦게 오면 홈·계획을 다시 맞춤(`loadingdone`).
 
 ## 캐시 규칙 (꼭 지킬 것)
 `sw.js`가 `?v=` 파일을 cache-first로 캐싱 → **JS 파일을 고치면 index.html의 그 파일 `?v=` 숫자를 꼭 올릴 것** (예: `auth.js?v=YYYYMMDDHHMM`). 안 올리면 사용자 기기에 안 반영됨.

@@ -19,11 +19,9 @@ const strings = {
   NSCameraUsageDescription: "커뮤니티 글이나 프로필에 올릴 사진을 찍기 위해 카메라를 사용해요.",
   NSPhotoLibraryUsageDescription: "커뮤니티 글이나 프로필에 올릴 사진을 고르기 위해 사진 보관함을 사용해요.",
   NSPhotoLibraryAddUsageDescription: "기록 공유 이미지를 사진 보관함에 저장하기 위해 사용해요.",
-  // ❤️ 심박계 연결 (블루투스)
-  NSBluetoothAlwaysUsageDescription: "블루투스 심박계를 연결해 운동 중 심박수를 보여 주기 위해 사용해요.",
-  // 🍎 애플 건강(HealthKit) — 운동·심박·거리 기록을 읽어 내 훈련 기록·통계에 반영 (읽기 전용, 아이폰 전용)
-  // ⚠️ 이 문구만으로는 안 돼요: Xcode에서 'HealthKit' capability 켜기 + HealthKit 플러그인 설치 + 실기기 테스트 필요
-  NSHealthShareUsageDescription: "애플 건강앱의 운동·심박·거리 기록을 가져와 내 훈련 기록과 통계에 반영하기 위해 건강 데이터를 읽어요. (읽기만 하며, ZONE이 건강앱에 쓰지는 않아요)",
+  // ⚠️ 앱이 실제로 쓰는 권한만 적어요. 건강(NSHealth…) · 블루투스 문구는 넣지 않아요:
+  //    2026-12-31 애플이 "건강 기능을 쓰는데 화면에 안 보인다"(2.5.1)며 돌려보냈어요. 기능은 없는데 문구만 남아 있었던 탓이에요.
+  //    나중에 애플 건강을 붙일 때 문구 · 권한 · 부품 · 화면 표시를 한꺼번에 넣어요 (docs/다음_버전_할_일.md)
 };
 
 let added = 0;

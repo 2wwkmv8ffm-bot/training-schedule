@@ -7,7 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const me = () => (TS.auth && TS.auth.user && TS.auth.user.id) || null;
   const isAdmin = () => !!(TS.isOwner && me() && TS.isOwner(me()));
-  const toast = (t) => { const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 3500); };
+  const toast = (t) => TS.toast(t, 3500);
 
   const KAKAO_KEY = "ee9e0b82806e798dec6b0f27abe7ae45"; // 카카오 JavaScript 키 (공개 키 · 등록한 주소에서만 작동)
   const KAKAO_SDK = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js";
@@ -321,9 +321,7 @@
 
   // ---------- 복사 · 카톡 공유 ----------
   async function copyText(t, done) {
-    let ok = false;
-    try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { /* 아래 방법으로 */ }
-    if (!ok) { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch (e) { /* 무시 */ } ta.remove(); }
+    const ok = await TS.copy(t);
     toast(ok ? done || "초대 문구를 복사했어요. 카톡 대화창에 붙여 넣어 보내 주세요." : "복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.");
   }
   let kakaoP = null;
@@ -337,8 +335,15 @@
     });
     return kakaoP;
   }
+  // ⚠️ 카카오 공유 도구는 안드로이드에서 'intent:' 주소로 카톡을 여는데, 앱 화면은 그 주소를 못 열어서 눌러도 아무 일이 없었어요 (카카오 '하이브리드 앱 가이드').
+  //    → 이름표 ZoneShell/4(MainActivity.java가 그 주소를 엶)가 없는 안드로이드 앱은 휴대폰 공유창으로 보내요. 거기서 카카오톡을 골라요
+  const talkOk = () => TS.OS !== "android" || +((/ZoneShell\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0) >= 4;
+  async function talkSheet(text, done) { // 공유창 → 안 되면 복사
+    try { await navigator.share({ title: "ZONE", text, dialogTitle: "카카오톡을 골라 주세요" }); } catch (e) { if (!(e && e.name === "AbortError")) copyText(text, done); }
+  }
   async function shareKakao(code) {
     const url = inviteUrl(code);
+    if (!talkOk()) return talkSheet(inviteText(code));
     try {
       // 미리 불러 둔 카카오가 있으면 기다리지 않고 바로 열어요 (기다리면 휴대폰이 '사용자가 누른 게 아니다'로 보고 막을 수 있어요)
       const K = window.Kakao || await loadKakao();
@@ -364,6 +369,7 @@
   async function shareGift(g) {
     const code = codeFmt(g.code), url = new URL(`invite.html?g=${g.code}`, location.href).href, name = TIERS[g.plan].name;
     const text = `ZONE ${name} ${term(g.days)}을 선물했어요\n\n선물권 코드  ${code}\n${dot(g.expires_on)}까지 등록해 주세요\n\n앱 → 나 → 선물권 등록하기\n${url}`;
+    if (!talkOk()) return talkSheet(text, "선물 문구를 복사했어요");
     try {
       const K = window.Kakao || await loadKakao();
       if (!K.isInitialized()) K.init(KAKAO_KEY);
@@ -449,7 +455,7 @@
     const w = waitGet(gift); if (w && order.includes(w.k)) { k = w.k; m = ways.includes(w.m) ? w.m : m; y = !!w.y; }
     const show = (title, html, foot, top) => { const d = TS.meSheet(gift ? "giftDlg" : "applyDlg", title, `<div class="ap">${html}</div>`, foot ? `<div class="ap">${foot}</div>` : ""); if (top) d.querySelector(".sh-b").scrollTop = 0; return d; };
     const NAME = gift ? "멤버십 선물하기" : "ZONE 멤버십";
-    const copyBank = async () => { try { await navigator.clipboard.writeText(`${PAY.bank} ${PAY.account}`); toast("계좌번호를 복사했어요"); } catch (e) { /* 화면에 적혀 있어요 */ } };
+    const copyBank = async () => { toast(await TS.copy(`${PAY.bank} ${PAY.account}`) ? "계좌번호를 복사했어요" : "복사하지 못했어요. 화면의 계좌번호를 적어 주세요."); };
     const opener = (cls, label) => (payHref(m, k, y) ? `<a class="${cls}" data-pay href="${payHref(m, k, y)}"${m === "kakao" ? ' target="_blank"' : ""} rel="noopener">${label}</a>` : `<button type="button" class="${cls}" data-pay>${label}</button>`);
     const done = () => {
       const d = gift ? show(NAME, okCard("선물권을 준비하고 있어요", "입금이 확인되면 관리하기에 코드가 생겨요"), goBtn("data-ok", "관리하기 보기"), true)

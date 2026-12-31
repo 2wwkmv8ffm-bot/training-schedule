@@ -23,7 +23,7 @@
     const set = (k, v) => { try { Object.defineProperty(navigator, k, { configurable: true, value: v }); } catch (e) { /* 무시 */ } };
     set("canShare", (d) => !(d && d.files && d.files.length) || !!F);
     set("share", async (d) => {
-      const o = { title: d.title, text: d.text, url: d.url, dialogTitle: "공유하기" };
+      const o = { title: d.title, text: d.text, url: d.url, dialogTitle: d.dialogTitle || "공유하기" };
       if (d.files && d.files.length) {
         o.files = [];
         for (const f of d.files) { const w = await F.writeFile({ path: f.name, data: await b64(f), directory: "CACHE" }); o.files.push(w.uri); }
@@ -32,6 +32,30 @@
       try { await S.share(o); } catch (e) { if (/cancel/i.test((e && e.message) || "")) throw new DOMException("닫음", "AbortError"); throw e; }
     });
   })();
+  const OS = (() => { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() ? C.getPlatform() : ""; })(); // 앱이면 "ios" · "android", 인터넷 창이면 ""
+  // 📋 복사는 여기 하나로: 오래된 안드로이드는 새 방식을 막아서 예전 방식으로 한 번 더 해요 (창이 떠 있을 때 창 밖의 칸은 고를 수 없으니 맨 위 창 안에서)
+  async function copyTxt(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 아래 방법으로 */ }
+    const ta = document.createElement("textarea"), was = document.activeElement;
+    ta.value = text; ta.readOnly = true; ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+    ((window.ZONE_TOP && window.ZONE_TOP()) || document.body).appendChild(ta);
+    let ok = false;
+    try { ta.focus({ preventScroll: true }); ta.select(); ok = document.activeElement === ta && document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove(); if (was && was.focus && was !== document.body) try { was.focus({ preventScroll: true }); } catch (e) { /* 무시 */ }
+    return ok;
+  }
+  // 🖼️ 사진 저장: 앱에서는 인터넷 창처럼 '내려받기'가 안 돼요 → 안드로이드는 앨범(Pictures/ZONE)에 바로, 아이폰은 공유창의 '이미지 저장'으로
+  // 돌려주는 값: "album"(앨범에 저장함) · "sheet"(공유창을 띄움) · "file"(내려받음) · ""(못 함)
+  async function savePhoto(file) {
+    if (!OS) { const u = URL.createObjectURL(file), a = document.createElement("a"); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); return "file"; }
+    const F = OS === "android" && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+    if (F) try {
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(file); });
+      await F.writeFile({ path: `Pictures/ZONE/${file.name.replace(/(\.\w+)$/, `_${Date.now()}$1`)}`, data, directory: "EXTERNAL_STORAGE", recursive: true });
+      return "album";
+    } catch (e) { /* 안드로이드 10 이하는 앨범에 바로 못 써요 → 공유창으로 */ }
+    try { await navigator.share({ files: [file] }); return "sheet"; } catch (e) { return e && e.name === "AbortError" ? "sheet" : ""; }
+  }
   // 🌐 인터넷이 끊기면 안내를 띄우고, 서버가 너무 오래 답하지 않으면(20초) 기다리지 않고 멈춰요
   //    (사진·영상 올리기는 오래 걸릴 수 있어서 시간 제한 없이, 메일 같은 서버 함수는 60초)
   const NET_MSG = "인터넷 연결이 끊어졌어요. 연결을 확인하고 다시 접속해 주세요.";
@@ -284,6 +308,7 @@
     ro.observe($("week")); if (bar) ro.observe(bar);
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPlan());
+  if (document.fonts && document.fonts.addEventListener) { let ft = 0; document.fonts.addEventListener("loadingdone", () => { clearTimeout(ft); ft = setTimeout(() => fitPlan(), 60); }); }
 
   // 📅 계획 탭 = 위는 한 달 달력, 아래는 고른 날이 들어 있는 주의 훈련 목록
   // 강도(존) 색: Z1 파랑 · Z2 초록 · Z3 노랑 · Z4 주황 · Z5 빨강
@@ -518,7 +543,7 @@
     const text = [title, ...days.map((d) => `\n${dayLab(d)}\n${byDay[d].map((s) => "  " + lineOf(s)).join("\n")}`), "\n🏊🚴🏃 ZONE에서 같이 훈련해요", "https://2wwkmv8ffm-bot.github.io/training-schedule/"].join("\n");
     if (!list.length) { alert("이 기간에 공유할 훈련이 없어요."); return; }
     if (navigator.share) { try { await navigator.share({ title: "ZONE 훈련 스케줄", text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(text); alert("스케줄을 복사했어요! 카톡·문자 창에 붙여넣기 해 주세요."); } catch (e) { prompt("아래 내용을 복사해 주세요", text); }
+    if (await copyTxt(text)) alert("스케줄을 복사했어요! 카톡·문자 창에 붙여넣기 해 주세요."); else prompt("아래 내용을 복사해 주세요", text);
   }
   function openWide() {
     const { from, to, list } = shownList();
@@ -538,7 +563,7 @@
     if (!list.length) return;
     const text = [`📅 ${dayLab(date)} 훈련 — ZONE`, ...list.map((x) => `${lineOf(x)}${x.notes ? `\n${String(x.notes).split("\n").filter((l) => l && !/^\[자동 계획\]/.test(l)).slice(0, 6).map((l) => "  · " + l.replace(/^[·•-]\s*/, "")).join("\n")}` : ""}`), "", "🏊🚴🏃 ZONE에서 같이 훈련해요", "https://2wwkmv8ffm-bot.github.io/training-schedule/"].join("\n");
     if (navigator.share) { try { await navigator.share({ title: "ZONE 훈련", text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(text); alert("이날 훈련을 복사했어요! 카톡·문자 창에 붙여넣기 해 주세요."); } catch (e) { prompt("아래 내용을 복사해 주세요", text); }
+    if (await copyTxt(text)) alert("이날 훈련을 복사했어요! 카톡·문자 창에 붙여넣기 해 주세요."); else prompt("아래 내용을 복사해 주세요", text);
   }
   // ⛶ 훈련 하나를 화면 가득 크게 (구성·강도·대안을 모두 펼쳐서)
   function openBig(s, isToday) {
@@ -888,6 +913,7 @@
 
   // 다른 파일(profile.js, tracker.js, hub.js)에서 쓰는 공용 도구
   window.TS = {
+    OS, copy: copyTxt, savePhoto, // 아이폰 · 안드로이드 차이는 여기서 한 번에 맞춰요
     spIco, // 종목 선 아이콘 (훈련 계획 화면에서도 같은 그림)
     // 🎨 계획 탭과 같은 부품 — 홈·나·커뮤니티가 같은 모양을 쓰도록
     ui: { fitNames, subLine, svg: svgI, chip, wordOf, bare, slotOf, distOf, blocksOf, barsHtml, weekRings, raceBannerHtml, FEEL, SPNAME, view: (s, at) => openView(s, at), done: (s) => toggleDone(s), add: (d) => openForm(null, d),

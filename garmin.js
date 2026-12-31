@@ -234,11 +234,18 @@
     });
     return jszip;
   }
+  // 이름 끝(.fit 등)으로 알아보고, 이름에 그게 없으면(안드로이드 '열기'·파일 앱) 파일 속을 보고 알아내요
+  async function endOf(f) {
+    if (/\.(zip|fit|gpx|tcx)$/i.test(f.name)) return "";
+    const b = new Uint8Array(await f.slice(0, 4096).arrayBuffer()), s = String.fromCharCode(...b);
+    return s.startsWith("PK\u0003\u0004") ? ".zip" : s.slice(8, 12) === ".FIT" ? ".fit" : /<gpx[\s>]/i.test(s) ? ".gpx" : /<TrainingCenterDatabase/i.test(s) ? ".tcx" : "";
+  }
   async function readFiles(files) {
     const out = [];
     for (const f of files) {
-      const name = f.name.toLowerCase();
+      let name = f.name.toLowerCase();
       try {
+        name += await endOf(f);
         if (name.endsWith(".zip")) {
           const Z = await loadJSZip();
           const zip = await Z.loadAsync(await f.arrayBuffer());

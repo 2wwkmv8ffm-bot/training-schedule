@@ -1,6 +1,7 @@
 package com.zonetraining.app;
 
 import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -8,6 +9,7 @@ import android.view.View;
 import android.view.Window;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
@@ -20,6 +22,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
+import com.getcapacitor.BridgeWebViewClient;
+import java.net.URISyntaxException;
 
 /**
  * ZONE 안드로이드 앱 화면.
@@ -45,6 +49,14 @@ public class MainActivity extends BridgeActivity {
         if (bridge == null) return;
         // 휴대폰의 '글자 크기' 설정을 따라 앱 글자만 커지면 한 화면에 맞춘 칸이 넘쳐요 → 아이폰과 똑같은 크기로 (두 손가락 확대는 그대로 돼요)
         bridge.getWebView().getSettings().setTextZoom(100);
+        bridge.setWebViewClient(
+            new BridgeWebViewClient(bridge) {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return openOther(request.getUrl()) || super.shouldOverrideUrlLoading(view, request);
+                }
+            }
+        );
 
         bridge
             .getWebView()
@@ -67,6 +79,27 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             );
+    }
+
+    // 카카오톡 공유는 'intent:' 주소로 카톡을 열어요. 앱 화면은 그 주소를 모르니 여기서 열어 줘요 (카카오 '하이브리드 앱 가이드').
+    // 이걸 고치면 capacitor.config.json의 이름표 ZoneShell/4와 invite.js talkOk()도 같이 봐요
+    private boolean openOther(Uri url) {
+        if (!"intent".equals(url.getScheme())) return false;
+        try {
+            Intent to = Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME);
+            // 다른 앱의 '밖에서 열 수 있는' 화면만 (브라우저와 같은 안전 규칙)
+            to.addCategory(Intent.CATEGORY_BROWSABLE);
+            to.setComponent(null);
+            to.setSelector(null);
+            try {
+                startActivity(to);
+            } catch (ActivityNotFoundException e) { // 카톡이 없으면 플레이스토어
+                if (to.getPackage() != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + to.getPackage())));
+            }
+        } catch (URISyntaxException | ActivityNotFoundException | SecurityException e) {
+            // 열 수 없는 주소는 그냥 지나가요
+        }
+        return true;
     }
 
     // 위쪽 시계 줄과 아래쪽 버튼 줄을 앱 배경색으로, 글자는 흰색으로.

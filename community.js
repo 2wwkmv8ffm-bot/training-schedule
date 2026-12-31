@@ -225,9 +225,10 @@
   async function loadNotice() {
     try {
       const { data, error } = await db.from("posts").select(SEL).not("notice_at", "is", null).order("notice_at", { ascending: false }).limit(1);
-      if (error) { noticeP = null; return; } // 서버 설정(SQL) 전이면 조용히 넘어가요
-      noticeP = (data && data[0]) ? clean(data)[0] : null;
-    } catch (e) { noticeP = null; }
+      if (error) { if (!TS.isNetErr(error)) noticeP = null; return; } // 서버 설정(SQL) 전이면 조용히 넘어가요 (인터넷이 끊긴 거면 받아 둔 공지를 그대로 둬요)
+      noticeP = (data && data[0]) ? clean(data)[0] : null; noticeUid = me();
+      if (noticeP) extra[noticeP.id] = noticeP;
+    } catch (e) { /* 받아 둔 공지를 그대로 둬요 */ }
   }
   async function loadBlocks() {
     if (!blockOk || !me()) return;
@@ -454,17 +455,17 @@
   }
   // 🏅 1등은 서버가 쿠폰과 똑같은 규칙으로 정해요 (자기 좋아요 · 가입 7일 안 된 계정 · 정지 회원 빼고)
   let srvChamps = null, srvAt = 0, srvP = null;
-  function loadSrvChamps() { // 두 곳에서 같이 불러도 한 번만 물어봐요
+  function loadSrvChamps(list) { // 두 곳에서 같이 불러도 한 번만 물어봐요
     if (srvChamps && Date.now() - srvAt < 30000) return Promise.resolve(srvChamps);
-    if (!srvP) srvP = readChamps().finally(() => { srvP = null; });
+    if (!srvP) srvP = readChamps(list).finally(() => { srvP = null; });
     return srvP;
   }
-  async function readChamps() {
+  async function readChamps(list) {
     try {
       const { data, error } = await db.rpc("zone_like_champs");
       if (error || !data) { srvChamps = null; return null; }
       srvChamps = data; srvAt = Date.now();
-      const need = HOT_P.map(([k]) => data[k] && data[k].post).filter((id) => id && !findPost(id));
+      const need = HOT_P.map(([k]) => data[k] && data[k].post).filter((id) => id && !findPost(id) && !(list || []).some((p) => String(p.id) === String(id)));
       if (need.length) { const { data: ps } = await db.from("posts").select(SEL).in("id", need); clean(ps || []).forEach((p) => { extra[p.id] = p; }); }
       return srvChamps;
     } catch (e) { srvChamps = null; return null; }
@@ -544,7 +545,7 @@
   }
 
   // 💡 커뮤니티가 느리게 뜰 때만(0.5초 이상) ZONE 꿀팁 — 꿀팁 목록은 app.js(TS.startTip)에 모아 뒀어요
-  function comLoading(box) { box.innerHTML = TS.loadingHtml(); TS.startTip(box); }
+  function comLoading(box) { if (box.querySelector(".ld")) return; box.innerHTML = TS.loadingHtml(); TS.startTip(box); }
 
   // 🧹 저장 공간 아끼기: 24시간이 지난 '내 스토리'의 사진·영상 파일을 저장소에서 지워요.
   //    (스토리는 원래 24시간만 보이는 거라 안전해요. 각자 앱을 열 때 자기 것만 정리해요. 일반 게시물은 안 건드려요.)
@@ -563,7 +564,19 @@
     } catch (e) { /* 서버 설정 전이면 무시 */ }
   }
 
-  let drawN = 0;
+  // ⚡ 이미 받아 둔 탭은 '불러오는 중' 없이 바로 보여 주고, 새 글은 뒤에서 확인해서 달라졌을 때만 바꿔요
+  //    (글을 올리거나 지우거나 차단하면 render()가 그냥 불리니까 받아 둔 것을 모두 버리고 새로 받아요)
+  let drawN = 0, kept = {}, swap = false, noticeUid = null; // swap = 탭만 바꾼 것 · noticeUid = 공지를 받아 둔 회원
+  const keptKey = (sc) => [me(), sc, tag || "", hotP].join("|");
+  const circle = () => [...new Set([me(), ...fr.accepted, ...fol.following])]; // 나 + 친구 + 내가 팔로우한 사람
+  function keptTab() {
+    const k = kept[keptKey(scope)];
+    if (k) return { ...k, feed: k.feed.filter(notBlocked) };
+    if (scope === "notice" && noticeUid === me()) return { feed: [] }; // 공지는 커뮤니티에 들어올 때 이미 받아 뒀어요
+    const all = scope === "friends" && kept[keptKey("all")]; // 처음 들어올 때 받은 글 중에 팔로우한 사람 글
+    if (all) { const c = new Set(circle()), f = all.feed.filter((p) => c.has(p.user_id) && notBlocked(p)); if (f.some((p) => !noticeP || String(p.id) !== String(noticeP.id))) return { feed: f }; } // 하나도 없으면 "없어요"라고 먼저 말하지 않고 새로 받아요
+    return null;
+  }
   async function render() {
     const box = $("comBody");
     if (!box) return;
@@ -603,13 +616,15 @@
       return;
     }
     const my = ++drawN, late = () => my !== drawN; // 탭을 빨리 바꾸면 먼저 부른 것이 나중에 와서 덮어쓰지 않게
-    if (!feed.length) comLoading(box.querySelector(".com-stick") && box.querySelector(".ct-panel") || box); // 제목과 탭은 그대로 두고 아래만 불러오는 중으로
+    const sw = swap; swap = false; if (!sw) kept = {};
+    const k = sw && !feed.length ? keptTab() : null; let shown = "";
+    if (k) { feed = k.feed; if (scope === "hot") { champs = k.champs; hotFb = k.hotFb; } shown = paint(box); }
+    else if (!feed.length) comLoading(box.querySelector(".com-stick") && box.querySelector(".ct-panel") || box); // 제목과 탭은 그대로 두고 아래만 불러오는 중으로
     cleanupMyStories(); // 🧹 내 24시간 지난 스토리 파일 정리 (화면은 안 기다려요)
     const base = Promise.all([loadBlocks(), loadHidden(), loadChamps()]); // 🚫 차단한 사람 · 신고로 숨겨진 글 · 🏅 지금 1등은 글을 부르는 동안 같이 (예전엔 하나씩 차례로 물어서 느렸어요)
     await Promise.all([loadFriends(), loadNotifs(), loadFollows([])]); // 한꺼번에 불러서 더 빨리 떠요
-    const circle = [...new Set([me(), ...fr.accepted, ...fol.following])]; // 친구 + 내가 팔로우한 사람
     let q = db.from("posts").select(SEL).order("created_at", { ascending: false }).limit(scope === "hot" ? 300 : 30);
-    if (scope === "friends") q = q.in("user_id", circle);
+    if (scope === "friends") q = q.in("user_id", circle());
     else if (scope === "saved") q = q.in("id", saved.size ? [...saved] : ["00000000-0000-0000-0000-000000000000"]);
     else q = q.neq("visibility", "private");
     // 🔥 인기: 오늘·주간·월간·전체 중 고른 기간에서 좋아요 많은 순 (아래에서 나눠요)
@@ -619,13 +634,16 @@
       loadNotice(), // 📢 공지 글 하나 (피드 맨 위)
     ]);
     if (late()) return;
-    if (main.error) { paint(box, main.error); return; } // 못 불러왔으면 보고 있던 글을 지우지 않아요
-    feed = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
-    if (scope === "hot") { await loadSrvChamps(); champs = hotChamps(feed); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = feed.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && feed.length > 0; feed = (hotFb ? feed.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) feed = [top, ...feed.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
-    await Promise.all([base, loadFollows(feed.map((p) => p.user_id)), scope === "hot" || scope === "notice" ? null : loadRec()]);
+    if (main.error) { if (!shown) paint(box, main.error); return; } // 못 불러왔으면 보고 있던 글을 지우지 않아요
+    let f = clean(main.data).filter((p) => !isStoryPost(p)); // 스토리는 피드에 안 나와요
+    if (scope === "hot") { await loadSrvChamps(f); if (late()) return; champs = hotChamps(f); Object.values(champs).forEach((p) => { if (p) extra[p.id] = p; }); { const byL = (a, b) => (b.post_likes || []).length - (a.post_likes || []).length || b.created_at.localeCompare(a.created_at); const inP = f.filter((p) => p.created_at >= periodStart(hotP)); hotFb = !inP.length && f.length > 0; f = (hotFb ? f.slice(0, 30) : inP).sort(byL); const top = !hotFb && champs[hotP]; if (top) f = [top, ...f.filter((p) => String(p.id) !== String(top.id))]; } recordWins(champs); } // 👑 1등 글은 목록 맨 위에 (1등 카드와 목록 순서가 어긋나 보이지 않게)
+    await Promise.all([base, loadFollows(f.map((p) => p.user_id)), scope === "hot" || scope === "notice" ? null : loadRec()]);
     if (late()) return;
-    feed = feed.filter(notBlocked);
-    paint(box, main.error);
+    feed = f.filter(notBlocked);
+    kept[keptKey(scope)] = { feed, champs, hotFb };
+    const at = document.activeElement, np = $("ncPost");
+    if (shown && ((at && box.contains(at) && /^(TEXTAREA|INPUT)$/.test(at.tagName)) || (np && np.disabled))) return; // 공지를 쓰거나 올리는 중이면 자판이 닫히지 않게 그대로 둬요
+    paint(box, null, shown);
   }
   // ---------- 👋 추천 회원 (피드를 내리다 보면 나오는 카드 줄) ----------
   // 아직 팔로우하지 않은 회원을 '운동한 날이 많은 순'으로. 전체 공개로 올린 기록만 세요 (나만·친구 공개 기록은 서버가 주지 않아요)
@@ -686,7 +704,7 @@
     return Object.values(by).sort((a, b) => b.sec - a.sec).slice(0, 10);
   }
   // 화면 그리기 (데이터와 분리 — 미리보기·테스트에도 써요)
-  function paint(box, err) {
+  function paint(box, err, shown) { // shown = 지금 보이는 화면. 똑같으면 다시 그리지 않아요 (사진이 깜빡이지 않게)
     const nIn = fr.incoming.length;
     // 시안: 팔로잉 / 인기 / 공지 3탭. 저장·전체 등 과거 값은 팔로잉으로 취급해요
     const tab = scope === "hot" ? "hot" : scope === "notice" ? "notice" : "follow";
@@ -696,7 +714,7 @@
     else if (tab === "notice") panel = noticePanel();
     else if (tab === "hot") panel = list.length ? wall(list, (p, i) => gridCell(p, !hotFb && i < 3 && (p.post_likes || []).length ? i + 1 : 0)) : emptyCom("hot");
     else { const c = list.length ? list.map(card) : [emptyCom("follow")]; c.splice(2, 0, recHtml()); panel = noticeBanner() + c.join(""); } // 추천 회원은 글 두 개 다음에
-    box.innerHTML = `
+    const html = `
       <div class="com-stick">
         <header class="pg-hd">
           <h1>커뮤니티</h1>
@@ -707,7 +725,10 @@
         <div class="seg" id="comTabs" role="group" aria-label="커뮤니티 나눠 보기">${[["follow", "팔로잉"], ["hot", "인기"], ["notice", "공지"]].map(([k, l]) => `<button type="button" data-ct="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
       </div>
       <div class="ct-panel">${panel}</div>`;
+    if (shown && shown === html) return html;
+    box.innerHTML = html;
     bindFeed(box);
+    return html;
   }
   // 시안 헤더 아이콘 (친구 찾기 · 알림 · 올리기)
   const IC_FRIEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.3 20c.7-3.3 3-5 5.7-5 1 0 2 .2 2.8.7"/><circle cx="17" cy="16" r="3"/><path d="m21.5 20.5-1.9-1.9"/></svg>';
@@ -828,10 +849,11 @@
     });
     return `<div class="pc-grid">${col.map((c) => `<div>${c[0]}</div>`).join("")}</div>`;
   }
+  const toTop = () => { if (window.ZONE_SCROLL) window.ZONE_SCROLL.scrollTo(0); else window.scrollTo(0, 0); };
   function bindFeed(box) {
     if ($("comWrite")) $("comWrite").onclick = () => openComposer();
     // 시안 3탭: 팔로잉→friends, 인기→hot, 공지→notice
-    box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; box.querySelectorAll("[data-ct]").forEach((x) => x.classList.toggle("on", x === b)); scope = ct === "hot" ? "hot" : ct === "notice" ? "notice" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; render(); }; });
+    box.querySelectorAll("[data-ct]").forEach((b) => { b.onclick = () => { const ct = b.dataset.ct; box.querySelectorAll("[data-ct]").forEach((x) => x.classList.toggle("on", x === b)); scope = ct === "hot" ? "hot" : ct === "notice" ? "notice" : "friends"; tag = null; try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* 무시 */ } feed = []; swap = true; toTop(); render(); }; });
     box.querySelectorAll("[data-cagain]").forEach((b) => { b.onclick = () => { b.disabled = true; render(); }; });
     if ($("comFriends")) $("comFriends").onclick = openFriends;
     if ($("comBell")) $("comBell").onclick = openNotifs;
@@ -1045,20 +1067,8 @@
     }
     return new Promise((ok) => { try { cv.toBlob((b) => ok(b), "image/jpeg", 0.92); } catch (e) { ok(null); } });
   }
-  function toast(msg) {
-    const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.body.appendChild(el);
-    setTimeout(() => el.remove(), 2800);
-  }
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
-      const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
-      let ok = false; try { ok = document.execCommand("copy"); } catch (x) { ok = false; } t.remove(); return ok;
-    }
-  }
-  function download(blob, name) {
-    const u = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000);
-  }
+  const toast = (msg) => TS.toast(msg, 2800);
+  const copy = (text) => TS.copy(text);
   async function openShare(p) {
     if (!p) return;
     let d = $("shareDlg");
@@ -1106,13 +1116,18 @@
           else { await copy(`${text}\n${url}`); hint("글과 링크를 복사했어요. 카카오톡 채팅방에 <b>붙여넣기</b> 하세요. (이미지는 '이미지 저장' 후 보내기)"); }
         } else if (k === "insta") {
           if (canFiles && await nativeShare(true)) hint("공유 목록에서 <b>Instagram</b>(스토리·피드)을 고르세요.");
-          else if (file) { download(file, file.name); await copy(text); hint("이미지를 저장했어요. 인스타그램 앱에서 <b>새 게시물·스토리 → 사진 선택</b>으로 올리세요. 글은 복사돼 있어요."); }
+          else if (file) { await TS.savePhoto(file); await copy(text); hint("이미지를 저장했어요. 인스타그램 앱에서 <b>새 게시물·스토리 → 사진 선택</b>으로 올리세요. 글은 복사돼 있어요."); }
         } else if (k === "fb") open(`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`);
         else if (k === "tw") open(`https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`);
         else if (k === "band") open(`https://band.us/plugin/share?body=${enc(`${text}\n${url}`)}&route=${enc(appUrl())}`);
         else if (k === "line") open(`https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(text)}`);
-        else if (k === "copy") { if (await copy(url)) toast("링크를 복사했어요"); }
-        else if (k === "save" && file) { download(file, file.name); toast("이미지를 저장했어요"); }
+        else if (k === "copy") { toast(await copy(url) ? "링크를 복사했어요" : "복사하지 못했어요"); }
+        else if (k === "save" && file) {
+          if (TS.OS === "ios") hint("열린 창에서 <b>이미지 저장</b>을 누르면 앨범에 들어가요.");
+          const r = await TS.savePhoto(file);
+          if (r === "album" || r === "file") toast(r === "album" ? "앨범에 저장했어요" : "이미지를 저장했어요");
+          else if (!r) toast("이미지를 저장하지 못했어요");
+        }
       };
     });
   }
@@ -1159,7 +1174,7 @@
 
   const liking = new Set();
   // 같은 글이 피드·스토리·인기에 따로 들어 있어도 좋아요가 모두 똑같이 보이게
-  const allCopies = (id) => [...feed, ...Object.values(extra)].filter((x) => x && String(x.id) === String(id));
+  const allCopies = (id) => [...feed, ...[].concat(...Object.values(kept).map((k) => k.feed)), ...Object.values(extra)].filter((x) => x && String(x.id) === String(id));
   const setLikes = (id, arr) => { allCopies(id).forEach((x) => { x.post_likes = arr.slice(); }); };
   async function toggleLike(id) {
     const p = findPost(id);
@@ -1312,7 +1327,7 @@
       b.onmousedown = (e) => e.preventDefault();
       b.oncontextmenu = (e) => e.preventDefault();
     });
-    const ed = form.querySelector(".cmt-ed"), box2 = cmtBox(ed, () => form.requestSubmit()), MAXC = 470;
+    const ed = form.querySelector(".cmt-ed"), box2 = cmtBox(ed, () => { const b = form.querySelector("[type=submit]"); if (b) b.click(); }), MAXC = 470;
     form.querySelector(".cmt-in").onclick = (e) => { if (e.target !== ed) ed.focus(); };
     const put = (node, len) => { if (box2.text().length + len > MAXC) { toast("댓글이 너무 길어요"); return; } box2.add(node); };
     box.querySelectorAll("[data-emo]").forEach((b) => { b.onclick = () => put(document.createTextNode(b.dataset.emo), b.dataset.emo.length); });
@@ -1559,7 +1574,7 @@
     } catch (e) { /* 오프라인·스키마 전 */ }
     return out;
   }
-  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toNotice: () => { goTo = "notice"; TS.showTab("community"); }, toAll: () => { reviewOk = false; if (goTo) { scope = goTo; goTo = null; tag = null; feed = []; return; } if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, _s, _b, sc) => { if (sc) scope = sc; feed = f; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
+  TS.community = { render, openProfile, openMyProfile: (view) => openProfile(me(), view), myCounts, toNotice: () => { goTo = "notice"; TS.showTab("community"); }, toAll: () => { reviewOk = false; swap = true; if (goTo) { scope = goTo; goTo = null; tag = null; feed = []; return; } if (scope !== "all" || tag) { scope = "all"; tag = null; feed = []; } }, _paint: (f, _s, _b, sc) => { if (sc) scope = sc; feed = f; if (scope === "hot") { champs = hotChamps(f); feed = f.filter((p) => p.created_at >= periodStart(hotP)); } paint($("comBody")); } }; // _paint: 화면 미리보기·점검용
   window.addEventListener("ts:auth", () => {
     // (공유 링크로 들어와도 앱은 항상 홈에서 시작해요. 커뮤니티 탭을 열면 그 글로 이동해요)
     if (document.getElementById("tab-community").classList.contains("show")) render();

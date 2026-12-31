@@ -346,6 +346,7 @@
     pending = res.map((r) => ({ ...r, dup: r.act ? dup(r.act) : false }));
     renderImport();
   }
+  if (TS.OS === "android" && $("importFile")) $("importFile").removeAttribute("accept"); // 안드로이드 앱은 '.fit' 같은 종류를 몰라서 ZIP만 고를 수 있었어요 → 전부 보여주고, 읽을 때 알아내요
   if ($("importFile")) $("importFile").onchange = async (e) => {
     const files = [...e.target.files];
     e.target.value = "";
@@ -359,9 +360,9 @@
     async function openUrl(url) {
       if (!url || typeof url !== "string") return;
       const clean = url.split("?")[0].split("#")[0];
-      if (!/\.(fit|gpx|tcx|zip)$/i.test(clean)) return; // 기록 파일일 때만 (로그인 등 다른 링크는 무시)
+      if (!/\.(fit|gpx|tcx|zip)$/i.test(clean) && !/^content:/i.test(url)) return; // 기록 파일일 때만 (로그인 등 다른 링크는 무시). 안드로이드의 content: 주소는 이름이 없을 때가 많아서 열어 보고 알아내요
       let name = clean.split("/").pop() || "기록";
-      try { name = decodeURIComponent(name); } catch (e) {}
+      try { name = decodeURIComponent(name).split("/").pop() || "기록"; } catch (e) {}
       try {
         if (!P.Filesystem || !P.Filesystem.readFile) throw new Error("no-fs");
         const r = await P.Filesystem.readFile({ path: url });
@@ -782,6 +783,7 @@
     return true;
   }
   addEventListener("resize", () => { if (current === "home") fitHome(); });
+  if (document.fonts && document.fonts.addEventListener) { let ft = 0; document.fonts.addEventListener("loadingdone", () => { clearTimeout(ft); ft = setTimeout(() => { if (current === "home") fitHome(); }, 60); }); } // 글꼴이 늦게 오면 글자 크기가 달라져요 → 그때 다시 맞춰요 (아이폰·안드로이드 모두)
 
   // ---------- 활동 목록·통계 ----------
   function actCard(a) {
@@ -1468,7 +1470,7 @@
       const url = "https://2wwkmv8ffm-bot.github.io/training-schedule/";
       const text = "ZONE(존) — 내 기록에 맞춘 수영·자전거·러닝·철인3종 훈련 계획을 짜 줘요. 같이 해요!";
       if (navigator.share) { try { await navigator.share({ title: "ZONE", text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-      let ok = false; try { await navigator.clipboard.writeText(`${text}\n${url}`); ok = true; } catch (e) { /* 아래 안내 */ }
+      const ok = await TS.copy(`${text}\n${url}`);
       if (ok) TS.toast("링크를 복사했어요. 카톡이나 문자에 붙여 넣으세요"); else alert(url);
     };
     if ($("adminRep") && TS.reportCount) TS.reportCount().then((n) => { if ($("adminRep")) $("adminRep").textContent = n == null ? "" : `${n}건`; });

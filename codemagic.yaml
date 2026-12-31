@@ -82,6 +82,10 @@ workflows:
             echo "@@@@@ REAL ERROR END @@@@@"
             exit 1
           fi
+      - name: 애플에 보내기 전 확인 (안 쓰는 건강 권한이 남아 있으면 멈춤)
+        script: |
+          ipa=$(find native/ios/App/build -name "*.ipa" | head -1)
+          python3 native/check-ipa.py "$ipa"
     artifacts:
       - native/ios/App/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log

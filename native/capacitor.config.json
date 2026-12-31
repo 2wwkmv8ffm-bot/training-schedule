@@ -9,7 +9,8 @@
   },
   "android": {
     "allowMixedContent": false,
-    "appendUserAgent": "ZoneShell/3",
+    "appendUserAgent": "ZoneShell/4",
+    "useLegacyBridge": true,
     "zoomEnabled": true,
     "backgroundColor": "#2a2f3a"
   },
